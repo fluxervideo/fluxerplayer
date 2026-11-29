@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.10 — Plataformas
+
+- Nuevo menú «Plataformas» en la barra lateral, con las plataformas en carteles grandes.
+- Vuelven a salir en el inicio las filas del servidor («Plataformas», «Series turcas»…).
+- Mejoras de Moonfin: al elegir versión se ven su duración y su tamaño.
+
 ## 1.2.0-beta.9 — Sin copias repetidas
 
 - Al elegir servidor para reproducir, ya no sale dos veces el mismo archivo.
