@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.9 — Sin copias repetidas
+
+- Al elegir servidor para reproducir, ya no sale dos veces el mismo archivo.
+- Mejoras de Moonfin en los subtítulos de idiomas no latinos.
+
 ## 1.2.0-beta.8 — Bibliotecas juntadas
 
 - Una biblioteca que está en los dos servidores ya no puede salir vacía.
