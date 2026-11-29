@@ -239,8 +239,18 @@ class FluxerHomeLayout {
         return const {'Items': [], 'TotalRecordCount': 0};
     }
     final response = await _dio(client).get<Map<String, dynamic>>('/Users/$userId/Items', queryParameters: params);
-    return response.data ?? const {'Items': [], 'TotalRecordCount': 0};
+    final data = response.data ?? const {'Items': [], 'TotalRecordCount': 0};
+    if (query['kind'] != 'collections') return data;
+    final items = ((data['Items'] as List?) ?? const []).whereType<Map>().where(_isPlatform).toList();
+    return {...data, 'Items': items, 'TotalRecordCount': items.length};
   }
+
+  /// Colecciones que no son plataformas: en FluxerPlayer no salen en
+  /// «Plataformas» (en Emby siguen en la fila tal cual).
+  static const _notPlatforms = {'tendencias de hoy', 'halloween'};
+
+  static bool _isPlatform(Map item) =>
+      !_notPlatforms.contains((item['Name'] as String? ?? '').trim().toLowerCase());
 
   /// La fila de colecciones del inicio de Emby («Plataformas»): su nombre y
   /// sus colecciones en el mismo orden. Null si el servidor no tiene esa fila.
@@ -262,6 +272,7 @@ class FluxerHomeLayout {
     });
     final items = ((response.data?['Items'] as List?) ?? const [])
         .whereType<Map>()
+        .where(_isPlatform)
         .map((m) => m.cast<String, dynamic>())
         .toList();
     return ((section['CustomName'] ?? section['Name'] ?? '').toString(), items);
