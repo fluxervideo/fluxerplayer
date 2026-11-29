@@ -613,7 +613,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get oledModeSubtle => 'Hienovarainen';
 
   @override
-  String get oledModeVivid => 'Elävä';
+  String get oledModeVivid => 'Vivid';
 
   @override
   String get glassQualitySubtitle =>
@@ -19115,7 +19115,7 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String get sharedKeep => 'Keep';
+  String get sharedKeep => 'Säilytä';
 
   @override
   String get sharedCancelForEveryone => 'Cancel for Everyone';
