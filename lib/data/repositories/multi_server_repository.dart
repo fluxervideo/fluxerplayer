@@ -27,6 +27,8 @@ import '../utils/next_up_cutoff.dart';
 import '../utils/next_up_enrichment.dart';
 import '../utils/playlist_utils.dart';
 import '../utils/studio_row_page.dart';
+import '../../fluxer/hub/fluxer_companions.dart'; // FLUXER:
+import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import 'search_repository.dart';
 import 'user_views_repository.dart';
 import '../../l10n/app_localizations.dart';
@@ -261,7 +263,9 @@ class MultiServerRepository {
   ) async {
     final sessions = await getLoggedInServers();
     if (_sessionRepo.accountSelectionGeneration != generation) return const [];
-    final hasMultiple = sessions.length > 1;
+    // FLUXER: con servidores acompañantes, juntas por nombre y sin «(servidor)».
+    final fluxerByName = _fluxerMergesByName(sessions);
+    final hasMultiple = sessions.length > 1 && !fluxerByName;
 
     final results = await Future.wait(
       sessions.map(
@@ -295,8 +299,35 @@ class MultiServerRepository {
 
     if (_sessionRepo.accountSelectionGeneration != generation) return const [];
     final libraries = results.expand((e) => e).toList();
+    if (fluxerByName) return fluxerMergeLibrariesByName(libraries); // FLUXER:
     if (!_mergesLibraries) return libraries;
     return mergeLibrariesByType(libraries, nameOf: _mergedLibraryName);
+  }
+
+  // FLUXER: cuenta de Fluxer con algún servidor acompañante conectado.
+  static bool _fluxerMergesByName(List<ServerUserSession> sessions) =>
+      FluxerServers.activeIsFluxer &&
+      sessions.any((s) => FluxerCompanions.isCompanionServer(s.server.id));
+
+  /// FLUXER: las bibliotecas de ese tipo y nombre de cada servidor (la del
+  /// servidor activo primero), para una biblioteca juntada por nombre.
+  Future<MergedLibrary> fluxerMergedLibraryByName(String collectionType, String lowerName) async {
+    final merged = await mergedLibrary(collectionType);
+    final named = <MergedLibrarySource>[];
+    String? displayName;
+    for (final source in merged.sources) {
+      try {
+        final response = await loadVisibleUserViews(source.session.client);
+        for (final view in response['Items'] as List? ?? const []) {
+          if (view is Map && view['Id'].toString() == source.libraryId &&
+              (view['Name'] as String? ?? '').trim().toLowerCase() == lowerName) {
+            named.add(source);
+            displayName ??= view['Name'] as String?;
+          }
+        }
+      } catch (_) {}
+    }
+    return (name: displayName ?? lowerName, sources: named, complete: merged.complete);
   }
 
   static bool get _mergesLibraries =>

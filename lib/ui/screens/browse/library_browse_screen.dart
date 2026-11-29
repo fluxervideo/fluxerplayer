@@ -195,6 +195,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     final client = GetIt.instance<MediaServerClientFactory>()
         .clientForServerOrActive(widget.serverId);
     final mergedType = mergedLibraryType(widget.libraryId);
+    final fluxerName = fluxerMergedLibraryName(widget.libraryId); // FLUXER:
     _vm = LibraryBrowseViewModel(
       libraryId: widget.libraryId,
       client: client,
@@ -207,6 +208,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       favoritesOnly: widget.favoritesOnly,
       loadMergedLibrary: mergedType == null
           ? null
+          : fluxerName != null // FLUXER: juntada por nombre
+          ? () => GetIt.instance<MultiServerRepository>().fluxerMergedLibraryByName(mergedType, fluxerName)
           : () => GetIt.instance<MultiServerRepository>().mergedLibrary(
               mergedType,
             ),
