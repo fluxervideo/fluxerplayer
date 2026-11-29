@@ -242,6 +242,31 @@ class FluxerHomeLayout {
     return response.data ?? const {'Items': [], 'TotalRecordCount': 0};
   }
 
+  /// La fila de colecciones del inicio de Emby («Plataformas»): su nombre y
+  /// sus colecciones en el mismo orden. Null si el servidor no tiene esa fila.
+  static Future<(String, List<Map<String, dynamic>>)?> platforms(MediaServerClient client) async {
+    final userId = client.userId;
+    if (userId == null || client.accessToken == null) return null;
+    final sections = await _fetchSections(client) ?? const [];
+    final section = sections.where((s) => (s['SectionType'] ?? '').toString().toLowerCase() == 'collections').firstOrNull;
+    if (section == null) return null;
+    final response = await _dio(client).get<Map<String, dynamic>>('/Users/$userId/Items', queryParameters: {
+      'Recursive': true,
+      'IncludeItemTypes': 'BoxSet',
+      'SortBy': section['SortBy'] ?? 'SortName',
+      'SortOrder': section['SortOrder'] ?? 'Ascending',
+      'Fields': 'PrimaryImageAspectRatio,ChildCount,RecursiveItemCount',
+      'EnableImageTypes': 'Primary,Backdrop,Thumb',
+      'ImageTypeLimit': 1,
+      'Limit': 300,
+    });
+    final items = ((response.data?['Items'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((m) => m.cast<String, dynamic>())
+        .toList();
+    return ((section['CustomName'] ?? section['Name'] ?? '').toString(), items);
+  }
+
   /// Una fila de colección (kind boxset) junta la colección del mismo nombre
   /// de cada servidor acompañante (otra parte del contenido). Devuelve la
   /// respuesta de cada uno con el id de su servidor, sin lo que ya trae la

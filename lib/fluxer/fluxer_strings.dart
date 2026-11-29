@@ -16,6 +16,9 @@ class FluxerStrings {
 
   String _t(String es, String en) => _es ? es : en;
 
+  String get platforms => _t('Plataformas', 'Platforms');
+  String get noPlatforms => _t('No hay plataformas ahora mismo.', 'No platforms right now.');
+  String titlesCount(int n) => _t(n == 1 ? '1 título' : '$n títulos', n == 1 ? '1 title' : '$n titles');
   String get signInWithFluxer => _t('Entrar con Fluxer', 'Sign in with Fluxer');
   String get signInWithFluxerSubtitle => _t(
         'Con tu cuenta de Fluxer: un código o la web, sin contraseñas',

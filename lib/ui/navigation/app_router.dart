@@ -1,3 +1,4 @@
+import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -423,6 +424,11 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.allFavorites,
       builder: (context, state) => const FavoritesScreen(),
+    ),
+    // FLUXER: «Plataformas» del menú lateral.
+    GoRoute(
+      path: FluxerPlatformsScreen.route,
+      builder: (context, state) => const FluxerPlatformsScreen(),
     ),
     GoRoute(
       path: Destinations.folderBrowse,

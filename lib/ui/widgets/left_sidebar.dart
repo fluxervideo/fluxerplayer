@@ -61,6 +61,8 @@ import 'nav_styles/reel_nav.dart';
 import '../../data/services/saved_media_presence.dart';
 import '../../data/services/server_messages_service.dart';
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
+import '../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
 
@@ -845,6 +847,14 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         current: _isActive(Destinations.search),
         onSelect: () => goTop(Destinations.search),
       ),
+      if (FluxerServers.activeIsFluxer) // FLUXER: «Plataformas»
+        NavEntry(
+          id: 'fluxer-platforms',
+          label: FluxerStrings.of(context).platforms,
+          icon: Icons.subscriptions_rounded,
+          current: _isActive(FluxerPlatformsScreen.route),
+          onSelect: () => goTop(FluxerPlatformsScreen.route),
+        ),
       if (_prefs.get(UserPreferences.showShuffleButton))
         NavEntry(
           id: 'shuffle',
@@ -1553,6 +1563,23 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                     context.navigateTopLevel(Destinations.search);
                   },
                 ),
+                if (FluxerServers.activeIsFluxer) // FLUXER: «Plataformas»
+                  _SidebarItem(
+                    key: const ValueKey('sidebar-fluxer-platforms'),
+                    icon: Icons.subscriptions_rounded,
+                    label: FluxerStrings.of(context).platforms,
+                    baseColor: nextMainSidebarColor(),
+                    showLabel: _showLabels,
+                    onPressed: () {
+                      _onNavigate();
+                      if (_isActive(FluxerPlatformsScreen.route)) {
+                        _exitSidebarToContent();
+                        return;
+                      }
+                      _markNavigationAwayFromSidebar();
+                      context.navigateTopLevel(FluxerPlatformsScreen.route);
+                    },
+                  ),
                 if (showShuffle)
                   _SidebarItem(
                     key: const ValueKey('sidebar-shuffle'),
