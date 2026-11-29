@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.4 — Lo último de Moonfin
+
+- Trae las mejoras de Moonfin aún sin publicar: fichas que abren al instante,
+  filas más suaves en la tele y pósters nítidos en 4K.
+- Reproducción: el cambio de decodificación por hardware se aplica sin
+  reiniciar, saltos rápidos más fiables y mpv 0.42 en Windows y Linux.
+- Nuevo: deslizar para avanzar en el móvil y subtítulos al retroceder.
+- Windows: al cerrar ya no queda la app abierta por detrás.
+
 ## 1.2.0-beta.3 — Betas antes
 
 - Con «Recibir versiones beta», la app busca versión nueva cada 10 minutos en
