@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.11 — Ajustes de Plataformas
+
+- «Plataformas» tiene botón para volver al inicio y una rueda para elegir el
+  tipo de imagen y el tamaño de los carteles.
+
 ## 1.2.0-beta.10 — Plataformas
 
 - Nuevo menú «Plataformas» en la barra lateral, con las plataformas en carteles grandes.
