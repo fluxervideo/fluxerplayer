@@ -11,6 +11,7 @@ import '../../ui/navigation/app_router.dart';
 import '../fluxer_strings.dart';
 import '../server_message/fluxer_server_message.dart';
 import '../home/fluxer_home_layout.dart';
+import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_portal.dart';
@@ -47,6 +48,8 @@ class FluxerHubWatcher {
       if (!await FluxerHubClient.instance.isLinked) return;
       final me = await FluxerHubClient.instance.me();
       if (me == null) return;
+      // Los servidores acompañantes (otra parte del contenido), al día.
+      await FluxerCompanions.sync(me);
 
       final context = appRouter.routerDelegate.navigatorKey.currentContext;
       if (context == null || !context.mounted) return;

@@ -45,6 +45,9 @@ final Map<String, Object> _locked = {
   // Valoraciones adicionales (IMDb, TMDb… vía MDBList, clave en el plugin):
   // siempre en la ficha. Solo ahí, para no gastar el cupo diario.
   'enableAdditionalRatings': true,
+  // Varios servidores: el contenido está repartido entre el principal y sus
+  // acompañantes (fluxer_companions.dart). Se ven siempre juntos.
+  'enable_multi_server_libraries': true,
 };
 
 /// El valor fijado para [key] si la sesión activa es de Fluxer; si no, null.

@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../auth/repositories/session_repository.dart';
 import '../fluxer_config.dart';
+import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
 import 'fluxer_servers.dart';
 
@@ -217,6 +218,23 @@ class FluxerHubClient {
     }
   }
 
+  /// Sesiones en los servidores acompañantes de la cuenta (mismo usuario):
+  /// `[{server_url, server_name, server_type, user_id, user_name,
+  /// access_token}]`; un servidor que falló trae `error`. Null si la app no
+  /// está vinculada o no hay conexión.
+  Future<List<Map<String, dynamic>>?> companionSessions() async {
+    try {
+      final response = await _request(
+        (options) => _dio.post<Map<String, dynamic>>('companion-sessions', options: options),
+        rethrowErrors: true,
+      );
+      final sessions = response?.data?['sessions'];
+      return sessions is List ? sessions.whereType<Map>().map((s) => s.cast<String, dynamic>()).toList() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Enlace al portal con la sesión ya iniciada (un solo uso, 10 min).
   /// [to]: plans, account o support. Null si no está vinculada o sin conexión.
   Future<String?> portalLink(String to) async {
@@ -327,8 +345,17 @@ class FluxerHubClient {
   }
 
   Future<void> logout() async {
+    final owner = _activeOwner;
     await _request((options) => _dio.post<dynamic>('logout', options: options));
     await clearToken();
+    await _forgetCompanions(owner);
+  }
+
+  /// Fuera del aparato los servidores acompañantes de ese usuario.
+  static Future<void> _forgetCompanions(String? owner) async {
+    final parts = owner?.split(':');
+    if (parts == null || parts.length != 2) return;
+    await FluxerCompanions.removeFor(parts[0], parts[1]);
   }
 
   /// Desvincula ese usuario (no el activo).
@@ -336,6 +363,7 @@ class FluxerHubClient {
     final owner = '$serverId:$userId';
     await _request((options) => _dio.post<dynamic>('logout', options: options), owner: owner);
     await _clearTokenOf(owner);
+    await _forgetCompanions(owner);
   }
 
   Future<Response<T>?> _request<T>(
