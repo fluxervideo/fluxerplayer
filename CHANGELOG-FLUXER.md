@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.5 — Cargar por adelantado
+
+- Nuevo en Ajustes → Calidad: «Cargar por adelantado», cuánto vídeo se carga
+  por delante mientras ves algo.
+- Mejoras de Moonfin en la búsqueda por voz y en las fiestas de visionado.
+
 ## 1.2.0-beta.4 — Lo último de Moonfin
 
 - Trae las mejoras de Moonfin aún sin publicar: fichas que abren al instante,
