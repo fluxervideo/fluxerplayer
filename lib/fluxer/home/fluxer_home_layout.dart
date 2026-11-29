@@ -68,8 +68,9 @@ class FluxerHomeLayout {
       final client = getIt<MediaServerClient>();
       final sections = await _fetchSections(client);
       if (sections == null) return;
-      final serverId = owner.split(':').first;
-      final json = HomeSectionConfig.toJsonString(_translate(sections, serverId));
+      // Con bibliotecas multiservidor el inicio solo deja las filas cuyo
+      // servidor es la dirección del cliente activo (no el id guardado).
+      final json = HomeSectionConfig.toJsonString(_translate(sections, client.baseUrl));
       if (json == lockedJson) return;
       await _prefs?.set(_pref, jsonEncode({'owner': owner, 'json': json}));
       homeRefreshBus.requestNowOrAfterNavigation();
