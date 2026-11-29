@@ -152,6 +152,31 @@ class FavoritesViewModel extends ChangeNotifier {
       changed = true;
     }
 
+    // FLUXER: lo que deja de ser favorito sale de la lista al momento (antes
+    // se quedaba con el corazón vacío hasta volver a entrar).
+    bool unfavorited(AggregatedItem item) => userDataSync.favoriteFor(item.id) == false;
+    if (_rowItems.values.any((items) => items.any(unfavorited))) {
+      _rowItems.forEach((type, items) {
+        final removed = items.where(unfavorited).length;
+        final fetched = _rowFetchedCounts[type];
+        if (removed > 0 && fetched != null) _rowFetchedCounts[type] = (fetched - removed).clamp(0, fetched);
+      });
+      _rowItems = {
+        for (final entry in _rowItems.entries)
+          entry.key: entry.value.where((i) => !unfavorited(i)).toList(),
+      };
+      changed = true;
+    }
+    if (_gridItems.any(unfavorited)) {
+      final kept = _gridItems.where((i) => !unfavorited(i)).toList();
+      // En el servidor ya no están: la página siguiente empieza antes.
+      final removed = _gridItems.length - kept.length;
+      _gridFetchedCount = (_gridFetchedCount - removed).clamp(0, _gridFetchedCount);
+      _gridTotalCount = (_gridTotalCount - removed).clamp(0, _gridTotalCount);
+      _gridItems = kept;
+      changed = true;
+    }
+
     if (changed) notifyListeners();
   }
 
