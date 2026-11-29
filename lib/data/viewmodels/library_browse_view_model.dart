@@ -761,6 +761,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
       await imageTypeSync;
       await _fetchPage(0, generation: generation);
+      await _fetchMergedUntilShown(generation, 0); // FLUXER:
       if (generation != _listGeneration) return;
       _state = LibraryBrowseState.ready;
       _shownWhileLoading = const [];
@@ -867,12 +868,14 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
     final previouslyFetched = _fetchedCount;
     final generation = _listGeneration;
+    final shownBefore = _items.length; // FLUXER:
     try {
       await _fetchPage(
         _fetchedCount,
         generation: generation,
         pageSizeOverride: pageSizeOverride,
       );
+      await _fetchMergedUntilShown(generation, shownBefore, pageSizeOverride: pageSizeOverride); // FLUXER:
       // Stop on a page the server had nothing left for, not on one that only
       // repeated what is already shown, which a random sort does by chance.
       // A reload in the meantime reset the count, so it says nothing here.
@@ -892,6 +895,19 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
   /// [generation] is the list the caller started for: [load] reaches this
   /// only after awaits of its own, by when a newer load may have begun.
+  // FLUXER: en una biblioteca juntada, una página puede quedarse sin nada que
+  // enseñar: los servidores ordenan distinto y todo lo que trae eran copias
+  // que esperan a la del otro servidor. Se sigue pidiendo hasta que algo sale,
+  // en vez de dejar la biblioteca vacía.
+  Future<void> _fetchMergedUntilShown(int generation, int shownBefore, {int? pageSizeOverride}) async {
+    for (var i = 0; i < 30; i++) {
+      if (!isMergedBrowse || generation != _listGeneration || _items.length != shownBefore || !hasMore) return;
+      final before = _fetchedCount;
+      await _fetchPage(_fetchedCount, generation: generation, pageSizeOverride: pageSizeOverride);
+      if (_fetchedCount <= before) return;
+    }
+  }
+
   Future<void> _fetchPage(
     int startIndex, {
     required int generation,
