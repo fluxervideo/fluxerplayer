@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.8 — Bibliotecas juntadas
+
+- Una biblioteca que está en los dos servidores ya no puede salir vacía.
+- Al actualizar en Windows, el instalador se llama FluxerPlayer_updater.exe.
+- Mejora de Moonfin: con la red caída, la app comprueba el servidor antes de
+  pasar a sin conexión.
+
 ## 1.2.0-beta.7 — Favoritos al día
 
 - Favoritos: lo que dejas de tener como favorito sale de la lista al momento,

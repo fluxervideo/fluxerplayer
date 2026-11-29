@@ -18362,7 +18362,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get afterHoursScoresOnDevice => 'Tämän laitteen tulokset';
 
   @override
-  String get afterHoursGameOver => 'Peli päättynyt';
+  String get afterHoursGameOver => 'Game over';
 
   @override
   String afterHoursNewRank(int rank) {

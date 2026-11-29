@@ -2798,11 +2798,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get watchChannelLive => 'Se kanalen live';
 
   @override
-  String get liveTvWatchFromStart => 'Watch from the start';
+  String get liveTvWatchFromStart => 'Titta från början';
 
   @override
   String get liveTvRecordingFromStartPrompt =>
-      'This program is being recorded, so you can watch it from the beginning.';
+      'Det här programmet spelas in, så du kan titta på det från början.';
 
   @override
   String get close => 'Stäng';
@@ -13294,14 +13294,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get loudnessTargetLoud => 'Loud (-16 LUFS)';
 
   @override
-  String get bufferAhead => 'Buffer Ahead';
+  String get bufferAhead => 'Buffert framöver';
 
   @override
   String get bufferAheadDescription =>
-      'How far ahead a video loads while it plays. More helps on a weak connection but uses more storage. Live TV and transcoded videos aren\'t affected.';
+      'Hur långt framåt i videon som laddas medan den spelas upp. Ett högre värde underlättar vid en svag anslutning men tar upp mer lagringsutrymme. Live-TV och transkodade videor påverkas inte.';
 
   @override
-  String get bufferAheadWholeVideo => 'Whole video';
+  String get bufferAheadWholeVideo => 'Hela videon';
 
   @override
   String get cadenceTipTitle => 'Aktivera anpassning till bildfrekvens';
@@ -18280,34 +18280,34 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get calendarSettingsRequestButtonSubtitle =>
-      'Show the Seerr request button on missing movies and seasons';
+      'Visa knappen ”Begär Seerr” för filmer och säsonger som saknas';
 
   @override
-  String get calendarSettingsReminders => 'Reminders';
+  String get calendarSettingsReminders => 'Påminnelser';
 
   @override
   String get calendarSettingsRemindersSubtitle =>
-      'Show Remind me, which sends a notification when a title lands in your library';
+      'Visa ”Påminn mig”, som skickar ett meddelande när en titel läggs till i ditt bibliotek';
 
   @override
-  String get calendarRowSeeAll => 'See All card';
+  String get calendarRowSeeAll => 'Visa alla kort';
 
   @override
   String get calendarRowSeeAllSubtitle =>
-      'End the upcoming rows with a card that opens the calendar';
+      'Avsluta de kommande raderna med ett kort som öppnar kalendern';
 
   @override
-  String get showNextAirDate => 'Next air date at the end';
+  String get showNextAirDate => 'Nästa sändningsdatum anges i slutet';
 
   @override
   String get showNextAirDateSubtitle =>
-      'When the next episode isn\'t in your library yet, the end of episode card says when it airs';
+      'Om nästa avsnitt inte finns i ditt bibliotek ännu står det på kortet med avsnittets slut när det sänds';
 
   @override
-  String get afterHoursTitle => 'After Hours';
+  String get afterHoursTitle => 'Efter stängning';
 
   @override
-  String get afterHoursUnlocked => 'After Hours unlocked';
+  String get afterHoursUnlocked => '”After Hours” har låsts upp';
 
   @override
   String afterHoursPressesLeft(int count) {
@@ -18335,38 +18335,39 @@ class AppLocalizationsSv extends AppLocalizations {
   String get afterHoursPlay => 'Spela upp';
 
   @override
-  String get afterHoursLeaderboards => 'Leaderboards';
+  String get afterHoursLeaderboards => 'Topplistor';
 
   @override
   String get afterHoursTop3 => 'Top 3';
 
   @override
   String afterHoursScoresFrom(String server) {
-    return 'Scores from $server';
+    return 'Resultat från $server';
   }
 
   @override
-  String get afterHoursScoresOnDevice => 'Scores on this device';
+  String get afterHoursScoresOnDevice => 'Poäng på den här enheten';
 
   @override
   String get afterHoursGameOver => 'Game over';
 
   @override
   String afterHoursNewRank(int rank) {
-    return 'New #$rank on the board';
+    return 'Nytt #$rank på tavlan';
   }
 
   @override
-  String get afterHoursPlayAgain => 'Play again';
+  String get afterHoursPlayAgain => 'Spela igen';
 
   @override
-  String get afterHoursBackToArcade => 'Back to the arcade';
+  String get afterHoursBackToArcade => 'Tillbaka till spelhallen';
 
   @override
-  String get afterHoursArcade => 'Arcade';
+  String get afterHoursArcade => 'Arkad';
 
   @override
-  String get afterHoursLandscapeNote => 'Turns to landscape while you play';
+  String get afterHoursLandscapeNote =>
+      'Skärmen växlar till liggande läge medan du spelar';
 
   @override
   String get afterHoursTouch => 'Touch';
@@ -18375,49 +18376,50 @@ class AppLocalizationsSv extends AppLocalizations {
   String get afterHoursNewTag => 'NYTT';
 
   @override
-  String get afterHoursNoScores => 'No scores yet';
+  String get afterHoursNoScores => 'Inga resultat ännu';
 
   @override
-  String get afterHoursPerfect => 'PERFECT';
+  String get afterHoursPerfect => 'PERFEKT';
 
   @override
-  String get afterHoursBoxSet => 'BOX SET';
+  String get afterHoursBoxSet => 'BOX-SET';
 
   @override
-  String get afterHoursBufferRun => 'Buffer Run';
+  String get afterHoursBufferRun => 'Buffertkörning';
 
   @override
-  String get afterHoursBufferRunGenre => 'Endless runner with a gravity flip';
+  String get afterHoursBufferRunGenre =>
+      'Endless runner med ett gravitationshopp';
 
   @override
   String get afterHoursBufferRunPitch =>
-      'The runner from the loading screen finally gets somewhere to go. Double jump and gravity flips it onto the ceiling.';
+      'Löparen från laddningsskärmen kommer äntligen fram någonstans. Ett dubbelhopp och en gravitationsvändning får den att landa på taket.';
 
   @override
   String get afterHoursBufferRunRemote =>
-      'OK jumps, again mid-air to flip sides. Down slides. On the ceiling Up and Down swap.';
+      'OK, hopp – återigen i luften för att byta sida. Glider ner. På taket byter man upp och ner.';
 
   @override
   String get afterHoursBufferRunTouch =>
-      'Tap to jump, and tap again in the air to flip. Swipe toward the side you\'re running on to slide.';
+      'Tryck för att hoppa, och tryck igen i luften för att göra en volt. Svep åt den sida du springer på för att glida.';
 
   @override
-  String get afterHoursFastForward => 'Fast Forward';
+  String get afterHoursFastForward => 'Spola framåt';
 
   @override
-  String get afterHoursFastForwardGenre => 'Three-lane runner';
+  String get afterHoursFastForwardGenre => 'Trefältslöpare';
 
   @override
   String get afterHoursFastForwardPitch =>
-      'A sprint down three lobby aisles. Hop the low stuff, and remember the popcorn carts don\'t move for anyone.';
+      'En sprint genom tre gångar i foajén. Hoppa över de låga hindren, och kom ihåg att popcornvagnarna inte flyttar på sig för någon.';
 
   @override
   String get afterHoursFastForwardRemote =>
-      'Up and Down change lanes. OK jumps.';
+      'Upp och ner för att byta fil. OK för hopp.';
 
   @override
   String get afterHoursFastForwardTouch =>
-      'Swipe up or down to change lanes. Tap to jump.';
+      'Svep uppåt eller nedåt för att byta fil. Tryck för att hoppa.';
 
   @override
   String get afterHoursCableCrawl => 'Cable Crawl';
@@ -18427,106 +18429,106 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get afterHoursCableCrawlPitch =>
-      'Steer an HDMI cable around the back of the TV cabinet and plug into signal. Every bar makes it longer.';
+      'Dra en HDMI-kabel runt baksidan av TV-skåpet och anslut den till signalen. Varje stapel gör den längre.';
 
   @override
   String get afterHoursCableCrawlRemote =>
-      'Arrows turn. The cable never stops.';
+      'Pilarna vänder. Kabeln stannar aldrig.';
 
   @override
-  String get afterHoursCableCrawlTouch => 'Swipe to turn.';
+  String get afterHoursCableCrawlTouch => 'Svep för att vända.';
 
   @override
-  String get afterHoursCaseStack => 'Case Stack';
+  String get afterHoursCaseStack => 'Fallstapel';
 
   @override
-  String get afterHoursCaseStackGenre => 'One-button stacker';
+  String get afterHoursCaseStackGenre => 'Staplare med en knapp';
 
   @override
   String get afterHoursCaseStackPitch =>
-      'Build a shelf-high tower of Blu-ray cases, each one a title from your own library. Whatever hangs over the edge gets trimmed off, so land them dead on.';
+      'Bygg ett torn av Blu-ray-fodral som når upp till hyllans överkant, där varje fodral innehåller en titel från din egen samling. Allt som hänger över kanten skärs bort, så se till att placera dem precis rätt.';
 
   @override
-  String get afterHoursCaseStackRemote => 'OK drops the case.';
+  String get afterHoursCaseStackRemote => 'OK lägger ner ärendet.';
 
   @override
-  String get afterHoursCaseStackTouch => 'Tap anywhere to drop.';
+  String get afterHoursCaseStackTouch => 'Tryck var som helst för att släppa.';
 
   @override
-  String get afterHoursPixelPurge => 'Pixel Purge';
+  String get afterHoursPixelPurge => 'Pixelrensning';
 
   @override
   String get afterHoursPixelPurgeGenre => 'Paddle breaker';
 
   @override
   String get afterHoursPixelPurgePitch =>
-      'A bad encode left the picture full of blocky artifacts, and they creep down a little every second. Bounce the play button off the seek bar to clear them before they reach it.';
+      'En dålig kodning har gjort att bilden är full av blockiga artefakter, och de kryper lite grann nedåt för varje sekund. Tryck på uppspelningsknappen samtidigt som du håller muspekaren över sökreglaget för att ta bort dem innan de når dit.';
 
   @override
   String get afterHoursPixelPurgeRemote =>
-      'Left and Right slide the scrubber. The ball launches on its own.';
+      'Dra skrubbern åt vänster eller höger. Bollen skjuts iväg av sig själv.';
 
   @override
-  String get afterHoursPixelPurgeTouch => 'Drag to slide the scrubber.';
+  String get afterHoursPixelPurgeTouch => 'Dra för att flytta skjutreglaget.';
 
   @override
-  String get afterHoursHowToPlay => 'How to play';
+  String get afterHoursHowToPlay => 'Hur man spelar';
 
   @override
   String get afterHoursStart => 'Start';
 
   @override
-  String get afterHoursBackToGame => 'Back to the game';
+  String get afterHoursBackToGame => 'Tillbaka till spelet';
 
   @override
   String get afterHoursEnemies => 'Enemies';
 
   @override
-  String get afterHoursObstacles => 'Obstacles';
+  String get afterHoursObstacles => 'Hinder';
 
   @override
   String get afterHoursPowerups => 'Powerups';
 
   @override
-  String get afterHoursCastShieldLine => 'A shield that takes one hit.';
+  String get afterHoursCastShieldLine => 'Ett sköld som tål ett slag.';
 
   @override
-  String get afterHoursCastPointsLine => '25 points a piece.';
+  String get afterHoursCastPointsLine => '25 poäng vardera.';
 
   @override
   String get afterHoursCastLagBat => 'Lag Bat';
 
   @override
   String get afterHoursCastLagBatLine =>
-      'Swoops in at head height. Slide under it.';
+      'Den dyker ner i huvudhöjd. Glid under den.';
 
   @override
   String get afterHoursCastGremlin => 'Static Gremlin';
 
   @override
   String get afterHoursCastGremlinLine =>
-      'Hops along the floor or the ceiling toward you. Jump it.';
+      'Hoppar längs golvet eller taket mot dig. Hoppa över den.';
 
   @override
   String get afterHoursCastCable => 'Cable Coil';
 
   @override
   String get afterHoursCastCableLine =>
-      'Low on the floor or the ceiling. Jump it.';
+      'Lågt på golvet eller i taket. Hoppa över det.';
 
   @override
-  String get afterHoursCastBanner => 'Buffering Banner';
+  String get afterHoursCastBanner => 'Buffringsbanner';
 
   @override
   String get afterHoursCastBannerLine =>
-      'Slide under the sign. Its pole is a wall on the other side.';
+      'Kryp in under skylten. Stolpen fungerar som en vägg på andra sidan.';
 
   @override
-  String get afterHoursCastSkipIntro => 'Skip Intro';
+  String get afterHoursCastSkipIntro => 'Hoppa över introduktionen';
 
   @override
   String get afterHoursCastSkipIntroLine =>
-      'Three seconds of dash that smashes anything.';
+      'Tre sekunders sprint som krossar allt.';
 
   @override
   String get afterHoursCastPopcorn => 'Popcorn';
@@ -18536,36 +18538,37 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get afterHoursCastRollingReelLine =>
-      'Rolls down your lane faster than you run. Jump it.';
+      'Den rullar längs din fil snabbare än du springer. Hoppa över den.';
 
   @override
   String get afterHoursCastUsher => 'Usher';
 
   @override
-  String get afterHoursCastUsherLine =>
-      'Walks toward you and changes lanes once.';
+  String get afterHoursCastUsherLine => 'Går mot dig och byter fil en gång.';
 
   @override
   String get afterHoursCastVelvetRope => 'Velvet Rope';
 
   @override
-  String get afterHoursCastVelvetRopeLine => 'Low. Jump it or change lanes.';
+  String get afterHoursCastVelvetRopeLine =>
+      'Lågt. Hoppa över det eller byt fil.';
 
   @override
   String get afterHoursCastPopcornCart => 'Popcorn Cart';
 
   @override
-  String get afterHoursCastPopcornCartLine => 'Too tall to jump. Change lanes.';
+  String get afterHoursCastPopcornCartLine =>
+      'För högt för att hoppa. Byt fil.';
 
   @override
-  String get afterHoursCastFrontRowPass => 'Front Row Pass';
+  String get afterHoursCastFrontRowPass => 'Biljett till första raden';
 
   @override
   String get afterHoursCastMagnet => 'Magnet';
 
   @override
   String get afterHoursCastMagnetLine =>
-      'Pulls in tickets from every lane for eight seconds.';
+      'Hämtar biljetter från alla filer under åtta sekunder.';
 
   @override
   String get afterHoursCastTicket => 'Ticket';
