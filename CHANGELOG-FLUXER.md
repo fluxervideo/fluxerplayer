@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.7 — Favoritos al día
+
+- Favoritos: lo que dejas de tener como favorito sale de la lista al momento,
+  sin tener que salir y volver a entrar.
+
 ## 1.2.0-beta.6 — Dos servidores
 
 - Con «Entrar con Fluxer», la app entra sola en todos los servidores de tu
