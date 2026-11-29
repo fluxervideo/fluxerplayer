@@ -6,6 +6,8 @@ import '../../auth/store/authentication_store.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../data/utils/merged_copies.dart';
+import '../../fluxer/hub/fluxer_companions.dart'; // FLUXER:
+import '../../fluxer/hub/fluxer_direct_paths.dart'; // FLUXER:
 import '../../l10n/app_localizations.dart';
 import '../../util/media_source_summary.dart';
 import '../theme/app_theme_controller.dart';
@@ -33,7 +35,7 @@ Future<void> openPickedCopy(
   AggregatedItem item,
   void Function(AggregatedItem copy) open,
 ) async {
-  final copies = copiesOf(item);
+  var copies = copiesOf(item);
   if (copies.length < 2) {
     open(item);
     return;
@@ -41,8 +43,18 @@ Future<void> openPickedCopy(
   if (_picking) return;
   _picking = true;
   try {
-    final details = await Future.wait(copies.map(_detailsOf));
+    var details = await Future.wait(copies.map(_detailsOf));
     if (!context.mounted) return;
+    // FLUXER: fuera las copias que son el mismo archivo que otra.
+    final keep = _fluxerWithoutSameFile(copies, details);
+    if (keep.length < copies.length) {
+      copies = [for (final i in keep) copies[i]];
+      details = [for (final i in keep) details[i]];
+      if (copies.length == 1) {
+        open(copies.first);
+        return;
+      }
+    }
     final l10n = AppLocalizations.of(context);
     final picked = await TrackSelectorDialog.show(
       context,
@@ -59,6 +71,43 @@ Future<void> openPickedCopy(
   }
 }
 
+// FLUXER: hasta que un servidor deja de ver por red las carpetas de un
+// acompañante, el mismo archivo sale dos veces: en el acompañante y en el
+// principal (en una carpeta que la app ya lee directa). Se quita la del
+// principal solo si el acompañante tiene un archivo con el mismo nombre.
+// Devuelve los índices de las copias que se quedan.
+List<int> _fluxerWithoutSameFile(
+  List<AggregatedItem> copies,
+  List<Map<String, dynamic>?> details,
+) {
+  String? pathOf(int i) => ((details[i]?['MediaSources'] as List?)
+          ?.whereType<Map>()
+          .firstOrNull?['Path'] ??
+      details[i]?['Path']) as String?;
+  String fileName(String path) => path.split(RegExp(r'[/\\]')).last.toLowerCase();
+
+  final companionFiles = <String>{
+    for (var i = 0; i < copies.length; i++)
+      if (FluxerCompanions.isCompanionServer(copies[i].serverId) && pathOf(i) != null)
+        fileName(pathOf(i)!),
+  };
+  if (companionFiles.isEmpty) return [for (var i = 0; i < copies.length; i++) i];
+
+  final factory = GetIt.instance<MediaServerClientFactory>();
+  return [
+    for (var i = 0; i < copies.length; i++)
+      if (!(() {
+        final path = pathOf(i);
+        if (path == null || FluxerCompanions.isCompanionServer(copies[i].serverId)) return false;
+        final baseUrl = factory.getClientIfExists(copies[i].serverId)?.baseUrl;
+        return baseUrl != null &&
+            FluxerDirectPaths.urlFor(baseUrl, path) != null &&
+            companionFiles.contains(fileName(path));
+      })())
+        i,
+  ];
+}
+
 Future<Map<String, dynamic>?> _detailsOf(AggregatedItem copy) async {
   final client = GetIt.instance<MediaServerClientFactory>().getClientIfExists(
     copy.serverId,
@@ -66,7 +115,7 @@ Future<Map<String, dynamic>?> _detailsOf(AggregatedItem copy) async {
   if (client == null) return null;
   try {
     return await client.itemsApi
-        .getItem(copy.id, fields: 'MediaSources')
+        .getItem(copy.id, fields: 'MediaSources,Path') // FLUXER: Path
         .timeout(_detailsTimeout);
   } catch (_) {
     return null;
