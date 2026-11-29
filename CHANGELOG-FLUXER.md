@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.6 — Dos servidores
+
+- Con «Entrar con Fluxer», la app entra sola en todos los servidores de tu
+  cuenta y junta su contenido: las bibliotecas con el mismo nombre salen como
+  una sola, igual que «Seguir viendo» y lo último añadido.
+- Reportar un problema de un título lo manda al servidor donde está.
+- Traducciones nuevas de Moonfin.
+
 ## 1.2.0-beta.5 — Cargar por adelantado
 
 - Nuevo en Ajustes → Calidad: «Cargar por adelantado», cuánto vídeo se carga
