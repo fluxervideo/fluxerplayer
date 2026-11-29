@@ -23,6 +23,7 @@ import '../../util/platform_detection.dart';
 import '../fluxer_routes.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../hub/fluxer_companions.dart';
 import '../hub/fluxer_servers.dart';
 import '../hub/fluxer_subscription_card.dart';
 import 'fluxer_login_screen.dart';
@@ -127,6 +128,7 @@ class _FluxerStartScreenState extends State<FluxerStartScreen> {
     }
     await _authStore.removeUser(account.server.id, account.user.id);
     await FluxerServers.removeUser(account.server.id, account.user.id);
+    await FluxerCompanions.removeFor(account.server.id, account.user.id);
   }
 
   String? _avatarUrl(_Account account) {

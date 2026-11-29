@@ -15,8 +15,52 @@ String mergedLibraryId(String collectionType) =>
 /// The collection type [libraryId] merges, or null for a server's own library.
 String? mergedLibraryType(String libraryId) =>
     libraryId.startsWith(_mergedLibraryIdPrefix)
-    ? libraryId.substring(_mergedLibraryIdPrefix.length)
+    ? libraryId.substring(_mergedLibraryIdPrefix.length).split('|').first // FLUXER: sin el nombre
     : null;
+
+// FLUXER: bibliotecas juntadas por nombre (cuentas de Fluxer con servidores
+// acompañantes): `merged-<tipo>|<nombre>`.
+String fluxerMergedLibraryId(String collectionType, String name) =>
+    '$_mergedLibraryIdPrefix$collectionType|${name.trim().toLowerCase()}';
+
+/// El nombre (en minúsculas) de una biblioteca juntada por nombre, o null.
+String? fluxerMergedLibraryName(String libraryId) {
+  if (!libraryId.startsWith(_mergedLibraryIdPrefix)) return null;
+  final bar = libraryId.indexOf('|');
+  return bar < 0 ? null : libraryId.substring(bar + 1);
+}
+
+/// Las bibliotecas del mismo tipo y nombre de varios servidores, como una
+/// sola (con el nombre y la imagen de la primera). Las demás, con su nombre.
+List<AggregatedLibrary> fluxerMergeLibrariesByName(List<AggregatedLibrary> libraries) {
+  final groups = <String, List<AggregatedLibrary>>{};
+  for (final library in libraries) {
+    groups.putIfAbsent('${library.collectionType}|${library.name.trim().toLowerCase()}', () => []).add(library);
+  }
+  final merged = <AggregatedLibrary>[];
+  final done = <String>{};
+  for (final library in libraries) {
+    final key = '${library.collectionType}|${library.name.trim().toLowerCase()}';
+    if (!done.add(key)) continue;
+    final members = groups[key]!;
+    final servers = members.map((l) => l.serverId).toSet();
+    if (servers.length < 2 || !const {'movies', 'tvshows'}.contains(library.collectionType)) {
+      merged.addAll(members);
+      continue;
+    }
+    merged.add(AggregatedLibrary(
+      id: fluxerMergedLibraryId(library.collectionType, library.name),
+      name: library.name,
+      collectionType: library.collectionType,
+      serverId: library.serverId,
+      imageItemId: library.id,
+      primaryImageAspectRatio: library.primaryImageAspectRatio,
+      imageTags: library.imageTags,
+      backdropImageTags: library.backdropImageTags,
+    ));
+  }
+  return merged;
+}
 
 /// Puts every server's movie libraries behind one library and their show
 /// libraries behind another, for each type at least two servers hold. The

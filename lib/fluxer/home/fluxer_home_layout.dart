@@ -12,6 +12,8 @@ import '../../preference/home_section_config.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/home_refresh_bus.dart';
+import '../../data/repositories/multi_server_repository.dart';
+import '../hub/fluxer_companions.dart';
 import '../hub/fluxer_servers.dart';
 
 class FluxerHomeLayout {
@@ -237,5 +239,89 @@ class FluxerHomeLayout {
     }
     final response = await _dio(client).get<Map<String, dynamic>>('/Users/$userId/Items', queryParameters: params);
     return response.data ?? const {'Items': [], 'TotalRecordCount': 0};
+  }
+
+  /// Una fila de colección (kind boxset) junta la colección del mismo nombre
+  /// de cada servidor acompañante (otra parte del contenido). Devuelve la
+  /// respuesta de cada uno con el id de su servidor, sin lo que ya trae la
+  /// colección principal (mismo id de TMDb).
+  static Future<List<(String, Map<String, dynamic>)>> companionRowItems(
+    MediaServerClient primary,
+    String primaryServerId,
+    Map<String, dynamic> primaryResponse,
+    String? additionalData,
+  ) async {
+    Map<String, dynamic> query = const {};
+    try {
+      query = (jsonDecode(additionalData ?? '{}') as Map).cast<String, dynamic>();
+    } catch (_) {}
+    final parentId = query['parentId'] as String?;
+    if (query['kind'] != 'boxset' || parentId == null) return const [];
+    if (!GetIt.instance.isRegistered<MultiServerRepository>()) return const [];
+    final sessions = (await GetIt.instance<MultiServerRepository>().getLoggedInServers())
+        .where((s) => s.server.id != primaryServerId && FluxerCompanions.isCompanionServer(s.server.id))
+        .toList();
+    if (sessions.isEmpty) return const [];
+
+    final name = await _collectionName(primary, parentId);
+    if (name == null) return const [];
+    final seen = _tmdbIds(primaryResponse);
+
+    final result = <(String, Map<String, dynamic>)>[];
+    for (final session in sessions) {
+      try {
+        final api = session.client.itemsApi;
+        final found = await api.getItems(includeItemTypes: const ['BoxSet'], recursive: true, searchTerm: name, limit: 20);
+        final match = ((found['Items'] as List?) ?? const [])
+            .whereType<Map>()
+            .firstWhere((c) => (c['Name'] as String?)?.toLowerCase() == name.toLowerCase(), orElse: () => const {});
+        final id = match['Id'] as String?;
+        if (id == null) continue;
+        final items = await api.getItems(
+          parentId: id,
+          limit: 60,
+          fields: 'PrimaryImageAspectRatio,BasicSyncInfo,Overview,ProductionYear,Genres,'
+              'CommunityRating,OfficialRating,ProviderIds,ChildCount,RecursiveItemCount',
+          enableImageTypes: 'Primary,Backdrop,Thumb,Logo',
+          imageTypeLimit: 1,
+          enableTotalRecordCount: false,
+        );
+        final fresh = ((items['Items'] as List?) ?? const []).whereType<Map>().where((it) {
+          final tmdb = _tmdbOf(it);
+          return tmdb == null || seen.add(tmdb);
+        }).toList();
+        if (fresh.isNotEmpty) result.add((session.server.id, {'Items': fresh, 'TotalRecordCount': fresh.length}));
+      } catch (_) {
+        // Un acompañante caído no rompe la fila: sale solo lo del principal.
+      }
+    }
+    return result;
+  }
+
+  static final _collectionNames = <String, String>{};
+
+  static Future<String?> _collectionName(MediaServerClient client, String id) async {
+    final cached = _collectionNames[id];
+    if (cached != null) return cached;
+    try {
+      final res = await client.itemsApi.getItems(ids: [id], limit: 1);
+      final name = ((res['Items'] as List?)?.firstOrNull as Map?)?['Name'] as String?;
+      if (name != null) _collectionNames[id] = name;
+      return name;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Set<String> _tmdbIds(Map<String, dynamic> response) => {
+        for (final it in ((response['Items'] as List?) ?? const []).whereType<Map>())
+          if (_tmdbOf(it) case final t?) t,
+      };
+
+  static String? _tmdbOf(Map it) {
+    final ids = it['ProviderIds'];
+    if (ids is! Map) return null;
+    final v = ids['Tmdb'] ?? ids['tmdb'];
+    return v == null || '$v'.isEmpty ? null : '${it['Type']}:$v';
   }
 }

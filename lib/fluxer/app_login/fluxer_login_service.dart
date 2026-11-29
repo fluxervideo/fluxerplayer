@@ -11,6 +11,7 @@ import '../../auth/repositories/server_repository.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../auth/store/authentication_store.dart';
 import '../fluxer_config.dart';
+import '../hub/fluxer_companions.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_servers.dart';
 import '../../preference/user_preferences.dart';
@@ -191,7 +192,17 @@ class FluxerLoginService {
     // Las filas de inicio que manda Emby para esta cuenta.
     unawaited(FluxerHomeLayout.refresh());
 
+    // Y los servidores acompañantes (otra parte del contenido), ya.
+    unawaited(_syncCompanions());
+
     return FluxerLoginResult(serverId: server.id, switched: switched);
+  }
+
+  static Future<void> _syncCompanions() async {
+    try {
+      final me = await FluxerHubClient.instance.me(fresh: true);
+      if (me != null) await FluxerCompanions.sync(me);
+    } catch (_) {}
   }
 
   // Igual que buildServerAuthorizationHeader (packages/server_core,

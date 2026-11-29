@@ -28,6 +28,7 @@ class _LibrariesCategoryScreen extends StatelessWidget {
                 onTap: () =>
                     context.pushSettingsScreen(const LibraryOrderScreen()),
               ),
+              if (!fluxerIsLocked(UserPreferences.enableMultiServerLibraries.key)) ...[ // FLUXER: la fija Fluxer
               SwitchPreferenceTile(
                 preference: UserPreferences.enableMultiServerLibraries,
                 title: l10n.multiServerLibraries,
@@ -50,6 +51,7 @@ class _LibrariesCategoryScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              ],
               if (FluxerFeatures.books) // FLUXER:
               SwitchPreferenceTile(
                 preference: UserPreferences.showBookDiscoverTab,

@@ -1367,12 +1367,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       'my media',
       'navbar',
     ]),
+    if (!fluxerIsLocked('enable_multi_server_libraries')) // FLUXER: la fija Fluxer
     libraries.leaf(
       'enable_multi_server_libraries',
       l10n.multiServerLibraries,
       subtitle: l10n.showLibrariesFromAllServers,
     ),
-    if (FluxerFeatures.books) // FLUXER:
+    if (FluxerFeatures.books && !fluxerIsLocked('enable_multi_server_libraries')) // FLUXER:
     libraries.leaf(
       'merge_libraries_by_type',
       l10n.mergeLibrariesByType,

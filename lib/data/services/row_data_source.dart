@@ -2632,6 +2632,10 @@ class RowDataSource {
         final fluxerRow = await FluxerHomeLayout.serverRowItems(_client, section, additionalData);
         if (fluxerRow != null) {
           final fluxerItems = _parseItems(fluxerRow, serverId);
+          // FLUXER: y la colección del mismo nombre de los servidores acompañantes.
+          for (final (companionId, companionRow) in await FluxerHomeLayout.companionRowItems(_client, serverId, fluxerRow, additionalData)) {
+            fluxerItems.addAll(_parseItems(companionRow, companionId));
+          }
           return HomeRow(id: rowId, title: title, rowType: HomeRowType.pluginDynamic, items: fluxerItems, totalCount: fluxerItems.length);
         }
         final api = _client.itemsApi;

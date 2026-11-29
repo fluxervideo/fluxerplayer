@@ -10,6 +10,8 @@ import '../../ui/widgets/settings/preference_tiles.dart';
 import '../../util/platform_detection.dart';
 import '../widgets/fluxer_tile.dart';
 import '../fluxer_strings.dart';
+import '../../auth/repositories/server_repository.dart';
+import 'fluxer_companions.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_portal.dart';
 
@@ -113,6 +115,10 @@ class _ReportDialogState extends State<_ReportDialog> {
         embyItemType: item.type,
         seasonNumber: item.type == 'Episode' ? item.parentIndexNumber : null,
         episodeNumber: item.type == 'Episode' ? item.indexNumber : null,
+        // Si el título es de un servidor acompañante, cuál (el Hub lo apunta ahí).
+        serverUrl: FluxerCompanions.isCompanionServer(item.serverId)
+            ? GetIt.instance<ServerRepository>().getServer(item.serverId)?.address
+            : null,
       );
       if (id != null && id > 0 && _canAttach && _attachDiagnostic) {
         try {
