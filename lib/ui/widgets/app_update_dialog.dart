@@ -160,10 +160,15 @@ Future<void> _downloadAndInstallWindowsUpdate(
 
   try {
     final tempDir = await getTemporaryDirectory();
-    final file = File('${tempDir.path}${Platform.pathSeparator}moonfin_updater.exe');
+    // FLUXER: con nuestro nombre; el de Moonfin que dejaron versiones viejas, fuera.
+    final file = File('${tempDir.path}${Platform.pathSeparator}FluxerPlayer_updater.exe');
     if (await file.exists()) {
       await file.delete();
     }
+    final oldFile = File('${tempDir.path}${Platform.pathSeparator}moonfin_updater.exe');
+    try {
+      if (await oldFile.exists()) await oldFile.delete();
+    } catch (_) {}
 
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 15);
