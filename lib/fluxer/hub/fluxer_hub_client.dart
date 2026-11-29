@@ -159,6 +159,7 @@ class FluxerHubClient {
     String? embyItemType,
     int? seasonNumber,
     int? episodeNumber,
+    String? serverUrl,
   }) async {
     final response = await _request(
       (options) => _dio.post<dynamic>(
@@ -173,6 +174,7 @@ class FluxerHubClient {
           'emby_item_type': ?embyItemType,
           'season_number': ?seasonNumber,
           'episode_number': ?episodeNumber,
+          'server_url': ?serverUrl,
         },
       ),
       rethrowErrors: true,
