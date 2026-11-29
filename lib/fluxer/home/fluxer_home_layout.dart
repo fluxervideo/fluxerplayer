@@ -266,7 +266,7 @@ class FluxerHomeLayout {
       'SortBy': section['SortBy'] ?? 'SortName',
       'SortOrder': section['SortOrder'] ?? 'Ascending',
       'Fields': 'PrimaryImageAspectRatio,ChildCount,RecursiveItemCount',
-      'EnableImageTypes': 'Primary,Backdrop,Thumb',
+      'EnableImageTypes': 'Primary,Backdrop,Thumb,Banner',
       'ImageTypeLimit': 1,
       'Limit': 300,
     });

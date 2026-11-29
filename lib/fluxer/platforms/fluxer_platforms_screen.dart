@@ -4,13 +4,19 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
-import 'package:server_core/server_core.dart';
+import 'package:server_core/server_core.dart' hide ImageType;
 
+import '../../l10n/app_localizations.dart';
+import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/destinations.dart';
+import '../../ui/widgets/focus/focusable_toolbar_button.dart';
 import '../../ui/widgets/focus/request_initial_focus.dart';
 import '../../ui/widgets/media_card.dart';
+import '../../ui/widgets/overlay_sheet.dart';
+import '../../ui/widgets/poster_size_settings_dialog.dart';
 import '../../ui/widgets/skeleton/skeleton_library_grid.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
@@ -20,6 +26,18 @@ class FluxerPlatformsScreen extends StatefulWidget {
   const FluxerPlatformsScreen({super.key});
 
   static const route = '/fluxer/platforms';
+
+  /// Tipo de imagen y tamaño de los carteles (rueda de ajustes de la pantalla).
+  static const imageType = EnumPreference(
+    key: 'fluxer_platforms_image_type',
+    defaultValue: ImageType.poster,
+    values: ImageType.values,
+  );
+  static const posterSize = EnumPreference(
+    key: 'fluxer_platforms_poster_size',
+    defaultValue: PosterSize.large,
+    values: PosterSize.gridValues,
+  );
 
   @override
   State<FluxerPlatformsScreen> createState() => _FluxerPlatformsScreenState();
@@ -58,10 +76,55 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
 
   double get _scale => _prefs.get(UserPreferences.desktopUiScale).scaleFactor;
 
-  String? _imageUrl(Map<String, dynamic> item, int maxWidth) {
-    final tag = (item['ImageTags'] as Map?)?['Primary'] as String?;
-    if (tag == null) return null;
-    return _client.imageApi.getPrimaryImageUrl(item['Id'] as String, maxWidth: maxWidth, tag: tag);
+  ImageType get _imageType => _prefs.get(FluxerPlatformsScreen.imageType);
+  PosterSize get _posterSize => _prefs.get(FluxerPlatformsScreen.posterSize);
+
+  double get _aspectRatio => switch (_imageType) {
+        ImageType.poster => 2 / 3,
+        ImageType.thumb => 16 / 9,
+        ImageType.banner => kBannerAspectRatio,
+      };
+
+  double get _targetWidth => _scale *
+      switch (_imageType) {
+        ImageType.poster => _posterSize.portraitHeight * (2 / 3),
+        ImageType.thumb => _posterSize.landscapeHeight * (16 / 9),
+        ImageType.banner => kBannerCardHeight * kBannerAspectRatio,
+      };
+
+  /// La imagen del tipo elegido; si la colección no la tiene, su cartel
+  /// entero dentro de la tarjeta (`fit`).
+  (String?, bool) _image(Map<String, dynamic> item, int maxWidth) {
+    final id = item['Id'] as String;
+    final tags = (item['ImageTags'] as Map?) ?? const {};
+    final api = _client.imageApi;
+    switch (_imageType) {
+      case ImageType.thumb:
+        if (tags['Thumb'] case final String tag) return (api.getThumbImageUrl(id, maxWidth: maxWidth, tag: tag), false);
+        final backdrops = item['BackdropImageTags'];
+        if (backdrops is List && backdrops.isNotEmpty) {
+          return (api.getBackdropImageUrl(id, maxWidth: maxWidth, tag: backdrops.first as String?), false);
+        }
+      case ImageType.banner:
+        if (tags['Banner'] case final String tag) return (api.getBannerImageUrl(id, maxWidth: maxWidth, tag: tag), false);
+      case ImageType.poster:
+        break;
+    }
+    final primary = tags['Primary'] as String?;
+    if (primary == null) return (null, false);
+    return (api.getPrimaryImageUrl(id, maxWidth: maxWidth, tag: primary), _imageType != ImageType.poster);
+  }
+
+  Future<void> _showSettings() async {
+    await showFocusRestoringDialog(
+      context: context,
+      builder: (_) => PosterSizeSettingsDialog(
+        prefs: _prefs,
+        imageTypePreference: FluxerPlatformsScreen.imageType,
+        posterSizePreference: FluxerPlatformsScreen.posterSize,
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   int _count(Map<String, dynamic> item) =>
@@ -76,22 +139,45 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
       child: Scaffold(
         backgroundColor: AppColorScheme.background,
         body: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(
                 hPad,
-                compact ? MediaQuery.paddingOf(context).top + 12 : 28.0,
+                compact ? MediaQuery.paddingOf(context).top + 8 : 20.0,
                 hPad,
-                4,
+                8,
               ),
-              child: Text(
-                _title ?? strings.platforms,
-                style: TextStyle(
-                  fontSize: (compact ? 24 : 30) * _scale,
-                  fontWeight: FontWeight.w300,
-                  color: AppColorScheme.onSurface,
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FocusableToolbarButton(
+                    icon: Icons.home,
+                    size: 42 * _scale,
+                    iconSize: 24 * _scale,
+                    tooltip: AppLocalizations.of(context).home,
+                    onTap: () => context.go(Destinations.home),
+                  ),
+                  SizedBox(width: 4 * _scale),
+                  FocusableToolbarButton(
+                    icon: Icons.settings,
+                    size: 42 * _scale,
+                    iconSize: 24 * _scale,
+                    tooltip: AppLocalizations.of(context).displaySettings,
+                    onTap: _showSettings,
+                  ),
+                  SizedBox(width: 12 * _scale),
+                  Flexible(
+                    child: Text(
+                      _title ?? strings.platforms,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 26 * _scale,
+                        fontWeight: FontWeight.w300,
+                        color: AppColorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(child: _body(strings, compact, hPad)),
@@ -102,7 +188,7 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
   }
 
   Widget _body(FluxerStrings strings, bool compact, double hPad) {
-    if (_loading) return const SkeletonLibraryGrid(aspectRatio: 2 / 3);
+    if (_loading) return SkeletonLibraryGrid(aspectRatio: _aspectRatio);
     if (_items.isEmpty) {
       return Center(
         child: Text(
@@ -114,17 +200,17 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
     final expansion = _prefs.get(UserPreferences.cardFocusExpansion);
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Carteles más grandes que los de las filas de inicio.
-        final targetWidth = compact ? 150.0 : 230.0 * _scale;
+        final targetWidth = _targetWidth;
+        final aspect = _aspectRatio;
         final spacing = MediaCard.focusGap(targetWidth, minimum: compact ? 12 : 20 * _scale);
         final columns = ((constraints.maxWidth - hPad * 2 + spacing) / (targetWidth + spacing))
             .floor()
-            .clamp(2, 8);
+            .clamp(_imageType == ImageType.banner || compact ? 1 : 2, compact ? 4 : 8);
         final cardWidth = (constraints.maxWidth - hPad * 2 - spacing * (columns - 1)) / columns;
-        final cardHeight = MediaCard.layoutHeight(context, width: cardWidth, aspectRatio: 2 / 3, hasSubtitle: true);
-        final headroom = MediaCard.focusHeadroom(cardWidth * 3 / 2, expansion: expansion) + MediaCard.focusRingOutset;
+        final cardHeight = MediaCard.layoutHeight(context, width: cardWidth, aspectRatio: aspect, hasSubtitle: true);
+        final headroom = MediaCard.focusHeadroom(cardWidth / aspect, expansion: expansion) + MediaCard.focusRingOutset;
         final dpr = MediaQuery.devicePixelRatioOf(context);
-        final imageWidth = (cardWidth * dpr).round().clamp(200, 900);
+        final imageWidth = (cardWidth * dpr).round().clamp(200, 1400);
         return GridView.builder(
           padding: EdgeInsets.fromLTRB(hPad, 16 + headroom, hPad, 40),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -137,12 +223,14 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
           itemBuilder: (context, index) {
             final item = _items[index];
             final count = _count(item);
+            final (imageUrl, fit) = _image(item, imageWidth);
             return MediaCard(
               title: item['Name'] as String? ?? '',
               subtitle: count > 0 ? strings.titlesCount(count) : null,
-              imageUrl: _imageUrl(item, imageWidth),
+              imageUrl: imageUrl,
+              fitImage: fit,
               width: double.infinity,
-              aspectRatio: 2 / 3,
+              aspectRatio: aspect,
               itemType: 'BoxSet',
               cardFocusExpansion: expansion,
               autofocus: index == 0,
