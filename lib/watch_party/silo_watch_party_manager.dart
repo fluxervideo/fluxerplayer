@@ -937,7 +937,7 @@ class SiloWatchPartyManager extends ChangeNotifier {
         s,
   ];
 
-  /// The file's default audio track, so every member hears the same one
+  /// The file's default audio track, so every member starts on the same one
   /// whatever their own language preferences.
   static int? defaultAudioIndex(Map<String, dynamic>? source) {
     final audio = streamsOf(source, 'Audio');
@@ -1695,6 +1695,16 @@ class SiloWatchPartyManager extends ChangeNotifier {
   bool get _attached {
     final session = _sessionId;
     return session != null && _room?.attachedSessionId == session;
+  }
+
+  /// Whether a pause or resume now would be taken by the room and do
+  /// nothing, because this viewer can't control a host-only room.
+  bool get blocksTransport {
+    final room = _room;
+    return !_applying &&
+        room != null &&
+        room.isPlaying &&
+        room.canControlTransport != true;
   }
 
   Future<bool> _intercept(TransportAction action, {Duration? position}) async {

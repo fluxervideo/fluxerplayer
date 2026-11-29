@@ -26,14 +26,17 @@ import '../../../data/utils/chapter_markers.dart';
 import '../../../data/utils/episode_cast_utils.dart';
 import '../../../data/utils/server_trickplay.dart';
 import '../../../data/utils/trickplay_headers.dart';
+import '../../../playback/now_playing_artwork.dart';
 import '../../../playback/subtitle_style.dart';
 import '../../../playback/subtitle_view_config.dart';
 import '../../../playback/system_volume.dart';
 import '../../../util/fullscreen_helper.dart';
 import '../../../util/scroll_sensitivity_binding.dart';
+import '../../widgets/horizontal_scroll_section.dart';
 import '../../widgets/image_source.dart';
 import '../../widgets/marquee_text.dart';
 import '../../widgets/player_volume_control.dart';
+import '../../widgets/playback/playback_stats_overlay.dart';
 import '../../widgets/playback/playback_time_row.dart';
 import '../../widgets/playback/player_logo.dart';
 import '../../widgets/playback/seek_icons.dart';
@@ -48,6 +51,7 @@ import '../../../playback/mpv_letterbox_crop.dart';
 import '../../widgets/aether_video_view.dart';
 import '../../../playback/playback_lifecycle_handler.dart';
 import '../../../playback/playback_info_sections.dart';
+import '../../../playback/playback_network_stats.dart';
 import '../../../playback/hdr_stream_capability.dart';
 import '../../../playback/cinema_skip_controller.dart';
 import '../../../data/models/aggregated_item.dart';
@@ -101,6 +105,8 @@ import '../../widgets/playback/still_watching_dialog.dart';
 import '../../widgets/playback/stream_info_dialog.dart';
 import '../../widgets/keyboard_shortcuts/keyboard_shortcut_reference.dart';
 import '../../../playback/player_key_bindings.dart';
+import '../../../playback/paused_background_exit.dart';
+import '../../../playback/rewind_subtitles.dart';
 import '../../widgets/syncplay/syncplay_player_button.dart';
 import '../../widgets/syncplay/watch_party_player_button.dart';
 import '../../../syncplay/syncplay_manager.dart';
@@ -205,6 +211,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       ? GetIt.instance<MediaKitPlayerBackend>()
       : null;
   final _prefs = GetIt.instance<UserPreferences>();
+  late final _rewindSubtitles = RewindSubtitles(_manager, _prefs);
   // App lifetime and shared with the mini player, so minimizing does not
   // flip the display out of HDR while the video carries on in the bar.
   final _autoHdrSwitcher = VideoMiniPlayerController.instance.autoHdrSwitcher;
@@ -258,6 +265,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         ? backend
         : null;
   }
+
+  bool _playbackStatsVisible = false;
 
   Media3PlayerBackend? get _activeMedia3Backend {
     final backend = _activeBackend;
@@ -349,6 +358,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   double _seekValue = 0;
   Duration? _pendingScrubSeekTarget;
   Duration? _lastScrubCommitTarget;
+  Duration? _directSeekTarget;
+  Timer? _directSeekSettle;
   int _scrubSeekCommitId = 0;
   bool _wasPlayingBeforeScrubPause = false;
   // True for a paused scrub session's whole lifetime; unlike
@@ -411,6 +422,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   DateTime? _userLeftAppAt;
   bool _videoNeedsReattachAfterScreenOff = false;
   Timer? _tvBackgroundExitTimer;
+  late final _pausedBackgroundExit = PausedBackgroundExit(
+    // A cast, a party or picture in picture still needs the player.
+    mayClose: () =>
+        _state.isPaused &&
+        !_isInPiP &&
+        _castService.activeKind == null &&
+        _syncPlayManager?.state.enabled != true &&
+        _watchParty?.controlsPlayback != true,
+    close: () => unawaited(_exitPlayback()),
+  );
   Timer? _tvTemporarySpeedHoldTimer;
   DateTime? _suppressBackNavigationUntil;
   bool _isPlayerMutationInFlight = false;
@@ -543,11 +564,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   double _verticalDragStartValue = 0.0;
   bool _verticalDragIsVolume = false;
   bool _verticalDragIgnored = false;
+  // Where a sideways swipe started, set only while that swipe seeks.
+  Duration? _swipeSeekFrom;
+  double _swipeSeekStartX = 0.0;
   late final _surfaceTaps = PlayerSurfaceTaps(
     onSingleTap: () {
       if (mounted) _toggleControls();
     },
     onDoubleTap: _onSurfaceDoubleTap,
+    onTwoFingerTap: () {
+      if (mounted) _togglePlayPause();
+    },
   );
   DateTime? _lastDesktopClickAt;
   bool _wasPlayingBeforeDesktopClick = false;
@@ -1064,6 +1091,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         // Stream indexes belong to the file they came from, so the next item
         // must not have a track from the last one put back on it.
         _subtitleIndexBeforeQuickOff = null;
+        _rewindSubtitles.reset();
         if (isPreroll) {
           _controlsVisible = false;
           _isOsdLocked = false;
@@ -1203,6 +1231,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _removeZoomModeToastOverlay();
     _skipForwardTimer?.cancel();
     _skipBackwardTimer?.cancel();
+    _directSeekSettle?.cancel();
     _surfaceTaps.cancel();
     _persistVolumeTimer?.cancel();
     if (PlatformDetection.isDesktop || PlatformDetection.isWeb) {
@@ -1251,6 +1280,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _completedSub?.cancel();
     _endedByServerSub?.cancel();
     _tvBackgroundExitTimer?.cancel();
+    _pausedBackgroundExit.dispose();
     FocusManager.instance.removeListener(_restoreOverlayFocus);
     _overlayFocus.removeListener(_onOverlayFocusChanged);
     _overlayFocus.dispose();
@@ -1581,6 +1611,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
+    if (PlatformDetection.isIOS) {
+      _pausedBackgroundExit.onLifecycleChanged(lifecycleState);
+    }
     if (lifecycleState != AppLifecycleState.resumed) {
       _cancelTemporarySpeed();
       _endHeldSeek();
@@ -2404,6 +2437,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
     _checkSegments(position);
     _checkNextUp(position);
+    _rewindSubtitles.onPosition(position);
   }
 
   void _syncAirPlayPlaybackState({Duration? position}) {
@@ -3142,16 +3176,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         _scheduleHide(delay: hideDelay);
         return;
       }
-      final playing = _state.isPlaying;
-      if (!playing && !_hasPausedDescriptionCard) return;
-      setState(() {
-        _controlsVisible = false;
-        if (playing &&
-            PlatformDetection.isMobile &&
-            _prefs.get(UserPreferences.osdLockEnabled)) {
-          _isOsdLocked = true;
-        }
-      });
+      if (!_state.isPlaying && !_hasPausedDescriptionCard) return;
+      setState(() => _controlsVisible = false);
     });
   }
 
@@ -3323,7 +3349,25 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   // the seek goes straight through.
   Future<void> _seekDirect(Duration target) {
     _dropScrubSession(resume: true);
+    _directSeekTarget = target;
+    _directSeekSettle?.cancel();
+    _directSeekSettle = Timer(
+      _scrubSeekConvergeTimeout,
+      () => _directSeekTarget = null,
+    );
     return _manager.seekTo(target);
+  }
+
+  // The player reports its new position a moment after a seek, so a quick
+  // follow-up seek has to start from where the last one was going.
+  Duration get _seekBasePosition {
+    final target = _directSeekTarget;
+    final live = _transportPosition;
+    if (target == null ||
+        (live - target).abs() <= _scrubSeekConvergeTolerance) {
+      return live;
+    }
+    return target;
   }
 
   void _dropScrubSession({required bool resume}) {
@@ -3344,7 +3388,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   void _seekRelative(int ms, {bool showControls = true}) {
     _noteViewerActivity();
     _suppressSeekPrompts();
-    final target = _transportPosition + Duration(milliseconds: ms);
+    final from = _seekBasePosition;
+    final target = from + Duration(milliseconds: ms);
     final clamped = Duration(
       milliseconds: target.inMilliseconds.clamp(
         0,
@@ -3352,6 +3397,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       ),
     );
     _prefetchTrickplayDirectional(clamped, forward: ms > 0);
+    _noteSeekForSubtitles(from, clamped);
     _seekDirect(clamped);
     _lastSeekTime = DateTime.now();
     if (showControls) {
@@ -3359,17 +3405,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
   }
 
+  // While a released commit is still converging, the pending target is
+  // already null but _state.position still reads pre-seek. A quick follow-up
+  // press or swipe based on it would jump back to the old position.
+  Duration get _scrubBasePosition =>
+      _pendingScrubSeekTarget ??
+      (_isSeeking ? _lastScrubCommitTarget : null) ??
+      _seekBasePosition;
+
   void _seekRelativeAccumulate(int ms) {
     _noteViewerActivity();
     _suppressSeekPrompts();
-    // While a released commit is still converging, the pending target is
-    // already null but _state.position still reads pre-seek - basing a quick
-    // follow-up press on it would jump back to the old position.
-    final basePosition =
-        _pendingScrubSeekTarget ??
-        (_isSeeking ? _lastScrubCommitTarget : null) ??
-        _transportPosition;
-    final target = basePosition + Duration(milliseconds: ms);
+    final target = _scrubBasePosition + Duration(milliseconds: ms);
     _prefetchTrickplayDirectional(target, forward: ms > 0);
     _accumulateScrub(target);
   }
@@ -3453,7 +3500,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (pendingTarget == null) return;
     _pendingScrubSeekTarget = null;
     _lastScrubCommitTarget = pendingTarget;
+    _noteSeekForSubtitles(_transportPosition, pendingTarget);
     unawaited(_commitScrubSeek(pendingTarget));
+  }
+
+  void _noteSeekForSubtitles(Duration from, Duration to) {
+    if (_castOwnsTransport) return;
+    _rewindSubtitles.onSeek(
+      from,
+      to,
+      streams: _currentPlaybackMediaStreams(),
+      preferredIndex: _subtitleIndexBeforeQuickOff,
+    );
   }
 
   // _isSeeking gates the seekbar between the frozen scrub target and the
@@ -3527,7 +3585,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   void _togglePlayPause() {
     _noteViewerActivity();
-    if (_castOwnsTransport ? _castPlaying : _state.isPlaying) {
+    if (_castOwnsTransport
+        ? castReportsPlaying(_castService)
+        : _state.isPlaying) {
       _manager.pause();
       return;
     }
@@ -4135,7 +4195,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           }
           return KeyEventResult.handled;
         case LogicalKeyboardKey.mediaAudioTrack:
-          if (event is KeyDownEvent && _watchParty?.controlsPlayback != true) {
+          if (event is KeyDownEvent) {
             _showTrackSelector(audio: true, closeKeys: {event.logicalKey});
           }
           return KeyEventResult.handled;
@@ -4293,6 +4353,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         (PlatformDetection.useMobileUi &&
             !_controlsVisible &&
             _canUseTemporarySpeed());
+    // Only with the controls down, since the seek bar is there otherwise. It
+    // stays on while a swipe seeks, or the release would never arrive.
+    final swipeSeek =
+        _swipeSeekFrom != null ||
+        (PlatformDetection.useMobileUi &&
+            !_controlsVisible &&
+            !_isOsdLocked &&
+            !hideOsdForPreroll &&
+            _prefs.get(UserPreferences.playerSwipeSeek));
     if (_isInPiP) {
       return Scaffold(
         backgroundColor: Colors.black,
@@ -4333,6 +4402,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             onVerticalDragUpdate: swipeGestures ? _onVerticalDragUpdate : null,
             onVerticalDragEnd: swipeGestures ? _onVerticalDragEnd : null,
             onVerticalDragCancel: swipeGestures ? _onVerticalDragCancel : null,
+            onHorizontalDragStart: swipeSeek ? _onSwipeSeekStart : null,
+            onHorizontalDragUpdate: swipeSeek ? _onSwipeSeekUpdate : null,
+            onHorizontalDragEnd: swipeSeek ? _onSwipeSeekEnd : null,
             onLongPressStart: holdForSpeed ? _onSurfaceLongPressStart : null,
             onLongPressEnd: holdForSpeed ? (_) => _onSurfaceLongPressEnd() : null,
             onLongPressCancel: holdForSpeed ? _onSurfaceLongPressEnd : null,
@@ -4460,6 +4532,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                             ),
                           ),
                         ),
+                      // Above the controls so the dim doesn't cover it.
+                      ?_buildPlaybackStatsOverlay(
+                        context,
+                        controlsUp:
+                            _controlsVisible &&
+                            !_isOsdLocked &&
+                            !hideOsdForPreroll,
+                      ),
                       // The controls carry the indicator while they're up.
                       // Once they hide it stays in the corner, since the wait
                       // can outlast the controls by minutes.
@@ -4490,6 +4570,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                       _buildSkipIndicatorOverlay(),
                       if (_temporarySpeedActive && !PlatformDetection.isTV)
                         _buildTemporarySpeedOverlay(),
+                      _buildSwipeSeekOverlay(),
                       if (_isOsdLocked && !hideOsdForPreroll)
                         _buildLockedOverlay(),
                       if (_isSkipSegmentButtonVisible)
@@ -4768,6 +4849,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           return Video(
             key: _videoSurfaceKey,
             controller: controller,
+            wakelock: false,
             controls: NoVideoControls,
             width: constraints.maxWidth,
             height: constraints.maxHeight,
@@ -5162,6 +5244,55 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     });
   }
 
+  Widget? _buildPlaybackStatsOverlay(
+    BuildContext context, {
+    required bool controlsUp,
+  }) {
+    final backend = _activeBackend;
+    if (!_playbackStatsVisible || backend is! PlaybackNetworkStatsSource) {
+      return null;
+    }
+    // The interface isn't a PlayerBackend, so the check doesn't promote.
+    final statsSource = backend as PlaybackNetworkStatsSource;
+    // TVs can overscan, so it keeps to the margins the TV top bar uses.
+    final tv = PlatformDetection.useLeanbackUi;
+    final top = MediaQuery.of(context).padding.top;
+    final resolution = _manager.currentResolution;
+    final source = resolution?.sourceBitrate;
+    // The URL only names a cap, which says nothing once it's at or above the
+    // file's own rate.
+    final cap = resolution?.deliveredBitrate;
+    return AnimatedPositioned(
+      duration: const Duration(milliseconds: 200),
+      left: tv ? 48 : AppSpacing.spaceLg,
+      right: tv ? 48 : AppSpacing.spaceLg,
+      // Below the top bar while it's up, so the title isn't covered.
+      top: controlsUp
+          ? (_topOverlayHeight ?? top) + AppSpacing.spaceSm
+          : top + (tv ? 27 : AppSpacing.spaceLg),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ExcludeFocus(
+          child: IgnorePointer(
+            child: PlaybackStatsOverlay(
+              // A new item starts with empty graphs. Offline items are bare
+              // paths with no id, so the path keys them. The server is part
+              // of the key because ids can repeat across servers.
+              key: ValueKey((
+                _serverIdForQueueItem(_queue.currentItem),
+                _itemIdForQueueItem(_queue.currentItem) ?? _queue.currentItem,
+              )),
+              read: () => statsSource.networkStats,
+              serverBitrate: cap != null && (source == null || cap < source)
+                  ? cap
+                  : source,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTopOverlay(BuildContext context) {
     _scheduleOverlayMeasurement();
     final l10n = AppLocalizations.of(context);
@@ -5408,48 +5539,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
 
     final imageApi = _clientForQueueItem(item).imageApi;
-    final imageTags = raw['ImageTags'] as Map?;
-    final primaryTag = (imageTags?['Primary'] as String?)?.trim();
-    final thumbTag = (imageTags?['Thumb'] as String?)?.trim();
-    final backdropTags = raw['BackdropImageTags'] as List?;
-    final backdropTag = backdropTags?.isNotEmpty == true
-        ? backdropTags!.first.toString().trim()
-        : null;
-
-    if (primaryTag != null && primaryTag.isNotEmpty) {
-      return imageApi.getPrimaryImageUrl(
-        itemId,
-        maxHeight: 420,
-        tag: primaryTag,
-      );
-    }
-
-    if (thumbTag != null && thumbTag.isNotEmpty) {
-      return imageApi.getThumbImageUrl(itemId, maxWidth: 960, tag: thumbTag);
-    }
-
-    if (backdropTag != null && backdropTag.isNotEmpty) {
-      return imageApi.getBackdropImageUrl(
-        itemId,
-        maxWidth: 1280,
-        tag: backdropTag,
-      );
-    }
-
-    final parentThumbItemId = raw['ParentThumbItemId']?.toString().trim();
-    final parentThumbTag = (raw['ParentThumbImageTag'] as String?)?.trim();
-    if (parentThumbItemId != null &&
-        parentThumbItemId.isNotEmpty &&
-        parentThumbTag != null &&
-        parentThumbTag.isNotEmpty) {
-      return imageApi.getThumbImageUrl(
-        parentThumbItemId,
-        maxWidth: 960,
-        tag: parentThumbTag,
-      );
-    }
-
-    return imageApi.getPrimaryImageUrl(itemId, maxHeight: 420);
+    return nowPlayingArtworkUrl(
+          imageApi,
+          raw,
+          itemId: itemId,
+          maxWidth: 960,
+          maxHeight: 420,
+        ) ??
+        imageApi.getPrimaryImageUrl(itemId, maxHeight: 420);
   }
 
   Widget _buildBottomOverlay(BuildContext context) {
@@ -6252,8 +6349,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         final subtitleButtonIcon = _hasSubtitleStreams
             ? Icons.subtitles_outlined
             : Icons.download_rounded;
-        // Everyone in a Watch Party hears the same track.
-        final showAudioButton = _watchParty?.controlsPlayback != true;
         final hidden = osdButtonLayout.hidden(_prefs);
         bool shows(OsdButton button) => !hidden.contains(button.id);
 
@@ -6345,7 +6440,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               extent: secondaryExtent,
               tooltip: l10n.subtitles,
             ),
-          if (showAudioButton && shows(OsdButton.audio))
+          if (shows(OsdButton.audio))
             OsdButton.audio: _controlButton(
               Icons.audiotrack_outlined,
               onPressed: () => _showTrackSelector(audio: true),
@@ -7117,6 +7212,44 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
   }
 
+  void _onSwipeSeekStart(DragStartDetails details) {
+    if (_state.duration <= Duration.zero ||
+        startsInSystemEdgeStrip(
+          details.localPosition.dy,
+          MediaQuery.sizeOf(context).height,
+          MediaQuery.paddingOf(context),
+        )) {
+      return;
+    }
+    _suppressSeekPrompts(duration: _seekDragPromptSuppressionDuration);
+    final from = _scrubBasePosition;
+    _swipeSeekFrom = from;
+    _swipeSeekStartX = details.localPosition.dx;
+    _accumulateScrub(from, showControls: false);
+  }
+
+  void _onSwipeSeekUpdate(DragUpdateDetails details) {
+    final from = _swipeSeekFrom;
+    if (from == null) return;
+    // A full-width sweep covers the larger of 90 seconds or a twelfth of the
+    // runtime, the same as the native Apple player.
+    final sweepMs = math.max(90000, _state.duration.inMilliseconds ~/ 12);
+    final dx = details.localPosition.dx - _swipeSeekStartX;
+    final offsetMs = dx / MediaQuery.sizeOf(context).width * sweepMs;
+    _accumulateScrub(
+      from + Duration(milliseconds: offsetMs.round()),
+      showControls: false,
+    );
+    _prefetchVisibleTrickplayPreview(_pendingScrubSeekTarget!);
+  }
+
+  void _onSwipeSeekEnd(DragEndDetails _) {
+    if (_swipeSeekFrom == null) return;
+    setState(() => _swipeSeekFrom = null);
+    _suppressSeekPrompts();
+    _commitPendingScrub();
+  }
+
   Widget _buildVolumeOverlay() {
     final displayVolume = _useSystemVolume
         ? _systemVolume
@@ -7186,7 +7319,50 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
   }
 
+  Widget _buildSwipeSeekOverlay() {
+    final from = _swipeSeekFrom;
+    if (from == null) return const SizedBox.shrink();
+    final target = _pendingScrubSeekTarget ?? from;
+    final offset = Duration(seconds: target.inSeconds - from.inSeconds);
+    final sign = offset.isNegative ? '-' : '+';
+    return _buildTopPill(
+      Text(
+        '${formatPlaybackDuration(target)} / '
+        '${formatPlaybackDuration(_state.duration)}   '
+        '$sign${formatPlaybackDuration(offset.abs())}',
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+
   Widget _buildTemporarySpeedOverlay() {
+    return _buildTopPill(
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${_temporarySpeed.toStringAsFixed(0)}x',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 6),
+          const AdaptiveIcon(
+            Icons.fast_forward_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopPill(Widget child) {
     return Positioned(
       top: MediaQuery.paddingOf(context).top + AppSpacing.spaceLg,
       left: 0,
@@ -7199,24 +7375,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               color: Colors.black.withValues(alpha: 0.6),
               borderRadius: AppRadius.circular(14),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${_temporarySpeed.toStringAsFixed(0)}x',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                const AdaptiveIcon(
-                  Icons.fast_forward_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ],
-            ),
+            child: child,
           ),
         ),
       ),
@@ -7338,48 +7497,45 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                 top: AppSpacing.spaceSm,
                 end: AppSpacing.spaceLg,
               ),
-              child: IgnorePointer(
-                ignoring: !_controlsVisible,
-                child: GestureDetector(
-                  onLongPress: () {
-                    setState(() {
-                      _isOsdLocked = false;
-                      _controlsVisible = true;
-                    });
-                    _scheduleHide();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.spaceLg,
-                      vertical: AppSpacing.spaceMd,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.72),
-                      borderRadius: AppRadius.circular(20),
-                      border: Border.fromBorderSide(
-                        ThemeRegistry.active.borders.cardBorder.copyWith(
-                          color: Colors.white.withValues(alpha: 0.18),
-                        ),
+              child: GestureDetector(
+                onLongPress: () {
+                  setState(() {
+                    _isOsdLocked = false;
+                    _controlsVisible = true;
+                  });
+                  _scheduleHide();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.spaceLg,
+                    vertical: AppSpacing.spaceMd,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.72),
+                    borderRadius: AppRadius.circular(20),
+                    border: Border.fromBorderSide(
+                      ThemeRegistry.active.borders.cardBorder.copyWith(
+                        color: Colors.white.withValues(alpha: 0.18),
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const AdaptiveIcon(
-                          Icons.lock,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AdaptiveIcon(
+                        Icons.lock,
+                        color: Colors.white70,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        AppLocalizations.of(context).longPressToUnlock,
+                        style: const TextStyle(
                           color: Colors.white70,
-                          size: 18,
+                          fontSize: 13,
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          AppLocalizations.of(context).longPressToUnlock,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -8276,27 +8432,42 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
 
     unawaited(() async {
-      await showStyledPlayerDialog<void>(
-        context,
-        title: AppLocalizations.of(context).castAndCrew,
-        maxWidth: 680,
-        builder: (dialogCtx) => SizedBox(
-          height: 210,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.spaceXl,
-              AppSpacing.spaceSm,
-              AppSpacing.space2xl,
-              AppSpacing.spaceSm,
+      final title = AppLocalizations.of(context).castAndCrew;
+      final scrollController = ScrollController();
+      try {
+        await showStyledPlayerDialog<void>(
+          context,
+          title: title,
+          titleBuilder: PlatformDetection.useDesktopUi
+              ? (_) => Row(
+                  children: [
+                    Expanded(child: Text(title, style: playerDialogTitleStyle)),
+                    HorizontalScrollControls(controller: scrollController),
+                  ],
+                )
+              : null,
+          maxWidth: 680,
+          builder: (dialogCtx) => SizedBox(
+            height: 210,
+            child: ListView.separated(
+              controller: scrollController,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.spaceXl,
+                AppSpacing.spaceSm,
+                AppSpacing.space2xl,
+                AppSpacing.spaceSm,
+              ),
+              itemCount: people.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 16),
+              itemBuilder: (ctx, i) =>
+                  personCard(dialogCtx, people[i], autofocus: i == 0),
             ),
-            itemCount: people.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 16),
-            itemBuilder: (ctx, i) =>
-                personCard(dialogCtx, people[i], autofocus: i == 0),
           ),
-        ),
-      );
+        );
+      } finally {
+        scrollController.dispose();
+      }
     }());
     _showControls();
   }
@@ -8358,40 +8529,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     setState(() {});
   }
 
-  Future<bool> _castTransport(
-    TransportAction action, {
-    Duration? position,
-  }) async {
-    switch (action) {
-      case TransportAction.resume:
-        await _runCastAction(_castService.play);
-      case TransportAction.pause:
-        await _runCastAction(_castService.pause);
-      case TransportAction.seek:
-        await _runCastAction(
-          (k) => _castService.seek(
-            k,
-            positionTicks: position!.inMicroseconds * 10,
-          ),
-        );
-      // The local queue would start the next item on this device.
-      case TransportAction.next ||
-          TransportAction.nextAsFinished ||
-          TransportAction.previous:
-        break;
-      case TransportAction.stop:
-        return false;
-    }
-    return true;
-  }
+  Future<bool> _castTransport(TransportAction action, {Duration? position}) =>
+      runCastTransport(
+        _castService,
+        action,
+        _runCastAction,
+        position: position,
+      );
 
-  bool get _castPlaying => switch (_castService.remoteStateNotifier.value) {
-    'playing' || 'buffering' => true,
-    _ => false,
-  };
-
-  bool get _isPlayingShown =>
-      _castOwnsTransport ? _castPlaying : _displayPlaying;
+  bool get _isPlayingShown => _castOwnsTransport
+      ? castReportsPlaying(_castService)
+      : _displayPlaying;
 
   Duration get _transportPosition => _castOwnsTransport
       ? Duration(microseconds: _castService.remotePositionNotifier.value ~/ 10)
@@ -8631,6 +8779,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     // mpv's own statistics overlay, the Shift+I one, offered as a button so
     // it can be found without knowing the key.
     final mediaKit = _mpvStatsBackend;
+    final hasPlaybackStats = _activeBackend is PlaybackNetworkStatsSource;
     unawaited(
       showStreamInfoDialog(
         context: context,
@@ -8648,6 +8797,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                 // above the player stands the video down.
                 Navigator.of(context, rootNavigator: true).pop();
                 unawaited(mediaKit.toggleMpvStats());
+              },
+            ),
+          if (hasPlaybackStats)
+            (
+              label: _playbackStatsVisible
+                  ? l10n.hidePlaybackStats
+                  : l10n.showPlaybackStats,
+              icon: Icons.network_check_rounded,
+              onPressed: () {
+                Navigator.of(context, rootNavigator: true).pop();
+                if (!mounted) return;
+                setState(() => _playbackStatsVisible = !_playbackStatsVisible);
               },
             ),
           // The same list ? and F1 open, for whoever does not know those keys.

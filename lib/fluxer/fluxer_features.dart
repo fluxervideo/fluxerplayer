@@ -60,6 +60,10 @@ abstract final class FluxerFeatures {
   /// servidor y Seerr). Apagadas: no se registran los aparatos en el Firebase
   /// de Moonfin ni se pide permiso de notificaciones.
   static const moonfinPush = false;
+
+  /// Estilo y precisión de la puntuación personal: en FluxerPlayer, siempre
+  /// estrellas en cuartos, sin ajuste para cambiarlo.
+  static const personalRatingSettings = false;
 }
 
 /// Red de seguridad del router (lib/ui/navigation/app_router.dart): si algo

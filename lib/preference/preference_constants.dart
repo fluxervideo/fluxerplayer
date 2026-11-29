@@ -36,9 +36,13 @@ enum AudioPassthroughMode {
 /// - [iecPacker]: the app packs IEC 61937 itself and plays through an
 ///   ENCODING_IEC61937 track, bypassing buggy vendor packers. Under this mode
 ///   an eligible codec either rides the IEC path or decodes locally.
+/// - [iecTrueHd]: the app packs only TrueHD, every other codec takes the
+///   [platform] path. For devices whose HAL loses Atmos on raw TrueHD but
+///   can't play other IEC bitstreams.
 enum AudioPassthroughOutput {
   platform('platform'),
-  iecPacker('iec');
+  iecPacker('iec'),
+  iecTrueHd('iec-truehd');
 
   const AudioPassthroughOutput(this.wireName);
 
@@ -137,6 +141,20 @@ enum BottomNavbarStyle {
   dock,
   split,
   strip,
+}
+
+/// How the top bar is drawn while [NavbarPosition.top] is in effect.
+enum TopNavbarStyle {
+  classic,
+  tabline,
+  atlas,
+}
+
+/// How the sidebar is drawn while [NavbarPosition.left] is in effect.
+enum SidebarStyle {
+  classic,
+  reel,
+  mosaic,
 }
 
 enum NextUpBehavior {
@@ -581,7 +599,6 @@ enum HomeSectionType {
   imdbMostPopularMovies('imdb_most_popular_movies'),
   imdbMostPopularTvShows('imdb_most_popular_tv_shows'),
   imdbLowestRatedMovies('imdb_lowest_rated_movies'),
-  imdbTopEnglishMovies('imdb_top_english_movies'),
   tmdbPopularMovies('tmdb_popular_movies'),
   tmdbTopRatedMovies('tmdb_top_rated_movies'),
   tmdbNowPlayingMovies('tmdb_now_playing_movies'),
@@ -659,7 +676,6 @@ const imdbChartSections = [
   HomeSectionType.imdbMostPopularMovies,
   HomeSectionType.imdbMostPopularTvShows,
   HomeSectionType.imdbLowestRatedMovies,
-  HomeSectionType.imdbTopEnglishMovies,
 ];
 
 /// The TMDB chart behind each TMDB section, as the path Moonbase asks TMDB for.

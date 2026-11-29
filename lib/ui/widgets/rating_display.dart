@@ -4,6 +4,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/rating_icon_provider.dart';
 import '../../preference/user_preferences.dart';
+// import '../../util/personal_rating_intervals.dart'; // FLUXER: formato propio
 import '../../util/tv_ui_scale.dart';
 
 final _textShadows = [

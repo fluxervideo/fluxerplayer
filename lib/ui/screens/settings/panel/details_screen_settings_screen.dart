@@ -175,6 +175,13 @@ class _DetailsScreenSettingsScreenState
                     onChanged: _pushPersonalizationSync,
                   ),
                   SwitchPreferenceTile(
+                    preference: UserPreferences.detailShowFullDate,
+                    title: l10n.detailShowFullDate,
+                    subtitle: l10n.detailShowFullDateSubtitle,
+                    icon: Icons.calendar_today_outlined,
+                    onChanged: _pushPersonalizationSync,
+                  ),
+                  SwitchPreferenceTile(
                     preference: UserPreferences.detailTrailersExternal,
                     title: l10n.openTrailersExternally,
                     subtitle: l10n.openTrailersExternallySubtitle,
@@ -188,12 +195,13 @@ class _DetailsScreenSettingsScreenState
                     icon: Icons.closed_caption_outlined,
                     onChanged: _pushPersonalizationSync,
                   ),
-                  SwitchPreferenceTile(
-                    preference: UserPreferences.hideDetailsMediaDescription,
-                    title: l10n.hideDetailsMediaDescription,
-                    subtitle: l10n.hideDetailsMediaDescriptionSubtitle,
-                    icon: Icons.description_outlined,
-                    onChanged: _pushPersonalizationSync,
+                  _TvSettingsListTile(
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(l10n.toggleMediaDescriptionVisibility),
+                    subtitle: Text(l10n.toggleMediaDescriptionVisibilityDescription),
+                    onTap: () => context.pushSettingsScreen(
+                      const _MediaDescriptionVisibilityScreen(),
+                    ),
                   ),
                   if (prefs.get(UserPreferences.detailScreenStyle) == DetailScreenStyle.classic)
                     SwitchPreferenceTile(

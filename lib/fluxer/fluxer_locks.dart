@@ -13,6 +13,9 @@ import 'hub/fluxer_settings_pane.dart';
 final Map<String, Object> _locked = {
   // Navegación: siempre la barra lateral izquierda.
   'pref_navbar_position': NavbarPosition.left,
+  // Estilo de la barra lateral: siempre la clásica (la tarjeta de la cuenta y
+  // la versión van en ella). La opción no sale en Ajustes.
+  'pref_sidebar_style': SidebarStyle.classic,
   // Calidad: tasa de bits máxima siempre la más alta (Moonfin trae 120 Mbps
   // por defecto). La opción no sale en Ajustes.
   'pref_max_bitrate': '200',

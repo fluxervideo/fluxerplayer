@@ -47,6 +47,9 @@ class PlatformDetection {
   /// Flathub's ID isn't the native org.moonfin.linux.
   static String? get flatpakAppId => isLinux ? linuxFlatpakAppId() : null;
   static bool get isFlatpak => flatpakAppId != null;
+  static bool get isSnap => isLinux && linuxIsSnap();
+  static Future<Map<String, String>?> hostOsRelease() =>
+      isLinux ? linuxHostOsRelease() : Future.value();
 
   static String? get cpuArch => isWindows || isLinux ? cpuArchitecture() : null;
 
@@ -383,7 +386,8 @@ class PlatformDetection {
     return 0;
   }
 
-  static Size? get _screenLogicalSize {
+  /// The app window's size in logical pixels, or null before there is one.
+  static Size? get screenLogicalSize {
     final view = WidgetsBinding.instance.platformDispatcher.implicitView;
     if (view == null) return null;
     final pixelRatio = view.devicePixelRatio == 0 ? 1.0 : view.devicePixelRatio;
@@ -404,7 +408,7 @@ class PlatformDetection {
     if (_interfaceLayout == InterfaceLayout.desktop) return false;
     if (isDesktop) return false;
     if (isAndroid || isIOS) return true;
-    final size = _screenLogicalSize;
+    final size = screenLogicalSize;
     if (size == null) return _isMobilePlatformSignal;
     if (size.shortestSide <= 0) return _isMobilePlatformSignal;
     return size.shortestSide < _mobileFormFactorBreakpoint;

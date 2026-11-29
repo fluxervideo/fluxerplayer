@@ -9,7 +9,7 @@ on:
 
 env:
   # Mantener igual que FLUTTER_VERSION en .github/workflows/build.yml (oficial).
-  FLUTTER_VERSION: '3.47.2'
+  FLUTTER_VERSION: '3.47.9'
   # Número de compilación: sube solo en cada ejecución (versión = X.Y.Z+N).
   FLUXER_BUILD_NUMBER: ${{ github.run_number }}
   FLUXER_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
