@@ -1136,7 +1136,10 @@ class UserPreferences extends ChangeNotifier {
     AudioCapabilityProfile? profile, {
     bool? appPacked,
   }) {
-    switch (get(audioPassthroughMode)) {
+    final mode = PlatformDetection.systemDecidesPassthrough
+        ? AudioPassthroughMode.auto
+        : get(audioPassthroughMode);
+    switch (mode) {
       case AudioPassthroughMode.disabled:
         return false;
       case AudioPassthroughMode.auto:
