@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../ui/navigation/app_router.dart';
+import '../../ui/navigation/destinations.dart';
 import '../fluxer_strings.dart';
 
 OverlayEntry? _current;
@@ -51,8 +52,26 @@ bool showFluxerServerMessage({
   return true;
 }
 
+/// Hay un reproductor en pantalla (vídeo, tele en directo, tráiler, juego…).
+bool _playerOnScreen() {
+  if (PlayerRouteObserver.instance.isPlayerActive.value) return true;
+  final config = appRouter.routerDelegate.currentConfiguration;
+  return Destinations.isPlayerRoute(config.uri.path) ||
+      config.matches.any((m) => Destinations.isPlayerRoute(m.matchedLocation));
+}
+
+/// Espera a que no haya reproductor, y unos segundos más para que la
+/// tarjeta no salga justo al cerrar el vídeo.
+Future<void> _waitForNoPlayer() async {
+  while (_playerOnScreen()) {
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (!_playerOnScreen()) await Future<void>.delayed(const Duration(seconds: 3));
+  }
+}
+
 /// Enseña una tarjeta y espera a que se cierre: true si pulsó la acción.
-/// Null (sin esperar) si no hay pantalla donde enseñarla.
+/// Null (sin esperar) si no hay pantalla donde enseñarla. Nunca sale encima
+/// de un vídeo: espera a que se cierre el reproductor.
 Future<bool>? showFluxerCard({
   String? title,
   required String text,
@@ -61,6 +80,18 @@ Future<bool>? showFluxerCard({
   IconData icon = Icons.campaign_outlined,
   bool replaceCurrent = false,
 }) {
+  if (_playerOnScreen()) {
+    return _waitForNoPlayer().then((_) =>
+        showFluxerCard(
+          title: title,
+          text: text,
+          duration: duration,
+          actionLabel: actionLabel,
+          icon: icon,
+          replaceCurrent: replaceCurrent,
+        ) ??
+        Future<bool>.value(false));
+  }
   final context = appRouter.routerDelegate.navigatorKey.currentContext;
   if (context == null || !context.mounted) return null;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);

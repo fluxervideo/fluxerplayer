@@ -1,7 +1,9 @@
 # Novedades de FluxerPlayer
 
-## 1.3.0-beta.1 — Traducciones al día
+## 1.3.0-beta.2 — Avisos sin tapar los vídeos
 
+- Los avisos de Fluxer (plan, incidencias, mantenimientos) ya no salen encima
+  de un vídeo: esperan a que cierres el reproductor.
 - Traducciones actualizadas de Moonfin.
 
 ## 1.2.0 — Dos servidores, Plataformas y nuevo diseño en el móvil
