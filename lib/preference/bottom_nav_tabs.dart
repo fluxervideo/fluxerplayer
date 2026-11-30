@@ -15,7 +15,7 @@ enum BottomNavTab {
   fluxerPlatforms, // FLUXER: «Plataformas», solo en cuentas de Fluxer
 }
 
-const int kMaxPinnedBottomNavTabs = 3;
+const int kMaxPinnedBottomNavTabs = 4; // FLUXER: 4 en vez de 3
 
 // Libraries sits second so a user on default settings keeps it on the bar.
 const List<BottomNavTab> _autoOrder = [

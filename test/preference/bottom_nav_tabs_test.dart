@@ -37,9 +37,9 @@ void main() {
       );
     });
 
-    test('keeps at most three', () {
+    test('keeps at most four', () {
       expect(
-        parsePinnedBottomNavTabs('search,libraries,favorites,genres'),
+        parsePinnedBottomNavTabs('search,libraries,favorites,genres,calendar'),
         hasLength(kMaxPinnedBottomNavTabs),
       );
     });
@@ -60,11 +60,12 @@ void main() {
   });
 
   group('automatic pins', () {
-    test('default settings pin Search, Libraries and Favorites', () {
+    test('default settings pin Search, Libraries, Favorites and Genres', () {
       expect(const BottomNavTabGates().resolvePins(''), [
         BottomNavTab.search,
         BottomNavTab.libraries,
         BottomNavTab.favorites,
+        BottomNavTab.genres,
       ]);
     });
 
@@ -74,6 +75,7 @@ void main() {
         BottomNavTab.search,
         BottomNavTab.libraries,
         BottomNavTab.liveTv,
+        BottomNavTab.genres,
       ]);
     });
 

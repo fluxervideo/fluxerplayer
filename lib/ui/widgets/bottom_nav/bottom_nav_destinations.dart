@@ -118,6 +118,7 @@ BottomNavItemView bottomNavItemView(
   AppLocalizations l10n, {
   required Widget Function(bool active, double size, Color color) avatar,
   int badge = 0,
+  String? youLabel, // FLUXER: el nombre del usuario en vez de «You»
 }) {
   return switch (item.kind) {
     BottomNavItemKind.home => BottomNavItemView(
@@ -143,7 +144,7 @@ BottomNavItemView bottomNavItemView(
       ),
     BottomNavItemKind.you => BottomNavItemView(
         id: item.id,
-        label: l10n.navYou,
+        label: youLabel ?? l10n.navYou,
         slot: item.slot,
         badge: badge,
         icon: avatar,

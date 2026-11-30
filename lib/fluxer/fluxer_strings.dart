@@ -387,3 +387,12 @@ class FluxerStrings {
         'New features first; they may have bugs',
       );
 }
+
+/// Nombre del usuario para la barra inferior: la primera palabra, recortada a
+/// 8 letras. Null si no hay nombre (sale «You»).
+String? fluxerShortUserName(String? name) {
+  final first = (name ?? '').trim().split(RegExp(r'\s+')).first;
+  if (first.isEmpty) return null;
+  final chars = first.characters;
+  return chars.length <= 8 ? first : '${chars.take(7)}…';
+}

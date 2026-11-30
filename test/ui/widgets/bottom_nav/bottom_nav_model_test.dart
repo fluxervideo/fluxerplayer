@@ -11,7 +11,8 @@ void main() {
         BottomNavBarItem.tab(BottomNavTab.search, 1),
         BottomNavBarItem.tab(BottomNavTab.libraries, 2),
         BottomNavBarItem.tab(BottomNavTab.favorites, 3),
-        BottomNavBarItem.you(4),
+        BottomNavBarItem.tab(BottomNavTab.genres, 4),
+        BottomNavBarItem.you(5),
       ]);
     });
 
@@ -25,7 +26,8 @@ void main() {
         BottomNavBarItem.home(),
         BottomNavBarItem.tab(BottomNavTab.search, 1),
         BottomNavBarItem.tab(BottomNavTab.favorites, 3),
-        BottomNavBarItem.you(4),
+        BottomNavBarItem.tab(BottomNavTab.genres, 4),
+        BottomNavBarItem.you(5),
       ]);
     });
 
@@ -35,7 +37,7 @@ void main() {
         '',
         withoutSearch: true,
       );
-      expect(items.map((i) => i.id), ['home', 'libraries', 'favorites', 'you']);
+      expect(items.map((i) => i.id), ['home', 'libraries', 'favorites', 'genres', 'you']);
     });
   });
 
@@ -101,7 +103,6 @@ void main() {
     test('holds everything offered that isn\'t on the bar', () {
       expect(tiles(saved: true, syncPlay: true, quickConnect: true), const [
         BottomNavHubTile.action(BottomNavHubAction.saved),
-        BottomNavHubTile.tab(BottomNavTab.genres),
         BottomNavHubTile.action(BottomNavHubAction.shuffle),
         BottomNavHubTile.action(BottomNavHubAction.syncPlay),
         BottomNavHubTile.action(BottomNavHubAction.quickConnect),

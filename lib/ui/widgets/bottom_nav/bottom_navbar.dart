@@ -23,6 +23,7 @@ import 'dock_bar.dart';
 import 'libraries_sheet.dart';
 import 'split_bar.dart';
 import 'strip_bar.dart';
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 
 /// How much of the bottom of the screen the bottom navbar covers, for content
 /// that scrolls underneath it. Only present while the bottom navbar is.
@@ -213,6 +214,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
           item,
           l10n,
           badge: _controller.hubBadge,
+          youLabel: fluxerShortUserName(_controller.userName), // FLUXER:
           avatar: (active, size, color) => BottomNavAvatar(
             imageUrl: _controller.userImageUrl,
             name: _controller.userName,
