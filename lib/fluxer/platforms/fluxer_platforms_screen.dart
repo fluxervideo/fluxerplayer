@@ -27,12 +27,7 @@ class FluxerPlatformsScreen extends StatefulWidget {
 
   static const route = '/fluxer/platforms';
 
-  /// Tipo de imagen y tamaño de los carteles (rueda de ajustes de la pantalla).
-  static const imageType = EnumPreference(
-    key: 'fluxer_platforms_image_type',
-    defaultValue: ImageType.poster,
-    values: ImageType.values,
-  );
+  /// Tamaño de los carteles (rueda de ajustes de la pantalla).
   static const posterSize = EnumPreference(
     key: 'fluxer_platforms_poster_size',
     defaultValue: PosterSize.large,
@@ -76,43 +71,18 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
 
   double get _scale => _prefs.get(UserPreferences.desktopUiScale).scaleFactor;
 
-  ImageType get _imageType => _prefs.get(FluxerPlatformsScreen.imageType);
-  PosterSize get _posterSize => _prefs.get(FluxerPlatformsScreen.posterSize);
+  PosterSize get _posterSize =>
+      _prefs.resolveScreenPosterSize(FluxerPlatformsScreen.posterSize);
 
-  double get _aspectRatio => switch (_imageType) {
-        ImageType.poster => 2 / 3,
-        ImageType.thumb => 16 / 9,
-        ImageType.banner => kBannerAspectRatio,
-      };
+  static const double _aspectRatio = 2 / 3;
 
-  double get _targetWidth => _scale *
-      switch (_imageType) {
-        ImageType.poster => _posterSize.portraitHeight * (2 / 3),
-        ImageType.thumb => _posterSize.landscapeHeight * (16 / 9),
-        ImageType.banner => kBannerCardHeight * kBannerAspectRatio,
-      };
+  double get _targetWidth => _scale * _posterSize.portraitHeight * _aspectRatio;
 
-  /// La imagen del tipo elegido; si la colección no la tiene, su cartel
-  /// entero dentro de la tarjeta (`fit`).
-  (String?, bool) _image(Map<String, dynamic> item, int maxWidth) {
-    final id = item['Id'] as String;
+  String? _image(Map<String, dynamic> item, int maxWidth) {
     final tags = (item['ImageTags'] as Map?) ?? const {};
-    final api = _client.imageApi;
-    switch (_imageType) {
-      case ImageType.thumb:
-        if (tags['Thumb'] case final String tag) return (api.getThumbImageUrl(id, maxWidth: maxWidth, tag: tag), false);
-        final backdrops = item['BackdropImageTags'];
-        if (backdrops is List && backdrops.isNotEmpty) {
-          return (api.getBackdropImageUrl(id, maxWidth: maxWidth, tag: backdrops.first as String?), false);
-        }
-      case ImageType.banner:
-        if (tags['Banner'] case final String tag) return (api.getBannerImageUrl(id, maxWidth: maxWidth, tag: tag), false);
-      case ImageType.poster:
-        break;
-    }
     final primary = tags['Primary'] as String?;
-    if (primary == null) return (null, false);
-    return (api.getPrimaryImageUrl(id, maxWidth: maxWidth, tag: primary), _imageType != ImageType.poster);
+    if (primary == null) return null;
+    return _client.imageApi.getPrimaryImageUrl(item['Id'] as String, maxWidth: maxWidth, tag: primary);
   }
 
   Future<void> _showSettings() async {
@@ -120,7 +90,6 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
       context: context,
       builder: (_) => PosterSizeSettingsDialog(
         prefs: _prefs,
-        imageTypePreference: FluxerPlatformsScreen.imageType,
         posterSizePreference: FluxerPlatformsScreen.posterSize,
       ),
     );
@@ -205,7 +174,7 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
         final spacing = MediaCard.focusGap(targetWidth, minimum: compact ? 12 : 20 * _scale);
         final columns = ((constraints.maxWidth - hPad * 2 + spacing) / (targetWidth + spacing))
             .floor()
-            .clamp(_imageType == ImageType.banner || compact ? 1 : 2, compact ? 4 : 8);
+            .clamp(compact ? 1 : 2, 1000);
         final cardWidth = (constraints.maxWidth - hPad * 2 - spacing * (columns - 1)) / columns;
         final cardHeight = MediaCard.layoutHeight(context, width: cardWidth, aspectRatio: aspect, hasSubtitle: true);
         final headroom = MediaCard.focusHeadroom(cardWidth / aspect, expansion: expansion) + MediaCard.focusRingOutset;
@@ -223,12 +192,11 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
           itemBuilder: (context, index) {
             final item = _items[index];
             final count = _count(item);
-            final (imageUrl, fit) = _image(item, imageWidth);
+            final imageUrl = _image(item, imageWidth);
             return MediaCard(
               title: item['Name'] as String? ?? '',
               subtitle: count > 0 ? strings.titlesCount(count) : null,
               imageUrl: imageUrl,
-              fitImage: fit,
               width: double.infinity,
               aspectRatio: aspect,
               itemType: 'BoxSet',

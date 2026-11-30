@@ -668,6 +668,7 @@ class UserPreferences extends ChangeNotifier {
     'poster_size_favorites',
     'poster_size_all_genres',
     'poster_size_seerr',
+    'fluxer_platforms_poster_size', // FLUXER: Plataformas
     'pref_home_rows_fullscreen',
     'pref_show_seerr_button',
     'pref_show_seerr_availability_badges',
