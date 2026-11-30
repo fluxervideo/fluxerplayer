@@ -54,9 +54,9 @@ final Map<String, Object> _locked = {
 
 /// En el móvil, estas sustituyen o se suman a las de [_locked].
 final Map<String, Object> _lockedMobile = {
-  // Barra de navegación abajo, estilo dock.
+  // Barra de navegación abajo, de ancho completo.
   'pref_navbar_position': NavbarPosition.bottom,
-  'pref_bottom_navbar_style': BottomNavbarStyle.dock,
+  'pref_bottom_navbar_style': BottomNavbarStyle.strip,
   // Filas de inicio clásicas (V1).
   'pref_home_rows_style': HomeRowsStyle.v1,
   // Ficha moderna.
