@@ -33,6 +33,7 @@ import 'search_repository.dart';
 import 'user_views_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
+import '../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 
 /// One server's library inside a merged library.
 typedef MergedLibrarySource = ({ServerUserSession session, String libraryId});
@@ -1442,7 +1443,7 @@ class MultiServerRepository {
             );
             if (items.isEmpty) continue;
 
-            final displayName = hasMultiple
+            final displayName = hasMultiple && !FluxerServers.activeIsFluxer // FLUXER: el servidor va en una etiqueta
                 ? '$name (${session.server.name})'
                 : name;
             final totalCount = items.length < _defaultLimit
@@ -1453,7 +1454,9 @@ class MultiServerRepository {
             rows.add(
               HomeRow(
                 id: 'latest_${session.server.id}_$id',
-                title: _l10n.latestLibraryName(displayName),
+                title: hasMultiple && FluxerServers.activeIsFluxer // FLUXER:
+                    ? fluxerTitleWithServer(_l10n.latestLibraryName(displayName), session.server.name)
+                    : _l10n.latestLibraryName(displayName),
                 items: items,
                 rowType: HomeRowType.latestMedia,
                 totalCount: totalCount,

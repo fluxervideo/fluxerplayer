@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../util/platform_detection.dart';
+import '../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 
 class HorizontalScrollSection extends StatefulWidget {
   final String title;
@@ -144,10 +145,13 @@ class _HorizontalScrollSectionState extends State<HorizontalScrollSection> {
                   const Spacer()
                 else
                   Expanded(
-                    child: Text(
-                      widget.title,
-                      style: widget.titleStyle ??
-                          Theme.of(context).textTheme.titleLarge,
+                    child: Align( // FLUXER: etiqueta del servidor
+                      alignment: AlignmentDirectional.centerStart,
+                      child: fluxerRowTitle(
+                        widget.title,
+                        style: widget.titleStyle ??
+                            Theme.of(context).textTheme.titleLarge,
+                      ),
                     ),
                   ),
                 if (widget.trailing != null) widget.trailing!,

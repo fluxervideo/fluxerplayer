@@ -115,6 +115,7 @@ import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
+import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 
 Color get _homeBackground => AppColorScheme.background;
 
@@ -6877,7 +6878,7 @@ class _ContentRowsState extends State<_ContentRows>
                             const SizedBox(width: 6),
                           ],
                           Flexible(
-                            child: Text(
+                            child: fluxerRowTitle( // FLUXER: etiqueta del servidor
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

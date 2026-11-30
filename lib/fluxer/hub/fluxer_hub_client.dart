@@ -9,6 +9,7 @@ import '../../auth/repositories/session_repository.dart';
 import '../fluxer_config.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
+import '../widgets/fluxer_row_title.dart';
 import 'fluxer_servers.dart';
 
 class FluxerHubClient {
@@ -138,6 +139,7 @@ class FluxerHubClient {
     _meCache = data == null || current == null ? null : (current, DateTime.now(), data);
     if (data != null && owner == _activeOwner) {
       await FluxerDirectPaths.save((data['server'] as Map?)?.cast<String, dynamic>());
+      await fluxerSaveServerColors((data['server'] as Map?)?.cast<String, dynamic>());
     }
     return data;
   }
