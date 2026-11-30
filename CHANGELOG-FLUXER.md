@@ -1,6 +1,8 @@
 # Novedades de FluxerPlayer
 
-## 1.2.0-beta.13 — Etiquetas de servidor
+## 1.2.0-beta.14 — Etiquetas de servidor
+
+- En el móvil, la barra inferior ocupa todo el ancho.
 
 - En el inicio, el servidor de cada fila sale en una etiqueta de color y los
   títulos son más cortos («Añadidos en…»).
