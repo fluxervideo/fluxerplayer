@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
@@ -17,6 +19,8 @@ import 'bottom_nav_sheet.dart';
 import 'bottom_nav_tab.dart';
 import 'bottom_nav_theme.dart';
 import 'libraries_sheet.dart';
+import '../../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
+import '../../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
 
 /// The bottom navbar hub: who is signed in, everything that isn't on the bar,
 /// and the way into settings.
@@ -27,6 +31,7 @@ Future<void> showBottomNavbarHub({
   required BottomNavbarStyle style,
   required double barHeight,
 }) async {
+  unawaited(fluxerCheckForUpdate()); // FLUXER: buscar versión nueva
   controller.hubOpen = true;
   try {
     await showBottomNavSheet(
@@ -227,6 +232,8 @@ class _BottomNavbarHub extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 10), // FLUXER: versión y aviso de actualizar
+          const FluxerSidebarVersion(expanded: true), // FLUXER:
         ],
       ),
     );

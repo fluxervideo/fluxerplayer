@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -36,10 +38,12 @@ import '../../fluxer/hub/fluxer_hub_client.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
+import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 
 enum _AccountDialogAction { quickConnect }
 
 void showUserMenu(BuildContext context) {
+  unawaited(fluxerCheckForUpdate()); // FLUXER: buscar versión nueva
   final shown = PlatformDetection.useMobileUi
       ? showFocusRestoringModalBottomSheet<_AccountDialogAction>(
           context: context,

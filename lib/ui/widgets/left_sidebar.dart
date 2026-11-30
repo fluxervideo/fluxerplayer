@@ -65,6 +65,7 @@ import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
+import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 
 const _kExpandedWidthDesktop = 240.0;
 const _kExpandedWidthMobile = 260.0;
@@ -422,6 +423,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
 
   void _expand() {
     if (_isExpanded) return;
+    unawaited(fluxerCheckForUpdate()); // FLUXER: buscar versión nueva
     final style = _style;
     if (style == SidebarStyle.reel) {
       _reelCenter = currentNavEntryIndex(_styleEntriesCache);

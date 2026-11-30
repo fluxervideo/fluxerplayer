@@ -1,7 +1,8 @@
 // FluxerPlayer: al abrir la app, si hay versión nueva, pantalla completa con
 // «Actualizar» o «Cancelar» por encima de todo (no se ve lo de detrás).
 // Con la app abierta se vuelve a buscar cada 30 minutos; lo que se encuentre
-// entonces solo sale en la barra lateral, sin pantalla completa.
+// entonces solo sale en la barra lateral, sin pantalla completa. También se
+// busca al abrir la barra lateral o el menú de perfil (fluxerCheckForUpdate).
 // Con «Instalar actualizaciones automáticamente», al abrir no sale la
 // pantalla: empieza la actualización directamente.
 
@@ -23,6 +24,26 @@ import 'fluxer_beta_channel.dart';
 /// La versión nueva encontrada al abrir la app (aunque se haya cancelado):
 /// «Acerca de» ofrece entonces «Actualizar a la versión X».
 final fluxerKnownUpdate = ValueNotifier<DesktopUpdateInfo?>(null);
+
+DateTime? _lastCheck;
+
+Future<DesktopUpdateInfo?> _checkNow() {
+  _lastCheck = DateTime.now();
+  return GetIt.instance<AppUpdateService>().fluxerCheckOnLaunch();
+}
+
+/// Busca versión nueva sin pantalla completa (solo el aviso de la barra
+/// lateral y del menú del móvil). Nada si se buscó hace menos de 10 s.
+/// Un fallo de red no borra el aviso.
+Future<void> fluxerCheckForUpdate() async {
+  final last = _lastCheck;
+  if (last != null && DateTime.now().difference(last) < const Duration(seconds: 10)) return;
+  try {
+    if (!GetIt.instance.isRegistered<AppUpdateService>()) return;
+    final update = await _checkNow();
+    if (update != null) fluxerKnownUpdate.value = update;
+  } catch (_) {}
+}
 
 class FluxerUpdateGate extends StatefulWidget {
   const FluxerUpdateGate({super.key, required this.child});
@@ -48,7 +69,7 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_check()));
     _recheck = Timer.periodic(_tick, (_) {
       _ticks++;
-      if (FluxerBetaChannel.enabled || _ticks % _ticksWithoutBeta == 0) unawaited(_recheckQuietly());
+      if (FluxerBetaChannel.enabled || _ticks % _ticksWithoutBeta == 0) unawaited(fluxerCheckForUpdate());
     });
   }
 
@@ -58,21 +79,10 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
     super.dispose();
   }
 
-  /// Solo avisa en la barra lateral; un fallo de red no borra el aviso.
-  Future<void> _recheckQuietly() async {
-    try {
-      if (!GetIt.instance.isRegistered<AppUpdateService>()) return;
-      final update = await GetIt.instance<AppUpdateService>()
-          .fluxerCheckOnLaunch();
-      if (update != null) fluxerKnownUpdate.value = update;
-    } catch (_) {}
-  }
-
   Future<void> _check() async {
     try {
       if (!GetIt.instance.isRegistered<AppUpdateService>()) return;
-      final update = await GetIt.instance<AppUpdateService>()
-          .fluxerCheckOnLaunch();
+      final update = await _checkNow();
       fluxerKnownUpdate.value = update;
       if (!mounted || update == null) return;
       if (FluxerAutoUpdate.enabled) {
