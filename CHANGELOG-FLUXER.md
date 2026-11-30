@@ -1,5 +1,17 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0 — Dos servidores, Plataformas y nuevo diseño en el móvil
+
+- La app entra sola en todos los servidores de tu cuenta y junta su contenido.
+  En el inicio, cada fila lleva una etiqueta de color con su servidor.
+- Nuevo menú «Plataformas», con las plataformas en carteles grandes.
+- Móvil: barra de navegación abajo con hasta 4 accesos y tu nombre, filas de
+  inicio clásicas y ficha moderna.
+- Nuevo en Ajustes → Calidad: «Cargar por adelantado».
+- La app busca versión nueva al abrir la barra lateral o el perfil.
+- Muchas mejoras de Moonfin: fichas más rápidas, reproducción más fiable,
+  deslizar para avanzar en el móvil y más.
+
 ## 1.2.0-beta.15 — Barra inferior con más accesos
 
 - La barra inferior del móvil admite 4 accesos (por defecto se añade Favoritos).
