@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.3.0-beta.1 — Traducciones al día
+
+- Traducciones actualizadas de Moonfin.
+
 ## 1.2.0 — Dos servidores, Plataformas y nuevo diseño en el móvil
 
 - La app entra sola en todos los servidores de tu cuenta y junta su contenido.
