@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.13 — Etiquetas de servidor
+
+- En el inicio, el servidor de cada fila sale en una etiqueta de color y los
+  títulos son más cortos («Añadidos en…»).
+- «Plataformas» también en la barra inferior del móvil.
+- Plataformas: solo carteles, y el tamaño elegido ya se aplica.
+- La app busca versión nueva al abrir la barra lateral o el perfil, y en el
+  móvil la versión sale en el menú de perfil.
+
 ## 1.2.0-beta.12 — Nuevo diseño en el móvil
 
 - En el móvil, la barra de navegación pasa abajo, las filas de inicio son las
