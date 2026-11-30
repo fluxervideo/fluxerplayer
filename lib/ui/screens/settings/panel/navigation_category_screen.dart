@@ -77,7 +77,7 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
                   enabled: false,
                   leading: const Icon(Icons.view_sidebar),
                   title: Text(l10n.navigationStyle),
-                  subtitle: Text('${l10n.leftSidebar} · ${FluxerStrings.of(context).setByFluxer}'),
+                  subtitle: Text('${fluxerLockedValue(UserPreferences.navbarPosition.key) == NavbarPosition.bottom ? l10n.bottomBar : l10n.leftSidebar} · ${FluxerStrings.of(context).setByFluxer}'),
                 )
               else
               EnumPreferenceTile<NavbarPosition>(
@@ -133,6 +133,7 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (!fluxerIsLocked(UserPreferences.bottomNavbarStyle.key)) // FLUXER: fijada en el móvil
                           EnumPreferenceTile<BottomNavbarStyle>(
                             preference: UserPreferences.bottomNavbarStyle,
                             title: l10n.bottomNavbarStyle,

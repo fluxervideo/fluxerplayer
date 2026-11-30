@@ -717,6 +717,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     ],
 
     details.screen(keywords: ['movie page', 'show page', 'item page']),
+    if (!fluxerIsLocked('pref_detail_screen_style')) // FLUXER: fijada en el móvil
     details.leaf('pref_detail_screen_style', l10n.detailScreenStyle, keywords: [
       'classic',
       'modern',
@@ -948,6 +949,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     // Device gate only: the entries stay findable while another position is
     // picked, like every other setting here.
     if (NavigationLayout.allowBottomNavbar) ...[
+      if (!fluxerIsLocked('pref_bottom_navbar_style')) // FLUXER: fijada en el móvil
       navigation.leaf(
         'pref_bottom_navbar_style',
         l10n.bottomNavbarStyle,

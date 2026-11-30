@@ -40,6 +40,7 @@ class _DetailsScreenSettingsScreenState
               _SectionHeader(l10n.display),
               adaptiveListSection(
                 children: [
+                  if (!fluxerIsLocked(UserPreferences.detailScreenStyle.key)) // FLUXER: fijada en el móvil
                   EnumPreferenceTile<DetailScreenStyle>(
                     key: const ValueKey('pref_detail_screen_style'),
                     autofocus: true,
