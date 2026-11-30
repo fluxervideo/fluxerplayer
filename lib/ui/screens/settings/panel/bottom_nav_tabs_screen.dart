@@ -147,7 +147,8 @@ class _BottomNavTabsScreenState extends State<_BottomNavTabsScreen> {
               children: [
                 for (final tab in BottomNavTab.values)
                   if (!pinned.contains(tab) &&
-                      (tab != BottomNavTab.liveTv || liveTvOnAnyServer))
+                      (tab != BottomNavTab.liveTv || liveTvOnAnyServer) &&
+                      (tab != BottomNavTab.fluxerPlatforms || gates.offers(tab))) // FLUXER:
                     ListTile(
                       enabled: gates.offers(tab) && !full,
                       leading: icon(tab, enabled: gates.offers(tab) && !full),

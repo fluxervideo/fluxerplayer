@@ -1,4 +1,5 @@
 import 'user_preferences.dart';
+import '../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 
 /// Destinations that can be pinned between Home and You on the mobile bottom
 /// navbar. The names are the wire format of [UserPreferences.bottomNavbarTabs],
@@ -11,6 +12,7 @@ enum BottomNavTab {
   liveTv,
   discover,
   calendar,
+  fluxerPlatforms, // FLUXER: «Plataformas», solo en cuentas de Fluxer
 }
 
 const int kMaxPinnedBottomNavTabs = 3;
@@ -18,6 +20,7 @@ const int kMaxPinnedBottomNavTabs = 3;
 // Libraries sits second so a user on default settings keeps it on the bar.
 const List<BottomNavTab> _autoOrder = [
   BottomNavTab.search,
+  BottomNavTab.fluxerPlatforms, // FLUXER:
   BottomNavTab.libraries,
   BottomNavTab.favorites,
   BottomNavTab.liveTv,
@@ -65,6 +68,7 @@ class BottomNavTabGates {
   final bool seerrAvailable;
   final bool showCalendar;
   final bool calendarAvailable;
+  final bool fluxerPlatforms; // FLUXER:
 
   const BottomNavTabGates({
     this.kidsMode = false,
@@ -76,6 +80,7 @@ class BottomNavTabGates {
     this.seerrAvailable = false,
     this.showCalendar = true,
     this.calendarAvailable = false,
+    this.fluxerPlatforms = false, // FLUXER:
   });
 
   factory BottomNavTabGates.fromPreferences(
@@ -93,6 +98,7 @@ class BottomNavTabGates {
       seerrAvailable: seerrAvailable,
       showCalendar: prefs.get(UserPreferences.showCalendarButton),
       calendarAvailable: calendarAvailable,
+      fluxerPlatforms: FluxerServers.activeIsFluxer, // FLUXER:
     );
   }
 
@@ -106,6 +112,7 @@ class BottomNavTabGates {
         BottomNavTab.liveTv => !kidsMode && showLiveTv,
         BottomNavTab.discover => !kidsMode && showSeerr && seerrAvailable,
         BottomNavTab.calendar => !kidsMode && showCalendar && calendarAvailable,
+        BottomNavTab.fluxerPlatforms => fluxerPlatforms, // FLUXER:
       };
 
   /// The tabs the bar shows between Home and You. Automatic pins follow the
