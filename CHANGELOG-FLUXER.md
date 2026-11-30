@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.12 — Nuevo diseño en el móvil
+
+- En el móvil, la barra de navegación pasa abajo, las filas de inicio son las
+  clásicas y la ficha es la moderna.
+- Mejoras de Moonfin en los extras de las series.
+
 ## 1.2.0-beta.11 — Ajustes de Plataformas
 
 - «Plataformas» tiene botón para volver al inicio y una rueda para elegir el
