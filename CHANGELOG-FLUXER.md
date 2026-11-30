@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.2.0-beta.15 — Barra inferior con más accesos
+
+- La barra inferior del móvil admite 4 accesos (por defecto se añade Favoritos).
+- En lugar de «You», la barra muestra el nombre del usuario.
+
 ## 1.2.0-beta.14 — Etiquetas de servidor
 
 - En el móvil, la barra inferior ocupa todo el ancho.
