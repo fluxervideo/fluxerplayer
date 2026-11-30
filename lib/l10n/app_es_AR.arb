@@ -6562,7 +6562,7 @@
             }
         }
     },
-    "latestLibraryName": "Agregados recientemente en {libraryName}",
+    "latestLibraryName": "Agregados en {libraryName}",
     "@latestLibraryName": {
         "description": "Row title for latest media in a specific library",
         "placeholders": {

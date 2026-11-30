@@ -12680,7 +12680,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String latestLibraryName(String libraryName) {
-    return 'Añadido Recientemente en $libraryName';
+    return 'Añadidos en $libraryName';
   }
 
   @override
@@ -39747,7 +39747,7 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
 
   @override
   String latestLibraryName(String libraryName) {
-    return 'Agregados recientemente en $libraryName';
+    return 'Agregados en $libraryName';
   }
 
   @override
