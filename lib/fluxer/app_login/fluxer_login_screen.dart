@@ -21,6 +21,8 @@ import '../../util/platform_detection.dart';
 import '../fluxer_features.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_desktop_login.dart';
+import 'fluxer_mobile_login.dart';
+import 'fluxer_tv_login.dart';
 import 'fluxer_login_service.dart';
 
 enum _Phase { requesting, waiting, connecting, failed }
@@ -226,9 +228,99 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
   Color get _muted => AppColorScheme.onSurface.withValues(alpha: 0.7);
   Color get _line => AppColorScheme.onSurface.withValues(alpha: 0.14);
 
-  /// En el ordenador, las tres tarjetas (fluxer_desktop_login.dart). El
-  /// móvil y la tele siguen con lo de siempre.
+  /// En el ordenador, las tres tarjetas (fluxer_desktop_login.dart); en el
+  /// móvil y la tablet, fluxer_mobile_login.dart; en la tele,
+  /// fluxer_tv_login.dart. La web sigue con lo de siempre.
   bool get _isDesktopLayout => PlatformDetection.isDesktop && !_isTv && !_isMobile;
+  bool get _isPhoneOrTabletLayout => !kIsWeb && (PlatformDetection.isAndroid || PlatformDetection.isIOS) && !_isTv;
+  bool get _isTvLayout => !kIsWeb && _isTv;
+
+  Widget? _relinkFooter(FluxerStrings s) {
+    if (!_relink || _phase == _Phase.connecting) return null;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _switchUser,
+          icon: const Icon(Icons.people_alt_outlined, size: 18),
+          label: Text(s.relinkSwitchUser),
+          style: _outlined(),
+        ),
+        OutlinedButton.icon(
+          onPressed: _signOut,
+          icon: const Icon(Icons.logout, size: 18),
+          label: Text(s.relinkSignOut),
+          style: _outlined(),
+        ),
+      ],
+    );
+  }
+
+  void _extendCode(DateTime until) {
+    final code = _code;
+    if (code != null && mounted) setState(() => _code = code.extendedTo(until));
+  }
+
+  Widget _buildPhoneOrTablet(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    return SignInBackScope(
+      onBack: _goBack,
+      child: RequestInitialFocus(
+        targetNode: _primaryFocus,
+        child: FluxerMobileLogin(
+          service: _service,
+          code: _code,
+          requesting: _phase == _Phase.requesting,
+          failed: _phase == _Phase.failed,
+          connecting: _phase == _Phase.connecting,
+          error: _error,
+          title: _relink ? s.relinkTitle : s.desktopLoginTitle,
+          subtitle: _relink ? s.relinkSubtitle(widget.relinkUser!) : null,
+          primaryFocus: _primaryFocus,
+          onOpenBrowser: _openInBrowser,
+          onCopyCode: () {
+            final code = _code;
+            if (code != null) _copyCode(s, code.code);
+          },
+          onNewCode: _requestCode,
+          onApproved: _poll,
+          onExtend: _extendCode,
+          onExpired: _requestCode,
+          onBack: widget.onBack,
+          footer: _relinkFooter(s),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTv(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    return SignInBackScope(
+      onBack: _goBack,
+      child: RequestInitialFocus(
+        targetNode: _primaryFocus,
+        child: FluxerTvLogin(
+          service: _service,
+          code: _code,
+          requesting: _phase == _Phase.requesting,
+          failed: _phase == _Phase.failed,
+          connecting: _phase == _Phase.connecting,
+          error: _error,
+          title: _relink ? s.relinkTitle : s.desktopLoginTitle,
+          subtitle: _relink ? s.relinkSubtitle(widget.relinkUser!) : null,
+          primaryFocus: _primaryFocus,
+          onNewCode: _requestCode,
+          onApproved: _poll,
+          onExtend: _extendCode,
+          onExpired: _requestCode,
+          onBack: widget.onBack,
+          footer: _relinkFooter(s),
+        ),
+      ),
+    );
+  }
 
   Widget _buildDesktop(BuildContext context) {
     final s = FluxerStrings.of(context);
@@ -288,6 +380,8 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isDesktopLayout) return _buildDesktop(context);
+    if (_isTvLayout) return _buildTv(context);
+    if (_isPhoneOrTabletLayout) return _buildPhoneOrTablet(context);
     return SignInBackScope(
       onBack: _goBack,
       child: RequestInitialFocus(

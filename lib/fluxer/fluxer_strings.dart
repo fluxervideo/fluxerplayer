@@ -297,6 +297,26 @@ class FluxerStrings {
   String get orTypeCodeOnWeb => _t('o entra en la web y escribe este código:', 'or go to the website and enter this code:');
   String get clickToCopy => _t('Pulsa para copiar', 'Click to copy');
   String get openInBrowser => _t('Abrir en el navegador', 'Open in the browser');
+
+  // Pantalla de entrar en el móvil y en la tele.
+  String get openBrowserHint => _t(
+        'Abrirá el navegador para autorizar la app con tu cuenta de Fluxer.',
+        'Opens your browser to authorize the app with your Fluxer account.',
+      );
+  String get usePasswordLink => _t('Usar correo y contraseña', 'Use email and password');
+  String get linkOtherDeviceLink => _t('Vincular desde otro dispositivo', 'Link from another device');
+  String get otherDeviceStep => _t(
+        'En el ordenador u otro móvil con tu sesión de Fluxer abierta, entra en',
+        'On a computer or another phone signed in to Fluxer, go to',
+      );
+  String get typeThisCode => _t('y escribe este código:', 'and enter this code:');
+  String get linkCopied => _t('Enlace copiado', 'Link copied');
+  String get tvScanHelp => _t('y acepta el acceso con tu cuenta de Fluxer', 'and allow access with your Fluxer account');
+  String get tvStep => _t('En el móvil o el ordenador, entra en', 'On your phone or computer, go to');
+  String get tvPasswordHint => _t(
+        'Más cómodo con el móvil: vuelve atrás y escanea el código.',
+        'Easier with your phone: go back and scan the code.',
+      );
   String get serverMessageTitle => _t('Mensaje de Fluxer', 'Message from Fluxer');
   String get gotIt => _t('Entendido', 'Got it');
   String serverUnreachable(String name) => _t(
