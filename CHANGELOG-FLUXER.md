@@ -1,11 +1,15 @@
 # Novedades de FluxerPlayer
 
-## 1.3.0-beta.3 — Entrar con correo y contraseña
+## 1.3.0-beta.4 — Nueva pantalla para entrar en el móvil y la tele
 
-- En el ordenador, nueva pantalla para entrar: con tu cuenta de Fluxer en el
-  navegador, con tu correo y contraseña (también con verificación en dos
-  pasos) o con el código desde otro dispositivo.
-- Desde el selector de cuentas puedes cambiar o quitar tu foto de perfil.
+- Nueva pantalla para entrar: con tu cuenta de Fluxer en el navegador, con tu
+  correo y contraseña (también con verificación en dos pasos) o con el código
+  desde otro dispositivo. En el ordenador, en tres tarjetas; en el móvil y la
+  tablet, el navegador primero y lo demás en desplegables; en la tele, el QR y
+  el código, y el correo y contraseña aparte.
+- Desde el selector de cuentas puedes cambiar o quitar tu foto de perfil: es la
+  de tu cuenta de Fluxer, así que cambia también en la web y en todos tus
+  servidores.
 - «Navidad» ya no sale dentro de «Plataformas».
 - Los avisos de Fluxer (plan, incidencias, mantenimientos) ya no salen encima
   de un vídeo: esperan a que cierres el reproductor.
