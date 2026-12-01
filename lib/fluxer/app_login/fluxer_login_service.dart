@@ -33,6 +33,53 @@ class FluxerLoginCode {
     required this.interval,
     required this.expiresAt,
   });
+
+  FluxerLoginCode extendedTo(DateTime until) => until.isAfter(expiresAt)
+      ? FluxerLoginCode(code: code, secret: secret, approveUrl: approveUrl, interval: interval, expiresAt: until)
+      : this;
+}
+
+/// Una cuenta de Emby entre las que elegir (login con contraseña).
+class FluxerLoginAccount {
+  final int id;
+  final String username;
+  final String serverName;
+  final bool canLogin;
+
+  const FluxerLoginAccount({required this.id, required this.username, required this.serverName, required this.canLogin});
+}
+
+enum FluxerPasswordStatus { approved, twoFactor, chooseAccount }
+
+/// Qué toca después de cada paso del login con correo y contraseña.
+class FluxerPasswordStep {
+  final FluxerPasswordStatus status;
+
+  /// Verificación en dos pasos: `email` y/o `totp`.
+  final List<String> methods;
+  final String? maskedEmail;
+  final bool emailSent;
+  final String? notice;
+  final List<FluxerLoginAccount> accounts;
+
+  const FluxerPasswordStep(
+    this.status, {
+    this.methods = const [],
+    this.maskedEmail,
+    this.emailSent = false,
+    this.notice,
+    this.accounts = const [],
+  });
+}
+
+enum FluxerPasswordProblem { wrongCredentials, expired, passkeyOnly, codeExpired, tooManyAttempts, network, other }
+
+/// Algo ha ido mal. [message] es el texto del Hub (si lo hay).
+class FluxerPasswordError implements Exception {
+  final FluxerPasswordProblem problem;
+  final String? message;
+
+  const FluxerPasswordError(this.problem, [this.message]);
 }
 
 /// Sesión de Emby que entrega FluxerHub una sola vez, ya aceptada.
@@ -138,6 +185,89 @@ class FluxerLoginService {
       default:
         return const FluxerLoginPoll(FluxerLoginStatus.expired);
     }
+  }
+
+  // ---- Con correo y contraseña (sobre la misma petición que el código) ----
+  // Al acabar, el Hub la acepta y la sesión se recoge con [poll].
+
+  Future<FluxerPasswordStep> passwordLogin(String secret, String email, String password) =>
+      _passwordStep('app-login/password', {'secret': secret, 'email': email.trim(), 'password': password});
+
+  Future<FluxerPasswordStep> verifyTwoFactor(String secret, String code, String method) =>
+      _passwordStep('app-login/password/two-factor', {'secret': secret, 'code': code.trim(), 'method': method});
+
+  Future<FluxerPasswordStep> chooseAccount(String secret, int accountId) =>
+      _passwordStep('app-login/password/account', {'secret': secret, 'media_account_id': accountId});
+
+  Future<void> resendTwoFactor(String secret) async {
+    try {
+      await _dio.post<Map<String, dynamic>>('app-login/password/two-factor/resend', data: {'secret': secret});
+    } on DioException catch (e) {
+      throw _passwordError(e);
+    }
+  }
+
+  Future<FluxerPasswordStep> _passwordStep(String path, Map<String, dynamic> body) async {
+    final Map<String, dynamic> data;
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(path, data: body);
+      data = response.data ?? const <String, dynamic>{};
+    } on DioException catch (e) {
+      throw _passwordError(e);
+    }
+    switch (data['status']) {
+      case 'approved':
+        return const FluxerPasswordStep(FluxerPasswordStatus.approved);
+      case 'two_factor_required':
+        return FluxerPasswordStep(
+          FluxerPasswordStatus.twoFactor,
+          methods: [for (final m in (data['methods'] as List? ?? const [])) m.toString()],
+          maskedEmail: data['masked_email'] as String?,
+          emailSent: data['email_sent'] == true,
+          notice: data['notice'] as String?,
+        );
+      case 'choose_account':
+        return FluxerPasswordStep(
+          FluxerPasswordStatus.chooseAccount,
+          accounts: [
+            for (final a in (data['accounts'] as List? ?? const []))
+              if (a is Map)
+                FluxerLoginAccount(
+                  id: (a['media_account_id'] as num).toInt(),
+                  username: a['username']?.toString() ?? '',
+                  serverName: a['server_name']?.toString() ?? '',
+                  canLogin: a['can_login'] == true,
+                ),
+          ],
+        );
+      default:
+        throw const FluxerPasswordError(FluxerPasswordProblem.other);
+    }
+  }
+
+  static FluxerPasswordError _passwordError(DioException e) {
+    final response = e.response;
+    if (response == null) return const FluxerPasswordError(FluxerPasswordProblem.network);
+    final data = response.data is Map ? response.data as Map : const {};
+    String? message = data['message'] as String?;
+    final errors = data['errors'];
+    if (errors is Map && errors.isNotEmpty) {
+      final first = errors.values.first;
+      if (first is List && first.isNotEmpty) message = first.first.toString();
+    }
+    if (response.statusCode == 410 || data['login_expired'] == true) {
+      return FluxerPasswordError(FluxerPasswordProblem.expired, message);
+    }
+    if (data['passkey_only'] == true) return FluxerPasswordError(FluxerPasswordProblem.passkeyOnly, message);
+    if (data['code_expired'] == true) return FluxerPasswordError(FluxerPasswordProblem.codeExpired, message);
+    if (response.statusCode == 422 && message == 'Las credenciales no son correctas.') {
+      return FluxerPasswordError(FluxerPasswordProblem.wrongCredentials, message);
+    }
+    // El límite de intentos de Laravel (su texto viene en inglés).
+    if (response.statusCode == 429 && (message == null || message.startsWith('Too Many'))) {
+      return const FluxerPasswordError(FluxerPasswordProblem.tooManyAttempts);
+    }
+    return FluxerPasswordError(FluxerPasswordProblem.other, message);
   }
 
   /// Sesión de Emby nueva sin contraseña desde FluxerHub (app ya vinculada).

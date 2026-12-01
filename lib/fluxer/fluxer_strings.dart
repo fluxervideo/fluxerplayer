@@ -250,6 +250,53 @@ class FluxerStrings {
   String get codeCopied => _t('Código copiado', 'Code copied');
   String get tapToCopy => _t('Toca para copiar', 'Tap to copy');
   String get openLinkFailed => _t('No se ha podido abrir el navegador', 'Could not open the browser');
+
+  // Pantalla de entrar en el ordenador: tres tarjetas.
+  String get desktopLoginTitle => _t('Inicia sesión en FluxerPlayer', 'Sign in to FluxerPlayer');
+  String get cardFluxerAccount => _t('Cuenta de Fluxer', 'Fluxer account');
+  String get cardFluxerAccountHelp => _t(
+        'Autorízate con tu cuenta de Fluxer en la web. Se abrirá tu navegador para confirmar el acceso.',
+        'Authorize with your Fluxer account on the web. Your browser will open to confirm access.',
+      );
+  String get cardPassword => _t('Correo y contraseña', 'Email and password');
+  String get cardPasswordHelp =>
+      _t('Accede con el correo y la contraseña de tu cuenta de Fluxer.', 'Use the email and password of your Fluxer account.');
+  String get emailField => _t('Correo', 'Email');
+  String get passwordField => _t('Contraseña', 'Password');
+  String get showPassword => _t('Mostrar contraseña', 'Show password');
+  String get hidePassword => _t('Ocultar contraseña', 'Hide password');
+  String get signIn => _t('Entrar', 'Sign in');
+  String get forgotPassword => _t('¿Has olvidado la contraseña?', 'Forgot your password?');
+  String get fillEmailAndPassword => _t('Escribe tu correo y tu contraseña.', 'Enter your email and password.');
+  String get wrongCredentials => _t('El correo o la contraseña no son correctos.', 'Wrong email or password.');
+  String get loginExpired =>
+      _t('Ha pasado demasiado tiempo. Vuelve a escribir tu correo y contraseña.', 'Too much time has passed. Enter your email and password again.');
+  String get passkeyOnly => _t(
+        'Tu cuenta usa una passkey. Entra con «Cuenta de Fluxer»: se abrirá el navegador.',
+        'Your account uses a passkey. Use “Fluxer account”: your browser will open.',
+      );
+  String get tooManyAttempts =>
+      _t('Demasiados intentos. Espera un minuto y vuelve a probar.', 'Too many attempts. Wait a minute and try again.');
+  String get signInFailed => _t('No se ha podido entrar. Inténtalo de nuevo.', 'Could not sign in. Please try again.');
+  String get cardTwoFactor => _t('Código de verificación', 'Verification code');
+  String twoFactorEmailHelp(String? email) => email == null
+      ? _t('Te hemos enviado un código por correo. Escríbelo aquí.', 'We emailed you a code. Enter it here.')
+      : _t('Te hemos enviado un código a $email. Escríbelo aquí.', 'We sent a code to $email. Enter it here.');
+  String get twoFactorTotpHelp =>
+      _t('Escribe el código que sale ahora en tu app de autenticación.', 'Enter the code shown now in your authenticator app.');
+  String get verify => _t('Verificar', 'Verify');
+  String get resendCode => _t('Reenviar código', 'Resend code');
+  String get codeResent => _t('Te hemos enviado otro código', 'We sent you another code');
+  String get useAuthenticatorApp => _t('Usar la app de autenticación', 'Use the authenticator app');
+  String get useEmailCode => _t('Enviarme un código por correo', 'Email me a code');
+  String get chooseAccountTitle => _t('Elige tu cuenta', 'Choose your account');
+  String get chooseAccountHelp => _t('Tienes varias cuentas. ¿Con cuál quieres entrar?', 'You have several accounts. Which one do you want to use?');
+  String get accountNoPassword => _t('Restablece su contraseña en tu cuenta de Fluxer para usarla aquí', 'Reset its password in your Fluxer account to use it here');
+  String get cardOtherDevice => _t('Vincular otro dispositivo', 'Link another device');
+  String get scanQrWithPhone => _t('Escanea con la cámara del móvil', 'Scan with your phone camera');
+  String get orTypeCodeOnWeb => _t('o entra en la web y escribe este código:', 'or go to the website and enter this code:');
+  String get clickToCopy => _t('Pulsa para copiar', 'Click to copy');
+  String get openInBrowser => _t('Abrir en el navegador', 'Open in the browser');
   String get serverMessageTitle => _t('Mensaje de Fluxer', 'Message from Fluxer');
   String get gotIt => _t('Entendido', 'Got it');
   String serverUnreachable(String name) => _t(
