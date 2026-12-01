@@ -104,8 +104,14 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
+        _code = null;
         _phase = _Phase.failed;
         _error = FluxerStrings.of(context).hubUnreachable;
+      });
+      // Sin código no se puede entrar de ninguna forma (tampoco con la
+      // contraseña): se vuelve a pedir solo, sin esperar a que lo pulse.
+      _pollTimer = Timer(const Duration(seconds: 10), () {
+        if (mounted && _phase == _Phase.failed && _code == null) _requestCode();
       });
     }
   }
