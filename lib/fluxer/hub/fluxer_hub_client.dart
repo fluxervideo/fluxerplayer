@@ -253,6 +253,43 @@ class FluxerHubClient {
     }
   }
 
+  /// Cambia la foto de perfil de Fluxer (la del portal); el Hub la pone en
+  /// todas sus cuentas de Emby antes de contestar. False si esa cuenta no
+  /// tiene la app vinculada; [FluxerHubMessage] si el Hub no la acepta.
+  Future<bool> uploadAvatar(Uint8List bytes, String contentType, {required String serverId, required String userId}) async {
+    final extension = contentType == 'image/png' ? 'png' : 'jpg';
+    try {
+      final response = await _request(
+        (options) => _dio.post<dynamic>(
+          'avatar',
+          options: options.copyWith(sendTimeout: const Duration(seconds: 60), receiveTimeout: const Duration(seconds: 60)),
+          data: FormData.fromMap({
+            'avatar': MultipartFile.fromBytes(bytes, filename: 'avatar.$extension', contentType: DioMediaType.parse(contentType)),
+          }),
+        ),
+        rethrowErrors: true,
+        owner: '$serverId:$userId',
+      );
+      return response != null;
+    } on DioException catch (e) {
+      throw FluxerHubMessage(_message(e));
+    }
+  }
+
+  /// Quita la foto de perfil de Fluxer (en Emby queda la de Telegram, si tiene).
+  Future<bool> removeAvatar({required String serverId, required String userId}) async {
+    try {
+      final response = await _request(
+        (options) => _dio.delete<dynamic>('avatar', options: options.copyWith(receiveTimeout: const Duration(seconds: 60))),
+        rethrowErrors: true,
+        owner: '$serverId:$userId',
+      );
+      return response != null;
+    } on DioException catch (e) {
+      throw FluxerHubMessage(_message(e));
+    }
+  }
+
   /// «Tendencias de hoy» del servidor de la app: ids de Emby en orden.
   Future<List<String>> trendingIds() async {
     final response = await _request((options) => _dio.get<Map<String, dynamic>>('trending', options: options));

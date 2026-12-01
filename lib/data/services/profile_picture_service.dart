@@ -9,6 +9,7 @@ import 'package:server_core/server_core.dart';
 import '../../auth/repositories/user_repository.dart';
 import '../../auth/store/authentication_store.dart';
 import '../../util/image_mime.dart';
+import '../../fluxer/hub/fluxer_avatar.dart'; // FLUXER:
 
 typedef ProfilePictureFile = ({Uint8List bytes, String contentType});
 
@@ -81,7 +82,10 @@ class ProfilePictureService {
   final String serverId;
   final String userId;
 
-  Future<UserImageUpload?> rules() => _client.usersApi.userImageUpload(userId);
+  Future<UserImageUpload?> rules() async {
+    if (await FluxerAvatar.handles(serverId, userId)) return FluxerAvatar.rules; // FLUXER: la foto de Fluxer
+    return _client.usersApi.userImageUpload(userId);
+  }
 
   /// Null when nothing was picked. Throws [ProfilePictureUnsupported] for a
   /// file that can't be used.
@@ -105,16 +109,26 @@ class ProfilePictureService {
   /// Throws only when the server refuses the file. A failed tag refresh
   /// afterwards is only logged.
   Future<void> upload(ProfilePictureFile file) async {
-    await _client.usersApi.uploadUserImage(
-      userId,
-      bytes: file.bytes,
-      contentType: file.contentType,
-    );
+    // FLUXER: en las cuentas de Fluxer, la foto de Fluxer (el Hub la pone en Emby).
+    if (await FluxerAvatar.handles(serverId, userId)) {
+      await FluxerAvatar.upload(serverId, userId, file.bytes, file.contentType);
+    } else {
+      await _client.usersApi.uploadUserImage(
+        userId,
+        bytes: file.bytes,
+        contentType: file.contentType,
+      );
+    }
     await _refreshImageTag();
   }
 
   Future<void> remove() async {
-    await _client.usersApi.deleteUserImage(userId);
+    // FLUXER: en las cuentas de Fluxer, la foto de Fluxer (el Hub la quita de Emby).
+    if (await FluxerAvatar.handles(serverId, userId)) {
+      await FluxerAvatar.remove(serverId, userId);
+    } else {
+      await _client.usersApi.deleteUserImage(userId);
+    }
     await _refreshImageTag();
   }
 
