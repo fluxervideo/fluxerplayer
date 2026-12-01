@@ -1,7 +1,12 @@
 # Novedades de FluxerPlayer
 
-## 1.3.0-beta.2 — Avisos sin tapar los vídeos
+## 1.3.0-beta.3 — Entrar con correo y contraseña
 
+- En el ordenador, nueva pantalla para entrar: con tu cuenta de Fluxer en el
+  navegador, con tu correo y contraseña (también con verificación en dos
+  pasos) o con el código desde otro dispositivo.
+- Desde el selector de cuentas puedes cambiar o quitar tu foto de perfil.
+- «Navidad» ya no sale dentro de «Plataformas».
 - Los avisos de Fluxer (plan, incidencias, mantenimientos) ya no salen encima
   de un vídeo: esperan a que cierres el reproductor.
 - Traducciones actualizadas de Moonfin.
