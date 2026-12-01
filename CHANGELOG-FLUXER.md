@@ -1,7 +1,9 @@
 # Novedades de FluxerPlayer
 
-## 1.3.0-beta.5 — Entrar sin fallos con el reloj adelantado
+## 1.3.0-beta.6 — Barra lateral más oscura
 
+- La barra lateral sale más oscura por defecto (se puede cambiar en Ajustes →
+  Navegación), y la versión y la hora se leen mejor.
 - La pantalla de entrar ya no pierde el código ni el QR cuando el reloj del
   aparato va adelantado, y si no puede conectar con Fluxer lo vuelve a
   intentar sola. El aviso sale una sola vez, sin mover la pantalla.
