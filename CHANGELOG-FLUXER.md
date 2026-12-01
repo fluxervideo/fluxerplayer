@@ -1,7 +1,10 @@
 # Novedades de FluxerPlayer
 
-## 1.3.0-beta.4 — Nueva pantalla para entrar en el móvil y la tele
+## 1.3.0-beta.5 — Entrar sin fallos con el reloj adelantado
 
+- La pantalla de entrar ya no pierde el código ni el QR cuando el reloj del
+  aparato va adelantado, y si no puede conectar con Fluxer lo vuelve a
+  intentar sola. El aviso sale una sola vez, sin mover la pantalla.
 - Nueva pantalla para entrar: con tu cuenta de Fluxer en el navegador, con tu
   correo y contraseña (también con verificación en dos pasos) o con el código
   desde otro dispositivo. En el ordenador, en tres tarjetas; en el móvil y la
