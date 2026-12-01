@@ -1873,10 +1873,11 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                       return Text(
                         time,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.5),
+                        // FLUXER: la hora en blanco y negrita (Moonfin: gris).
+                        style: const TextStyle(
+                          color: Colors.white,
                           fontSize: 13,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.bold,
                         ),
                       );
                     },

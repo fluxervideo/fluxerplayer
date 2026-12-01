@@ -3449,7 +3449,7 @@ class UserPreferences extends ChangeNotifier {
 
   static final navbarOpacity = Preference(
     key: 'navbarOpacity',
-    defaultValue: 50,
+    defaultValue: 80, // FLUXER: barra lateral más oscura (Moonfin: 50)
   );
 
   static final navbarColor = Preference(
