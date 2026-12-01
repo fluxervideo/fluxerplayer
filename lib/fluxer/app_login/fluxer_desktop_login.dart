@@ -264,7 +264,13 @@ class FluxerDesktopLogin extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SignInQrCode(data: code.approveUrl, size: 180 * k),
+        // Tamaño fijo: el QR por dentro usa LayoutBuilder y no da su altura a
+        // IntrinsicHeight (las tarjetas se quedaban cortas y se salía).
+        SizedBox(
+          width: 180 * k + 20,
+          height: 180 * k + 20,
+          child: SignInQrCode(data: code.approveUrl, size: 180 * k),
+        ),
         SizedBox(height: 14 * k),
         Text(
           s.scanQrWithPhone,
