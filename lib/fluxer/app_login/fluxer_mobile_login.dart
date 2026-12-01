@@ -31,6 +31,7 @@ class FluxerMobileLogin extends StatefulWidget {
     required this.onApproved,
     required this.onExtend,
     required this.onExpired,
+    this.onHubUnreachable,
     this.onBack,
     this.footer,
   });
@@ -52,6 +53,7 @@ class FluxerMobileLogin extends StatefulWidget {
   final VoidCallback onApproved;
   final ValueChanged<DateTime> onExtend;
   final VoidCallback onExpired;
+  final VoidCallback? onHubUnreachable;
   final VoidCallback? onBack;
   final Widget? footer;
 
@@ -174,6 +176,7 @@ class _FluxerMobileLoginState extends State<FluxerMobileLogin> {
                                       onApproved: widget.onApproved,
                                       onExtend: widget.onExtend,
                                       onExpired: widget.onExpired,
+                                      onHubUnreachable: widget.onHubUnreachable,
                                     ),
                                   ],
                                 ),
@@ -185,10 +188,6 @@ class _FluxerMobileLoginState extends State<FluxerMobileLogin> {
                               if (_open == _Open.code) ...[const SizedBox(height: 12), _panel(_codeBlock(s))],
                             ],
                           ],
-                          if (widget.error != null) ...[
-                            const SizedBox(height: 16),
-                            Text(widget.error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFFFF8A80))),
-                          ],
                           if (widget.footer != null) ...[const SizedBox(height: 18), widget.footer!],
                         ],
                       ),
@@ -196,6 +195,8 @@ class _FluxerMobileLoginState extends State<FluxerMobileLogin> {
                   ),
                 ),
               ),
+              if (widget.error != null)
+                Positioned(left: 16, right: 16, bottom: 16, child: FluxerLoginBanner(message: widget.error!, k: 1)),
               if (widget.onBack != null && !widget.connecting)
                 Positioned(
                   top: 4,

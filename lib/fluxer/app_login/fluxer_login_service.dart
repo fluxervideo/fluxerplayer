@@ -154,9 +154,11 @@ class FluxerLoginService {
       secret: data['secret'] as String,
       approveUrl: data['approve_url'] as String,
       interval: Duration(seconds: seconds < 2 ? 2 : seconds),
-      expiresAt:
-          DateTime.tryParse(data['expires_at'] as String? ?? '') ??
-              DateTime.now().add(const Duration(minutes: 10)),
+      // Contado desde ahora con el reloj de este aparato: comparar con la hora
+      // del Hub fallaba con el reloj adelantado (pedía un código nuevo en
+      // cada consulta hasta agotar el límite). Si caduca antes, `status`
+      // contesta `expired` y se pide otro igual.
+      expiresAt: DateTime.now().add(const Duration(minutes: 10)),
     );
   }
 

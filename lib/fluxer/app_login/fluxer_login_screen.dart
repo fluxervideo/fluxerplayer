@@ -264,6 +264,18 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
     );
   }
 
+  /// Al entrar con la contraseña sin conexión (o sin código todavía): el
+  /// aviso de la pantalla y, si no se está pidiendo ya, un código nuevo.
+  void _hubUnreachable() {
+    if (!mounted) return;
+    if (_phase == _Phase.requesting) return;
+    if (_code == null || _phase == _Phase.failed) {
+      _requestCode();
+    } else {
+      setState(() => _error = FluxerStrings.of(context).hubUnreachable);
+    }
+  }
+
   void _extendCode(DateTime until) {
     final code = _code;
     if (code != null && mounted) setState(() => _code = code.extendedTo(until));
@@ -294,6 +306,7 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
           onApproved: _poll,
           onExtend: _extendCode,
           onExpired: _requestCode,
+          onHubUnreachable: _hubUnreachable,
           onBack: widget.onBack,
           footer: _relinkFooter(s),
         ),
@@ -321,6 +334,7 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
           onApproved: _poll,
           onExtend: _extendCode,
           onExpired: _requestCode,
+          onHubUnreachable: _hubUnreachable,
           onBack: widget.onBack,
           footer: _relinkFooter(s),
         ),
@@ -356,6 +370,7 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
             if (code != null && mounted) setState(() => _code = code.extendedTo(until));
           },
           onExpired: _requestCode,
+          onHubUnreachable: _hubUnreachable,
           onBack: widget.onBack,
           footer: _relink && _phase != _Phase.connecting
               ? Wrap(

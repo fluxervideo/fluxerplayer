@@ -129,6 +129,47 @@ class FluxerTextLink extends StatelessWidget {
   }
 }
 
+/// Aviso de la pantalla de entrar: flota abajo, encima del fondo, sin ocupar
+/// sitio (las tarjetas no se mueven al salir o quitarse).
+class FluxerLoginBanner extends StatelessWidget {
+  const FluxerLoginBanner({super.key, required this.message, required this.k, this.maxWidth = 640});
+
+  final String message;
+  final double k;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: Material(
+          color: const Color(0xFF3A1D24),
+          elevation: 6,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 18 * k, vertical: 12 * k),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFF8A80).withValues(alpha: 0.45)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.wifi_off_rounded, color: const Color(0xFFFF8A80), size: 22 * k),
+                SizedBox(width: 12 * k),
+                Flexible(
+                  child: Text(message, style: TextStyle(fontSize: 15 * k, height: 1.35, color: Colors.white)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Botón de la tele: contorno suave; con el foco, borde blanco y algo más grande.
 class FluxerTvButton extends StatelessWidget {
   const FluxerTvButton({super.key, required this.k, required this.label, required this.onPressed, this.icon, this.focusNode, this.autofocus = false});
@@ -186,7 +227,12 @@ class FluxerPasswordForm extends StatefulWidget {
     required this.onExpired,
     this.tv = false,
     this.showHelp = true,
+    this.onHubUnreachable,
   });
+
+  /// Sin conexión con Fluxer (o aún sin código): el aviso lo da la pantalla,
+  /// una sola vez y sin mover nada; aquí no se repite.
+  final VoidCallback? onHubUnreachable;
 
   final double k;
 
@@ -250,7 +296,8 @@ class _FluxerPasswordFormState extends State<FluxerPasswordForm> {
   Future<void> _run(Future<FluxerPasswordStep> Function(String secret) call) async {
     final secret = widget.secret();
     if (secret == null) {
-      setState(() => _error = _s.hubUnreachable);
+      setState(() => _error = null);
+      widget.onHubUnreachable?.call();
       return;
     }
     setState(() {
@@ -314,7 +361,8 @@ class _FluxerPasswordFormState extends State<FluxerPasswordForm> {
         setState(() => _error = s.tooManyAttempts);
         return;
       case FluxerPasswordProblem.network:
-        setState(() => _error = s.hubUnreachable);
+        setState(() => _error = null);
+        widget.onHubUnreachable?.call();
         return;
       case FluxerPasswordProblem.codeExpired:
       case FluxerPasswordProblem.other:

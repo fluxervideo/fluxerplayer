@@ -30,6 +30,7 @@ class FluxerDesktopLogin extends StatelessWidget {
     required this.onApproved,
     required this.onExtend,
     required this.onExpired,
+    this.onHubUnreachable,
     this.onBack,
     this.footer,
   });
@@ -55,6 +56,9 @@ class FluxerDesktopLogin extends StatelessWidget {
 
   /// La petición ya no vale: pedir otra.
   final VoidCallback onExpired;
+
+  /// Sin conexión con Fluxer al entrar con la contraseña: aviso y código nuevo.
+  final VoidCallback? onHubUnreachable;
   final VoidCallback? onBack;
   final Widget? footer;
 
@@ -97,14 +101,6 @@ class FluxerDesktopLogin extends StatelessWidget {
                           ],
                           SizedBox(height: 30 * k),
                           cards,
-                          if (error != null) ...[
-                            SizedBox(height: 18 * k),
-                            Text(
-                              error!,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 15 * k, color: const Color(0xFFFF8A80)),
-                            ),
-                          ],
                           if (footer != null) ...[SizedBox(height: 18 * k), footer!],
                         ],
                       ),
@@ -112,6 +108,8 @@ class FluxerDesktopLogin extends StatelessWidget {
                   ),
                 ),
               ),
+              if (error != null)
+                Positioned(left: 24 * k, right: 24 * k, bottom: 20 * k, child: FluxerLoginBanner(message: error!, k: k)),
               if (onBack != null && !connecting)
                 Positioned(
                   top: 18 * k,
@@ -192,6 +190,7 @@ class FluxerDesktopLogin extends StatelessWidget {
         onApproved: onApproved,
         onExtend: onExtend,
         onExpired: onExpired,
+        onHubUnreachable: onHubUnreachable,
       ),
     );
     final other = _Card(

@@ -44,8 +44,8 @@ class FluxerStrings {
   String get newCode => _t('Pedir otro código', 'Get a new code');
   String get back => _t('Volver', 'Back');
   String get hubUnreachable => _t(
-        'No se ha podido contactar con Fluxer. Revisa tu conexión.',
-        'Could not reach Fluxer. Check your connection.',
+        'No se ha podido conectar con Fluxer. Puede que estemos actualizando el servicio: vuelve a intentarlo en un minuto.',
+        'Could not connect to Fluxer. We may be updating the service: please try again in a minute.',
       );
   String get stillTrying =>
       _t('Sin conexión con Fluxer, reintentando…', 'No connection to Fluxer, retrying…');

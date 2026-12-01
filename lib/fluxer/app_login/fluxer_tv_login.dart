@@ -26,6 +26,7 @@ class FluxerTvLogin extends StatefulWidget {
     required this.onApproved,
     required this.onExtend,
     required this.onExpired,
+    this.onHubUnreachable,
     this.onBack,
     this.footer,
   });
@@ -45,6 +46,7 @@ class FluxerTvLogin extends StatefulWidget {
   final VoidCallback onApproved;
   final ValueChanged<DateTime> onExtend;
   final VoidCallback onExpired;
+  final VoidCallback? onHubUnreachable;
   final VoidCallback? onBack;
   final Widget? footer;
 
@@ -105,6 +107,13 @@ class _FluxerTvLoginState extends State<FluxerTvLogin> {
           return Stack(
             children: [
               Positioned.fill(child: page),
+              if (widget.error != null)
+                Positioned(
+                  left: 60 * k,
+                  right: 60 * k,
+                  bottom: 40 * k,
+                  child: FluxerLoginBanner(message: widget.error!, k: k * 1.7, maxWidth: 1100 * k),
+                ),
               if (back != null)
                 Positioned(
                   top: 40 * k,
@@ -153,10 +162,6 @@ class _FluxerTvLoginState extends State<FluxerTvLogin> {
             focusNode: widget.primaryFocus,
             onPressed: widget.code == null ? null : _openPassword,
           ),
-          if (widget.error != null) ...[
-            SizedBox(height: 24 * k),
-            Text(widget.error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 26 * k, color: const Color(0xFFFF8A80))),
-          ],
           if (widget.footer != null) ...[SizedBox(height: 24 * k), widget.footer!],
         ],
       ),
@@ -306,9 +311,8 @@ class _FluxerTvLoginState extends State<FluxerTvLogin> {
                     },
                     onApproved: widget.onApproved,
                     onExtend: widget.onExtend,
-                    onExpired: () {
-                      widget.onExpired();
-                    },
+                    onExpired: widget.onExpired,
+                    onHubUnreachable: widget.onHubUnreachable,
                   ),
                 ],
               ),
