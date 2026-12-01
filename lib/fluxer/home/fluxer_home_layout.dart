@@ -247,7 +247,7 @@ class FluxerHomeLayout {
 
   /// Colecciones que no son plataformas: en FluxerPlayer no salen en
   /// «Plataformas» (en Emby siguen en la fila tal cual).
-  static const _notPlatforms = {'tendencias de hoy', 'halloween'};
+  static const _notPlatforms = {'tendencias de hoy', 'halloween', 'navidad'};
 
   static bool _isPlatform(Map item) =>
       !_notPlatforms.contains((item['Name'] as String? ?? '').trim().toLowerCase());
