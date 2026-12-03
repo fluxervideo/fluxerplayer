@@ -11521,7 +11521,15 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       results = await withProgressSnackBar(
         messenger,
         AppLocalizations.of(context).searchingSubtitles,
-        () => searchRemoteSubtitlesIn(client.itemsApi, item.id, languages),
+        () => searchRemoteSubtitlesIn(
+          client.itemsApi,
+          item.id,
+          languages,
+          mediaSourceId: selectedMediaSourceForItem(
+            item,
+            widget.selectedMediaSourceId,
+          )?['Id']?.toString(),
+        ),
       );
     } catch (error) {
       if (!context.mounted) {
@@ -12586,7 +12594,8 @@ class _DownloadButtonState extends State<_DownloadButton> {
             final bytes? => '~${formatBytes(bytes)}',
             null => null,
           };
-    return '${estimate ?? quality.estimatedSizePerHour} • ${quality.encodingInfo}';
+    // The server picks the codec, so the size is all a preset promises.
+    return estimate ?? quality.estimatedSizePerHour;
   }
 
   /// Sums [bytesOf] over [items], skipping items whose size is unknown, and
@@ -13101,8 +13110,8 @@ class _DownloadButtonState extends State<_DownloadButton> {
             subscription == null
                 ? l10n.autoDownloadKeepUnwatchedSubtitle(keep)
                 : AutoDownloadService.isForegroundOnly(quality!)
-                ? '${l10n.autoDownloadStopSubtitle(quality.label)} • ${l10n.autoDownloadForegroundOnly}'
-                : l10n.autoDownloadStopSubtitle(quality.label),
+                ? '${l10n.autoDownloadStopSubtitle(quality.label(l10n))} • ${l10n.autoDownloadForegroundOnly}'
+                : l10n.autoDownloadStopSubtitle(quality.label(l10n)),
             style: isTV
                 ? null
                 : TextStyle(color: Colors.white.withValues(alpha: 0.5)),
@@ -13293,7 +13302,9 @@ class _DownloadButtonState extends State<_DownloadButton> {
                               ? Icons.compress
                               : Icons.file_copy_outlined,
                         ),
-                        title: Text(quality.label),
+                        title: Text(
+                          quality.label(AppLocalizations.of(context)),
+                        ),
                         subtitle: Text(subtitles[quality]!),
                         onTap: () => Navigator.pop(sheetContext, quality),
                       );
@@ -13330,7 +13341,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
                   color: Colors.white70,
                 ),
                 title: Text(
-                  quality.label,
+                  quality.label(AppLocalizations.of(context)),
                   style: const TextStyle(color: Colors.white),
                 ),
                 subtitle: Text(
@@ -13380,7 +13391,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
           audioStreamIndex: audioStreamIndex,
         );
       }
-      message = l10n.downloadingItem(item.name, quality.label);
+      message = l10n.downloadingItem(item.name, quality.label(l10n));
     }
 
     ScaffoldMessenger.of(context).showSnackBar(

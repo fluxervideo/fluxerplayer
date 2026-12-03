@@ -155,6 +155,24 @@
   "@timesUpMessage": {
     "description": "Explanation on the Time's up screen"
   },
+  "timesUpMessageNamed": "{name}'s account isn't available right now.",
+  "@timesUpMessageNamed": {
+    "description": "Explanation on the Time's up screen, naming the user whose access schedule doesn't allow the current time",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "timesUpBackIn": "{minutes, plural, =1{Back in 1 minute} other{Back in {minutes} minutes}}",
+  "@timesUpBackIn": {
+    "description": "Countdown on the Time's up screen when the user's access schedule opens again in less than an hour",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "timesUpResumesToday": "You can use it again today at {time}.",
   "@timesUpResumesToday": {
     "description": "When access returns, on the Time's up screen, for a time later today",
@@ -2362,6 +2380,22 @@
   "@downloadQuality": {
     "description": "Title for download quality picker for a single item"
   },
+  "downloadQualityHigh": "High",
+  "@downloadQualityHigh": {
+    "description": "Download quality preset with the largest converted file, shown before its bitrate, like High • 4 Mbps"
+  },
+  "downloadQualityMedium": "Medium",
+  "@downloadQualityMedium": {
+    "description": "Download quality preset between High and Low, shown before its bitrate, like Medium • 2 Mbps"
+  },
+  "downloadQualityLow": "Low",
+  "@downloadQualityLow": {
+    "description": "Download quality preset with a small converted file, shown before its bitrate, like Low • 1 Mbps"
+  },
+  "downloadQualityMobile": "Mobile",
+  "@downloadQualityMobile": {
+    "description": "Download quality preset with the smallest converted file, for phones, shown before its bitrate, like Mobile • 500 kbps"
+  },
   "originalFileNoReencoding": "Original file, no re-encoding",
   "@originalFileNoReencoding": {
     "description": "Subtitle for original quality download option"
@@ -2943,6 +2977,15 @@
     "description": "Bitrate option label in Mbps",
     "placeholders": {
       "mbps": {
+        "type": "int"
+      }
+    }
+  },
+  "bitrateValueKbps": "{kbps} kbps",
+  "@bitrateValueKbps": {
+    "description": "Bitrate label in kilobits per second, like 500 kbps",
+    "placeholders": {
+      "kbps": {
         "type": "int"
       }
     }
@@ -15035,6 +15078,14 @@
   "@setupNavbarStyleQuestion": {
     "description": "Setup question asking which style the bottom navigation bar should use"
   },
+  "setupTopNavbarStyleQuestion": "How should the top bar look?",
+  "@setupTopNavbarStyleQuestion": {
+    "description": "Setup question asking which style the top navigation bar should use"
+  },
+  "setupSidebarStyleQuestion": "How should the sidebar look?",
+  "@setupSidebarStyleQuestion": {
+    "description": "Setup question asking which style the left navigation sidebar should use"
+  },
   "setupNavbarStyleDockHint": "A floating pill with labels under every tab.",
   "@setupNavbarStyleDockHint": {
     "description": "What the Dock bottom bar style gives you"
@@ -15058,10 +15109,6 @@
   "setupTourBulletRequests": "Seerr requests",
   "@setupTourBulletRequests": {
     "description": "Bullet on the closing setup screen for the Seerr request feature"
-  },
-  "setupTourBulletSyncPlay": "SyncPlay watch parties",
-  "@setupTourBulletSyncPlay": {
-    "description": "Bullet on the closing setup screen for SyncPlay"
   },
   "setupTourBulletThemes": "Custom themes",
   "@setupTourBulletThemes": {
