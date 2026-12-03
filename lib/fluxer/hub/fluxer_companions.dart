@@ -52,6 +52,20 @@ class FluxerCompanions {
 
   static bool isCompanionServer(String serverId) => serverIds.contains(serverId);
 
+  /// El usuario acompañante en [serverId] del usuario de Fluxer
+  /// [ownerServerId]:[ownerUserId], o null si ese servidor no es suyo.
+  static String? companionUserFor(String ownerServerId, String ownerUserId, String serverId) =>
+      companionUserIn(_read(), '$ownerServerId:$ownerUserId', serverId);
+
+  /// [companionUserFor] sobre los datos guardados (para los tests).
+  static String? companionUserIn(Map<String, dynamic> data, String owner, String serverId) {
+    for (final key in (((data[owner] as Map?)?['accounts'] as List?) ?? const [])) {
+      final parts = (key as String).split(':');
+      if (parts.length == 2 && parts[0] == serverId) return parts[1];
+    }
+    return null;
+  }
+
   /// Pone al día los acompañantes del usuario activo con lo que dice
   /// FluxerHub en [me]. Sin acompañantes, borra los que hubiera.
   static Future<void> sync(Map<String, dynamic> me) async {

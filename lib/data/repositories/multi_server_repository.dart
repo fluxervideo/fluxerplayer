@@ -134,6 +134,12 @@ class MultiServerRepository {
         ? null
         : _authStore.getUser(activeServerId, activeUserId);
     final activeName = activeUser?.name.toLowerCase();
+    // FLUXER: con un usuario de Fluxer activo se juntan solo su servidor y sus
+    // acompañantes (los que da el Hub): nunca otros usuarios guardados en el
+    // aparato (otro cliente, una cuenta Kids…), ni por nombre ni «el primero».
+    final fluxerActive = activeServerId != null &&
+        activeUserId != null &&
+        FluxerServers.isFluxerUser(activeServerId, activeUserId);
 
     final sessions = <ServerUserSession>[];
     final siloTokens = SiloTokenStorage(_authStore);
@@ -152,7 +158,13 @@ class MultiServerRepository {
             (server.serverType == ServerType.jellyfin ||
                 server.serverType == ServerType.emby ||
                 server.serverType == ServerType.audiobookshelf);
-        if (server.id == activeServerId &&
+        if (fluxerActive && server.id != activeServerId) { // FLUXER:
+          final companionId = FluxerCompanions.companionUserFor(activeServerId, activeUserId, server.id);
+          final match = users.where((user) => user.id == companionId).firstOrNull;
+          if (match == null || match.accessToken.isEmpty) continue;
+          chosenUser = match;
+          accessToken = match.accessToken;
+        } else if (server.id == activeServerId &&
             activeUser != null &&
             activeUser.accessToken.isNotEmpty) {
           accessToken = activeUser.accessToken;
@@ -169,7 +181,7 @@ class MultiServerRepository {
           }
         }
 
-        final useFallback = chosenUser == null;
+        final useFallback = chosenUser == null && !fluxerActive; // FLUXER: sin «cualquier usuario»
         if (useFallback) {
           final token = await _credentialStore.getToken(server.id);
           // Another Silo server: its most recently used profile that needs
