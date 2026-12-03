@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 1.3.1-beta.1 — Nueva pantalla de perfiles en el móvil
+
+- En el móvil, «Cambiar de usuario» y la pantalla de perfiles tienen un diseño
+  nuevo: la foto sobre una tarjeta con tu plan, renovación y saldo, con menos
+  texto. Si perteneces a un grupo con ventajas, lo verás junto a «Activo».
+- En «Cambiar de usuario», «Recargar saldo», «Cambiar plan» y «Mi cuenta» van
+  siempre con el usuario que estás viendo, no con el que tiene la sesión abierta.
+- De Moonfin: los fondos de la barra grande se ven más nítidos en pantallas
+  grandes, y la barra vuelve a avanzar si dejas el ratón quieto encima.
+
 ## 1.3.0 — Nueva pantalla para entrar, recargar más fácil y varias cuentas
 
 - Si eres «Usuario de lanzamiento» (u otro grupo con ventajas), lo verás junto
