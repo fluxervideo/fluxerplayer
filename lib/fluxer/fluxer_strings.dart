@@ -435,6 +435,7 @@ class FluxerStrings {
         'Could not download or open the update. Please try again later.',
       );
   String get cancel => _t('Cancelar', 'Cancel');
+  String get accept => _t('Aceptar', 'OK');
 
   // Pantalla de actualizar al abrir la app (update/fluxer_update_gate.dart).
   String get updateScreenTitle => _t('Hay una versión nueva', 'A new version is available');

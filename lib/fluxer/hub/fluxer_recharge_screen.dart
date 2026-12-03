@@ -40,7 +40,6 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
   static const _supportAfter = Duration(minutes: 10);
 
   final _client = FluxerHubClient.instance;
-  final _amountController = TextEditingController();
 
   _Step _step = _Step.loading;
   Map<String, dynamic>? _options;
@@ -48,6 +47,7 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
   String? _concept;
   double? _amount;
   bool _customAmount = false;
+  double? _customValue;
   bool _submitting = false;
   String? _error;
 
@@ -70,7 +70,6 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
-    _amountController.dispose();
     super.dispose();
   }
 
@@ -106,7 +105,7 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
       _concept = null;
       _amount = null;
       _customAmount = false;
-      _amountController.clear();
+      _customValue = null;
       _error = null;
       _step = _Step.pay;
     });
@@ -121,10 +120,20 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
     }
   }
 
-  double? get _effectiveAmount {
-    if (!_customAmount) return _amount;
-    final v = double.tryParse(_amountController.text.replaceAll(',', '.').trim());
-    return v != null && v > 0 ? v : null;
+  double? get _effectiveAmount => _customAmount ? _customValue : _amount;
+
+  /// «Otra cantidad»: se escribe en un cuadro aparte, así el campo de texto
+  /// no queda en medio de la pantalla atrapando el foco del mando.
+  Future<void> _askCustomAmount() async {
+    final value = await showDialog<double>(
+      context: context,
+      builder: (_) => _CustomAmountDialog(initial: _customValue),
+    );
+    if (!mounted || value == null) return;
+    setState(() {
+      _customAmount = true;
+      _customValue = value;
+    });
   }
 
   Future<void> _submit() async {
@@ -301,84 +310,74 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
     final destination = method['destination'] as String?;
     final comment = method['comment'] as String?;
     final amount = _effectiveAmount;
-    return ListView(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      children: [
-        Text(s.rechargeHowMuch, style: const TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final (i, a) in amounts.indexed)
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.rechargeHowMuch, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final (i, a) in amounts.indexed)
+                _AmountChip(
+                  autofocus: i == 0,
+                  label: a['label'] as String? ?? '',
+                  price: (a['price'] as num).toDouble(),
+                  selected: !_customAmount && _amount == (a['price'] as num).toDouble(),
+                  onTap: () => setState(() {
+                    _customAmount = false;
+                    _amount = (a['price'] as num).toDouble();
+                  }),
+                ),
               _AmountChip(
-                autofocus: i == 0,
-                label: a['label'] as String? ?? '',
-                price: (a['price'] as num).toDouble(),
-                selected: !_customAmount && _amount == (a['price'] as num).toDouble(),
-                onTap: () => setState(() {
-                  _customAmount = false;
-                  _amount = (a['price'] as num).toDouble();
-                }),
+                autofocus: amounts.isEmpty,
+                label: s.otherAmount,
+                price: _customAmount ? _customValue : null,
+                selected: _customAmount,
+                onTap: _askCustomAmount,
               ),
-            _AmountChip(
-              autofocus: amounts.isEmpty,
-              label: s.otherAmount,
-              selected: _customAmount,
-              onTap: () => setState(() => _customAmount = true),
-            ),
-          ],
-        ),
-        if (_customAmount) ...[
-          const SizedBox(height: 12),
-          FluxerTvTextFieldEscape(
-            enabled: PlatformDetection.isTV,
-            child: TextField(
-              controller: _amountController,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (_) => setState(() {}),
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-              decoration: InputDecoration(labelText: s.amountEuros, suffixText: '€', border: const OutlineInputBorder()),
-            ),
+            ],
           ),
-        ],
-        const SizedBox(height: 22),
-        if (destination != null && destination.isNotEmpty)
-          _InfoBox(
-            label: amount == null ? s.sendTo(method['name'] as String?) : s.sendAmountTo(amount, method['name'] as String?),
-            value: destination,
-            copyable: !PlatformDetection.isTV,
-            onTap: () => _copy(destination, s.copied),
-          ),
-        const SizedBox(height: 14),
-        _InfoBox(
-          label: s.putThisConcept,
-          value: _concept ?? '····',
-          big: true,
-          highlight: true,
-          copyable: !PlatformDetection.isTV && _concept != null,
-          onTap: _concept == null ? null : () => _copy(_concept!, s.codeCopied),
-          footer: comment?.isNotEmpty == true ? comment : s.conceptWhy,
-        ),
-        if (_error != null) ...[
+          const SizedBox(height: 22),
+          if (destination != null && destination.isNotEmpty)
+            _InfoBox(
+              label: amount == null ? s.sendTo(method['name'] as String?) : s.sendAmountTo(amount, method['name'] as String?),
+              value: destination,
+              copyable: !PlatformDetection.isTV,
+              onTap: () => _copy(destination, s.copied),
+            ),
           const SizedBox(height: 14),
-          Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        ],
-        const SizedBox(height: 20),
-        FilledButton.icon(
-          onPressed: _submitting || _concept == null ? null : _submit,
-          icon: _submitting
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.check),
-          label: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text(s.rechargePaid, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          _InfoBox(
+            label: s.putThisConcept,
+            value: _concept ?? '····',
+            big: true,
+            highlight: true,
+            copyable: !PlatformDetection.isTV && _concept != null,
+            onTap: _concept == null ? null : () => _copy(_concept!, s.codeCopied),
+            footer: comment?.isNotEmpty == true ? comment : s.conceptWhy,
           ),
-        ),
-        const SizedBox(height: 10),
-        Text(s.rechargeSelfPay, style: TextStyle(fontSize: 12, color: _muted)),
-      ],
+          if (_error != null) ...[
+            const SizedBox(height: 14),
+            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ],
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: _submitting || _concept == null ? null : _submit,
+            icon: _submitting
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.check),
+            label: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Text(s.rechargePaid, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(s.rechargeSelfPay, style: TextStyle(fontSize: 12, color: _muted)),
+        ],
+      ),
     );
   }
 
@@ -568,6 +567,61 @@ class _AmountChip extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Cuadro para escribir «Otra cantidad». Devuelve el importe o null.
+class _CustomAmountDialog extends StatefulWidget {
+  const _CustomAmountDialog({this.initial});
+
+  final double? initial;
+
+  @override
+  State<_CustomAmountDialog> createState() => _CustomAmountDialogState();
+}
+
+class _CustomAmountDialogState extends State<_CustomAmountDialog> {
+  late final _controller = TextEditingController(text: widget.initial?.toStringAsFixed(2) ?? '');
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double? get _value {
+    final v = double.tryParse(_controller.text.replaceAll(',', '.').trim());
+    return v != null && v > 0 && v <= 1000 ? double.parse(v.toStringAsFixed(2)) : null;
+  }
+
+  void _accept() {
+    final v = _value;
+    if (v != null) Navigator.of(context).pop(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    return AlertDialog(
+      title: Text(s.otherAmount),
+      content: FluxerTvTextFieldEscape(
+        enabled: PlatformDetection.isTV,
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _accept(),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+          decoration: InputDecoration(labelText: s.amountEuros, suffixText: '€', border: const OutlineInputBorder()),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.cancel)),
+        FilledButton(onPressed: _value == null ? null : _accept, child: Text(s.accept)),
+      ],
     );
   }
 }

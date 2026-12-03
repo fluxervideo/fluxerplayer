@@ -41,6 +41,7 @@ import '../../fluxer/hub/fluxer_hub_client.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
+import '../../fluxer/fluxer_routes.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 
 enum _AccountDialogAction { quickConnect }
@@ -413,6 +414,11 @@ class _AccountDialogState extends State<_AccountDialog> {
     final activeServer = _activeServerId;
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
+    // FLUXER: otro cliente u otra cuenta suya (p. ej. Kids), entrando con Fluxer.
+    if (FluxerFeatures.fluxerOnly) {
+      router.go('$fluxerLoginPath?add=1');
+      return;
+    }
     if (activeServer != null && activeServer.isNotEmpty) {
       router.go('${Destinations.server}?serverId=$activeServer');
       return;
@@ -497,7 +503,7 @@ class _AccountDialogState extends State<_AccountDialog> {
 
     return [
       // Phones add a user from the + at the end of the avatar row.
-      if (!compact && !FluxerFeatures.fluxerOnly) // FLUXER: sin «Añadir usuario»
+      if (!compact)
         action(l10n.addUser, _addUser, icon: Icons.person),
       if (!PlatformDetection.isWeb && !FluxerFeatures.fluxerOnly) // FLUXER: sin «Seleccionar servidor»
         action(l10n.selectServer, _changeServer, icon: Icons.home),
@@ -696,7 +702,7 @@ class _AccountDialogState extends State<_AccountDialog> {
               entries: entries,
               selected: _selected,
               onSelected: (index) => setState(() => _selected = index),
-              onAdd: _busy || _pictureBusy || FluxerFeatures.fluxerOnly ? null : _addUser, // FLUXER: sin «+»
+              onAdd: _busy || _pictureBusy ? null : _addUser,
               addLabel: l10n.addUser,
             ),
             if (selected != null) ...[
