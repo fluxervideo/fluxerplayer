@@ -241,11 +241,13 @@ class FluxerHubClient {
 
   /// Enlace al portal con la sesión ya iniciada (un solo uso, 10 min).
   /// [to]: plans, account o support. Null si no está vinculada o sin conexión.
-  Future<String?> portalLink(String to) async {
+  /// [owner] ('serverId:userId'): el de ese usuario en vez del activo.
+  Future<String?> portalLink(String to, {String? owner}) async {
     try {
       final response = await _request(
         (options) => _dio.post<Map<String, dynamic>>('portal-link', options: options, data: {'to': to}),
         rethrowErrors: true,
+        owner: owner,
       );
       return response?.data?['url'] as String?;
     } catch (_) {
@@ -336,21 +338,24 @@ class FluxerHubClient {
 
   /// Recargar saldo: métodos (los de la web), atajos de importe, saldo y
   /// el Telegram de soporte. Null si no está vinculada.
-  Future<Map<String, dynamic>?> rechargeOptions() async {
+  /// [owner] ('serverId:userId') en todas las de recarga: la de ese usuario.
+  Future<Map<String, dynamic>?> rechargeOptions({String? owner}) async {
     final response = await _request(
       // rich=1: los comentarios llegan con **negrita** (las versiones antiguas, sin asteriscos).
       (options) => _dio.get<Map<String, dynamic>>('recharge', queryParameters: {'rich': 1}, options: options),
       rethrowErrors: true,
+      owner: owner,
     );
     return response?.data;
   }
 
   /// El código de 4 cifras para el concepto del pago (reservado para él).
-  Future<String?> rechargeCode(String method) async {
+  Future<String?> rechargeCode(String method, {String? owner}) async {
     try {
       final response = await _request(
         (options) => _dio.post<Map<String, dynamic>>('recharge/code', options: options, data: {'payment_method': method}),
         rethrowErrors: true,
+        owner: owner,
       );
       return response?.data?['code'] as String?;
     } on DioException catch (e) {
@@ -359,7 +364,7 @@ class FluxerHubClient {
   }
 
   /// Anota la solicitud de recarga; devuelve {id, status, amount, balance}.
-  Future<Map<String, dynamic>?> rechargeRequest(String method, double? amount, String concept) async {
+  Future<Map<String, dynamic>?> rechargeRequest(String method, double? amount, String concept, {String? owner}) async {
     try {
       final response = await _request(
         (options) => _dio.post<Map<String, dynamic>>(
@@ -368,6 +373,7 @@ class FluxerHubClient {
           data: {'payment_method': method, 'amount': amount, 'concept': concept},
         ),
         rethrowErrors: true,
+        owner: owner,
       );
       return response?.data;
     } on DioException catch (e) {
@@ -376,8 +382,8 @@ class FluxerHubClient {
   }
 
   /// Estado de una solicitud: pending, completed o rejected (y el saldo).
-  Future<Map<String, dynamic>?> rechargeStatus(int id) async {
-    final response = await _request((options) => _dio.get<Map<String, dynamic>>('recharge/$id', options: options));
+  Future<Map<String, dynamic>?> rechargeStatus(int id, {String? owner}) async {
+    final response = await _request((options) => _dio.get<Map<String, dynamic>>('recharge/$id', options: options), owner: owner);
     return response?.data;
   }
 

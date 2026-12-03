@@ -17,8 +17,12 @@ import '../widgets/fluxer_tile.dart';
 import 'fluxer_hub_client.dart';
 
 /// Abre «Recargar saldo» encima de todo (menú del usuario, Ajustes…).
-Future<void> openFluxerRecharge(BuildContext context) => Navigator.of(context, rootNavigator: true)
-    .push(MaterialPageRoute<void>(builder: (_) => const FluxerRechargeScreen()));
+/// Con [serverId] y [userId], la recarga de ese usuario (el que se ve en
+/// «Cambiar de usuario»), no la del activo.
+Future<void> openFluxerRecharge(BuildContext context, {String? serverId, String? userId}) =>
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(builder: (_) => FluxerRechargeScreen(serverId: serverId, userId: userId)),
+    );
 
 /// Logos de los métodos de pago, por código.
 const _methodIcons = {
@@ -27,7 +31,13 @@ const _methodIcons = {
 };
 
 class FluxerRechargeScreen extends StatefulWidget {
-  const FluxerRechargeScreen({super.key});
+  const FluxerRechargeScreen({super.key, this.serverId, this.userId});
+
+  final String? serverId;
+  final String? userId;
+
+  /// 'serverId:userId' para el Hub, o null: el usuario activo.
+  String? get owner => serverId != null && userId != null ? '$serverId:$userId' : null;
 
   @override
   State<FluxerRechargeScreen> createState() => _FluxerRechargeScreenState();
@@ -89,7 +99,7 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
     });
     Map<String, dynamic>? options;
     try {
-      options = await _client.rechargeOptions();
+      options = await _client.rechargeOptions(owner: widget.owner);
     } catch (_) {}
     if (!mounted) return;
     setState(() {
@@ -110,7 +120,7 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
       _step = _Step.pay;
     });
     try {
-      final code = await _client.rechargeCode(method['code'] as String);
+      final code = await _client.rechargeCode(method['code'] as String, owner: widget.owner);
       if (!mounted || _method != method) return;
       setState(() => _concept = code);
       if (code == null) setState(() => _error = FluxerStrings.of(context).rechargeUnavailable);
@@ -146,7 +156,7 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
       _error = null;
     });
     try {
-      final result = await _client.rechargeRequest(method['code'] as String, _effectiveAmount, concept);
+      final result = await _client.rechargeRequest(method['code'] as String, _effectiveAmount, concept, owner: widget.owner);
       if (!mounted) return;
       if (result == null) {
         setState(() {
@@ -178,7 +188,7 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
   Future<void> _check() async {
     final id = _rechargeId;
     if (id == null || _step != _Step.waiting) return;
-    final result = await _client.rechargeStatus(id);
+    final result = await _client.rechargeStatus(id, owner: widget.owner);
     if (!mounted || _step != _Step.waiting) return;
     if (result != null) _apply(result);
     final since = _waitingSince;
@@ -191,7 +201,7 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
     switch (result['status']) {
       case 'completed':
         _timer?.cancel();
-        unawaited(_client.me(fresh: true));
+        unawaited(_client.me(fresh: true, serverId: widget.serverId, userId: widget.userId));
         setState(() {
           _addedAmount = (result['amount'] as num?)?.toDouble();
           _newBalance = (result['balance'] as num?)?.toDouble();

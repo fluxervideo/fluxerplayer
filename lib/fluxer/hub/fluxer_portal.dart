@@ -17,8 +17,10 @@ const _paths = {
   'support': '/portal/cuenta?tab=Soporte',
 };
 
-Future<void> openFluxerPortal(BuildContext context, String to, {required String title}) async {
-  final url = await FluxerHubClient.instance.portalLink(to) ?? '$fluxerHubUrl${_paths[to] ?? '/portal'}';
+/// Con [serverId] y [userId], el enlace de ese usuario en vez del activo.
+Future<void> openFluxerPortal(BuildContext context, String to, {required String title, String? serverId, String? userId}) async {
+  final owner = serverId != null && userId != null ? '$serverId:$userId' : null;
+  final url = await FluxerHubClient.instance.portalLink(to, owner: owner) ?? '$fluxerHubUrl${_paths[to] ?? '/portal'}';
   if (!context.mounted) return;
 
   if (!PlatformDetection.isTV) {

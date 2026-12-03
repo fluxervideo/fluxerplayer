@@ -204,7 +204,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
         : _wide(s, plan, tone, label, rows, notice, topUpWarning);
   }
 
-  void _openPlans(String title) => openFluxerPortal(context, 'plans', title: title);
+  void _openPlans(String title) => openFluxerPortal(context, 'plans', title: title, serverId: widget.serverId, userId: widget.userId);
 
   Widget _sidebar(
     FluxerStrings s,
@@ -480,7 +480,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
           FilledButton.icon(
             autofocus: widget.autofocus,
             style: _rechargeStyle(),
-            onPressed: () => openFluxerRecharge(context),
+            onPressed: () => openFluxerRecharge(context, serverId: widget.serverId, userId: widget.userId),
             icon: const Icon(Icons.account_balance_wallet_outlined, size: 22),
             label: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(s.recharge, style: bigText)),
           ),
@@ -509,7 +509,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
               Expanded(
                 child: OutlinedButton.icon(
                   style: _smallButtonStyle,
-                  onPressed: () => openFluxerPortal(context, 'account', title: s.fluxerAccount),
+                  onPressed: () => openFluxerPortal(context, 'account', title: s.fluxerAccount, serverId: widget.serverId, userId: widget.userId),
                   icon: const Icon(Icons.person_outline, size: 18),
                   label: Text(s.myAccount, maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
                 ),
@@ -657,7 +657,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
                     style: _rechargeStyle().copyWith(
                       shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                     ),
-                    onPressed: () => openFluxerRecharge(context),
+                    onPressed: () => openFluxerRecharge(context, serverId: widget.serverId, userId: widget.userId),
                     icon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
                     label: Text(s.recharge, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   ),
