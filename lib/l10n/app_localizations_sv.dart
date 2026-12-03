@@ -199,21 +199,21 @@ class AppLocalizationsSv extends AppLocalizations {
   String get accountActive => 'Aktiv';
 
   @override
-  String get profilePictureChange => 'Change picture';
+  String get profilePictureChange => 'Byt bild';
 
   @override
-  String get profilePictureRemove => 'Remove picture';
+  String get profilePictureRemove => 'Ta bort bilden';
 
   @override
-  String get profilePictureEditHint => 'Change profile picture';
+  String get profilePictureEditHint => 'Byt profilbild';
 
   @override
   String profilePictureUnsupported(String server) {
-    return 'This image can\'t be used as a profile picture on $server';
+    return 'Den här bilden kan inte användas som profilbild på $server';
   }
 
   @override
-  String get profilePictureFailed => 'Couldn\'t update the profile picture';
+  String get profilePictureFailed => 'Det gick inte att uppdatera profilbilden';
 
   @override
   String get addUser => 'Lägg till användare';
@@ -1666,6 +1666,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get goToSeries => 'Gå till serien';
+
+  @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
+  String get goToAlbumOrArtist => 'Go to Album or Artist';
 
   @override
   String get editMetadata => 'Redigera metadata';
@@ -4121,8 +4130,8 @@ class AppLocalizationsSv extends AppLocalizations {
   String get preferDefaultAudioTrack => 'Föredra standardljudspår';
 
   @override
-  String get preferDefaultAudioTrackDescription =>
-      'Föredra originalljudspåret framför lokaliserad dubbning.';
+  String get preferFileDefaultAudioTrackDescription =>
+      'Välj det spår som filen markerar som standard innan du matchar språk.';
 
   @override
   String get preferAudioDescription => 'Föredra syntolkningsspår';
@@ -4312,7 +4321,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsAudioPassthroughSystemNote =>
-      'Your Apple device decides on its own which audio reaches your receiver untouched. DTS and TrueHD are always decoded on the device first.';
+      'Din Apple enhet avgör själv vilket ljud som ska skickas vidare till din mottagare utan att bearbetas. DTS och TrueHD avkodas alltid först på enheten.';
 
   @override
   String get settingsAudioPassthroughOutput => 'Genomgångsutgång';
@@ -5250,6 +5259,31 @@ class AppLocalizationsSv extends AppLocalizations {
   String get mediaBarSourceRandom => 'Slumpmässigt';
 
   @override
+  String get mediaBarSortOrder => 'Sorteringsordning';
+
+  @override
+  String get mediaBarSortOrderDescription =>
+      'Ordning i vilken de valda bilderna i mediefältet visas';
+
+  @override
+  String get mediaBarSortDefault => 'Standardkälla';
+
+  @override
+  String get mediaBarSortRandom => 'Slumpmässigt';
+
+  @override
+  String get mediaBarSortDateAddedNewest => 'Tillagt datum (nyaste först)';
+
+  @override
+  String get mediaBarSortDateAddedOldest => 'Tillagt datum (äldsta först)';
+
+  @override
+  String get mediaBarSortReleaseDateNewest => 'Utgivningsdatum (nyaste först)';
+
+  @override
+  String get mediaBarSortReleaseDateOldest => 'Utgivningsdatum (äldsta först)';
+
+  @override
   String get mediaBarNewReleaseBanner => 'Banner för ny release';
 
   @override
@@ -5297,6 +5331,13 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get mediaBarNewMovieDetailDescription =>
       'Under ”Ny film” visas filmens slogan. Om det inte finns någon slogan visas endast rubriken.';
+
+  @override
+  String get mediaBarFollowedFirst => 'Följde serien först';
+
+  @override
+  String get mediaBarFollowedFirstDescription =>
+      'Serier som du har börjat titta på eller markerat som favoriter visas först.';
 
   @override
   String get moviesAndTvShows => 'Filmer och TV-program';
@@ -13301,6 +13342,13 @@ class AppLocalizationsSv extends AppLocalizations {
       'Spelar upp 5.1- och 7.1-ljud som 3D-stereo, så att surroundljudet kommer från alla håll runt dig. Fungerar endast när hörlurar är anslutna.';
 
   @override
+  String get atmosSpeakerLayout => 'Atmos speaker layout';
+
+  @override
+  String get atmosSpeakerLayoutDescription =>
+      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+
+  @override
   String get loudnessTarget => 'Ljudstyrkemål';
 
   @override
@@ -16700,14 +16748,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Justerar animationshastigheten när man expanderar moderna kort som är i fokus';
 
   @override
-  String get delayCardExpansionOnRapidScroll =>
-      'Fördröj kortutvidgning vid snabb rullning';
-
-  @override
-  String get delayCardExpansionOnRapidScrollSubtitle =>
-      'Väntar på att fokusförflyttningen ska avbrytas innan moderna kort visas';
-
-  @override
   String get animationSpeedExtraSlow => 'Extra långsamt';
 
   @override
@@ -17113,6 +17153,16 @@ class AppLocalizationsSv extends AppLocalizations {
   String get detailsScreenBackdrop => 'Bakgrund på detaljsidan';
 
   @override
+  String get shuffleBackdrops => 'Blandade bakgrunder';
+
+  @override
+  String get shuffleBackdropsDescription =>
+      'Visa bakgrunder i serverordning eller slumpmässig ordning';
+
+  @override
+  String get backdropDuration => 'Bakgrundens varaktighet';
+
+  @override
   String get detailsBackdropSize => 'Bakgrundens storlek';
 
   @override
@@ -17415,7 +17465,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUiDescription =>
-      'Apples inbyggda spelare har varken casting, ljudfördröjning eller PiP-knapp, och rotationslåset fungerar endast i Live TV';
+      'Apples inbyggda spelare har ingen knapp för casting eller PiP, och rotationslåset fungerar endast i Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => 'Standard';
@@ -19136,4 +19186,27 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get sharedChangeForEveryone => 'Förändring för alla';
+
+  @override
+  String get showOriginalTitle => 'Visa originaltitel';
+
+  @override
+  String get showOriginalTitleDetailsDescription =>
+      'Visa den ursprungliga titeln på detaljsidorna när den skiljer sig från den lokaliserade titeln';
+
+  @override
+  String get showOriginalTitleLibraryDescription =>
+      'Visa originaltiteln på biblioteksobjekten när den skiljer sig från den lokaliserade titeln';
+
+  @override
+  String get originalTitleModeOff => 'Av';
+
+  @override
+  String get originalTitleModeReplace => 'Visa originaltiteln';
+
+  @override
+  String get originalTitleModeSubtitle => 'Visa som underrubrik';
+
+  @override
+  String get originalTitleModeParentheses => 'Visa inom parentes';
 }

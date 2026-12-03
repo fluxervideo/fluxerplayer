@@ -135,7 +135,13 @@ class PlexSystemApi implements SystemApi {
   @override
   Future<bool> ping() async {
     try {
-      await _dio.get<dynamic>('/identity');
+      await _dio.get<dynamic>(
+        '/identity',
+        options: Options(
+          connectTimeout: SystemApi.pingTimeout,
+          receiveTimeout: SystemApi.pingTimeout,
+        ),
+      );
       return true;
     } catch (_) {
       return false;
@@ -245,6 +251,7 @@ class PlexUserViewsApi implements UserViewsApi {
         if (section is Map<String, dynamic> &&
             (includeHidden || (section['hidden'] ?? 0) == 0))
           plexSectionToView(section),
+      plexPlaylistsView(),
       // Every Plex account has the free channels, and the app opens the guide
       // from a livetv view.
       {

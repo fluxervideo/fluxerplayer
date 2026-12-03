@@ -1668,6 +1668,15 @@ class AppLocalizationsEo extends AppLocalizations {
   String get goToSeries => 'Iru al Serio';
 
   @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
+  String get goToAlbumOrArtist => 'Go to Album or Artist';
+
+  @override
   String get editMetadata => 'Redaktu metadatumojn';
 
   @override
@@ -4103,8 +4112,8 @@ class AppLocalizationsEo extends AppLocalizations {
   String get preferDefaultAudioTrack => 'Preferi defaŭltan aŭdian trakon';
 
   @override
-  String get preferDefaultAudioTrackDescription =>
-      'Preferi la originalan aŭdian trakon anstataŭ lokalizitan sinkronigadon.';
+  String get preferFileDefaultAudioTrackDescription =>
+      'Pick the track the file marks as default before matching languages.';
 
   @override
   String get preferAudioDescription => 'Preferi aŭdpriskribajn trakojn';
@@ -5226,6 +5235,31 @@ class AppLocalizationsEo extends AppLocalizations {
   String get mediaBarSourceRandom => 'Random';
 
   @override
+  String get mediaBarSortOrder => 'Sort Order';
+
+  @override
+  String get mediaBarSortOrderDescription =>
+      'Order in which selected media bar slides are displayed';
+
+  @override
+  String get mediaBarSortDefault => 'Source Default';
+
+  @override
+  String get mediaBarSortRandom => 'Random';
+
+  @override
+  String get mediaBarSortDateAddedNewest => 'Aldondato (plej novaj unue)';
+
+  @override
+  String get mediaBarSortDateAddedOldest => 'Aldondato (plej malnovaj unue)';
+
+  @override
+  String get mediaBarSortReleaseDateNewest => 'Release Date (Newest First)';
+
+  @override
+  String get mediaBarSortReleaseDateOldest => 'Release Date (Oldest First)';
+
+  @override
   String get mediaBarNewReleaseBanner => 'New Release Banner';
 
   @override
@@ -5273,6 +5307,13 @@ class AppLocalizationsEo extends AppLocalizations {
   @override
   String get mediaBarNewMovieDetailDescription =>
       'Under New Movie, show the movie\'s tagline. With none, the label stays on its own.';
+
+  @override
+  String get mediaBarFollowedFirst => 'Followed Series First';
+
+  @override
+  String get mediaBarFollowedFirstDescription =>
+      'Series you\'ve started or marked as favorite come first.';
 
   @override
   String get moviesAndTvShows => 'Filmoj kaj Televidprogramoj';
@@ -13206,6 +13247,13 @@ class AppLocalizationsEo extends AppLocalizations {
       'Plays 5.1 and 7.1 audio as 3D stereo, so surround sound comes from around you. Only used while headphones are connected.';
 
   @override
+  String get atmosSpeakerLayout => 'Atmos speaker layout';
+
+  @override
+  String get atmosSpeakerLayoutDescription =>
+      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+
+  @override
   String get loudnessTarget => 'Loudness target';
 
   @override
@@ -16588,14 +16636,6 @@ class AppLocalizationsEo extends AppLocalizations {
       'Adjusts animation speed when expanding focused modern cards';
 
   @override
-  String get delayCardExpansionOnRapidScroll =>
-      'Delay Card Expansion on Rapid Scroll';
-
-  @override
-  String get delayCardExpansionOnRapidScrollSubtitle =>
-      'Waits for focus movement to pause before expanding modern cards';
-
-  @override
   String get animationSpeedExtraSlow => 'Extra Slow';
 
   @override
@@ -16996,6 +17036,16 @@ class AppLocalizationsEo extends AppLocalizations {
 
   @override
   String get detailsScreenBackdrop => 'Details Screen Backdrop';
+
+  @override
+  String get shuffleBackdrops => 'Shuffle Backdrops';
+
+  @override
+  String get shuffleBackdropsDescription =>
+      'Display backdrops in server or randomized order';
+
+  @override
+  String get backdropDuration => 'Backdrop Duration';
 
   @override
   String get detailsBackdropSize => 'Backdrop Size';
@@ -19001,4 +19051,27 @@ class AppLocalizationsEo extends AppLocalizations {
 
   @override
   String get sharedChangeForEveryone => 'Change for Everyone';
+
+  @override
+  String get showOriginalTitle => 'Show Original Title';
+
+  @override
+  String get showOriginalTitleDetailsDescription =>
+      'Display the original title on detail pages when it differs from the localized title';
+
+  @override
+  String get showOriginalTitleLibraryDescription =>
+      'Display the original title on library items when it differs from the localized title';
+
+  @override
+  String get originalTitleModeOff => 'Malŝaltita';
+
+  @override
+  String get originalTitleModeReplace => 'Show Original Title';
+
+  @override
+  String get originalTitleModeSubtitle => 'Show as Sub-Title';
+
+  @override
+  String get originalTitleModeParentheses => 'Show in Parentheses';
 }

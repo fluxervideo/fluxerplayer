@@ -199,21 +199,22 @@ class AppLocalizationsCa extends AppLocalizations {
   String get accountActive => 'Actiu';
 
   @override
-  String get profilePictureChange => 'Change picture';
+  String get profilePictureChange => 'Canvia la imatge';
 
   @override
-  String get profilePictureRemove => 'Remove picture';
+  String get profilePictureRemove => 'Elimina la imatge';
 
   @override
-  String get profilePictureEditHint => 'Change profile picture';
+  String get profilePictureEditHint => 'Canvia la imatge de perfil';
 
   @override
   String profilePictureUnsupported(String server) {
-    return 'This image can\'t be used as a profile picture on $server';
+    return 'Aquesta imatge no es pot fer servir com a imatge de perfil a $server';
   }
 
   @override
-  String get profilePictureFailed => 'Couldn\'t update the profile picture';
+  String get profilePictureFailed =>
+      'No s\'ha pogut actualitzar la imatge de perfil';
 
   @override
   String get addUser => 'Afegeix usuari';
@@ -1675,6 +1676,15 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get goToSeries => 'Ves a la sèrie';
+
+  @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
+  String get goToAlbumOrArtist => 'Go to Album or Artist';
 
   @override
   String get editMetadata => 'Edita les metadades';
@@ -4148,8 +4158,8 @@ class AppLocalizationsCa extends AppLocalizations {
       'Prefereix la pista d\'àudio predeterminada';
 
   @override
-  String get preferDefaultAudioTrackDescription =>
-      'Prefereix la pista d\'àudio original en comptes del doblatge localitzat.';
+  String get preferFileDefaultAudioTrackDescription =>
+      'Tria la pista que el fitxer marca com a predeterminada abans de fer coincidir els idiomes.';
 
   @override
   String get preferAudioDescription =>
@@ -4340,7 +4350,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get settingsAudioPassthroughSystemNote =>
-      'Your Apple device decides on its own which audio reaches your receiver untouched. DTS and TrueHD are always decoded on the device first.';
+      'El teu dispositiu Apple decideix pel seu compte quin àudio arriba intacte al teu receptor. DTS i TrueHD sempre es descodifiquen primer al dispositiu.';
 
   @override
   String get settingsAudioPassthroughOutput => 'Sortida del passthrough';
@@ -5285,6 +5295,35 @@ class AppLocalizationsCa extends AppLocalizations {
   String get mediaBarSourceRandom => 'Aleatori';
 
   @override
+  String get mediaBarSortOrder => 'Ordre';
+
+  @override
+  String get mediaBarSortOrderDescription =>
+      'Ordre en què es mostren les diapositives seleccionades de la barra multimèdia';
+
+  @override
+  String get mediaBarSortDefault => 'Per defecte de la font';
+
+  @override
+  String get mediaBarSortRandom => 'Aleatori';
+
+  @override
+  String get mediaBarSortDateAddedNewest =>
+      'Data d\'addició (més recents primer)';
+
+  @override
+  String get mediaBarSortDateAddedOldest =>
+      'Data d\'addició (més antigues primer)';
+
+  @override
+  String get mediaBarSortReleaseDateNewest =>
+      'Data de llançament (més recents primer)';
+
+  @override
+  String get mediaBarSortReleaseDateOldest =>
+      'Data de llançament (més antigues primer)';
+
+  @override
   String get mediaBarNewReleaseBanner => 'Bàner de novetat';
 
   @override
@@ -5332,6 +5371,13 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String get mediaBarNewMovieDetailDescription =>
       'Mostra l\'eslogan de la pel·lícula sota «Nova pel·lícula». Si no en té, l\'etiqueta es mostra sola.';
+
+  @override
+  String get mediaBarFollowedFirst => 'Primer les sèries seguides';
+
+  @override
+  String get mediaBarFollowedFirstDescription =>
+      'Les sèries que has començat o que has marcat com a preferides apareixen primer.';
 
   @override
   String get moviesAndTvShows => 'Pel·lícules i Sèries';
@@ -13455,6 +13501,13 @@ class AppLocalizationsCa extends AppLocalizations {
       'Reprodueix l\'àudio 5.1 i 7.1 com a estèreo 3D, de manera que el so envoltant t\'arriba de tot arreu. Només s\'utilitza mentre hi ha auriculars connectats.';
 
   @override
+  String get atmosSpeakerLayout => 'Atmos speaker layout';
+
+  @override
+  String get atmosSpeakerLayoutDescription =>
+      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+
+  @override
   String get loudnessTarget => 'Sonoritat objectiu';
 
   @override
@@ -16882,14 +16935,6 @@ class AppLocalizationsCa extends AppLocalizations {
       'Ajusta la velocitat de l\'animació en ampliar les targetes modernes enfocades';
 
   @override
-  String get delayCardExpansionOnRapidScroll =>
-      'Retarda l\'ampliació de les targetes en desplaçament ràpid';
-
-  @override
-  String get delayCardExpansionOnRapidScrollSubtitle =>
-      'Espera que el moviment de l\'enfocament s\'aturi abans d\'ampliar les targetes modernes';
-
-  @override
   String get animationSpeedExtraSlow => 'Molt lenta';
 
   @override
@@ -17299,6 +17344,16 @@ class AppLocalizationsCa extends AppLocalizations {
   String get detailsScreenBackdrop => 'Teló de fons de la pantalla de detalls';
 
   @override
+  String get shuffleBackdrops => 'Telons de fons en ordre aleatori';
+
+  @override
+  String get shuffleBackdropsDescription =>
+      'Mostra els telons de fons en l\'ordre del servidor o en ordre aleatori';
+
+  @override
+  String get backdropDuration => 'Durada del teló de fons';
+
+  @override
   String get detailsBackdropSize => 'Mida del teló de fons';
 
   @override
@@ -17604,7 +17659,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUiDescription =>
-      'El reproductor natiu d\'estil Apple no té enviament a altres dispositius, retard d\'àudio ni botó de PiP, i el bloqueig de la rotació només hi és a TV en directe';
+      'El reproductor natiu d\'estil Apple no té enviament a altres dispositius ni botó de PiP, i el bloqueig de la rotació només hi és a TV en directe';
 
   @override
   String get settingsApplePlayerUiStandard => 'Estàndard';
@@ -19337,4 +19392,27 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get sharedChangeForEveryone => 'Canvia per a tothom';
+
+  @override
+  String get showOriginalTitle => 'Mostra el títol original';
+
+  @override
+  String get showOriginalTitleDetailsDescription =>
+      'Mostra el títol original a les pàgines de detalls quan és diferent del títol localitzat';
+
+  @override
+  String get showOriginalTitleLibraryDescription =>
+      'Mostra el títol original als elements de la biblioteca quan és diferent del títol localitzat';
+
+  @override
+  String get originalTitleModeOff => 'Desactivat';
+
+  @override
+  String get originalTitleModeReplace => 'Mostra el títol original';
+
+  @override
+  String get originalTitleModeSubtitle => 'Mostra com a subtítol';
+
+  @override
+  String get originalTitleModeParentheses => 'Mostra entre parèntesis';
 }

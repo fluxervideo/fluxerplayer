@@ -1666,6 +1666,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get goToSeries => 'Diziye Git';
 
   @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
+  String get goToAlbumOrArtist => 'Go to Album or Artist';
+
+  @override
   String get editMetadata => 'Meta Verileri Düzenle';
 
   @override
@@ -4098,8 +4107,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get preferDefaultAudioTrack => 'Varsayılan Ses Parçasına Öncelik Ver';
 
   @override
-  String get preferDefaultAudioTrackDescription =>
-      'Yerel dublaj yerine orijinal ses parçasına öncelik ver.';
+  String get preferFileDefaultAudioTrackDescription =>
+      'Pick the track the file marks as default before matching languages.';
 
   @override
   String get preferAudioDescription =>
@@ -5235,6 +5244,31 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mediaBarSourceRandom => 'Rastgele';
 
   @override
+  String get mediaBarSortOrder => 'Sıralama Düzeni';
+
+  @override
+  String get mediaBarSortOrderDescription =>
+      'Order in which selected media bar slides are displayed';
+
+  @override
+  String get mediaBarSortDefault => 'Source Default';
+
+  @override
+  String get mediaBarSortRandom => 'Rastgele';
+
+  @override
+  String get mediaBarSortDateAddedNewest => 'Ekleme Tarihi (Önce En Yeni)';
+
+  @override
+  String get mediaBarSortDateAddedOldest => 'Ekleme Tarihi (Önce En Eski)';
+
+  @override
+  String get mediaBarSortReleaseDateNewest => 'Release Date (Newest First)';
+
+  @override
+  String get mediaBarSortReleaseDateOldest => 'Release Date (Oldest First)';
+
+  @override
   String get mediaBarNewReleaseBanner => 'Yeni Yayın Bandı';
 
   @override
@@ -5282,6 +5316,13 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get mediaBarNewMovieDetailDescription =>
       'Yeni Film etiketinin altında filmin sloganını göster. Slogan yoksa etiket tek başına kalır.';
+
+  @override
+  String get mediaBarFollowedFirst => 'Followed Series First';
+
+  @override
+  String get mediaBarFollowedFirstDescription =>
+      'Series you\'ve started or marked as favorite come first.';
 
   @override
   String get moviesAndTvShows => 'Filmler ve TV Programları';
@@ -13255,6 +13296,13 @@ class AppLocalizationsTr extends AppLocalizations {
       '5.1 ve 7.1 sesi 3B stereo olarak çalar; böylece surround ses etrafınızdan geliyormuş gibi duyulur. Yalnızca kulaklık bağlıyken kullanılır.';
 
   @override
+  String get atmosSpeakerLayout => 'Atmos speaker layout';
+
+  @override
+  String get atmosSpeakerLayoutDescription =>
+      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+
+  @override
   String get loudnessTarget => 'Ses seviyesi hedefi';
 
   @override
@@ -16642,14 +16690,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Odaklanan modern kartlar genişlerken animasyon hızını ayarlar';
 
   @override
-  String get delayCardExpansionOnRapidScroll =>
-      'Hızlı Kaydırmada Kart Genişlemesini Geciktir';
-
-  @override
-  String get delayCardExpansionOnRapidScrollSubtitle =>
-      'Modern kartları genişletmeden önce odak hareketinin durmasını bekler';
-
-  @override
   String get animationSpeedExtraSlow => 'Çok Yavaş';
 
   @override
@@ -17053,6 +17093,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get detailsScreenBackdrop => 'Ayrıntılar Ekranı Arka Planı';
+
+  @override
+  String get shuffleBackdrops => 'Shuffle Backdrops';
+
+  @override
+  String get shuffleBackdropsDescription =>
+      'Display backdrops in server or randomized order';
+
+  @override
+  String get backdropDuration => 'Backdrop Duration';
 
   @override
   String get detailsBackdropSize => 'Arka Plan Boyutu';
@@ -19069,4 +19119,27 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sharedChangeForEveryone => 'Herkes İçin Değiştir';
+
+  @override
+  String get showOriginalTitle => 'Show Original Title';
+
+  @override
+  String get showOriginalTitleDetailsDescription =>
+      'Display the original title on detail pages when it differs from the localized title';
+
+  @override
+  String get showOriginalTitleLibraryDescription =>
+      'Display the original title on library items when it differs from the localized title';
+
+  @override
+  String get originalTitleModeOff => 'Kapalı';
+
+  @override
+  String get originalTitleModeReplace => 'Show Original Title';
+
+  @override
+  String get originalTitleModeSubtitle => 'Show as Sub-Title';
+
+  @override
+  String get originalTitleModeParentheses => 'Show in Parentheses';
 }

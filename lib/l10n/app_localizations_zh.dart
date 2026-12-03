@@ -1625,6 +1625,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get goToSeries => '前往剧集';
 
   @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
+  String get goToAlbumOrArtist => 'Go to Album or Artist';
+
+  @override
   String get editMetadata => '编辑元数据';
 
   @override
@@ -3993,7 +4002,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get preferDefaultAudioTrack => '优先默认音轨';
 
   @override
-  String get preferDefaultAudioTrackDescription => '优先使用原始音轨，而非本地化配音。';
+  String get preferFileDefaultAudioTrackDescription =>
+      'Pick the track the file marks as default before matching languages.';
 
   @override
   String get preferAudioDescription => '优先音频描述音轨';
@@ -5071,6 +5081,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mediaBarSourceRandom => '随机';
 
   @override
+  String get mediaBarSortOrder => '排序方式';
+
+  @override
+  String get mediaBarSortOrderDescription =>
+      'Order in which selected media bar slides are displayed';
+
+  @override
+  String get mediaBarSortDefault => 'Source Default';
+
+  @override
+  String get mediaBarSortRandom => '随机';
+
+  @override
+  String get mediaBarSortDateAddedNewest => '添加日期（最新优先）';
+
+  @override
+  String get mediaBarSortDateAddedOldest => '添加日期（最旧优先）';
+
+  @override
+  String get mediaBarSortReleaseDateNewest => 'Release Date (Newest First)';
+
+  @override
+  String get mediaBarSortReleaseDateOldest => 'Release Date (Oldest First)';
+
+  @override
   String get mediaBarNewReleaseBanner => '新发布横幅';
 
   @override
@@ -5116,6 +5151,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get mediaBarNewMovieDetailDescription =>
       '在“新电影”下方显示电影标语。没有标语时，标签仍单独显示。';
+
+  @override
+  String get mediaBarFollowedFirst => 'Followed Series First';
+
+  @override
+  String get mediaBarFollowedFirstDescription =>
+      'Series you\'ve started or marked as favorite come first.';
 
   @override
   String get moviesAndTvShows => '电影和剧集';
@@ -12646,6 +12688,13 @@ class AppLocalizationsZh extends AppLocalizations {
       'Plays 5.1 and 7.1 audio as 3D stereo, so surround sound comes from around you. Only used while headphones are connected.';
 
   @override
+  String get atmosSpeakerLayout => 'Atmos speaker layout';
+
+  @override
+  String get atmosSpeakerLayoutDescription =>
+      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+
+  @override
   String get loudnessTarget => 'Loudness target';
 
   @override
@@ -15863,12 +15912,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modernCardsTransitionSpeedSubtitle => '调整展开获得焦点的现代卡片时的动画速度';
 
   @override
-  String get delayCardExpansionOnRapidScroll => '快速滚动时延迟展开卡片';
-
-  @override
-  String get delayCardExpansionOnRapidScrollSubtitle => '等待焦点移动停止后再展开现代卡片';
-
-  @override
   String get animationSpeedExtraSlow => '特慢';
 
   @override
@@ -16250,6 +16293,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get detailsScreenBackdrop => '详情页面背景图';
+
+  @override
+  String get shuffleBackdrops => 'Shuffle Backdrops';
+
+  @override
+  String get shuffleBackdropsDescription =>
+      'Display backdrops in server or randomized order';
+
+  @override
+  String get backdropDuration => 'Backdrop Duration';
 
   @override
   String get detailsBackdropSize => '背景图尺寸';
@@ -18163,6 +18216,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sharedChangeForEveryone => 'Change for Everyone';
+
+  @override
+  String get showOriginalTitle => 'Show Original Title';
+
+  @override
+  String get showOriginalTitleDetailsDescription =>
+      'Display the original title on detail pages when it differs from the localized title';
+
+  @override
+  String get showOriginalTitleLibraryDescription =>
+      'Display the original title on library items when it differs from the localized title';
+
+  @override
+  String get originalTitleModeOff => '关';
+
+  @override
+  String get originalTitleModeReplace => 'Show Original Title';
+
+  @override
+  String get originalTitleModeSubtitle => 'Show as Sub-Title';
+
+  @override
+  String get originalTitleModeParentheses => 'Show in Parentheses';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -20580,9 +20656,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get preferDefaultAudioTrack => '優先使用預設音軌';
 
   @override
-  String get preferDefaultAudioTrackDescription => '優先使用原始音軌，而非本地化配音。';
-
-  @override
   String get preferAudioDescription => '優先使用口述影像音軌';
 
   @override
@@ -21300,6 +21373,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get contentType => '內容類型';
+
+  @override
+  String get mediaBarSortDateAddedNewest => '加入日期（由新到舊）';
+
+  @override
+  String get mediaBarSortDateAddedOldest => '加入日期（由舊到新）';
 
   @override
   String get moviesAndTvShows => '電影和電視節目';
@@ -27547,4 +27626,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sharedKeep => '保持';
+
+  @override
+  String get originalTitleModeOff => '關閉';
 }

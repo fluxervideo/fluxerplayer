@@ -200,21 +200,21 @@ class AppLocalizationsFi extends AppLocalizations {
   String get accountActive => 'Aktiivinen';
 
   @override
-  String get profilePictureChange => 'Change picture';
+  String get profilePictureChange => 'Vaihda kuva';
 
   @override
-  String get profilePictureRemove => 'Remove picture';
+  String get profilePictureRemove => 'Poista kuva';
 
   @override
-  String get profilePictureEditHint => 'Change profile picture';
+  String get profilePictureEditHint => 'Vaihda profiilikuva';
 
   @override
   String profilePictureUnsupported(String server) {
-    return 'This image can\'t be used as a profile picture on $server';
+    return 'Tätä kuvaa ei voi käyttää profiilikuvana palvelimella $server';
   }
 
   @override
-  String get profilePictureFailed => 'Couldn\'t update the profile picture';
+  String get profilePictureFailed => 'Profiilikuvaa ei voitu päivittää';
 
   @override
   String get addUser => 'Lisää Käyttäjä';
@@ -1671,6 +1671,15 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get goToSeries => 'Avaa sarja';
+
+  @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
+  String get goToAlbumOrArtist => 'Go to Album or Artist';
 
   @override
   String get editMetadata => 'Muokkaa metatietoja';
@@ -4124,8 +4133,8 @@ class AppLocalizationsFi extends AppLocalizations {
   String get preferDefaultAudioTrack => 'Suosi oletusääniraitaa';
 
   @override
-  String get preferDefaultAudioTrackDescription =>
-      'Suosi alkuperäistä ääniraitaa dubatun sijaan.';
+  String get preferFileDefaultAudioTrackDescription =>
+      'Valitse se raita, jonka tiedosto merkitsee oletukseksi ennen kielten täsmäyttämistä.';
 
   @override
   String get preferAudioDescription => 'Suosi kuvailutulkkausraitoja';
@@ -4315,7 +4324,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsAudioPassthroughSystemNote =>
-      'Your Apple device decides on its own which audio reaches your receiver untouched. DTS and TrueHD are always decoded on the device first.';
+      'Apple laitteesi päättää itse, mikä ääni välitetään vahvistimeesi muuttamattomana. DTS- ja TrueHD-ääniformaatit dekoodataan aina ensin laitteessa.';
 
   @override
   String get settingsAudioPassthroughOutput => 'Passthrough Output';
@@ -4812,7 +4821,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get calculating => 'Lasketaan...';
 
   @override
-  String get downloadLocation => 'Lataa sijainti';
+  String get downloadLocation => 'Latausten Sijainti';
 
   @override
   String get defaultLabel => 'Oletus';
@@ -5255,6 +5264,32 @@ class AppLocalizationsFi extends AppLocalizations {
   String get mediaBarSourceRandom => 'Satunnainen';
 
   @override
+  String get mediaBarSortOrder => 'Lajittelujärjestys';
+
+  @override
+  String get mediaBarSortOrderDescription =>
+      'Valittujen mediapalkin diojen näyttöjärjestys';
+
+  @override
+  String get mediaBarSortDefault => 'Lähde Oletus';
+
+  @override
+  String get mediaBarSortRandom => 'Satunnainen';
+
+  @override
+  String get mediaBarSortDateAddedNewest => 'Lisäyspäivä (uusimmat ensin)';
+
+  @override
+  String get mediaBarSortDateAddedOldest => 'Lisäyspäivä (vanhimmat ensin)';
+
+  @override
+  String get mediaBarSortReleaseDateNewest => 'Julkaisupäivä (uusimmat ensin)';
+
+  @override
+  String get mediaBarSortReleaseDateOldest =>
+      'Julkaisupäivä (vanhimmasta alkaen)';
+
+  @override
   String get mediaBarNewReleaseBanner => 'Uuden julkaisun banneri';
 
   @override
@@ -5302,6 +5337,13 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get mediaBarNewMovieDetailDescription =>
       'Uuden elokuvan alla näytetään elokuvan slogan. Jos sloganeita ei ole, otsikko näkyy yksinään.';
+
+  @override
+  String get mediaBarFollowedFirst => 'Seuratut sarjat ensin';
+
+  @override
+  String get mediaBarFollowedFirstDescription =>
+      'Ensimmäisenä näkyvät sarjat, jotka olet aloittanut tai merkinnyt suosikeiksi.';
 
   @override
   String get moviesAndTvShows => 'Elokuvat ja TV ohjelmat';
@@ -13315,6 +13357,13 @@ class AppLocalizationsFi extends AppLocalizations {
       'Toistaa 5.1- ja 7.1-äänen 3D-stereona, jolloin surround-ääni kuuluu ympäriltäsi. Toiminto on käytössä vain, kun kuulokkeet on kytketty.';
 
   @override
+  String get atmosSpeakerLayout => 'Atmos speaker layout';
+
+  @override
+  String get atmosSpeakerLayoutDescription =>
+      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+
+  @override
   String get loudnessTarget => 'Äänenvoimakkuustavoite';
 
   @override
@@ -16720,14 +16769,6 @@ class AppLocalizationsFi extends AppLocalizations {
       'Säätää animaationopeutta, kun valittuna olevia moderneja kortteja avataan';
 
   @override
-  String get delayCardExpansionOnRapidScroll =>
-      'Viive laajennuskortin vierityksessä';
-
-  @override
-  String get delayCardExpansionOnRapidScrollSubtitle =>
-      'Odottaa, että liike pysähtyy, ennen kuin modernit kortit avataan';
-
-  @override
   String get animationSpeedExtraSlow => 'Erittäin Hidas';
 
   @override
@@ -17133,6 +17174,16 @@ class AppLocalizationsFi extends AppLocalizations {
   String get detailsScreenBackdrop => 'Tietonäytön taustakuva';
 
   @override
+  String get shuffleBackdrops => 'Sekoita taustakuvia';
+
+  @override
+  String get shuffleBackdropsDescription =>
+      'Näytä taustakuvia palvelimen järjestyksessä tai satunnaisessa järjestyksessä';
+
+  @override
+  String get backdropDuration => 'Taustan kesto';
+
+  @override
   String get detailsBackdropSize => 'Taustakuvan koko';
 
   @override
@@ -17431,7 +17482,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUiDescription =>
-      'Applen omassa soittimessa ei ole suoratoistotoimintoa, äänen viivettä eikä PiP-painiketta, ja sen kiertolukitus toimii vain Live TV -tilassa';
+      'Applen omassa soittimessa ei ole casting- tai PiP-painiketta, ja sen kiertolukitus toimii vain Live TV -tilassa';
 
   @override
   String get settingsApplePlayerUiStandard => 'Standardi';
@@ -19154,4 +19205,27 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get sharedChangeForEveryone => 'Muutos kaikille';
+
+  @override
+  String get showOriginalTitle => 'Näytä alkuperäinen otsikko';
+
+  @override
+  String get showOriginalTitleDetailsDescription =>
+      'Näytä alkuperäinen otsikko yksityiskohtaisilla sivuilla, jos se eroaa lokalisoidusta otsikosta';
+
+  @override
+  String get showOriginalTitleLibraryDescription =>
+      'Näytä kirjaston aineistojen alkuperäinen nimi, jos se eroaa lokalisoidusta nimestä';
+
+  @override
+  String get originalTitleModeOff => 'Pois';
+
+  @override
+  String get originalTitleModeReplace => 'Näytä alkuperäinen otsikko';
+
+  @override
+  String get originalTitleModeSubtitle => 'Näytä alaotsikkona';
+
+  @override
+  String get originalTitleModeParentheses => 'Näytä suluissa';
 }
