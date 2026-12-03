@@ -256,6 +256,18 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
                         ),
                       ],
                     ),
+                    // Sus grupos con ventajas («Usuario de lanzamiento»).
+                    if (_groups.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 26),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [for (final g in _groups) _groupChip(g, small: true)],
+                        ),
+                      ),
+                    ],
                     if (endsAt != null) ...[
                       const SizedBox(height: 4),
                       Padding(
@@ -297,6 +309,27 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
       ],
     );
   }
+
+  /// Grupos del cliente con ventajas («Usuario de lanzamiento»), del Hub.
+  List<String> get _groups => ((_map('customer')?['groups'] as List?) ?? const []).whereType<String>().toList();
+
+  /// Etiqueta de un grupo: verde, en mayúsculas, como en la web.
+  Widget _groupChip(String name, {bool small = false}) => Container(
+    padding: EdgeInsets.symmetric(horizontal: small ? 8 : 10, vertical: small ? 2 : 4),
+    decoration: BoxDecoration(
+      color: AppColorScheme.statusAvailable.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      name.toUpperCase(),
+      style: TextStyle(
+        color: AppColorScheme.statusAvailable,
+        fontWeight: FontWeight.w700,
+        fontSize: small ? 10 : 12,
+        letterSpacing: 0.4,
+      ),
+    ),
+  );
 
   Widget _chip(Color tone, String label) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -383,7 +416,11 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColorScheme.onSurface),
           ),
           const SizedBox(height: 10),
-          _chip(tone, label),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [_chip(tone, label), for (final g in _groups) _groupChip(g)],
+          ),
           const SizedBox(height: 18),
           for (final (icon, text) in rows)
             Padding(
@@ -492,6 +529,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
                 style: TextStyle(fontWeight: FontWeight.w600, color: AppColorScheme.onSurface),
               ),
               _chip(tone, label),
+              for (final g in _groups) _groupChip(g),
             ],
           ),
           const SizedBox(height: 6),
