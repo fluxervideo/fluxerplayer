@@ -408,6 +408,7 @@ class _HomeShellState extends State<_HomeShell>
       _awaySince ??= DateTime.now();
     }
     if (state == AppLifecycleState.resumed) {
+      unawaited(_viewModel.mediaBarViewModel.fluxerRefreshIfStale()); // FLUXER:
       final awaySince = _awaySince;
       _awaySince = null;
       if (awaySince != null &&
@@ -617,6 +618,7 @@ class _HomeShellState extends State<_HomeShell>
   @override
   void didPopNext() {
     unawaited(FluxerHomeLayout.refresh()); // FLUXER: al volver al inicio
+    unawaited(_viewModel.mediaBarViewModel.fluxerRefreshIfStale()); // FLUXER:
     _partyRooms?.setHomeVisible(_isHomeRouteActive());
     if (!_isHomeRouteActive()) {
       _themeMusicService.fadeOutAndStop();

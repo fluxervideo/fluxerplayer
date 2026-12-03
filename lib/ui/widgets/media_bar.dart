@@ -174,6 +174,7 @@ class _MediaBarState extends State<MediaBar>
   int _currentIndex = 0;
 
   bool _readyHooksAppliedForCurrentLoad = false;
+  List<MediaBarSlideItem>? _fluxerShownItems; // FLUXER:
 
   DateTime? _keyDownTime;
   DateTime? _lastFocusReceivedAt;
@@ -573,8 +574,22 @@ class _MediaBarState extends State<MediaBar>
 
   void _onStateChanged() {
     if (!mounted) return;
-    setState(() {});
     final state = widget.viewModel.state;
+    // FLUXER: lista nueva sin pasar por «cargando» (tendencias al día): se
+    // sigue en el mismo título si continúa; si no, se vuelve a la primera.
+    if (state is MediaBarReady) {
+      final shown = _fluxerShownItems;
+      if (shown != null &&
+          !identical(shown, state.items) &&
+          _readyHooksAppliedForCurrentLoad) {
+        final currentId = shown.elementAtOrNull(_currentIndex)?.itemId;
+        final index = state.items.indexWhere((item) => item.itemId == currentId);
+        _currentIndex = index >= 0 ? index : 0;
+        _prefetchAround(state.items, _currentIndex);
+      }
+      _fluxerShownItems = state.items;
+    }
+    setState(() {});
     if (state is MediaBarLoading) {
       _readyHooksAppliedForCurrentLoad = false;
     }

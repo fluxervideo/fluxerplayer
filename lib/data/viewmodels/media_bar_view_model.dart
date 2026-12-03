@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show listEquals; // FLUXER:
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
@@ -273,6 +274,7 @@ class MediaBarViewModel extends ChangeNotifier {
       notifyListeners();
 
       if (_state is MediaBarReady) {
+        _fluxerLoadedAt = DateTime.now(); // FLUXER:
         _loadRatings((_state as MediaBarReady).items);
         _loadNewReleases((_state as MediaBarReady).items, cacheKey);
       }
@@ -282,6 +284,49 @@ class MediaBarViewModel extends ChangeNotifier {
         _reloadAfterLoad = false;
         load(force: true);
       }
+    }
+  }
+
+  // FLUXER: «Tendencias de hoy» al día sin molestar. Al volver al inicio, si
+  // la lista tiene más de 10 minutos, se pide otra en segundo plano: si no
+  // cambia no se toca nada, y si cambia se cambia sin pantalla de carga (la
+  // barra sigue en el mismo título si continúa en la lista).
+  static const _fluxerStaleAfter = Duration(minutes: 10);
+  DateTime? _fluxerLoadedAt;
+  bool _fluxerRefreshing = false;
+
+  Future<void> fluxerRefreshIfStale() async {
+    final loadedAt = _fluxerLoadedAt;
+    if (_fluxerRefreshing ||
+        _isLoading ||
+        _state is! MediaBarReady ||
+        loadedAt == null ||
+        DateTime.now().difference(loadedAt) < _fluxerStaleAfter) {
+      return;
+    }
+    _fluxerRefreshing = true;
+    final generation = _loadGeneration;
+    try {
+      final next = await _repository.fluxerTrendingItems();
+      if (next.isEmpty) return; // Sin respuesta: se queda la que hay.
+      _fluxerLoadedAt = DateTime.now();
+      final current = _state;
+      if (generation != _loadGeneration ||
+          _isLoading ||
+          current is! MediaBarReady) {
+        return;
+      }
+      final currentIds = current.items.map((item) => item.itemId).toList();
+      final nextIds = next.map((item) => item.itemId).toList();
+      if (listEquals(currentIds, nextIds)) return;
+      _state = MediaBarReady(next);
+      notifyListeners();
+      _loadRatings(next);
+      _loadNewReleases(next, _cacheKey());
+    } catch (_) {
+      // Se queda la lista que hay.
+    } finally {
+      _fluxerRefreshing = false;
     }
   }
 

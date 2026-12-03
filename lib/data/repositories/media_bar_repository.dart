@@ -54,6 +54,14 @@ class MediaBarRepository {
 
   MediaBarRepository(this._client, this._prefs);
 
+  // FLUXER: solo «Tendencias de hoy», para refrescar la barra sin caer en
+  // otra lista si el hub no responde. Vacía si no hay o no es de Fluxer.
+  Future<List<MediaBarSlideItem>> fluxerTrendingItems() async {
+    final maxItems = int.tryParse(_prefs.get(UserPreferences.mediaBarItemCount)) ?? 10;
+    final items = await fluxerTrendingMediaBarItems(_client, fields: _fields, maxItems: maxItems);
+    return items.map(_toSlideItem).toList();
+  }
+
   Future<MediaBarState> loadItems() async {
     if (!GetIt.instance.isRegistered<MediaBarRepository>() ||
         GetIt.instance<MediaBarRepository>() != this) {
