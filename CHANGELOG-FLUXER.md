@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.3.1-beta.3 — Tendencias al día
+
+- La barra de «Tendencias de hoy» se actualiza al volver al inicio o a la app
+  si han pasado más de 10 minutos, sin cortar lo que estás viendo.
+- De Moonfin: el tiempo restante se muestra igual en todos los estilos de ficha.
+
 ## 1.3.1-beta.2 — Arreglo de «Ver todo»
 
 - «Ver todo» en las filas «Añadidos en…» vuelve a abrir la biblioteca cuando
