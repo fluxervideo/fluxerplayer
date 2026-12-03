@@ -338,7 +338,8 @@ class FluxerHubClient {
   /// el Telegram de soporte. Null si no está vinculada.
   Future<Map<String, dynamic>?> rechargeOptions() async {
     final response = await _request(
-      (options) => _dio.get<Map<String, dynamic>>('recharge', options: options),
+      // rich=1: los comentarios llegan con **negrita** (las versiones antiguas, sin asteriscos).
+      (options) => _dio.get<Map<String, dynamic>>('recharge', queryParameters: {'rich': 1}, options: options),
       rethrowErrors: true,
     );
     return response?.data;

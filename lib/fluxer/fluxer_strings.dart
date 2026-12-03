@@ -384,8 +384,8 @@ class FluxerStrings {
   String get amountEuros => _t('Importe', 'Amount');
   String sendTo(String? method) => _t('Envía a${method == null ? '' : ' ($method)'}:', 'Send to${method == null ? '' : ' ($method)'}:');
   String sendAmountTo(double amount, String? method) => _t(
-        'Envía ${amount.toStringAsFixed(2)} € a${method == null ? '' : ' ($method)'}:',
-        'Send €${amount.toStringAsFixed(2)} to${method == null ? '' : ' ($method)'}:',
+        'Envía ${amount.ceil()} € a${method == null ? '' : ' ($method)'}:',
+        'Send €${amount.ceil()} to${method == null ? '' : ' ($method)'}:',
       );
   String get putThisConcept =>
       _t('Pon este número como concepto o asunto del pago:', 'Put this number as the payment reference:');

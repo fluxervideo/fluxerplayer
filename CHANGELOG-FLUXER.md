@@ -1,10 +1,10 @@
 # Novedades de FluxerPlayer
 
-## 1.3.0-beta.7 — Recargar más fácil y añadir usuarios
+## 1.3.0-beta.8 — Recargar más fácil y añadir usuarios
 
-- Recargar saldo: solo dos opciones, renovar tu plan actual u otra cantidad.
-  La otra cantidad se escribe en un cuadro aparte, y con el mando ya se llega
-  sin problemas hasta el botón de pagar.
+- Recargar saldo: solo dos opciones, renovar tu plan actual u otra cantidad,
+  siempre en euros enteros. La otra cantidad se escribe en un cuadro aparte, y
+  con el mando ya se llega sin problemas hasta el botón de pagar.
 - «Cambiar de usuario» vuelve a tener «Añadir usuario»: puedes entrar con otra
   cuenta de Fluxer o con otra cuenta tuya, como Fluxer Kids.
 - La barra lateral sale más oscura por defecto (se puede cambiar en Ajustes →

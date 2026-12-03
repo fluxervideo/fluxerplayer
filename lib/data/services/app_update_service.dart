@@ -328,13 +328,21 @@ class AppUpdateService {
     return null;
   }
 
-  // FLUXER: la versión más alta que no sea borrador.
+  // FLUXER: la versión más alta que no sea borrador y traiga archivo para esta plataforma.
   Map<String, dynamic>? _fluxerHighestRelease(List<dynamic> releases) {
     Map<String, dynamic>? best;
     for (final r in releases) {
       if (r is! Map<String, dynamic> || r['draft'] == true) continue;
       final tag = r['tag_name']?.toString();
       if (tag == null || tag.trim().isEmpty) continue;
+      // Sin archivo para esta plataforma (p. ej. una beta solo con el APK), no.
+      final files = [
+        for (final f in (r['assets'] as List?) ?? const [])
+          if (f is Map && f['name'] != null)
+            _ReleaseAsset(name: f['name'].toString(), downloadUrl: f['browser_download_url']?.toString() ?? ''),
+      ];
+      const withFile = {DistributionChannel.apk, DistributionChannel.windows, DistributionChannel.macosDmg};
+      if (withFile.contains(AppDistribution.channel) && _selectAsset(files) == null) continue;
       if (best == null || fluxerCompareVersions(tag, best['tag_name'].toString()) > 0) best = r;
     }
     return best;

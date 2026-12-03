@@ -325,11 +325,11 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
                 _AmountChip(
                   autofocus: i == 0,
                   label: a['label'] as String? ?? '',
-                  price: (a['price'] as num).toDouble(),
-                  selected: !_customAmount && _amount == (a['price'] as num).toDouble(),
+                  price: (a['price'] as num).ceil().toDouble(),
+                  selected: !_customAmount && _amount == (a['price'] as num).ceil().toDouble(),
                   onTap: () => setState(() {
                     _customAmount = false;
-                    _amount = (a['price'] as num).toDouble();
+                    _amount = (a['price'] as num).ceil().toDouble();
                   }),
                 ),
               _AmountChip(
@@ -562,13 +562,24 @@ class _AmountChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (price != null)
-              Text('${price!.toStringAsFixed(2)} €', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text('${price!.ceil()} €', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             Text(label, style: TextStyle(fontSize: price == null ? 15 : 12, fontWeight: price == null ? FontWeight.w700 : FontWeight.w400)),
           ],
         ),
       ),
     );
   }
+}
+
+/// Texto con **negrita** (como en los comentarios de los métodos de pago).
+TextSpan _boldSpans(String text) {
+  final parts = text.split('**');
+  return TextSpan(
+    children: [
+      for (final (i, part) in parts.indexed)
+        TextSpan(text: part, style: i.isOdd ? const TextStyle(fontWeight: FontWeight.w700) : null),
+    ],
+  );
 }
 
 /// Cuadro para escribir «Otra cantidad». Devuelve el importe o null.
@@ -582,7 +593,7 @@ class _CustomAmountDialog extends StatefulWidget {
 }
 
 class _CustomAmountDialogState extends State<_CustomAmountDialog> {
-  late final _controller = TextEditingController(text: widget.initial?.toStringAsFixed(2) ?? '');
+  late final _controller = TextEditingController(text: widget.initial?.ceil().toString() ?? '');
 
   @override
   void dispose() {
@@ -591,8 +602,8 @@ class _CustomAmountDialogState extends State<_CustomAmountDialog> {
   }
 
   double? get _value {
-    final v = double.tryParse(_controller.text.replaceAll(',', '.').trim());
-    return v != null && v > 0 && v <= 1000 ? double.parse(v.toStringAsFixed(2)) : null;
+    final v = int.tryParse(_controller.text.trim());
+    return v != null && v > 0 && v <= 1000 ? v.toDouble() : null;
   }
 
   void _accept() {
@@ -610,7 +621,9 @@ class _CustomAmountDialogState extends State<_CustomAmountDialog> {
         child: TextField(
           controller: _controller,
           autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          // Solo euros enteros.
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _accept(),
@@ -679,7 +692,10 @@ class _InfoBox extends StatelessWidget {
           ),
           if (footer != null) ...[
             const SizedBox(height: 6),
-            Text(footer!, style: TextStyle(fontSize: 12, color: AppColorScheme.onSurface.withValues(alpha: 0.65))),
+            Text.rich(
+              _boldSpans(footer!),
+              style: TextStyle(fontSize: 12, color: AppColorScheme.onSurface.withValues(alpha: 0.65)),
+            ),
           ],
         ],
       ),
