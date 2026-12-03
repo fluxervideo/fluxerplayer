@@ -1,7 +1,12 @@
 # Novedades de FluxerPlayer
 
-## 1.3.0-beta.6 — Barra lateral más oscura
+## 1.3.0-beta.7 — Recargar más fácil y añadir usuarios
 
+- Recargar saldo: solo dos opciones, renovar tu plan actual u otra cantidad.
+  La otra cantidad se escribe en un cuadro aparte, y con el mando ya se llega
+  sin problemas hasta el botón de pagar.
+- «Cambiar de usuario» vuelve a tener «Añadir usuario»: puedes entrar con otra
+  cuenta de Fluxer o con otra cuenta tuya, como Fluxer Kids.
 - La barra lateral sale más oscura por defecto (se puede cambiar en Ajustes →
   Navegación), y la versión y la hora se leen mejor.
 - La pantalla de entrar ya no pierde el código ni el QR cuando el reloj del
@@ -18,6 +23,9 @@
 - «Navidad» ya no sale dentro de «Plataformas».
 - Los avisos de Fluxer (plan, incidencias, mantenimientos) ya no salen encima
   de un vídeo: esperan a que cierres el reproductor.
+- De Moonfin: arranques de vídeo más rápidos, inicio más fluido en teles
+  Android sencillas, opción de mostrar el título original, fondos de la ficha
+  en orden aleatorio y varios arreglos.
 - Traducciones actualizadas de Moonfin.
 
 ## 1.2.0 — Dos servidores, Plataformas y nuevo diseño en el móvil
