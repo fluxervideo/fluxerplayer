@@ -1,6 +1,6 @@
 # Novedades de FluxerPlayer
 
-## 1.3.0-beta.10 — Recargar más fácil y añadir usuarios
+## 1.3.0 — Nueva pantalla para entrar, recargar más fácil y varias cuentas
 
 - Si eres «Usuario de lanzamiento» (u otro grupo con ventajas), lo verás junto
   a tu plan.
