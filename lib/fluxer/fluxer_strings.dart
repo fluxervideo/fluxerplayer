@@ -381,6 +381,12 @@ class FluxerStrings {
   String get rechargeNoMethods => _t('No hay ningún método de pago disponible ahora mismo.', 'No payment method is available right now.');
   String get rechargeHowMuch => _t('¿Cuánto quieres recargar?', 'How much do you want to top up?');
   String get otherAmount => _t('Otra cantidad', 'Other amount');
+  String get rechargeRenewNote => _t(
+        'Renovar ya incluye los paquetes extra que tienes activados. Si quieres '
+            'contratar paquetes extra nuevos o cambiar de plan, elige otra cantidad.',
+        'Renewing already includes the extra packs you have on. To add new extra '
+            'packs or change plan, choose another amount.',
+      );
   String get amountEuros => _t('Importe', 'Amount');
   String sendTo(String? method) => _t('Envía a${method == null ? '' : ' ($method)'}:', 'Send to${method == null ? '' : ' ($method)'}:');
   String sendAmountTo(double amount, String? method) => _t(

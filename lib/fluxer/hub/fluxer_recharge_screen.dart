@@ -341,6 +341,17 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
               ),
             ],
           ),
+          if (amounts.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 18, color: _muted),
+                const SizedBox(width: 8),
+                Expanded(child: Text(s.rechargeRenewNote, style: TextStyle(fontSize: 13, color: _muted, height: 1.35))),
+              ],
+            ),
+          ],
           const SizedBox(height: 22),
           if (destination != null && destination.isNotEmpty)
             _InfoBox(
