@@ -39,7 +39,15 @@ import '../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 /// or a pinned collection. Null for any other row, merged ones included.
 ({String id, bool isCollection})? homeRowSeeAllTarget(HomeRow row) {
   if (row.id.startsWith('latest_')) {
-    return (id: row.id.substring('latest_'.length), isCollection: false);
+    var id = row.id.substring('latest_'.length);
+    // Rows from several servers are keyed latest_<serverId>_<libraryId>.
+    final serverPrefix = row.items.isEmpty
+        ? null
+        : '${row.items.first.serverId}_';
+    if (serverPrefix != null && id.startsWith(serverPrefix)) {
+      id = id.substring(serverPrefix.length);
+    }
+    return (id: id, isCollection: false);
   }
   final parsed = RowDataSource._parseStableId(row.id);
   if (parsed?.source != HomeSectionPluginSource.collections) return null;

@@ -47,6 +47,12 @@ void main() {
     expect(target?.isCollection, isFalse);
   });
 
+  test('a Latest row from one of several servers leads to its library', () {
+    final target = homeRowSeeAllTarget(_row('latest_server_lib-1'));
+    expect(target?.id, 'lib-1');
+    expect(target?.isCollection, isFalse);
+  });
+
   test('a pinned collection row leads to the collection', () {
     final target = homeRowSeeAllTarget(
       _row('pluginDynamic:collections:server:home:box-7'),
