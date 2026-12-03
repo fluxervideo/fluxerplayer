@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.3.1-beta.2 — Arreglo de «Ver todo»
+
+- «Ver todo» en las filas «Añadidos en…» vuelve a abrir la biblioteca cuando
+  tienes más de un servidor, en vez de dar un error.
+- De Moonfin: las fichas y las páginas de actores abren antes al arrancar la
+  app, las grabaciones en curso empiezan desde el principio y mejoras en el
+  reproductor de Windows.
+
 ## 1.3.1-beta.1 — Nueva pantalla de perfiles en el móvil
 
 - En el móvil, «Cambiar de usuario» y la pantalla de perfiles tienen un diseño

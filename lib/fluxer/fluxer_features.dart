@@ -18,6 +18,9 @@ abstract final class FluxerFeatures {
   /// Juegos, emuladores (RomM) y el minijuego After Hours.
   static const games = false;
 
+  /// Barra de inicio: enseñar al abrir las diapositivas guardadas de la última vez.
+  static const mediaBarSavedSlides = false;
+
   /// Logros, amigos y chat.
   static const achievements = false;
 

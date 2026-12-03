@@ -16,6 +16,7 @@ import '../repositories/mdblist_repository.dart';
 import '../repositories/media_bar_repository.dart';
 import '../services/media_bar_cache_store.dart';
 import '../services/plugin_sync_service.dart';
+import '../../fluxer/fluxer_features.dart'; // FLUXER:
 
 class MediaBarViewModel extends ChangeNotifier {
   final MediaBarRepository _repository;
@@ -235,7 +236,7 @@ class MediaBarViewModel extends ChangeNotifier {
     final fresh = _repository.loadItems();
     try {
       var fromCache = false;
-      if (previousReady == null) {
+      if (previousReady == null && FluxerFeatures.mediaBarSavedSlides) { // FLUXER: siempre lo de hoy
         // The saved slides are read while the load runs. A load that fails
         // first still reaches the await below.
         fresh.ignore();
