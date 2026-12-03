@@ -1,7 +1,12 @@
 # Novedades de FluxerPlayer
 
-## 1.3.0-beta.9 — Recargar más fácil y añadir usuarios
+## 1.3.0-beta.10 — Recargar más fácil y añadir usuarios
 
+- Si eres «Usuario de lanzamiento» (u otro grupo con ventajas), lo verás junto
+  a tu plan.
+- Recargar saldo avisa de que renovar ya incluye tus paquetes extra; para
+  contratar otros o cambiar de plan, elige otra cantidad.
+- Con varias cuentas en el mismo aparato, cada una ve solo su propio contenido.
 - Recargar saldo: solo dos opciones, renovar tu plan actual u otra cantidad,
   siempre en euros enteros. La otra cantidad se escribe en un cuadro aparte, y
   con el mando ya se llega sin problemas hasta el botón de pagar.
