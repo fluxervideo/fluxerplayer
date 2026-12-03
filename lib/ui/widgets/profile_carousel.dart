@@ -852,10 +852,12 @@ class ProfilePrimaryButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
+    this.icon, // FLUXER: icono delante del texto
   });
 
   final String label;
   final VoidCallback? onPressed;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -878,7 +880,16 @@ class ProfilePrimaryButton extends StatelessWidget {
           textStyle: Theme.of(context).textTheme.labelLarge
               ?.copyWith(fontSize: 17, fontWeight: FontWeight.w600),
         ),
-        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: icon == null
+            ? Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 28),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
       ),
     );
   }

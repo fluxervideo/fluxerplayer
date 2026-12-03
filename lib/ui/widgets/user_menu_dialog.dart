@@ -42,6 +42,8 @@ import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../fluxer/fluxer_routes.dart'; // FLUXER:
+import '../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../fluxer/app_login/fluxer_profile_panel.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 
 enum _AccountDialogAction { quickConnect }
@@ -56,7 +58,7 @@ void showUserMenu(BuildContext context) {
           useRootNavigator: true,
           isScrollControlled: true,
           showDragHandle: true,
-          backgroundColor: AppColorScheme.surface,
+          backgroundColor: FluxerFeatures.fluxerOnly ? fluxerSheetColor : AppColorScheme.surface, // FLUXER: azul oscuro
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
@@ -465,7 +467,8 @@ class _AccountDialogState extends State<_AccountDialog> {
     pictureBusy: _isActive(account) && _pictureSending,
   );
 
-  Widget _buildAccountSubtitle(_StoredAccount account) {
+  // FLUXER: withActive false en el móvil de Fluxer: «Activo» va en la tarjeta.
+  Widget _buildAccountSubtitle(_StoredAccount account, {bool withActive = true}) {
     final l10n = AppLocalizations.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -474,11 +477,13 @@ class _AccountDialogState extends State<_AccountDialog> {
           '${account.server.name} · ${account.server.serverType.productName}',
         ),
         if (_isActive(account)) ...[
+          if (withActive) ...[
           const SizedBox(height: 4),
           ProfileStatusLine(
             l10n.accountActive,
             color: Theme.of(context).colorScheme.primary,
           ),
+          ],
           if (_pictureError case final error?) ...[
             const SizedBox(height: 4),
             ProfileStatusLine(
@@ -673,6 +678,17 @@ class _AccountDialogState extends State<_AccountDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (FluxerFeatures.fluxerOnly) // FLUXER: logo, título y línea debajo
+              FluxerSheetHeader(
+                title: l10n.switchUser,
+                subtitle: FluxerStrings.of(context).selectProfileToContinue,
+                trailing: _CircleActionButton(
+                  icon: Icons.close,
+                  onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                  focusColor: Theme.of(context).colorScheme.primary,
+                ),
+              )
+            else
             Row(
               children: [
                 Expanded(
@@ -693,8 +709,31 @@ class _AccountDialogState extends State<_AccountDialog> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            if (selected != null) ...[
+            SizedBox(height: FluxerFeatures.fluxerOnly ? 20 : 12),
+            if (selected != null && FluxerFeatures.fluxerOnly && FluxerServers.contains(selected.server.id)) ...[
+              // FLUXER: la foto sobre una tarjeta con la suscripción dentro.
+              FluxerProfilePanel(
+                hero: ProfileHero(
+                  entry: entries[_selected],
+                  subtitle: _buildAccountSubtitle(selected, withActive: false),
+                  onPrevious: _selected > 0
+                      ? () => setState(() => _selected--)
+                      : null,
+                  onNext: _selected < _accounts.length - 1
+                      ? () => setState(() => _selected++)
+                      : null,
+                  onEditPicture: _openPictureMenu,
+                  editPictureLabel: l10n.profilePictureEditHint,
+                ),
+                card: FluxerSubscriptionCard(
+                  compact: true,
+                  serverId: selected.server.id,
+                  userId: selected.user.id,
+                  accountLabel: _isActive(selected) ? l10n.accountActive : null,
+                ),
+              ),
+              const SizedBox(height: 20),
+            ] else if (selected != null) ...[
               ProfileHero(
                 entry: entries[_selected],
                 subtitle: _buildAccountSubtitle(selected),
@@ -726,6 +765,7 @@ class _AccountDialogState extends State<_AccountDialog> {
             if (selected != null) ...[
               const SizedBox(height: 20),
               ProfilePrimaryButton(
+                icon: FluxerFeatures.fluxerOnly ? Icons.play_arrow_rounded : null, // FLUXER:
                 label: _isActive(selected)
                     ? l10n.continueAsUser(selected.user.name)
                     : l10n.switchToUser(selected.user.name),

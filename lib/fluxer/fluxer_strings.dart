@@ -121,6 +121,12 @@ class FluxerStrings {
   String balanceLine(double v) => _t('Saldo: ${v.toStringAsFixed(2)} €', 'Balance: €${v.toStringAsFixed(2)}');
   String get availableBalance => _t('Saldo disponible', 'Available balance');
   String money(double v) => _t('${v.toStringAsFixed(2).replaceAll('.', ',')} €', '€${v.toStringAsFixed(2)}');
+  /// Saldo sin «,00» si es redondo: «Saldo: 0 €», «Saldo: 3,50 €».
+  String balanceShort(double v) => _t(
+    'Saldo: ${v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2).replaceAll('.', ',')} €',
+    'Balance: €${v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2)}',
+  );
+  String get selectProfileToContinue => _t('Selecciona un perfil para continuar', 'Pick a profile to continue');
   String balance(double v) => _t('saldo ${v.toStringAsFixed(2)} €', 'balance €${v.toStringAsFixed(2)}');
   String get renewInBrowser => _t('Abre los planes en el navegador', 'Opens the plans in your browser');
   String get renewOnPhone => _t('Escanea el código con el móvil para renovar', 'Scan the code with your phone to renew');

@@ -41,6 +41,7 @@ class FluxerSubscriptionCard extends StatefulWidget {
     this.serverId,
     this.userId,
     this.onTap,
+    this.accountLabel,
   });
 
   /// Móvil: líneas bajo el nombre, sin caja ni botones grandes.
@@ -62,6 +63,9 @@ class FluxerSubscriptionCard extends StatefulWidget {
 
   /// Barra lateral: al pulsar el bloque del plan (abre Mi cuenta Fluxer).
   final VoidCallback? onTap;
+
+  /// Móvil: etiqueta verde de la cuenta («Activo») junto a la del grupo.
+  final String? accountLabel;
 
   @override
   State<FluxerSubscriptionCard> createState() => _FluxerSubscriptionCardState();
@@ -183,7 +187,20 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
     final trial = plan?['is_trial'] == true;
     final notice = trial ? s.trialNotice : (status != 'active' ? s.noPlanNotice : null);
     return widget.compact
-        ? _compact(s, plan, tone, label, rows, notice, topUpWarning)
+        ? _compact(
+            s,
+            plan,
+            tone,
+            label,
+            notice,
+            topUpWarning,
+            autoRenew: plan?['auto_renew'] == true,
+            endsAt: endsAt,
+            renews: renewsAlone || plan?['auto_renew'] == true,
+            balance: balance,
+            email: email,
+            server: server,
+          )
         : _wide(s, plan, tone, label, rows, notice, topUpWarning);
   }
 
@@ -509,78 +526,200 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
     Map<String, dynamic>? plan,
     Color tone,
     String label,
-    List<(IconData, String)> rows,
     String? notice,
-    String? topUpWarning,
-  ) {
-    final muted = AppColorScheme.onSurface.withValues(alpha: 0.7);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        children: [
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              Text(
-                plan?['name'] as String? ?? s.noPlan,
-                style: TextStyle(fontWeight: FontWeight.w600, color: AppColorScheme.onSurface),
-              ),
-              _chip(tone, label),
-              for (final g in _groups) _groupChip(g),
-            ],
+    String? topUpWarning, {
+    required bool autoRenew,
+    required DateTime? endsAt,
+    required bool renews,
+    required double? balance,
+    required String? email,
+    required Map<String, dynamic>? server,
+  }) {
+    final onSurface = AppColorScheme.onSurface;
+    final muted = onSurface.withValues(alpha: 0.7);
+    final accent = AppColorScheme.accent;
+    const green = Color(0xFF34C759);
+    final accountLabel = widget.accountLabel;
+
+    Widget info(IconData icon, String text, {Color? iconColor, bool strong = false}) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: iconColor ?? muted),
+        const SizedBox(width: 7),
+        Flexible(
+          child: Text(
+            text,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13.5, color: strong ? onSurface : muted, fontWeight: strong ? FontWeight.w600 : FontWeight.w400),
           ),
-          const SizedBox(height: 6),
-          for (final (icon, text) in rows.take(4))
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Row(
+        ),
+      ],
+    );
+
+    final chips = <Widget>[
+      if (accountLabel != null) _filledChip(accountLabel, green),
+      // El estado del plan solo si no está bien (caduca pronto o caducado).
+      if (tone != AppColorScheme.statusAvailable) _chip(tone, label),
+      for (final g in _groups) _goldChip(g),
+    ];
+    final serverName = server?['name'] as String?;
+    final serverStatus = server?['status_label'] as String?;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (chips.isNotEmpty) ...[
+            Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: chips),
+            const SizedBox(height: 12),
+          ],
+          // Plan, renovación y saldo en una caja.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.28),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: onSurface.withValues(alpha: 0.14)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IntrinsicHeight(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: info(Icons.workspace_premium_outlined, plan?['name'] as String? ?? s.noPlan, iconColor: accent, strong: true),
+                        ),
+                      ),
+                      VerticalDivider(width: 12, thickness: 1, color: onSurface.withValues(alpha: 0.18)),
+                      Expanded(
+                        child: Center(
+                          child: info(Icons.autorenew, autoRenew ? s.autoRenewYes : s.autoRenewNo, iconColor: accent),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 16,
+                  runSpacing: 6,
+                  children: [
+                    if (balance != null) info(Icons.account_balance_wallet_outlined, s.balanceShort(balance), strong: true),
+                    if (endsAt != null) info(Icons.event, renews ? s.renewsOn(endsAt) : s.endsOn(endsAt)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if ((email != null && email.isNotEmpty) || serverName != null) ...[
+            const SizedBox(height: 10),
+            if (email != null && email.isNotEmpty) info(Icons.mail_outline, email),
+            if (serverName != null) ...[
+              const SizedBox(height: 4),
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 14, color: muted),
-                  const SizedBox(width: 6),
-                  Flexible(child: Text(text, style: TextStyle(fontSize: 13, color: muted), overflow: TextOverflow.ellipsis)),
+                  Icon(Icons.dns_outlined, size: 18, color: muted),
+                  const SizedBox(width: 7),
+                  Text(serverName, style: TextStyle(fontSize: 13.5, color: muted)),
+                  if (serverStatus != null && serverStatus.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Container(width: 7, height: 7, decoration: const BoxDecoration(color: green, shape: BoxShape.circle)),
+                    const SizedBox(width: 5),
+                    Text(serverStatus, style: TextStyle(fontSize: 13.5, color: onSurface, fontWeight: FontWeight.w600)),
+                  ],
                 ],
               ),
-            ),
+            ],
+          ],
           if (topUpWarning != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 10),
               child: _topUpWarning(topUpWarning, 12),
             ),
           if (notice != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(notice, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.3, color: AppColorScheme.accent)),
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(notice, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.3, color: accent)),
             ),
-          const SizedBox(height: 8),
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
+          const SizedBox(height: 14),
+          Row(
             children: [
-              FilledButton.icon(
-                style: _rechargeStyle(),
-                onPressed: () => openFluxerRecharge(context),
-                icon: const Icon(Icons.account_balance_wallet_outlined, size: 16),
-                label: Text(s.recharge),
-              ),
-              if (notice != null)
-                FilledButton.tonalIcon(
-                  onPressed: () => _openPlans(s.choosePlan),
-                  icon: const Icon(Icons.playlist_add_check, size: 16),
-                  label: Text(s.choosePlan),
-                )
-              else
-                TextButton.icon(
-                  onPressed: () => _openPlans(s.changePlan),
-                  icon: const Icon(Icons.swap_horiz, size: 16),
-                  label: Text(s.changePlan),
+              Expanded(
+                child: SizedBox(
+                  height: 46,
+                  child: FilledButton.icon(
+                    style: _rechargeStyle().copyWith(
+                      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    ),
+                    onPressed: () => openFluxerRecharge(context),
+                    icon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
+                    label: Text(s.recharge, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  ),
                 ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 46,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: onSurface,
+                      backgroundColor: Colors.white.withValues(alpha: 0.04),
+                      side: BorderSide(color: onSurface.withValues(alpha: 0.25)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () => _openPlans(notice != null ? s.choosePlan : s.changePlan),
+                    icon: Icon(notice != null ? Icons.playlist_add_check : Icons.swap_horiz, size: 20),
+                    label: Text(
+                      notice != null ? s.choosePlan : s.changePlan,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filledChip(String text, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.28),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: color.withValues(alpha: 0.8)),
+    ),
+    child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+  );
+
+  /// Grupo del cliente en el móvil: dorado, con estrella.
+  Widget _goldChip(String name) {
+    const gold = Color(0xFFFFC83C);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: gold.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: gold.withValues(alpha: 0.55)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded, size: 13, color: gold),
+          const SizedBox(width: 4),
+          Text(
+            name.toUpperCase(),
+            style: const TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 0.5),
           ),
         ],
       ),

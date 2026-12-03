@@ -28,6 +28,7 @@ import '../hub/fluxer_servers.dart';
 import '../hub/fluxer_subscription_card.dart';
 import 'fluxer_login_screen.dart';
 import 'fluxer_login_service.dart';
+import 'fluxer_profile_panel.dart';
 
 class _Account {
   const _Account(this.server, this.user);
@@ -368,21 +369,23 @@ class _FluxerStartScreenState extends State<FluxerStartScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Column(
         children: [
-          _title(s, size: 20),
-          const SizedBox(height: 24),
-          ProfileHero(
-            entry: entries[_selected],
-            subtitle: _subtitle(selected),
-            onPrevious: _selected > 0 ? () => setState(() => _selected--) : null,
-            onNext: _selected < accounts.length - 1 ? () => setState(() => _selected++) : null,
+          FluxerSheetHeader(title: s.whoIsWatching, subtitle: s.selectProfileToContinue),
+          const SizedBox(height: 20),
+          FluxerProfilePanel(
+            hero: ProfileHero(
+              entry: entries[_selected],
+              subtitle: _subtitle(selected),
+              onPrevious: _selected > 0 ? () => setState(() => _selected--) : null,
+              onNext: _selected < accounts.length - 1 ? () => setState(() => _selected++) : null,
+            ),
+            card: FluxerSubscriptionCard(
+              key: ValueKey('${selected.server.id}:${selected.user.id}'),
+              compact: true,
+              serverId: selected.server.id,
+              userId: selected.user.id,
+            ),
           ),
-          FluxerSubscriptionCard(
-            key: ValueKey('${selected.server.id}:${selected.user.id}'),
-            compact: true,
-            serverId: selected.server.id,
-            userId: selected.user.id,
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           ProfileStrip(
             entries: entries,
             selected: _selected,
@@ -392,6 +395,7 @@ class _FluxerStartScreenState extends State<FluxerStartScreen> {
           ),
           const SizedBox(height: 20),
           ProfilePrimaryButton(
+            icon: Icons.play_arrow_rounded,
             label: s.enterAs(selected.user.name),
             onPressed: _busy ? null : () => _enter(selected),
           ),
