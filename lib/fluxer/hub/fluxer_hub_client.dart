@@ -45,6 +45,9 @@ class FluxerHubClient {
     _meCache = null;
   }
 
+  /// El usuario activo, como `<servidor>:<usuario>`.
+  static String? get activeOwner => _activeOwner;
+
   static String? get _activeOwner {
     final getIt = GetIt.instance;
     if (!getIt.isRegistered<SessionRepository>()) return null;
@@ -306,6 +309,56 @@ class FluxerHubClient {
       (options) => _dio.get<Map<String, dynamic>>('sagas/movie', queryParameters: {'tmdb_id': tmdbId}, options: options),
     );
     return response?.data;
+  }
+
+  /// Ajustes de este perfil en este tipo de aparato (mobile, desktop, tv):
+  /// `{}` si aún no hay nada guardado, null sin conexión o sin vincular.
+  Future<Map<String, dynamic>?> playerSettings(String profile) async {
+    final response = await _request(
+      (options) => _dio.get<Map<String, dynamic>>('player-settings', queryParameters: {'profile': profile}, options: options),
+    );
+    final data = response?.data;
+    if (data == null) return null;
+    final settings = data['settings'];
+    return settings is Map ? settings.cast<String, dynamic>() : <String, dynamic>{};
+  }
+
+  /// Guarda los ajustes de este perfil en este tipo de aparato.
+  Future<bool> savePlayerSettings(String profile, Map<String, dynamic> settings) async {
+    final response = await _request(
+      (options) => _dio.put<dynamic>('player-settings', data: {'profile': profile, 'settings': settings}, options: options),
+    );
+    return response != null;
+  }
+
+  /// Temas personalizados del perfil. Null sin conexión o sin vincular.
+  Future<List<Map<String, dynamic>>?> playerThemes() async {
+    final response = await _request((options) => _dio.get<Map<String, dynamic>>('player-themes', options: options));
+    return _themes(response?.data);
+  }
+
+  /// Guarda un tema con nombre (con el mismo nombre, lo sustituye). Lanza
+  /// [FluxerHubMessage] con el texto si no se puede (ya hay 5…).
+  Future<List<Map<String, dynamic>>?> savePlayerTheme(Map<String, dynamic> theme) async {
+    try {
+      final response = await _request(
+        (options) => _dio.post<Map<String, dynamic>>('player-themes', data: theme, options: options),
+        rethrowErrors: true,
+      );
+      return _themes(response?.data);
+    } on DioException catch (e) {
+      throw FluxerHubMessage(_message(e));
+    }
+  }
+
+  Future<List<Map<String, dynamic>>?> deletePlayerTheme(int id) async {
+    final response = await _request((options) => _dio.delete<Map<String, dynamic>>('player-themes/$id', options: options));
+    return _themes(response?.data);
+  }
+
+  static List<Map<String, dynamic>>? _themes(Map<String, dynamic>? data) {
+    final list = data?['themes'];
+    return list is List ? list.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList() : null;
   }
 
   /// Fila «Sagas» del inicio: las sagas de las que ve 2 películas o más.

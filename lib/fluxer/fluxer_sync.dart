@@ -1,19 +1,100 @@
-// FluxerPlayer: con el plugin de Moonfin en el servidor, en cuentas de Fluxer
-// no se lee ni se sube ningún ajuste: todo se queda en el aparato. Así no se
-// mezcla con el Moonfin oficial del mismo usuario (el plugin solo acepta sus
-// perfiles y sus claves, no se puede guardar aparte).
+// FluxerPlayer: en cuentas de Fluxer los ajustes no van al plugin de Moonfin
+// (se mezclaban con el Moonfin oficial del mismo usuario): se guardan en el
+// Hub, por perfil y tipo de aparato (mobile, desktop, tv), con el mismo
+// mecanismo de Moonfin. Solo lo que el usuario ha cambiado: lo demás sigue
+// con los valores por defecto de Fluxer.
 
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:get_it/get_it.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart';
+
+import '../data/services/synced_fields.dart';
+import '../preference/user_preferences.dart';
+import 'hub/fluxer_hub_client.dart';
 import 'hub/fluxer_servers.dart';
+import 'posters/fluxer_poster_info.dart';
 
-/// Claves del perfil de Moonfin que se leen y se suben en cuentas de Fluxer:
-/// ninguna.
-const fluxerSyncedKeys = <String>{};
-
-/// ¿Cuenta de Fluxer? Entonces la sincronización no lee ni sube nada.
+/// ¿Cuenta de Fluxer? Entonces los ajustes van al Hub, no al plugin.
 bool get fluxerAppearanceOnlySync => FluxerServers.activeIsFluxer;
 
-/// El perfil que se sube, sin nada en cuentas de Fluxer.
-Map<String, dynamic> fluxerFilterProfile(Map<String, dynamic> profile) =>
-    fluxerAppearanceOnlySync
-        ? {for (final e in profile.entries) if (fluxerSyncedKeys.contains(e.key)) e.key: e.value}
-        : profile;
+/// Claves de Moonfin para leer lo que la app tiene: sin cambios.
+Map<String, dynamic> fluxerFilterProfile(Map<String, dynamic> profile) => profile;
+
+const _fromHubKey = '__fluxerHub';
+const _bandKey = 'fluxerPosterBand';
+
+/// Nunca al Hub: claves de API (son del plugin del servidor) ni las filas del
+/// inicio (las fija Fluxer).
+const _never = {'mdblistApiKey', 'tmdbApiKey', 'homeSections', 'homeRowOrder', 'seerrRows'};
+
+final Map<String, String> _lastSent = {};
+
+UserPreferences get _prefs => GetIt.instance<UserPreferences>();
+
+/// Las claves que no están en la tabla de Moonfin, con el ajuste del que salen.
+Map<String, Preference<dynamic>> get _bespoke => {
+      'sinceYouWatchedNumRows': UserPreferences.sinceYouWatchedNumRows,
+      'mediaBarEnabled': UserPreferences.mediaBarMode,
+      'mediaBarMode': UserPreferences.mediaBarMode,
+      'mediaBarContentType': UserPreferences.mediaBarContentType,
+      'mdblistRatingSources': UserPreferences.enabledRatings,
+      'homeRowsMdblistRatingSources': UserPreferences.homeRowsEnabledRatings,
+      'mediaBarMdblistRatingSources': UserPreferences.mediaBarEnabledRatings,
+    };
+
+/// Sube al Hub los ajustes que el usuario ha cambiado en este aparato.
+Future<void> fluxerPushToHub(Map<String, dynamic> local, String profile) async {
+  final prefs = _prefs;
+  final chosen = <String, dynamic>{};
+  final tableKeys = <String>{};
+  for (final field in syncedFields) {
+    tableKeys.add(field.serverKey);
+    if (local.containsKey(field.serverKey) && prefs.containsPreference(field.pref)) {
+      chosen[field.serverKey] = local[field.serverKey];
+    }
+  }
+  _bespoke.forEach((key, pref) {
+    if (local.containsKey(key) && prefs.containsPreference(pref)) {
+      chosen[key] = local[key];
+    }
+  });
+  // Lo demás que trae el perfil de Moonfin (tipos de imagen de las filas…).
+  for (final entry in local.entries) {
+    if (!tableKeys.contains(entry.key) && !_bespoke.containsKey(entry.key) && !chosen.containsKey(entry.key)) {
+      chosen[entry.key] = entry.value;
+    }
+  }
+  chosen.removeWhere((key, value) => _never.contains(key) || value == null);
+  if (prefs.containsPreference(FluxerPosterInfo.showPreference)) {
+    chosen[_bandKey] = prefs.get(FluxerPosterInfo.showPreference);
+  }
+
+  final hub = FluxerHubClient.instance;
+  final key = '${FluxerHubClient.activeOwner}:$profile';
+  final json = jsonEncode(chosen);
+  if (_lastSent[key] == json) return;
+  if (await hub.savePlayerSettings(profile, chosen)) _lastSent[key] = json;
+}
+
+/// Los ajustes guardados en el Hub para este tipo de aparato, marcados como
+/// del Hub. Si aún no hay nada, [seed] sube los de este aparato.
+Future<Map<String, dynamic>?> fluxerFetchFromHub(String profile, {required void Function() seed}) async {
+  final settings = await FluxerHubClient.instance.playerSettings(profile);
+  if (settings == null) return null;
+  if (settings.isEmpty) {
+    seed();
+    return null;
+  }
+  return {...settings, _fromHubKey: true};
+}
+
+/// ¿Vienen del Hub? Lo que llegue del plugin de Moonfin no se aplica.
+bool fluxerIsFromHub(Map<String, dynamic> resolved) => resolved[_fromHubKey] == true;
+
+/// Lo propio de Fluxer de los ajustes del Hub.
+void fluxerApplyFromHub(Map<String, dynamic> resolved) {
+  final band = resolved[_bandKey];
+  if (band is bool) unawaited(_prefs.set(FluxerPosterInfo.showPreference, band));
+}

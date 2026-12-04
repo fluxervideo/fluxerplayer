@@ -117,6 +117,17 @@ class FluxerStrings {
   String useTheme(String name) => _t('Usar «$name»', 'Use "$name"');
   String get currentTheme => _t('Tu tema actual', 'Your current theme');
   String get myTheme => _t('Volver a mi tema', 'Back to my theme');
+  String get savedThemes => _t('Mis temas guardados', 'My saved themes');
+  String get savedThemesSubtitle =>
+      _t('Hasta 5, en tu cuenta: los tienes en todos tus aparatos.', 'Up to 5, in your account: on all your devices.');
+  String get saveCurrentTheme => _t('Guardar el tema actual', 'Save current theme');
+  String get themeNameLabel => _t('Nombre del tema', 'Theme name');
+  String get save => _t('Guardar', 'Save');
+  String get delete => _t('Borrar', 'Delete');
+  String deleteThemeQuestion(String name) => _t('¿Borrar «$name»?', 'Delete "$name"?');
+  String get savedOtherDevice =>
+      _t('Guardado en otro tipo de aparato: aquí solo los colores', 'Saved on another device type: colors only here');
+  String get hubUnavailable => _t('No se ha podido conectar. Prueba más tarde.', 'Could not connect. Try again later.');
   String myThemeSubtitle(String name) => _t('$name, con tu disposición de antes', '$name, with your previous layout');
   String get posterBandSetting => _t('Tipo y calidad en los pósteres', 'Type and quality on posters');
   String get posterBandSettingSubtitle =>

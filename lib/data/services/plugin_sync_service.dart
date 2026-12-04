@@ -650,6 +650,12 @@ class PluginSyncService extends ChangeNotifier {
       // Reads the cache first, so messages are there even with no connection.
       await _messages?.refresh(client, serverId: serverId);
 
+      // FLUXER: en cuentas de Fluxer, los ajustes del Hub, haya o no plugin.
+      if (fluxerAppearanceOnlySync) {
+        final fromHub = await _fetchResolvedProfile(client, syncProfile);
+        if (fromHub != null) await _applyServerSettings(client, syncProfile, fromHub);
+      }
+
       final syncInitializedPref =
           UserPreferences.pluginSyncInitializedForServer(
             _serverSyncKey(client, serverId: serverId),
@@ -1035,11 +1041,12 @@ class PluginSyncService extends ChangeNotifier {
     bool force = false,
   }) async {
     if (PreviewMode.active) return;
+    // FLUXER: en cuentas de Fluxer, al Hub (por tipo de aparato), no al plugin.
+    if (fluxerAppearanceOnlySync) return fluxerPushToHub(_buildProfileFromLocal(), currentDeviceProfile);
     if (!_pluginAvailable) return;
     if (!_prefs.get(UserPreferences.pluginSyncEnabled)) return;
 
     if (!supportedProfiles.contains(profile)) return;
-    if (fluxerAppearanceOnlySync) return; // FLUXER: en cuentas de Fluxer no se sube nada
 
     try {
       final payloadProfile = _buildProfileFromLocal();
@@ -1495,6 +1502,10 @@ class PluginSyncService extends ChangeNotifier {
     MediaServerClient client,
     String profile,
   ) async {
+    // FLUXER: en cuentas de Fluxer, del Hub; si aún no hay nada, se suben los de aquí.
+    if (fluxerAppearanceOnlySync) {
+      return fluxerFetchFromHub(currentDeviceProfile, seed: () => unawaited(pushSettings(client, force: true)));
+    }
     final ep = await moonbaseEndpoint(client, _dio);
     if (ep == null) return null;
     final headers = ep.headers;
@@ -1894,12 +1905,10 @@ class PluginSyncService extends ChangeNotifier {
   Future<void> _applyServerSettingsUnbatched(
     Map<String, dynamic> resolved,
   ) async {
-    // FLUXER: en cuentas de Fluxer no se lee nada (fluxer_sync.dart).
+    // FLUXER: en cuentas de Fluxer solo lo que viene del Hub (fluxer_sync.dart).
     if (fluxerAppearanceOnlySync) {
-      for (final field in syncedFields) {
-        if (fluxerSyncedKeys.contains(field.serverKey)) _applySyncedField(resolved, field);
-      }
-      return;
+      if (!fluxerIsFromHub(resolved)) return;
+      fluxerApplyFromHub(resolved);
     }
     final serverId = (_store.getString('pref_last_server_id') ?? '').trim();
     if (serverId.isNotEmpty) {
@@ -2766,12 +2775,13 @@ class PluginSyncService extends ChangeNotifier {
       payload['homeRowImageTypes'] = homeRowImageTypes;
     }
 
-    return fluxerFilterProfile(payload); // FLUXER: nada en cuentas de Fluxer
+    return payload;
   }
 
   void _onPrefsChanged() {
     if (_isSyncingFromServer) return;
-    if (!_pluginAvailable || !_prefs.get(UserPreferences.pluginSyncEnabled)) {
+    if (!fluxerAppearanceOnlySync && // FLUXER: en cuentas de Fluxer, al Hub
+        (!_pluginAvailable || !_prefs.get(UserPreferences.pluginSyncEnabled))) {
       return;
     }
     _pushDebounceTimer?.cancel();
