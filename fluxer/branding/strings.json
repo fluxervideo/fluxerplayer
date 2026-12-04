@@ -19,5 +19,133 @@
   "addServerDetectNote": {
     "es": "¿Es tu servidor de Fluxer? Mejor usa «Entrar con Fluxer»: no tendrás que escribir nada.",
     "en": "Is it your Fluxer server? Use “Sign in with Fluxer” instead: nothing to type."
+  },
+  "modernCardsOnMyMediaRow": {
+    "es": "Tarjetas modernas en «Mi contenido»",
+    "en": "Modern cards on My Media row"
+  },
+  "modernCardsOnMyMediaRowDescription": {
+    "es": "Pósteres que se amplían al enfocarlos. Desactívalo para ver siempre la miniatura horizontal.",
+    "en": "Display customizable posters that expand on focus. Disable to always show landscape thumbnail."
+  },
+  "hideDetailsMediaDescriptionSubtitle": {
+    "es": "Oculta la descripción de la película o el episodio.",
+    "en": "Hide the movie or episode descriptive text."
+  },
+  "hideHomeMediaDescriptionSubtitle": {
+    "es": "Oculta la descripción de la película o el episodio.",
+    "en": "Hide the movie or episode descriptive text."
+  },
+  "hideHomeWatchProgress": {
+    "es": "Ocultar progreso",
+    "en": "Hide Watch Progress"
+  },
+  "hideHomeWatchProgressSubtitle": {
+    "es": "Oculta la barra de progreso en los pósteres de lo que has empezado a ver.",
+    "en": "Hide the progress bar on posters you've started watching."
+  },
+  "hideHomeUnwatchedCountSubtitle": {
+    "es": "Oculta el número de episodios que te quedan por ver.",
+    "en": "Hide the badge showing how many episodes are left to watch."
+  },
+  "previewVolume": {
+    "es": "Volumen de la vista previa",
+    "en": "Preview Volume"
+  },
+  "previewVolumeDescription": {
+    "es": "Volumen de las vistas previas en las tarjetas",
+    "en": "How loud media previews on cards play"
+  },
+  "mediaBarModeGallery": {
+    "es": "Galería",
+    "en": "Gallery"
+  },
+  "mediaBarSortReleaseDateNewest": {
+    "es": "Fecha de estreno (más recientes primero)",
+    "en": "Release Date (Newest First)"
+  },
+  "mediaBarSortReleaseDateOldest": {
+    "es": "Fecha de estreno (más antiguos primero)",
+    "en": "Release Date (Oldest First)"
+  },
+  "mediaBarNewReleaseBanner": {
+    "es": "Etiqueta de novedad",
+    "en": "New Release Banner"
+  },
+  "mediaBarNewReleaseDaysDescription": {
+    "es": "Cuánto tiempo después de emitirse un episodio sigue contando como nuevo.",
+    "en": "How long after an episode airs it still counts as new."
+  },
+  "mediaBarNewSeries": {
+    "es": "Serie nueva",
+    "en": "New Series"
+  },
+  "mediaBarNewSeason": {
+    "es": "Temporada nueva",
+    "en": "New Season"
+  },
+  "mediaBarNewEpisodes": {
+    "es": "Episodios nuevos",
+    "en": "New Episodes"
+  },
+  "mediaBarNewMovie": {
+    "es": "Película nueva",
+    "en": "New Movie"
+  },
+  "mediaBarNewReleasesSection": {
+    "es": "Novedades",
+    "en": "New Releases"
+  },
+  "mediaBarSourceNewReleasesAll": {
+    "es": "Novedades",
+    "en": "New Releases"
+  },
+  "mediaBarNewReleaseBannerAllDescription": {
+    "es": "Marca las series, temporadas, episodios y películas nuevos.",
+    "en": "Flag new series, seasons, episodes and movies."
+  },
+  "mediaBarNewReleaseKinds": {
+    "es": "Etiquetas",
+    "en": "Labels"
+  },
+  "mediaBarNewEpisodeDays": {
+    "es": "Días como episodio nuevo",
+    "en": "New Episode Window"
+  },
+  "mediaBarNewMovieDays": {
+    "es": "Días como película nueva",
+    "en": "New Movie Window"
+  },
+  "mediaBarNewMovieDaysDescription": {
+    "es": "Cuánto tiempo sigue siendo nueva una película desde su estreno. Las de cine tardan en llegar, así que dale más tiempo que a los episodios.",
+    "en": "How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes."
+  },
+  "mediaBarNewMovieDetail": {
+    "es": "Mostrar el lema",
+    "en": "Show Tagline"
+  },
+  "mediaBarNewMovieDetailDescription": {
+    "es": "En «Película nueva», muestra el lema de la película. Si no tiene, sale solo la etiqueta.",
+    "en": "Under New Movie, show the movie's tagline. With none, the label stays on its own."
+  },
+  "mediaBarFollowedFirst": {
+    "es": "Primero las series que sigues",
+    "en": "Followed Series First"
+  },
+  "mediaBarFollowedFirstDescription": {
+    "es": "Primero las series que has empezado o tienes en favoritos.",
+    "en": "Series you've started or marked as favorite come first."
+  },
+  "trailerVolume": {
+    "es": "Volumen de los tráileres",
+    "en": "Trailer Volume"
+  },
+  "trailerVolumeDescription": {
+    "es": "Volumen de los tráileres de la barra de medios",
+    "en": "How loud media bar trailers play"
+  },
+  "trailerCaptions": {
+    "es": "Subtítulos de los tráileres",
+    "en": "Trailer Captions"
   }
 }

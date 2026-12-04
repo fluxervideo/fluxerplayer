@@ -448,7 +448,7 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
 
           // Every source here needs the Moonbase plugin. Seerr's rows and the
           // Radarr and Sonarr calendars also need Seerr.
-          if (pluginAvailable) ...[
+          if (pluginAvailable && !fluxerHidesSettingsSection('external-sources')) ...[ // FLUXER: el inicio de Fluxer no tiene estas filas
             _SectionHeader(l10n.externalSources),
             adaptiveListSection(
               children: [

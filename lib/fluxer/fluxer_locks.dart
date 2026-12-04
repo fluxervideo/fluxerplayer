@@ -165,7 +165,7 @@ Object? fluxerLockedValue(String key) {
 /// Secciones de Ajustes que no salen en cuentas de Fluxer (las manda el
 /// servidor). Buscador de ajustes: por el prefijo de su id.
 bool fluxerHidesSettingsSection(String slug) =>
-    FluxerServers.activeIsFluxer && const {'plugin-sync', 'settings-sync', 'home-sections', 'row-options-rows'}.contains(slug);
+    FluxerServers.activeIsFluxer && const {'plugin-sync', 'settings-sync', 'home-sections', 'row-options-rows', 'external-sources'}.contains(slug);
 
 /// ¿Está fijada esta opción ahora mismo (cuenta de Fluxer)?
 bool fluxerIsLocked(String key) => fluxerLockedValue(key) != null;
