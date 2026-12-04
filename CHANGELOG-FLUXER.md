@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.4.0-beta.1 — Tus ajustes en tu cuenta
+
+- Tus ajustes se guardan en tu cuenta de Fluxer, aparte para móvil,
+  ordenador y TV. Si cambias de aparato o reinstalas, los recuperas.
+- Puedes guardar hasta 5 temas con su nombre en Ajustes → Apariencia → Tema
+  de la aplicación, y tenerlos en todos tus aparatos.
+- «Volver a mi tema» también te devuelve la disposición que tenías.
+
 ## 1.3.1-beta.9 — Personaliza a tu gusto
 
 - En la pantalla de elegir tema, «Personalizar más» te deja elegir la barra

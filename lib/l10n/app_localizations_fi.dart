@@ -130,7 +130,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String timesUpMessageNamed(String name) {
-    return '$name\'s account isn\'t available right now.';
+    return '$name:n tili ei ole tällä hetkellä käytettävissä.';
   }
 
   @override
@@ -138,8 +138,8 @@ class AppLocalizationsFi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'Back in $minutes minutes',
-      one: 'Back in 1 minute',
+      other: 'Aikaisemmin $minutes minutes',
+      one: 'Palaan minuutin kuluttua',
     );
     return '$_temp0';
   }
@@ -1845,13 +1845,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get downloadQuality => 'Lataamisen Laatu';
 
   @override
-  String get downloadQualityHigh => 'High';
+  String get downloadQualityHigh => 'Korkea';
 
   @override
   String get downloadQualityMedium => 'Keskikokoinen';
 
   @override
-  String get downloadQualityLow => 'Low';
+  String get downloadQualityLow => 'Alhainen';
 
   @override
   String get downloadQualityMobile => 'mobiili';
@@ -3853,7 +3853,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get actionButtonsOnScreenCappedDescription =>
-      'Stage shows at most 5 buttons, Quick Look 6, and Frost 5 or 6 depending on the screen. The rest are under More.';
+      'Stage sovelluksessa on enintään 5 painiketta, Quick Lookissa 6 ja Frostissa 5 tai 6 näytöstä riippuen. Loput löytyvät lisää kohdasta.';
 
   @override
   String get actionButtonsOnScreenAuto => 'Auto (Oletusasetus)';
@@ -4042,7 +4042,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get detailSectionMinimalistFallbackSubtitle =>
-      'Shown on pages Minimalist hands to Spotlight';
+      'Näkyy sivuilla Minimalistisina osoittimina Kohokohtiin';
 
   @override
   String get detailSectionGuestAppearances => 'Vierailut';
@@ -12890,7 +12890,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get themeStoreNetworkErrorMessage =>
-      'Couldn\'t download this theme. Check your connection and try again.';
+      'Tätä teemaa ei voitu ladata. Tarkista verkkoyhteytesi ja yritä uudelleen.';
 
   @override
   String themeStoreSavedMessage(String themeName) {
@@ -12916,7 +12916,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get savedThemesListDescription =>
-      'Themes from your server and the ones you saved from the Theme Store. Only Theme Store themes can be deleted here.';
+      'Palvelimeltasi peräisin olevat teemat sekä Teemakaupasta tallentamasi teemat. Täältä voi poistaa vain Teemakaupasta ladattuja teemoja.';
 
   @override
   String savedThemesCurrentThemeId(String themeId) {
@@ -12937,26 +12937,26 @@ class AppLocalizationsFi extends AppLocalizations {
   String get themePreviewKeep => 'Säilytä';
 
   @override
-  String get themePreviewRevert => 'Revert';
+  String get themePreviewRevert => 'Palauta';
 
   @override
   String themeLayoutPromptTitle(String themeName) {
-    return '$themeName has its own layout';
+    return '$themeName sillä on oma ulkoasunsa';
   }
 
   @override
   String themeLayoutPromptMessage(String settings) {
-    return 'Use its layout on this device too? It changes: $settings.';
+    return 'Käytetäänkö samaa asettelua myös tällä laitteella? Se muuttuu: $settings.';
   }
 
   @override
-  String get themeLayoutUse => 'Use its layout';
+  String get themeLayoutUse => 'Käytä sen asettelua';
 
   @override
-  String get themeLayoutKeepMine => 'Keep mine';
+  String get themeLayoutKeepMine => 'Pidä omani';
 
   @override
-  String get themeLayoutRestore => 'Restore my previous layout';
+  String get themeLayoutRestore => 'Palauta edellinen asettelu';
 
   @override
   String get themeEditor => 'Teeman editori';
@@ -13436,11 +13436,11 @@ class AppLocalizationsFi extends AppLocalizations {
       'Toistaa 5.1- ja 7.1-äänen 3D-stereona, jolloin surround-ääni kuuluu ympäriltäsi. Toiminto on käytössä vain, kun kuulokkeet on kytketty.';
 
   @override
-  String get atmosSpeakerLayout => 'Atmos speaker layout';
+  String get atmosSpeakerLayout => 'Atmos kaiuttimien sijoittelu';
 
   @override
   String get atmosSpeakerLayoutDescription =>
-      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+      'Säilyttää Dolby Atmos tuen videoissa, jotka Apple TV purkaa itse, kuten AV1-formaatissa. Valitse vastaanottimesi tai soundbarisi kaiutinjärjestys tai jätä asetus pois päältä, jos laitteessa ei ole Atmos-tukea.';
 
   @override
   String get loudnessTarget => 'Äänenvoimakkuustavoite';
@@ -13522,37 +13522,38 @@ class AppLocalizationsFi extends AppLocalizations {
       'Kun tekstitys on pois päältä, 30 sekuntia tai vähemmän taaksepäin kelattaessa tekstitys näkyy, kunnes toisto saavuttaa kyseisen kohdan.';
 
   @override
-  String get quickSubtitleToggle => 'Quick Subtitle Toggle';
+  String get quickSubtitleToggle => 'Tekstityksen nopea kytkeminen päälle/pois';
 
   @override
   String get quickSubtitleToggleDescriptionTv =>
-      'Press Up while controls are hidden or short-press the CC remote button to toggle subtitles on and off. Long-press CC to pick a track.';
+      'Paina Up-näppäintä, kun ohjauspainikkeet ovat piilossa, tai paina lyhyesti CC-kaukosäätimen painiketta kytkeäksesi tekstityksen päälle tai pois päältä. Paina CC-painiketta pitkään valitaksesi ääniraidan.';
 
   @override
   String get quickSubtitleToggleDescriptionMobile =>
-      'Tap the subtitle button to toggle subtitles on and off. Long-press it to pick a track.';
+      'Napauta tekstityspainiketta kytkeäksesi tekstityksen päälle tai pois päältä. Paina painiketta pitkään valitaksesi ääniraidan.';
 
   @override
   String get quickSubtitleToggleDescriptionDesktop =>
-      'Press C or click the subtitle button to toggle subtitles on and off. Long-press the button to pick a track.';
+      'Paina C-näppäintä tai napsauta tekstityspainiketta, jotta voit kytkeä tekstityksen päälle tai pois päältä. Paina painiketta pitkään, jotta voit valita ääniraidan.';
 
   @override
-  String get quickSubtitleToggleToast => 'Subtitle Toggle Notification';
+  String get quickSubtitleToggleToast =>
+      'Ilmoitus tekstityksen näyttämisestä tai piilottamisesta';
 
   @override
   String get quickSubtitleToggleToastDescription =>
-      'Show a brief notification when quick-toggling subtitles.';
+      'Näytä lyhyt ilmoitus, kun tekstitystä kytketään nopeasti päälle tai pois päältä.';
 
   @override
-  String get playerSubtitlesOff => 'Subtitles: Off';
+  String get playerSubtitlesOff => 'Tekstitys: Pois päältä';
 
   @override
   String playerSubtitlesOn(String track) {
-    return 'Subtitles: $track';
+    return 'Tekstitykset: $track';
   }
 
   @override
-  String get playerNoSubtitlesAvailable => 'No subtitles available';
+  String get playerNoSubtitlesAvailable => 'Tekstityksiä ei ole saatavilla';
 
   @override
   String get webDiagnostics => 'Verkkodiagnostiikka';
@@ -16382,10 +16383,10 @@ class AppLocalizationsFi extends AppLocalizations {
       'Miltä alareunan palkin pitäisi näyttää?';
 
   @override
-  String get setupTopNavbarStyleQuestion => 'How should the top bar look?';
+  String get setupTopNavbarStyleQuestion => 'Miltä yläpalkin pitäisi näyttää?';
 
   @override
-  String get setupSidebarStyleQuestion => 'How should the sidebar look?';
+  String get setupSidebarStyleQuestion => 'Miltä sivupalkin pitäisi näyttää?';
 
   @override
   String get setupNavbarStyleDockHint =>
@@ -19345,10 +19346,10 @@ class AppLocalizationsFi extends AppLocalizations {
   String get originalTitleModeParentheses => 'Näytä suluissa';
 
   @override
-  String get readerLayoutSingle => 'Single';
+  String get readerLayoutSingle => 'Yksittäinen';
 
   @override
-  String get readerLayoutTwoPage => 'Two-page';
+  String get readerLayoutTwoPage => 'Kaksisivuinen';
 
   @override
   String get readerLayoutVertical => 'Pystysuora';
@@ -19360,31 +19361,31 @@ class AppLocalizationsFi extends AppLocalizations {
   String get readerLeftToRight => 'Vasemmalta oikealle';
 
   @override
-  String get readerThumbnails => 'Thumbnails';
+  String get readerThumbnails => 'Pikkukuvat';
 
   @override
-  String get readerHighlight => 'Highlight';
+  String get readerHighlight => 'Kohokohta';
 
   @override
-  String get readerHighlightSaved => 'Highlight saved';
+  String get readerHighlightSaved => 'Kohokohta tallennettu';
 
   @override
-  String get readerTextSelected => 'Text selected';
+  String get readerTextSelected => 'Valittu teksti';
 
   @override
-  String get readerSearchInDocument => 'Search in document';
+  String get readerSearchInDocument => 'Aloita haku asiakirjasta';
 
   @override
   String get readerContents => 'Sisältö';
 
   @override
-  String get readerHighlights => 'Highlights';
+  String get readerHighlights => 'Kohokohdat';
 
   @override
-  String get readerNoHighlights => 'No highlights yet';
+  String get readerNoHighlights => 'Ei vielä kohokohtia';
 
   @override
-  String get readerSettings => 'Reading settings';
+  String get readerSettings => 'Lukuasetukset';
 
   @override
   String get readerThemeOriginal => 'Alkuperäinen';
@@ -19420,14 +19421,14 @@ class AppLocalizationsFi extends AppLocalizations {
   String get readerBold => 'Lihavoitu';
 
   @override
-  String get readerScroll => 'Scroll';
+  String get readerScroll => 'Vieritä';
 
   @override
   String get readerInvertColors => 'Käännä värit';
 
   @override
-  String get readerMarkRead => 'Mark read';
+  String get readerMarkRead => 'Merkitse luetuksi';
 
   @override
-  String get readerReload => 'Reload';
+  String get readerReload => 'Lataa uudelleen';
 }
