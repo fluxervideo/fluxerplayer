@@ -1,5 +1,32 @@
 # Novedades de FluxerPlayer
 
+## 1.4.0 — Temas, tus ajustes en tu cuenta y sagas
+
+- Nuevo tema «Fluxer», con los colores de la web de Fluxer, y temas nuevos de
+  Moonfin. Al abrir la app te pregunta una vez si quieres elegir tema y cómo se
+  ve: la barra de navegación (al lado, arriba o abajo), las filas del inicio y
+  la ficha. Se puede repetir en Ajustes → Apariencia → «Elegir tema y
+  personalizar».
+- Tus ajustes se guardan en tu cuenta de Fluxer, aparte para móvil, ordenador y
+  TV, y ya no se mezclan con los de Moonfin. Puedes guardar hasta 5 temas con
+  su nombre y tenerlos en todos tus aparatos.
+- Opción de instalar las actualizaciones automáticamente, sin la pantalla que
+  interrumpe, y punto rojo en tu perfil cuando hay versión nueva.
+- Sagas de películas: «Saga X · N de M» en la ficha, pestaña «Saga» con todas
+  sus películas y fila «Sagas» en el inicio. Las que faltan se pueden pedir
+  (hasta 5 peticiones al día).
+- La calidad y el tipo van en una franja dentro del póster: «Película HD»,
+  «Episodio 4K», «Programa TV»…
+- Los géneros que significan lo mismo (Acción, Action, Acció…) salen juntos en
+  uno solo, en castellano.
+- La barra de medios del inicio se puede apagar o cambiar de estilo y de
+  fuente, y se actualiza sola al volver al inicio.
+- Reportar un problema: en «Otra cosa», revisas lo escrito antes de enviarlo.
+- En el móvil, nueva pantalla de perfiles con tu plan, renovación y saldo.
+- De Moonfin: fichas más rápidas, mejoras en el reproductor, búsqueda de
+  títulos coreanos y chinos, botón rápido de subtítulos, traducciones y varios
+  arreglos.
+
 ## 1.4.0-beta.6 — Géneros juntos
 
 - Los géneros que significan lo mismo (Acción, Action, Acció…) salen juntos
