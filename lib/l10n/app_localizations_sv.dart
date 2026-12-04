@@ -129,7 +129,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String timesUpMessageNamed(String name) {
-    return '$name\'s account isn\'t available right now.';
+    return '$name:s konto är för närvarande inte tillgängligt.';
   }
 
   @override
@@ -137,7 +137,7 @@ class AppLocalizationsSv extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'Back in $minutes minutes',
+      other: 'Förr i tiden $minutes minutes',
       one: 'Back in 1 minute',
     );
     return '$_temp0';
@@ -1840,13 +1840,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get downloadQuality => 'Ladda ner kvalitet';
 
   @override
-  String get downloadQualityHigh => 'High';
+  String get downloadQualityHigh => 'Hög';
 
   @override
   String get downloadQualityMedium => 'Mellan';
 
   @override
-  String get downloadQualityLow => 'Low';
+  String get downloadQualityLow => 'Låg';
 
   @override
   String get downloadQualityMobile => 'Mobil';
@@ -3321,7 +3321,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get focusBorderColor => 'Fokus kantfärg';
 
   @override
-  String get focusColorThemeDefault => 'Theme Default';
+  String get focusColorThemeDefault => 'Standardtema';
 
   @override
   String get watchedIndicators => 'Bevakade indikatorer';
@@ -3851,7 +3851,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get actionButtonsOnScreenCappedDescription =>
-      'Stage shows at most 5 buttons, Quick Look 6, and Frost 5 or 6 depending on the screen. The rest are under More.';
+      'I Stage-appen finns högst 5 knappar, i Quick Look 6 och i Frost 5 eller 6, beroende på skärm. Resten hittar du här.';
 
   @override
   String get actionButtonsOnScreenAuto =>
@@ -4040,7 +4040,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get detailSectionMinimalistFallbackSubtitle =>
-      'Shown on pages Minimalist hands to Spotlight';
+      'Visas på sidorna som minimalistiska markörer för höjdpunkter';
 
   @override
   String get detailSectionGuestAppearances => 'Gästframträdanden';
@@ -12876,7 +12876,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get themeStoreNetworkErrorMessage =>
-      'Couldn\'t download this theme. Check your connection and try again.';
+      'Det gick inte att ladda detta tema. Kontrollera din nätverksanslutning och försök igen.';
 
   @override
   String themeStoreSavedMessage(String themeName) {
@@ -12902,7 +12902,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get savedThemesListDescription =>
-      'Themes from your server and the ones you saved from the Theme Store. Only Theme Store themes can be deleted here.';
+      'Teman som kommer från din server samt teman som du har sparat från temabutiken. Här kan du endast ta bort teman som du har laddat ner från temabutiken.';
 
   @override
   String savedThemesCurrentThemeId(String themeId) {
@@ -12923,26 +12923,26 @@ class AppLocalizationsSv extends AppLocalizations {
   String get themePreviewKeep => 'Hålla';
 
   @override
-  String get themePreviewRevert => 'Revert';
+  String get themePreviewRevert => 'Återställ';
 
   @override
   String themeLayoutPromptTitle(String themeName) {
-    return '$themeName has its own layout';
+    return '$themeName har sin egen design';
   }
 
   @override
   String themeLayoutPromptMessage(String settings) {
-    return 'Use its layout on this device too? It changes: $settings.';
+    return 'Används samma inställning även på den här enheten? Den ändras: $settings.';
   }
 
   @override
-  String get themeLayoutUse => 'Use its layout';
+  String get themeLayoutUse => 'Använd den layouten';
 
   @override
-  String get themeLayoutKeepMine => 'Keep mine';
+  String get themeLayoutKeepMine => 'Behåll det som är mitt';
 
   @override
-  String get themeLayoutRestore => 'Restore my previous layout';
+  String get themeLayoutRestore => 'Återställ föregående layout';
 
   @override
   String get themeEditor => 'Temaredigerare';
@@ -13421,11 +13421,11 @@ class AppLocalizationsSv extends AppLocalizations {
       'Spelar upp 5.1- och 7.1-ljud som 3D-stereo, så att surroundljudet kommer från alla håll runt dig. Fungerar endast när hörlurar är anslutna.';
 
   @override
-  String get atmosSpeakerLayout => 'Atmos speaker layout';
+  String get atmosSpeakerLayout => 'Placering av Atmos-högtalare';
 
   @override
   String get atmosSpeakerLayoutDescription =>
-      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+      'Behåller stöd för Dolby Atmos i videor som Apple TV avkodar själv, till exempel i AV1-format. Välj högtalarkonfigurationen för din receiver eller soundbar, eller lämna inställningen avstängd om enheten inte har stöd för Atmos.';
 
   @override
   String get loudnessTarget => 'Ljudstyrkemål';
@@ -13507,37 +13507,39 @@ class AppLocalizationsSv extends AppLocalizations {
       'Om undertexterna är avstängda visas de när man spolar tillbaka 30 sekunder eller mindre, tills uppspelningen hinner ikapp.';
 
   @override
-  String get quickSubtitleToggle => 'Quick Subtitle Toggle';
+  String get quickSubtitleToggle => 'Snabbt slå på/stänga av undertexter';
 
   @override
   String get quickSubtitleToggleDescriptionTv =>
-      'Press Up while controls are hidden or short-press the CC remote button to toggle subtitles on and off. Long-press CC to pick a track.';
+      'Tryck på uppåtknappen när kontrollknapparna är dolda, eller tryck kort på CC-knappen på fjärrkontrollen för att slå på eller stänga av undertexterna. Håll CC-knappen intryckt för att välja ljudspår.';
 
   @override
   String get quickSubtitleToggleDescriptionMobile =>
-      'Tap the subtitle button to toggle subtitles on and off. Long-press it to pick a track.';
+      'Tryck på undertextknappen för att slå på eller stänga av undertexterna. Håll knappen intryckt för att välja ljudspår.';
 
   @override
   String get quickSubtitleToggleDescriptionDesktop =>
-      'Press C or click the subtitle button to toggle subtitles on and off. Long-press the button to pick a track.';
+      'Tryck på C-tangenten eller klicka på undertextknappen för att slå på eller stänga av undertexterna. Håll knappen intryckt för att välja ljudspår.';
 
   @override
-  String get quickSubtitleToggleToast => 'Subtitle Toggle Notification';
+  String get quickSubtitleToggleToast =>
+      'Meddelande om att visa eller dölja undertexter';
 
   @override
   String get quickSubtitleToggleToastDescription =>
-      'Show a brief notification when quick-toggling subtitles.';
+      'Visa ett kort meddelande när undertexterna snabbt slås på eller av.';
 
   @override
-  String get playerSubtitlesOff => 'Subtitles: Off';
+  String get playerSubtitlesOff => 'Undertexter: Avstängda';
 
   @override
   String playerSubtitlesOn(String track) {
-    return 'Subtitles: $track';
+    return 'Undertexter: $track';
   }
 
   @override
-  String get playerNoSubtitlesAvailable => 'No subtitles available';
+  String get playerNoSubtitlesAvailable =>
+      'Det finns inga undertexter tillgängliga';
 
   @override
   String get webDiagnostics => 'Webbdiagnostik';
@@ -16358,10 +16360,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get setupNavbarStyleQuestion => 'Hur ska den nedre fältet se ut?';
 
   @override
-  String get setupTopNavbarStyleQuestion => 'How should the top bar look?';
+  String get setupTopNavbarStyleQuestion => 'Hur ska den övre menyraden se ut?';
 
   @override
-  String get setupSidebarStyleQuestion => 'How should the sidebar look?';
+  String get setupSidebarStyleQuestion => 'Hur ska sidomenyn se ut?';
 
   @override
   String get setupNavbarStyleDockHint =>
@@ -19326,61 +19328,61 @@ class AppLocalizationsSv extends AppLocalizations {
   String get originalTitleModeParentheses => 'Visa inom parentes';
 
   @override
-  String get readerLayoutSingle => 'Single';
+  String get readerLayoutSingle => 'Enskild';
 
   @override
-  String get readerLayoutTwoPage => 'Two-page';
+  String get readerLayoutTwoPage => 'Tvåsidig';
 
   @override
   String get readerLayoutVertical => 'Vertikal';
 
   @override
-  String get readerRightToLeft => 'Right to left (manga)';
+  String get readerRightToLeft => 'Från höger till vänster (manga)';
 
   @override
-  String get readerLeftToRight => 'Left to right';
+  String get readerLeftToRight => 'Från vänster till höger';
 
   @override
-  String get readerThumbnails => 'Thumbnails';
+  String get readerThumbnails => 'Miniatyrbilder';
 
   @override
-  String get readerHighlight => 'Highlight';
+  String get readerHighlight => 'Höjdpunkt';
 
   @override
-  String get readerHighlightSaved => 'Highlight saved';
+  String get readerHighlightSaved => 'Höjdpunkt sparad';
 
   @override
-  String get readerTextSelected => 'Text selected';
+  String get readerTextSelected => 'Markerad text';
 
   @override
-  String get readerSearchInDocument => 'Search in document';
+  String get readerSearchInDocument => 'Börja sökningen i dokumentet';
 
   @override
   String get readerContents => 'Innehållsförteckning';
 
   @override
-  String get readerHighlights => 'Highlights';
+  String get readerHighlights => 'Höjdpunkter';
 
   @override
-  String get readerNoHighlights => 'No highlights yet';
+  String get readerNoHighlights => 'Inga höjdpunkter än';
 
   @override
-  String get readerSettings => 'Reading settings';
+  String get readerSettings => 'Läsinställningar';
 
   @override
   String get readerThemeOriginal => 'Original';
 
   @override
-  String get readerThemePaper => 'Paper';
+  String get readerThemePaper => 'Papper';
 
   @override
-  String get readerThemeQuiet => 'Quiet';
+  String get readerThemeQuiet => 'Tyst';
 
   @override
   String get readerThemeCalm => 'Lugn';
 
   @override
-  String get readerThemeNight => 'Night';
+  String get readerThemeNight => 'Natt';
 
   @override
   String get readerFontSystem => 'System';
@@ -19395,20 +19397,44 @@ class AppLocalizationsSv extends AppLocalizations {
   String get readerFontMono => 'Mono';
 
   @override
-  String get readerJustify => 'Justify';
+  String get readerJustify => 'Jämna ut';
 
   @override
-  String get readerBold => 'Bold';
+  String get readerBold => 'Fetstil';
 
   @override
-  String get readerScroll => 'Scroll';
+  String get readerScroll => 'Bläddra';
 
   @override
-  String get readerInvertColors => 'Invert colors';
+  String get readerInvertColors => 'Vänd på färgerna';
 
   @override
-  String get readerMarkRead => 'Mark read';
+  String get readerMarkRead => 'Markera som läst';
 
   @override
-  String get readerReload => 'Reload';
+  String get readerReload => 'Ladda om';
+
+  @override
+  String get readerFontBook => 'Book';
+
+  @override
+  String get readerLinkFailed => 'Couldn\'t open this link';
+
+  @override
+  String get readerFitPage => 'Fit page';
+
+  @override
+  String get readerFitWidth => 'Fit width';
+
+  @override
+  String get readerFitHeight => 'Fit height';
+
+  @override
+  String get readerZoom => 'Zoom';
+
+  @override
+  String get readerReadNextIssue => 'Read next issue';
+
+  @override
+  String get readerPdfWrongPassword => 'That password doesn\'t open this PDF';
 }
