@@ -270,11 +270,15 @@ class FluxerHomeLayout {
   }
 
   /// Colecciones que no son plataformas: en FluxerPlayer no salen en
-  /// «Plataformas» (en Emby siguen en la fila tal cual).
+  /// «Plataformas» (en Emby siguen en la fila tal cual). Tampoco las sagas de
+  /// TMDb que Emby tenga como colección («Cars - Colección»).
   static const _notPlatforms = {'tendencias de hoy', 'halloween', 'navidad'};
+  static final _sagaName = RegExp(r'-\s*colecci[oó]n$|\scollection$');
 
-  static bool _isPlatform(Map item) =>
-      !_notPlatforms.contains((item['Name'] as String? ?? '').trim().toLowerCase());
+  static bool _isPlatform(Map item) {
+    final name = (item['Name'] as String? ?? '').trim().toLowerCase();
+    return !_notPlatforms.contains(name) && !_sagaName.hasMatch(name);
+  }
 
   /// La fila de colecciones del inicio de Emby («Plataformas»): su nombre y
   /// sus colecciones en el mismo orden. Null si el servidor no tiene esa fila.
