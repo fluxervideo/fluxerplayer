@@ -109,8 +109,11 @@ void fluxerForgetOldLockedValues(PreferenceStore store) {
 /// El valor por defecto de Fluxer para [key] (sesión de Fluxer y sin nada
 /// guardado por el usuario); si no hay, null.
 Object? fluxerDefaultValue(String key) {
-  if (!FluxerServers.activeIsFluxer) return null;
-  return (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key];
+  // Primero la clave: FluxerServers.activeIsFluxer lee preferencias (pasa por
+  // aquí) y, preguntado antes, se llamaría a sí mismo sin fin.
+  final value = (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key];
+  if (value == null) return null;
+  return FluxerServers.activeIsFluxer ? value : null;
 }
 
 /// El valor fijado para [key] si la sesión activa es de Fluxer; si no, null.
