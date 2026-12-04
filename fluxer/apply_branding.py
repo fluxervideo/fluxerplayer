@@ -166,6 +166,9 @@ KEEP_KEYS = {
     "settingsSupportMoonfinSubtitle",
     "savedThemesDescription",
     "themeEditorSubtitle",
+    # El tema «Moonfin» es el original de Moonfin; el de Fluxer es «Fluxer».
+    "themeMoonfin",
+    "themeMoonfinSubtitle",
 }
 WORD = re.compile(r"\bMoonfin\b")
 

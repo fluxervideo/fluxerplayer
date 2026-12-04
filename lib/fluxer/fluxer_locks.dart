@@ -102,12 +102,49 @@ const _formerlyLockedMobile = ['pref_detail_screen_style'];
 const _forgetDoneKey = 'fluxer_unlocked_v1';
 
 void fluxerForgetOldLockedValues(PreferenceStore store) {
+  _forgetSyncedMoonfinTheme(store);
   if (store.getBool(_forgetDoneKey) == true) return;
   final keys = [..._formerlyLocked, if (_mobileValues) ..._formerlyLockedMobile];
   for (final stored in store.keys.toList()) {
     if (keys.any((k) => stored == k || stored.startsWith('${k}_'))) store.remove(stored);
   }
   store.setBool(_forgetDoneKey, true);
+}
+
+const _themeResetDoneKey = 'fluxer_theme_reset_v1';
+
+/// Hasta la 1.3.1-beta.5 el tema venía del servidor (plugin de Moonfin), así
+/// que casi todos tienen guardado el de Moonfin sin haberlo elegido. Una vez:
+/// quien tenga el tema Moonfin con el color de enfoque de siempre pasa al tema
+/// Fluxer (se olvida lo guardado). Otro tema o color cambiado, se queda.
+void _forgetSyncedMoonfinTheme(PreferenceStore store) {
+  if (store.getBool(_themeResetDoneKey) == true) return;
+  const custom = 'pref_custom_theme_id';
+  final suffixes = {
+    for (final key in store.keys)
+      if (key == custom || key.startsWith('${custom}_')) key.substring(custom.length),
+  };
+  for (final suffix in suffixes) {
+    final customId = store.getString('$custom$suffix') ?? '';
+    final builtIn = store.getString('app_theme_id$suffix');
+    final focus = store.getString('focus_color$suffix');
+    final moonfin = customId == 'moonfin' || (customId.isEmpty && (builtIn == null || builtIn == 'moonfin'));
+    final usualFocus = focus == null || focus == 'white' || focus == 'moonfinCyan';
+    if (!moonfin || !usualFocus) continue;
+    for (final key in ['$custom$suffix', 'app_theme_id$suffix', 'focus_color$suffix']) {
+      store.remove(key);
+    }
+  }
+  // Otro tema de los de la app guardado solo en el campo antiguo: se apunta
+  // también en el nuevo, que si no el tema Fluxer por defecto lo taparía.
+  const builtInIds = {'neonPulse': 'neon_pulse', 'glass': 'glass', 'eightbitHero': '8bit_hero'};
+  for (final key in store.keys.toList()) {
+    if (key != 'app_theme_id' && !key.startsWith('app_theme_id_')) continue;
+    final suffix = key.substring('app_theme_id'.length);
+    final id = builtInIds[store.getString(key)];
+    if (id != null && !store.keys.contains('$custom$suffix')) store.setString('$custom$suffix', id);
+  }
+  store.setBool(_themeResetDoneKey, true);
 }
 
 /// El valor por defecto de Fluxer para [key] (si el usuario no ha guardado

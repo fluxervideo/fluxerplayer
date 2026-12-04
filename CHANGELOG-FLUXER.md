@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 1.3.1-beta.8 — Tema Fluxer para todos
+
+- El tema Fluxer pasa a ser el de todos los que tenían el de Moonfin sin
+  haberlo cambiado. Si habías elegido otro tema, se queda el tuyo.
+- El tema original vuelve a llamarse «Moonfin».
+- En la fila «Sagas» la franja del póster dice «Saga».
+
 ## 1.3.1-beta.7 — Tema Fluxer
 
 - Nuevo tema «Fluxer», con los colores de la web de Fluxer. Es el tema por

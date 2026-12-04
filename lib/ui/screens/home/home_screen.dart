@@ -6448,7 +6448,7 @@ class _ContentRowsState extends State<_ContentRows>
                   final isWatchingNow = row.id == 'mdblist_watching_now';
                   final card = MediaCard(
                     // FLUXER: banda de tipo y calidad al pie del póster.
-                    fluxerInfoItemId: !isSeerrGenreCard && _fluxerStripInRow(row) ? item.id : null,
+                    fluxerInfoItemId: !isSeerrGenreCard && _fluxerStripInRow(row) ? FluxerPosterInfo.bandIdFor(item.id, item.rawData) : null,
                     animeMarkerItemId: (isSeerrGenreCard || isWatchingNow) ? null : item.id,
                     posterBadgeItemId:
                         isSeerrGenreCard || isWatchingNow || item.serverId == 'seerr'

@@ -100,6 +100,7 @@ class FluxerStrings {
   String get posterMovie => _t('Película', 'Movie');
   String get posterSeries => _t('Serie', 'Series');
   String get posterEpisode => _t('Episodio', 'Episode');
+  String get posterSaga => _t('Saga', 'Saga');
   String get posterTv => _t('Programa TV', 'TV show');
   String get fluxerTrendingSource => _t('Tendencias de Fluxer', 'Fluxer trending');
   String get themeFluxerSubtitle => _t('Los colores de Fluxer y su disposición en cada aparato', 'Fluxer colors and layout on every device');
@@ -110,7 +111,7 @@ class FluxerStrings {
       );
   String get notNow => _t('Ahora no', 'Not now');
   String useTheme(String name) => _t('Usar «$name»', 'Use "$name"');
-  String get currentTheme => _t('Actual', 'Current');
+  String get currentTheme => _t('Tu tema actual', 'Your current theme');
   String get myTheme => _t('Volver a mi tema', 'Back to my theme');
   String myThemeSubtitle(String name) => _t('$name, con tu disposición de antes', '$name, with your previous layout');
   String get posterBandSetting => _t('Tipo y calidad en los pósteres', 'Type and quality on posters');

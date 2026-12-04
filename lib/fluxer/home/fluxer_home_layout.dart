@@ -433,7 +433,7 @@ class FluxerHomeLayout {
       for (final saga in mine) {
         final it = byId[(saga['item'] as Map)['item_id'].toString()];
         if (it == null) continue; // no la puede ver: fuera
-        items.add({...it.cast<String, dynamic>(), 'Name': saga['name'] ?? it['Name']});
+        items.add({...it.cast<String, dynamic>(), 'Name': saga['name'] ?? it['Name'], 'FluxerSaga': true});
       }
       return {'Items': items, 'TotalRecordCount': items.length};
     } catch (_) {

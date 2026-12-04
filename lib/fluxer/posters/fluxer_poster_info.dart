@@ -27,7 +27,7 @@ import '../fluxer_strings.dart';
 import '../hub/fluxer_companions.dart';
 import '../hub/fluxer_servers.dart';
 
-enum FluxerPosterKind { movie, series, episode, tv }
+enum FluxerPosterKind { movie, series, episode, tv, saga }
 
 enum FluxerPosterQuality { uhd, hd, sd }
 
@@ -44,6 +44,14 @@ class FluxerPosterInfo {
   static bool get enabled =>
       FluxerServers.activeIsFluxer &&
       (!GetIt.instance.isRegistered<UserPreferences>() || GetIt.instance<UserPreferences>().get(showPreference));
+
+  /// Las sagas del inicio son la película por la que se entra: su banda dice
+  /// «Saga», sin calidad.
+  static const _sagaPrefix = 'saga:';
+
+  /// El id que se pasa a la banda: marcado si el ítem es una saga.
+  static String bandIdFor(String itemId, Map rawData) =>
+      rawData['FluxerSaga'] == true ? '$_sagaPrefix$itemId' : itemId;
 
   static bool appliesToType(String? type) => type == 'Movie' || type == 'Series' || type == 'Episode';
 
@@ -183,6 +191,10 @@ class _FluxerPosterBandState extends State<FluxerPosterBand> {
   }
 
   void _load() {
+    if (widget.itemId.startsWith(FluxerPosterInfo._sagaPrefix)) {
+      _info = const FluxerPosterInfo(FluxerPosterKind.saga, null);
+      return;
+    }
     if (!FluxerPosterInfo.appliesToType(widget.itemType) || widget.itemId.isEmpty) return;
     final repo = FluxerPosterInfoRepository.instance;
     if (repo.isDone(widget.itemId)) {
@@ -217,6 +229,7 @@ class FluxerPosterBandView extends StatelessWidget {
       FluxerPosterKind.series => s.posterSeries,
       FluxerPosterKind.episode => s.posterEpisode,
       FluxerPosterKind.tv => s.posterTv,
+      FluxerPosterKind.saga => s.posterSaga,
     };
     final (quality, bg, fg) = switch (info.quality) {
       FluxerPosterQuality.uhd => ('4K', const Color(0xFFF5B800), Colors.black),
