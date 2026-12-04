@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.4.0-beta.5 — Botones del asistente
+
+- Los botones de las pantallas de elegir tema son como los del asistente.
+
 ## 1.4.0-beta.4 — Elegir tema, más sencillo
 
 - Al abrir la app, primero una pregunta: elegir tema y opciones visuales, u
