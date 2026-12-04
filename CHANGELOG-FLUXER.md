@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 1.3.1-beta.7 — Tema Fluxer
+
+- Nuevo tema «Fluxer», con los colores de la web de Fluxer. Es el tema por
+  defecto; si ya habías elegido otro, se queda el tuyo.
+- Al abrir la app verás una vez una pantalla para elegir tema, con su vista
+  previa. Se puede cambiar en Ajustes → Apariencia → Tema de la aplicación.
+- Si pruebas otro tema, «Volver a mi tema» deja todo como lo tenías.
+- De Moonfin: traducciones al día.
+
 ## 1.3.1-beta.6 — Más a tu gusto
 
 - La barra grande del inicio se puede configurar en Ajustes → Pantalla de
