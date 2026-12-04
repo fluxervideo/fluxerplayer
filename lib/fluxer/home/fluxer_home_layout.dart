@@ -13,8 +13,11 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/home_refresh_bus.dart';
 import '../../data/repositories/multi_server_repository.dart';
+import '../../util/server_url.dart';
 import '../hub/fluxer_companions.dart';
+import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_servers.dart';
+import '../sagas/fluxer_sagas.dart';
 
 class FluxerHomeLayout {
   FluxerHomeLayout._();
@@ -122,6 +125,23 @@ class FluxerHomeLayout {
       );
     }
 
+    // Fila «Sagas» (del Hub, no de Emby): detrás de «Plataformas» o al final.
+    var sagasUsed = false;
+    void sagasRow() {
+      if (sagasUsed) return;
+      sagasUsed = true;
+      configs.add(
+        HomeSectionConfig.pluginDynamic(
+          serverId: serverId,
+          pluginSection: '${sectionPrefix}sagas',
+          pluginAdditionalData: jsonEncode({'kind': 'sagas'}),
+          pluginDisplayText: 'Sagas',
+          pluginSource: HomeSectionPluginSource.server,
+          order: configs.length,
+        ),
+      );
+    }
+
     List<String> ids(Object? value) =>
         value is List ? value.map((v) => v.toString()).where((v) => v.isNotEmpty).toList() : const [];
 
@@ -156,6 +176,7 @@ class FluxerHomeLayout {
             'sortBy': section['SortBy'],
             'sortOrder': section['SortOrder'],
           });
+          sagasRow();
         case 'items':
           serverRow(section, {
             'kind': 'items',
@@ -177,6 +198,7 @@ class FluxerHomeLayout {
           break;
       }
     }
+    sagasRow();
     return configs;
   }
 
@@ -209,6 +231,8 @@ class FluxerHomeLayout {
       'EnableTotalRecordCount': false,
     };
     switch (query['kind']) {
+      case 'sagas':
+        return _sagaItems(client);
       case 'boxset':
         params['ParentId'] = query['parentId'];
       case 'collections':
@@ -292,6 +316,7 @@ class FluxerHomeLayout {
     try {
       query = (jsonDecode(additionalData ?? '{}') as Map).cast<String, dynamic>();
     } catch (_) {}
+    if (query['kind'] == 'sagas') return _companionSagaItems(primary);
     final parentId = query['parentId'] as String?;
     if (query['kind'] != 'boxset' || parentId == null) return const [];
     if (!GetIt.instance.isRegistered<MultiServerRepository>()) return const [];
@@ -360,5 +385,71 @@ class FluxerHomeLayout {
     if (ids is! Map) return null;
     final v = ids['Tmdb'] ?? ids['tmdb'];
     return v == null || '$v'.isEmpty ? null : '${it['Type']}:$v';
+  }
+
+  // ── Fila «Sagas» ───────────────────────────────────────────────────────────
+
+  static (DateTime, List<Map<String, dynamic>>)? _sagasCache;
+
+  /// Las sagas del inicio que da el Hub (un momento en memoria: la piden a la
+  /// vez la fila del principal y la de los acompañantes).
+  static Future<List<Map<String, dynamic>>> _sagas() async {
+    final cached = _sagasCache;
+    if (cached != null && DateTime.now().difference(cached.$1) < const Duration(minutes: 1)) return cached.$2;
+    final list = await FluxerHubClient.instance.sagasHome().timeout(const Duration(seconds: 15));
+    _sagasCache = (DateTime.now(), list);
+    return list;
+  }
+
+  /// Cada saga es la película por la que se entra, con el nombre de la saga
+  /// (al abrirla, su pestaña «Saga»). Solo las del servidor de [client].
+  static Future<Map<String, dynamic>> _sagaItems(MediaServerClient client) async {
+    const empty = {'Items': [], 'TotalRecordCount': 0};
+    try {
+      final sagas = await _sagas();
+      final mine = [
+        for (final saga in sagas)
+          if (normalizeServerBaseUrl(((saga['item'] as Map?)?['server_url'] ?? '').toString()) ==
+              normalizeServerBaseUrl(client.baseUrl))
+            saga,
+      ];
+      if (mine.isEmpty) return empty;
+      final ids = [for (final saga in mine) (saga['item'] as Map)['item_id'].toString()];
+      final response = await client.itemsApi.getItems(
+        ids: ids,
+        fields: 'PrimaryImageAspectRatio,BasicSyncInfo,Overview,ProductionYear,ProviderIds',
+        enableImageTypes: 'Primary,Backdrop,Thumb,Logo',
+        imageTypeLimit: 1,
+        enableTotalRecordCount: false,
+      );
+      final byId = {
+        for (final it in ((response['Items'] as List?) ?? const []).whereType<Map>()) it['Id'].toString(): it,
+      };
+      final items = <Map<String, dynamic>>[];
+      for (final saga in mine) {
+        final it = byId[(saga['item'] as Map)['item_id'].toString()];
+        if (it == null) continue; // no la puede ver: fuera
+        items.add({...it.cast<String, dynamic>(), 'Name': saga['name'] ?? it['Name']});
+      }
+      return {'Items': items, 'TotalRecordCount': items.length};
+    } catch (_) {
+      return empty;
+    }
+  }
+
+  static Future<List<(String, Map<String, dynamic>)>> _companionSagaItems(MediaServerClient primary) async {
+    if (!GetIt.instance.isRegistered<MultiServerRepository>()) return const [];
+    final result = <(String, Map<String, dynamic>)>[];
+    try {
+      final sessions = await GetIt.instance<MultiServerRepository>().getLoggedInServers();
+      for (final session in sessions) {
+        if (session.client == primary || !FluxerCompanions.isCompanionServer(session.server.id)) continue;
+        final client = FluxerSagas.clientFor(session.client.baseUrl);
+        if (client == null) continue;
+        final row = await _sagaItems(client);
+        if ((row['Items'] as List).isNotEmpty) result.add((session.server.id, row));
+      }
+    } catch (_) {}
+    return result;
   }
 }

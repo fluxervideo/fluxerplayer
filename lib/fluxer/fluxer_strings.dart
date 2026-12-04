@@ -66,6 +66,35 @@ class FluxerStrings {
         'Your plan ends in $days days ($date). Renew it to keep watching.');
   }
 
+  // Sagas de películas.
+  String get saga => _t('Saga', 'Saga');
+  String sagaLine(String name, int position, int total) =>
+      _t('Saga $name · $position de $total', '$name saga · $position of $total');
+  String sagaTitle(String name) => _t('Saga $name', '$name saga');
+  String get sagaNotAvailable => _t('No disponible', 'Not available');
+  String get sagaNotYet => _t('No la tenemos todavía', "We don't have it yet");
+  String sagaComingSoon(int? year) =>
+      year == null ? _t('Próximamente', 'Coming soon') : _t('Próximamente ($year)', 'Coming soon ($year)');
+  String get sagaRequested => _t('Pedida', 'Requested');
+  String get sagaAlreadyRequested =>
+      _t('Ya la has pedido. Te avisaremos cuando llegue.', "You've already requested it. We'll let you know when it arrives.");
+  String sagaInPackage(String name) => _t('Incluida en el paquete $name', 'Included in the $name pack');
+  String sagaInPackageLong(String name) => _t(
+        'La tenemos en el paquete extra $name. Puedes activarlo desde Mi cuenta en la web de Fluxer.',
+        'We have it in the $name extra pack. You can turn it on from My account on the Fluxer website.',
+      );
+  String get sagaHidden => _t('No está disponible en tu cuenta.', "It isn't available on your account.");
+  String get sagaRequest => _t('Pedir película', 'Request movie');
+  String get sagaRequestSent =>
+      _t('Pedida. Te avisaremos cuando llegue.', "Requested. We'll let you know when it arrives.");
+  String sagaRequestsLeft(int n) => _t(
+        n == 1 ? 'Te queda 1 petición hoy.' : 'Te quedan $n peticiones hoy.',
+        n == 1 ? '1 request left today.' : '$n requests left today.',
+      );
+  String get sagaNoRequestsLeft =>
+      _t('Ya has hecho las peticiones de hoy. Mañana podrás pedir más.', "You've used today's requests. You can ask for more tomorrow.");
+  String get sagaRequestFailed => _t('No se ha podido pedir. Inténtalo de nuevo.', 'Could not request it. Please try again.');
+  String get sagasRow => _t('Sagas', 'Sagas');
   String get reportProblem => _t('Reportar un problema', 'Report a problem');
   String get reportWhatHappens => _t('¿Qué pasa?', 'What happens?');
   String get reportSent => _t('Enviado. Lo revisaremos pronto, gracias.', 'Sent. We will look into it soon, thanks.');

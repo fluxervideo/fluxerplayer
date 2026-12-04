@@ -101,6 +101,9 @@ import '../../../widgets/seerr/seerr_stats_card.dart';
 import '../../../widgets/seerr/seerr_streaming_row.dart';
 import '../../../widgets/detail_reviews.dart';
 import '../../../widgets/seerr_icons.dart';
+import '../../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../../fluxer/sagas/fluxer_saga_grid.dart'; // FLUXER:
+import '../../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 
 double _desktopUiScale({UserPreferences? prefs}) {
   final effectivePrefs = prefs ?? GetIt.instance<UserPreferences>();
@@ -1002,7 +1005,23 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
 
   /// The tabs [item] has something to show in. A section the viewer switched
   /// off counts as one with nothing in it, so its tab goes the same way.
+  // FLUXER: la saga de la película (FluxerHub), cargada una vez por película.
+  FluxerSaga? _fluxerSaga;
+  String? _fluxerSagaFor;
+
+  void _fluxerEnsureSaga(AggregatedItem item) {
+    if (_fluxerSagaFor == item.id) return;
+    _fluxerSagaFor = item.id;
+    _fluxerSaga = null;
+    if (!FluxerSagas.appliesTo(item)) return;
+    FluxerSagas.load(item).then((saga) {
+      if (!mounted || _fluxerSagaFor != item.id) return;
+      setState(() => _fluxerSaga = saga);
+    });
+  }
+
   List<_ModernTab> _tabsFor(AggregatedItem item, AppLocalizations l10n) {
+    _fluxerEnsureSaga(item); // FLUXER:
     final sections = _sections;
     final hasCast = sections.shows(DetailSection.cast) && _vm.actors.isNotEmpty;
     final cast = _ModernTab('cast', l10n.castMembers, _castTab);
@@ -1290,6 +1309,9 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
 
       default:
         return [
+          // FLUXER: pestaña «Saga» la primera.
+          if (_fluxerSaga case final saga?)
+            _ModernTab('fluxer_saga', FluxerStrings.of(context).saga, (_, _) => FluxerSagaGrid(saga: saga)),
           if (hasCast) cast,
           if (hasCrew) crew,
           if (hasStudios) studios,

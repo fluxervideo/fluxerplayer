@@ -299,6 +299,36 @@ class FluxerHubClient {
     return ids is List ? ids.whereType<String>().toList() : const [];
   }
 
+  /// Saga de una película (por su id de TMDb), con el estado de cada parte
+  /// para este cliente; `saga` null si no es de ninguna. Null sin vincular.
+  Future<Map<String, dynamic>?> sagaForMovie(String tmdbId) async {
+    final response = await _request(
+      (options) => _dio.get<Map<String, dynamic>>('sagas/movie', queryParameters: {'tmdb_id': tmdbId}, options: options),
+    );
+    return response?.data;
+  }
+
+  /// Fila «Sagas» del inicio: las sagas de las que ve 2 películas o más.
+  Future<List<Map<String, dynamic>>> sagasHome() async {
+    final response = await _request((options) => _dio.get<Map<String, dynamic>>('sagas', options: options));
+    final list = response?.data?['sagas'];
+    return list is List ? list.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList() : const [];
+  }
+
+  /// Pide una película que falta de una saga. Devuelve las peticiones que le
+  /// quedan hoy. Lanza [FluxerHubMessage] con el texto si no se puede.
+  Future<int?> requestSagaPart(int tmdbId) async {
+    try {
+      final response = await _request(
+        (options) => _dio.post<Map<String, dynamic>>('sagas/request', options: options, data: {'tmdb_id': tmdbId}),
+        rethrowErrors: true,
+      );
+      return (response?.data?['requests_left_today'] as num?)?.toInt();
+    } on DioException catch (e) {
+      throw FluxerHubMessage(_message(e));
+    }
+  }
+
   /// Test de velocidad: lo que puede elegir (lo visto en 7 días o el vídeo
   /// de prueba) y si puede empezar ahora. Null si no está vinculada.
   Future<Map<String, dynamic>?> speedTestOptions() async {

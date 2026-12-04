@@ -43,9 +43,12 @@ import '../detail_page.dart';
 import '../item_detail_screen.dart';
 import '../play_item_on_screen.dart';
 import '../../../../util/original_title.dart';
+import '../../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 
 enum _Tab {
   overview,
+  saga, // FLUXER: saga de la película (FluxerHub)
   items,
   episodes,
   seasons,
@@ -65,6 +68,7 @@ typedef _Poster = ({
   String? imageUrl,
   int? seerrStatus,
   VoidCallback open,
+  String? note, // FLUXER: «No disponible», «Pedida»… (sagas)
 });
 
 /// A card of rows, under a heading when it has one.
@@ -358,6 +362,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     final l10n = AppLocalizations.of(context);
     return [
       _Tab.overview,
+      if (_fluxerSaga != null) _Tab.saga, // FLUXER:
       if (collectionGroups(_vm, widget.prefs, l10n).isNotEmpty) _Tab.items,
       if (!seerrOnly &&
           isShow &&
@@ -383,6 +388,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
   String _tabLabel(_Tab tab, AppLocalizations l10n, {bool short = false}) =>
       switch (tab) {
         _Tab.overview => l10n.overview,
+        _Tab.saga => FluxerStrings.of(context).saga, // FLUXER:
         _Tab.items => collectionLabel(
           collectionGroups(_vm, widget.prefs, l10n),
           l10n,
@@ -399,6 +405,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
   Widget _tabIcon(_Tab tab) {
     final icon = switch (tab) {
       _Tab.overview => Icons.smart_display_outlined,
+      _Tab.saga => Icons.movie_filter_outlined, // FLUXER:
       _Tab.items => Icons.collections_bookmark_outlined,
       _Tab.episodes => Icons.format_list_bulleted,
       _Tab.seasons => Icons.layers_outlined,
@@ -503,6 +510,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
             _ => null,
           },
           seerrStatus: item.seerrStatus ?? SeerrMediaStatus.unknown,
+          note: null, // FLUXER:
           open: () => context.push(
             Destinations.seerrMedia(
               item.id,
@@ -523,9 +531,52 @@ class _FrostDetailContentState extends State<FrostDetailContent>
             tag: item.primaryImageTag,
           ),
     seerrStatus: null,
+    note: null, // FLUXER:
     open: () =>
         context.push(Destinations.item(item.id, serverId: item.serverId)),
   );
+
+  // FLUXER: las películas de la saga; las que no puede ver abren su ventana.
+  List<_Poster> _fluxerSagaPosters() {
+    final saga = _fluxerSaga;
+    if (saga == null) return const [];
+    final s = FluxerStrings.of(context);
+    return [
+      for (final part in saga.parts)
+        (
+          title: part.year == null ? part.title : '${part.title} (${part.year})',
+          imageUrl: part.poster,
+          seerrStatus: null,
+          note: part.note(s),
+          open: () async {
+            final item = part.item;
+            if (part.available && item != null) {
+              if (part.current) return;
+              context.push(Destinations.item(item.id, serverId: item.serverId));
+              return;
+            }
+            if (await showFluxerSagaPartDialog(context, saga, part) && mounted) {
+              setState(() {});
+            }
+          },
+        ),
+    ];
+  }
+
+  // FLUXER: carga la saga una vez por película.
+  FluxerSaga? _fluxerSaga;
+  String? _fluxerSagaFor;
+
+  void _fluxerEnsureSaga(AggregatedItem item) {
+    if (_fluxerSagaFor == item.id) return;
+    _fluxerSagaFor = item.id;
+    _fluxerSaga = null;
+    if (!FluxerSagas.appliesTo(item)) return;
+    FluxerSagas.load(item).then((saga) {
+      if (!mounted || _fluxerSagaFor != item.id) return;
+      setState(() => _fluxerSaga = saga);
+    });
+  }
 
   /// A collection's own titles in one run, its movies first. The ones only
   /// Seerr has carry their request status and open Seerr's page.
@@ -552,6 +603,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
               ? null
               : '$seerrPosterBase${item.posterPath}',
           seerrStatus: item.mediaInfo?.status ?? SeerrMediaStatus.unknown,
+          note: null, // FLUXER:
           open: () => context.push(
             Destinations.seerrMedia(
               item.id.toString(),
@@ -786,6 +838,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
   Widget build(BuildContext context) {
     final item = _vm.item;
     if (item == null) return const SizedBox.shrink();
+    _fluxerEnsureSaga(item); // FLUXER:
     final l10n = AppLocalizations.of(context);
     final sections = DetailSectionVisibility.of(widget.prefs);
     final phone = !detailUsesLandscapeLayout(context);
@@ -976,7 +1029,10 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        _tabLabel(_tab, l10n),
+                        // FLUXER: «Saga Fantasía» en vez de «Saga».
+                        _tab == _Tab.saga && _fluxerSaga != null
+                            ? FluxerStrings.of(context).sagaTitle(_fluxerSaga!.name)
+                            : _tabLabel(_tab, l10n),
                         style: TextStyle(
                           color: _ink(),
                           fontSize: 36,
@@ -1187,6 +1243,18 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         _scroll(_castGrid(columns: 5, phone: false)),
       ),
       _Tab.extras => area(_scroll(_extrasGrid(columns: 3, phone: false))),
+      // FLUXER: la saga, como la rejilla de «Más como esto».
+      _Tab.saga => area(
+        _scroll(
+          _posterGrid(
+            _fluxerSagaPosters(),
+            columns: 7,
+            gap: 6,
+            phone: false,
+            upFromTop: upFromTop,
+          ),
+        ),
+      ),
       _Tab.items => area(
         _scroll(
           _posterGrid(
@@ -1513,6 +1581,27 @@ class _FrostDetailContentState extends State<FrostDetailContent>
             upcomingEpisode: _vm.upcomingEpisode,
             seerrStatus: _vm.isSeerrOnly ? null : seerrItemStatus(_vm),
           ),
+          // FLUXER: «Saga Fantasía · 1 de 2»; pulsarla abre la pestaña.
+          if (_fluxerSaga case final saga? when saga.position != null) ...[
+            const SizedBox(height: 10),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => _selectTab(_Tab.saga),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 8,
+                  children: [
+                    Icon(Icons.movie_filter_outlined, color: _ink(0.85), size: 20),
+                    Text(
+                      FluxerStrings.of(context).sagaLine(saga.name, saga.position!, saga.total),
+                      style: TextStyle(color: _ink(0.85), fontSize: 17, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           if (status != null) ...[const SizedBox(height: 14), status],
           if (ratings != null) ...[
             const SizedBox(height: 14),
@@ -2445,13 +2534,17 @@ class _FrostDetailContentState extends State<FrostDetailContent>
               scale: focused ? 1.05 : 1,
               duration: _duration,
               child: LayoutBuilder(
-                builder: (context, constraints) => _thumb(
-                  poster.imageUrl,
-                  width: constraints.maxWidth,
-                  radius: phone ? 12 : 16,
-                  aspect: 2 / 3,
-                  seerrStatus: status,
-                  badge: phone ? 22 : 26,
+                builder: (context, constraints) => Opacity(
+                  // FLUXER: atenuada si no se puede ver (sagas).
+                  opacity: poster.note == null ? 1 : 0.45,
+                  child: _thumb(
+                    poster.imageUrl,
+                    width: constraints.maxWidth,
+                    radius: phone ? 12 : 16,
+                    aspect: 2 / 3,
+                    seerrStatus: status,
+                    badge: phone ? 22 : 26,
+                  ),
                 ),
               ),
             ),
@@ -2466,6 +2559,14 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                 fontWeight: FontWeight.w600,
               ),
             ),
+            // FLUXER: lo que le pasa a una película de la saga que no se puede ver.
+            if (poster.note case final note?)
+              Text(
+                note,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: _ink(0.6), fontSize: phone ? 12 : 13, fontWeight: FontWeight.w500),
+              ),
             if (status != null)
               Text(
                 seerrMediaStatusLabel(status, l10n),
@@ -2780,6 +2881,8 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         return _castGrid(columns: 3, phone: true);
       case _Tab.extras:
         return _extrasGrid(columns: 1, phone: true);
+      case _Tab.saga: // FLUXER:
+        return _posterGrid(_fluxerSagaPosters(), columns: 3, gap: 10, phone: true);
       case _Tab.items:
         return _posterGrid(
           _collectionPosters(),
