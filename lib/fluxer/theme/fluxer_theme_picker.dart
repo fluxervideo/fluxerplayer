@@ -29,7 +29,8 @@ const String fluxerThemePickerPath = '/fluxer-theme';
 
 /// Versión de la pantalla: al añadirle algo se sube y vuelve a salir a todos,
 /// una vez. 1: temas. 2: «Personalizar más» (preguntas del asistente).
-const _pickerVersion = 2;
+/// 3: pregunta al empezar y temas guardados.
+const _pickerVersion = 3;
 final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
 
 final GoRoute fluxerThemePickerRoute = GoRoute(
