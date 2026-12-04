@@ -12,12 +12,6 @@ import 'hub/fluxer_settings_pane.dart';
 
 /// clave de la preferencia de Moonfin → valor que fija Fluxer.
 final Map<String, Object> _locked = {
-  // Navegación: barra lateral izquierda en ordenador y tele (en el móvil,
-  // _lockedMobile).
-  'pref_navbar_position': NavbarPosition.left,
-  // Estilo de la barra lateral: siempre la clásica (la tarjeta de la cuenta y
-  // la versión van en ella). La opción no sale en Ajustes.
-  'pref_sidebar_style': SidebarStyle.classic,
   // Calidad: tasa de bits máxima siempre la más alta (Moonfin trae 120 Mbps
   // por defecto). La opción no sale en Ajustes.
   'pref_max_bitrate': '200',
@@ -42,8 +36,6 @@ final Map<String, Object> _locked = {
   // Siempre la imagen grande (en el móvil Moonfin pone por defecto «galería»,
   // con carátulas): igual en el móvil que en el ordenador y la tele.
   'mediaBarMode': UserPreferences.mediaBarModeMoonfin,
-  // Filas de inicio en carrusel (con panel de detalles) en ordenador y tele.
-  'pref_home_rows_style': HomeRowsStyle.carousel,
   // Valoraciones adicionales (IMDb, TMDb… vía MDBList, clave en el plugin):
   // siempre en la ficha. Solo ahí, para no gastar el cupo diario.
   'enableAdditionalRatings': true,
@@ -53,23 +45,43 @@ final Map<String, Object> _locked = {
 };
 
 /// En el móvil, estas sustituyen o se suman a las de [_locked].
-final Map<String, Object> _lockedMobile = {
+final Map<String, Object> _lockedMobile = {};
+
+/// Valores por defecto de Fluxer: los de siempre, pero el usuario los puede
+/// cambiar en Ajustes (se guardan en el aparato). Lo de Fluxer (Plataformas,
+/// la cuenta, la versión) sale en todas las barras.
+final Map<String, Object> _defaults = {
+  // Barra lateral izquierda, la clásica (con la tarjeta de la cuenta).
+  'pref_navbar_position': NavbarPosition.left,
+  'pref_sidebar_style': SidebarStyle.classic,
+  // Filas de inicio en carrusel (con panel de detalles).
+  'pref_home_rows_style': HomeRowsStyle.carousel,
+};
+
+/// En el móvil, estos sustituyen o se suman a los de [_defaults].
+final Map<String, Object> _defaultsMobile = {
   // Barra de navegación abajo, de ancho completo.
   'pref_navbar_position': NavbarPosition.bottom,
   'pref_bottom_navbar_style': BottomNavbarStyle.strip,
-  // Filas de inicio clásicas (V1).
+  // Filas de inicio clásicas (V1) y ficha moderna.
   'pref_home_rows_style': HomeRowsStyle.v1,
-  // Ficha moderna.
   'pref_detail_screen_style': DetailScreenStyle.modern,
 };
+
+bool get _mobileValues => PlatformDetection.useMobileUi && !PlatformDetection.isWeb;
+
+/// El valor por defecto de Fluxer para [key] (sesión de Fluxer y sin nada
+/// guardado por el usuario); si no hay, null.
+Object? fluxerDefaultValue(String key) {
+  if (!FluxerServers.activeIsFluxer) return null;
+  return (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key];
+}
 
 /// El valor fijado para [key] si la sesión activa es de Fluxer; si no, null.
 Object? fluxerLockedValue(String key) {
   // Filas de inicio: las que manda Emby (fluxer_home_layout.dart).
   if (key == 'home_sections_config') return FluxerHomeLayout.lockedJson;
-  final value = (PlatformDetection.useMobileUi && !PlatformDetection.isWeb
-          ? _lockedMobile[key]
-          : null) ??
+  final value = (_mobileValues ? _lockedMobile[key] : null) ??
       _locked[key];
   if (value == null) return null;
   return FluxerServers.activeIsFluxer ? value : null;

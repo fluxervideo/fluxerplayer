@@ -29,6 +29,9 @@ import '../../util/overlay_color_palette.dart';
 import '../../util/platform_detection.dart';
 import '../../util/user_image_url.dart';
 import '../navigation/destinations.dart';
+import '../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
+import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../navigation/home_refresh_bus.dart';
 import '../navigation/route_lifecycle_observer.dart';
 import 'downloads_nav_slot.dart';
@@ -1527,6 +1530,24 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                   },
                 ),
               ),
+              ],
+              if (FluxerServers.activeIsFluxer) ...[ // FLUXER: «Plataformas»
+                _gap(),
+                _orderButton(
+                  order: (order++).toDouble(),
+                  child: ExpandableIconButton(
+                    key: const ValueKey('toolbar_fluxer_platforms'),
+                    selected: _isActive(FluxerPlatformsScreen.route),
+                    forceExpanded: alwaysExpanded,
+                    icon: Icons.subscriptions_rounded,
+                    label: FluxerStrings.of(context).platforms,
+                    baseColor: nextNavColor(),
+                    onPressed: () {
+                      if (_isActive(FluxerPlatformsScreen.route)) return;
+                      context.navigateTopLevel(FluxerPlatformsScreen.route);
+                    },
+                  ),
+                ),
               ],
               if (showShuffle) ...[
                 _gap(),

@@ -254,6 +254,18 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
                   setState(() {});
                 },
               ),
+              if (FluxerServers.activeIsFluxer) // FLUXER: banda de tipo y calidad
+                SwitchPreferenceTile(
+                  preference: FluxerPosterInfo.showPreference,
+                  title: FluxerStrings.of(context).posterBandSetting,
+                  subtitle: FluxerStrings.of(context).posterBandSettingSubtitle,
+                  icon: Icons.high_quality_outlined,
+                  onChanged: () {
+                    _reloadHomeRows();
+                    if (!mounted) return;
+                    setState(() {});
+                  },
+                ),
               if (rowsStyle.usesModernCards)
                 SwitchPreferenceTile(
                   preference: UserPreferences.modernCardsOnMyMediaRow,

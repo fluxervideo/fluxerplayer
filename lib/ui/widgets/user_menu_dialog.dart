@@ -45,6 +45,9 @@ import '../../fluxer/fluxer_routes.dart'; // FLUXER:
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/app_login/fluxer_profile_panel.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
+import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
+import '../../preference/preference_constants.dart' show NavbarPosition, SidebarStyle; // FLUXER:
+import '../../preference/user_preferences.dart'; // FLUXER:
 
 enum _AccountDialogAction { quickConnect }
 
@@ -660,11 +663,30 @@ class _AccountDialogState extends State<_AccountDialog> {
                 runSpacing: 12,
                 children: _buildActions(compact: false),
               ),
+              ..._fluxerVersion(), // FLUXER: versión con la barra arriba
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// FLUXER: la versión y el aviso de actualizar, salvo donde ya salen: la
+  /// barra lateral clásica y la hoja de la barra de abajo.
+  List<Widget> _fluxerVersion() => [
+        if (FluxerFeatures.fluxerOnly && _fluxerVersionElsewhere == false) ...[
+          const SizedBox(height: 16),
+          const FluxerSidebarVersion(expanded: true),
+        ],
+      ];
+
+  bool get _fluxerVersionElsewhere {
+    final prefs = GetIt.instance<UserPreferences>();
+    return switch (NavigationLayout.positionNotifier.value) {
+      NavbarPosition.bottom => true,
+      NavbarPosition.left => prefs.get(UserPreferences.sidebarStyle) == SidebarStyle.classic,
+      _ => false,
+    };
   }
 
   Widget _buildSheet(BuildContext context) {
@@ -781,6 +803,7 @@ class _AccountDialogState extends State<_AccountDialog> {
               runSpacing: 8,
               children: _buildActions(compact: true),
             ),
+            ..._fluxerVersion(), // FLUXER: versión con la barra arriba
           ],
         ),
       ),

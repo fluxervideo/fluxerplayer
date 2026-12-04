@@ -763,6 +763,7 @@ class UserPreferences extends ChangeNotifier {
     'poster_size_all_genres',
     'poster_size_seerr',
     'fluxer_platforms_poster_size', // FLUXER: Plataformas
+    'fluxer_poster_band', // FLUXER: banda de tipo y calidad
     'pref_home_rows_fullscreen',
     'pref_show_seerr_button',
     'pref_show_seerr_availability_badges',
@@ -1035,6 +1036,8 @@ class UserPreferences extends ChangeNotifier {
   T get<T>(Preference<T> pref) {
     final fluxerLocked = fluxerLockedValue(pref.key); // FLUXER: opciones fijadas en cuentas de Fluxer
     if (fluxerLocked is T && fluxerLocked != null) return fluxerLocked as T;
+    final fluxerDefault = fluxerDefaultValue(pref.key); // FLUXER: por defecto de Fluxer
+    if (fluxerDefault is T && fluxerDefault != null && !containsPreference(pref)) return fluxerDefault as T;
     if (_isScopedPreference(pref)) {
       final scoped = _scopedPreference(pref);
       if (scoped != null && _store.containsKey(scoped.key)) {

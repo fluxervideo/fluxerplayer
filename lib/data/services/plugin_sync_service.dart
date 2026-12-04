@@ -36,6 +36,7 @@ import '../../util/platform_detection.dart';
 import '../../util/signed_in_server_features.dart';
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../fluxer/fluxer_sync.dart'; // FLUXER:
+import '../../fluxer/fluxer_locks.dart'; // FLUXER:
 
 enum _PluginAvailabilityStatus { available, unavailable, unknown }
 
@@ -2359,7 +2360,7 @@ class PluginSyncService extends ChangeNotifier {
     for (final MapEntry(:key, :value) in themeLayoutValues(layout).entries)
       if (_readLayout({
         key: value,
-      }).entries.any((e) => _prefs.get(e.key) != e.value))
+      }).entries.any((e) => !fluxerIsLocked(e.key.key) && _prefs.get(e.key) != e.value)) // FLUXER: sin lo fijado
         key: value,
   };
 

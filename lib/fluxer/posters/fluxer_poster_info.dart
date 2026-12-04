@@ -18,9 +18,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../data/repositories/multi_server_repository.dart';
+import '../../preference/user_preferences.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_companions.dart';
 import '../hub/fluxer_servers.dart';
@@ -35,8 +37,13 @@ class FluxerPosterInfo {
   final FluxerPosterKind kind;
   final FluxerPosterQuality? quality;
 
-  /// Solo con una cuenta de Fluxer.
-  static bool get enabled => FluxerServers.activeIsFluxer;
+  /// Ajustes → Pantalla de inicio: mostrar la banda (activada por defecto).
+  static final showPreference = Preference(key: 'fluxer_poster_band', defaultValue: true);
+
+  /// Solo con una cuenta de Fluxer y con la banda activada.
+  static bool get enabled =>
+      FluxerServers.activeIsFluxer &&
+      (!GetIt.instance.isRegistered<UserPreferences>() || GetIt.instance<UserPreferences>().get(showPreference));
 
   static bool appliesToType(String? type) => type == 'Movie' || type == 'Series' || type == 'Episode';
 
