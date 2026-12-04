@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.4.0-beta.3 — Tus temas al elegir tema
+
+- Tus temas guardados salen los primeros en la pantalla de elegir tema.
+
 ## 1.4.0-beta.2 — Arreglo
 
 - «Personalizar más» vuelve a abrir las preguntas de personalización.
