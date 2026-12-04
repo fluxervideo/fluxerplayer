@@ -535,6 +535,10 @@ class FluxerStrings {
         'Al abrir la app, si hay versión nueva se instala sin preguntar',
         'When the app opens, a new version installs without asking',
       );
+  String get autoUpdateIntroSubtitle => _t(
+        'Sin pantallas que te interrumpan: al abrir la app, la versión nueva se descarga e instala. Lo puedes cambiar en Ajustes.',
+        'No interrupting screens: when the app opens, the new version downloads and installs. You can change it in Settings.',
+      );
   String get betaUpdates => _t('Recibir versiones beta', 'Get beta versions');
   String get betaUpdatesSubtitle => _t(
         'Novedades antes que nadie; pueden tener fallos',

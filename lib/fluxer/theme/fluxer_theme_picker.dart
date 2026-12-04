@@ -23,6 +23,7 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../fluxer_sync.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../update/fluxer_auto_update.dart';
 import 'fluxer_saved_themes.dart';
 
 const String fluxerThemePickerPath = '/fluxer-theme';
@@ -87,6 +88,19 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   AppThemeController? _controller;
   bool _busy = false;
   late bool _intro = widget.intro;
+
+  /// En la pregunta: actualizar solo, marcado de entrada para todos.
+  bool _autoUpdate = true;
+
+  Future<void> _leaveIntro({required bool skip}) async {
+    await FluxerAutoUpdate.setEnabled(_autoUpdate);
+    if (!mounted) return;
+    if (skip) {
+      await _finish(apply: false);
+    } else {
+      setState(() => _intro = false);
+    }
+  }
 
   @override
   void initState() {
@@ -208,19 +222,39 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.75), fontSize: 15),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 24),
+                      Material(
+                        color: AppColorScheme.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        child: CheckboxListTile(
+                          value: _autoUpdate,
+                          onChanged: (v) => setState(() => _autoUpdate = v ?? true),
+                          activeColor: AppColorScheme.accent,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          secondary: Icon(Icons.system_update_alt_rounded, color: AppColorScheme.accent),
+                          title: Text(
+                            s.autoUpdate,
+                            style: TextStyle(color: AppColorScheme.onSurface, fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            s.autoUpdateIntroSubtitle,
+                            style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.7)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
                       Wrap(
                         alignment: WrapAlignment.center,
                         spacing: 12,
                         runSpacing: 8,
                         children: [
                           FocusableButton(
-                            onPressed: _busy ? null : () => unawaited(_finish(apply: false)),
+                            onPressed: _busy ? null : () => unawaited(_leaveIntro(skip: true)),
                             child: Text(s.skip),
                           ),
                           FocusableButton(
                             autofocus: true,
-                            onPressed: () => setState(() => _intro = false),
+                            onPressed: _busy ? null : () => unawaited(_leaveIntro(skip: false)),
                             child: Text(s.themeIntroStart),
                           ),
                         ],
