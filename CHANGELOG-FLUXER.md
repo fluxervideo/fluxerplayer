@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 1.3.1-beta.6 — Más a tu gusto
+
+- La barra grande del inicio se puede configurar en Ajustes → Pantalla de
+  inicio → Barra de medios: apagarla, elegir otro estilo o de dónde salen los
+  títulos. Por defecto sigue igual, con «Tendencias de Fluxer».
+- Las valoraciones de IMDb, TMDb… de la ficha y el estilo de tu puntuación
+  (estrellas por defecto) se pueden cambiar en Ajustes → Ficha.
+- Botón «Saga» en todos los estilos de ficha.
+- Tus ajustes se guardan en cada aparato y ya no se mezclan con los de Moonfin.
+
 ## 1.3.1-beta.5 — Elige tu barra y temas nuevos
 
 - Ahora puedes elegir en Ajustes dónde va la barra de navegación (al lado,
