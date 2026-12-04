@@ -18,12 +18,12 @@ import '../../ui/navigation/destinations.dart';
 import '../../ui/screens/setup/setup_wizard_gate.dart';
 import '../../ui/screens/settings/theme_pick.dart';
 import '../../ui/theme/app_theme_controller.dart';
-import '../../ui/widgets/focus/focusable_button.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../fluxer_sync.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../update/fluxer_auto_update.dart';
+import '../widgets/fluxer_wizard_button.dart';
 import 'fluxer_saved_themes.dart';
 
 const String fluxerThemePickerPath = '/fluxer-theme';
@@ -182,6 +182,29 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     context.go(Destinations.home);
   }
 
+  /// Como el asistente de Moonfin: en el móvil, los secundarios en fila y el
+  /// principal debajo a todo el ancho; en TV y ordenador, todo a la derecha.
+  Widget _buttonRow({required List<Widget> secondary, required Widget primary}) {
+    if (PlatformDetection.useMobileUi) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 12,
+            children: [for (final b in secondary) Expanded(child: b)],
+          ),
+          const SizedBox(height: 12),
+          primary,
+        ],
+      );
+    }
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      spacing: 16,
+      children: [...secondary, primary],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -243,21 +266,19 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 12,
-                        runSpacing: 8,
-                        children: [
-                          FocusableButton(
+                      _buttonRow(
+                        secondary: [
+                          FluxerWizardButton(
+                            label: s.skip,
                             onPressed: _busy ? null : () => unawaited(_leaveIntro(skip: true)),
-                            child: Text(s.skip),
-                          ),
-                          FocusableButton(
-                            autofocus: true,
-                            onPressed: _busy ? null : () => unawaited(_leaveIntro(skip: false)),
-                            child: Text(s.themeIntroStart),
                           ),
                         ],
+                        primary: FluxerWizardButton(
+                          label: s.themeIntroStart,
+                          filled: true,
+                          autofocus: true,
+                          onPressed: _busy ? null : () => unawaited(_leaveIntro(skip: false)),
+                        ),
                       ),
                     ],
                   ),
@@ -324,27 +345,22 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    FocusableButton(
+                _buttonRow(
+                  secondary: [
+                    FluxerWizardButton(
+                      label: s.notNow,
                       onPressed: _busy ? null : () => unawaited(_finish(apply: false)),
-                      child: Text(s.notNow),
                     ),
-                    FocusableButton(
+                    FluxerWizardButton(
+                      label: s.customizeMore,
                       onPressed: _busy ? null : () => unawaited(_finish(apply: true, customize: true)),
-                      child: Text(s.customizeMore),
-                    ),
-                    FocusableButton(
-                      focusNode: _useFocus,
-                      onPressed: _busy ? null : () => unawaited(_finish(apply: true)),
-                      child: Text(s.useTheme(nameOf(selected))),
                     ),
                   ],
+                  primary: FluxerWizardButton(
+                    label: s.useTheme(nameOf(selected)),
+                    filled: true,
+                    focusNode: _useFocus,
+                    onPressed: _busy ? null : () => unawaited(_finish(apply: true)),
                   ),
                 ),
               ],

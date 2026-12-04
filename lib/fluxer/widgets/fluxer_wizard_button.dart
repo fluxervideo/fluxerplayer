@@ -1,0 +1,131 @@
+// FluxerPlayer: los botones del asistente de Moonfin (setup_wizard_screen.dart),
+// para las pantallas de elegir tema. En el móvil, altos y con borde; en TV y
+// ordenador, el principal relleno y los demás como texto.
+
+import 'package:flutter/material.dart';
+import 'package:moonfin_design/moonfin_design.dart';
+
+import '../../util/focus/dpad_keys.dart';
+import '../../util/platform_detection.dart';
+
+class FluxerWizardButton extends StatefulWidget {
+  const FluxerWizardButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.filled = false,
+    this.focusNode,
+    this.autofocus = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool filled;
+  final FocusNode? focusNode;
+  final bool autofocus;
+
+  @override
+  State<FluxerWizardButton> createState() => _FluxerWizardButtonState();
+}
+
+class _FluxerWizardButtonState extends State<FluxerWizardButton> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final onPressed = widget.onPressed;
+    return Focus(
+      focusNode: widget.focusNode,
+      autofocus: widget.autofocus,
+      onFocusChange: (value) => setState(() => _focused = value),
+      onKeyEvent: (node, event) {
+        if (onPressed == null || !isActivateKey(event)) return KeyEventResult.ignored;
+        onPressed();
+        return KeyEventResult.handled;
+      },
+      child: MouseRegion(
+        cursor: onPressed == null ? MouseCursor.defer : SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: Opacity(
+            opacity: onPressed == null ? 0.5 : 1,
+            child: PlatformDetection.useMobileUi ? _phone() : _large(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _phone() {
+    final onSurface = AppColorScheme.onSurface;
+    final filled = widget.filled;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: filled ? AppColorScheme.accent : null,
+        borderRadius: AppRadius.circular(12),
+        border: Border.all(
+          color: filled
+              ? (_focused ? onSurface : Colors.transparent)
+              : onSurface.withValues(alpha: _focused ? 0.7 : 0.28),
+          width: filled ? 2 : 1,
+        ),
+      ),
+      child: Text(
+        widget.label,
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: filled ? AppColorScheme.onAccent : onSurface,
+          fontSize: AppTypography.fontSizeMd,
+          fontWeight: filled ? FontWeight.w600 : FontWeight.w400,
+        ),
+      ),
+    );
+  }
+
+  Widget _large() {
+    if (!widget.filled) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.spaceSm, vertical: AppSpacing.spaceXs),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: _focused ? AppColorScheme.onSurface : Colors.transparent),
+          ),
+        ),
+        child: Text(
+          widget.label,
+          style: TextStyle(
+            color: AppColorScheme.onSurface.withValues(alpha: _focused ? 1 : 0.62),
+            fontSize: AppTypography.fontSizeSm,
+          ),
+        ),
+      );
+    }
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.spaceXl, vertical: AppSpacing.spaceSm),
+      decoration: BoxDecoration(
+        color: AppColorScheme.accent,
+        borderRadius: AppRadius.circular(8),
+        boxShadow: _focused
+            ? [BoxShadow(color: AppColorScheme.accent.withValues(alpha: 0.5), blurRadius: 18, spreadRadius: 1)]
+            : null,
+        border: Border.all(color: _focused ? AppColorScheme.onSurface : Colors.transparent, width: 2),
+      ),
+      child: Text(
+        widget.label,
+        style: TextStyle(
+          color: AppColorScheme.onAccent,
+          fontSize: AppTypography.fontSizeSm,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
