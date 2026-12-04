@@ -130,17 +130,7 @@ const _kHomeStartThreshold = 20.0;
 double _classicCardMetadataFor(HomeRow row) =>
     row.id == 'mdblist_watching_now' ? 24.0 : classicCardCaptionHeight;
 
-/// FLUXER: alto bajo la imagen de una tarjeta clásica, con la tira de calidad
-/// y tipo de Fluxer. Una fila sin títulos (carrusel) ya tiene sitio de sobra.
-double _classicCardMetadataScaled(HomeRow row, double scale) {
-  final base = _classicCardMetadataFor(row) * scale;
-  if (!_fluxerStripInRow(row)) return base;
-  final prefs = GetIt.instance.isRegistered<UserPreferences>() ? GetIt.instance<UserPreferences>() : null;
-  if (prefs != null && isHomeRowCarousel(row, prefs) && base >= FluxerPosterInfo.extent) return base;
-  return base + FluxerPosterInfo.extent;
-}
-
-/// FLUXER: la fila lleva la tira (cuenta de Fluxer y alguna película o serie).
+/// FLUXER: la fila lleva la banda (cuenta de Fluxer y alguna película o serie).
 bool _fluxerStripInRow(HomeRow row) =>
     FluxerPosterInfo.enabled &&
     !row.isAudio &&
@@ -3297,7 +3287,7 @@ class _ContentRowsState extends State<_ContentRows>
         );
         childHeight =
             imageHeight +
-            _classicCardMetadataScaled(row, metadataScale) +
+            (_classicCardMetadataFor(row) * metadataScale) +
             (10 * metadataScale) +
             headroom;
       }
@@ -3332,7 +3322,7 @@ class _ContentRowsState extends State<_ContentRows>
               : posterSize.portraitHeight.toDouble()) * platformScale;
           if (imageHeight > maxImageHeight) maxImageHeight = imageHeight;
           final cardHeight =
-              imageHeight + _classicCardMetadataScaled(row, metadataScale);
+              imageHeight + (_classicCardMetadataFor(row) * metadataScale);
           if (cardHeight > maxCardHeight) {
             maxCardHeight = cardHeight;
           }
@@ -4468,7 +4458,7 @@ class _ContentRowsState extends State<_ContentRows>
       final maxCardHeight = isHomeRowModern(row, prefs)
           ? maxImageHeight + (_v2MetadataBudgetFor(row, prefs) * metadataScale)
           : maxImageHeight +
-                _classicCardMetadataScaled(row, metadataScale) +
+                (_classicCardMetadataFor(row) * metadataScale) +
                 _classicRowPadding(row, prefs);
       final headroom = _focusHeadroom(
         maxImageHeight,
@@ -6067,7 +6057,7 @@ class _ContentRowsState extends State<_ContentRows>
             platformScale;
         if (height > maxImageHeight) maxImageHeight = height;
         final cardHeight =
-            height + _classicCardMetadataScaled(row, metadataScale);
+            height + (_classicCardMetadataFor(row) * metadataScale);
         if (cardHeight > maxCardHeight) maxCardHeight = cardHeight;
         if (firstCardWidth == 0) firstCardWidth = height * ar;
       }
@@ -6457,8 +6447,8 @@ class _ContentRowsState extends State<_ContentRows>
                       isSeerrFilterRow(row) && item.type == 'Genre';
                   final isWatchingNow = row.id == 'mdblist_watching_now';
                   final card = MediaCard(
-                    // FLUXER: tira de calidad y tipo (solo inicio clásico).
-                    fluxerInfoItemId: !isRowsV2 && !isSeerrGenreCard && _fluxerStripInRow(row) ? item.id : null,
+                    // FLUXER: banda de tipo y calidad al pie del póster.
+                    fluxerInfoItemId: !isSeerrGenreCard && _fluxerStripInRow(row) ? item.id : null,
                     animeMarkerItemId: (isSeerrGenreCard || isWatchingNow) ? null : item.id,
                     posterBadgeItemId:
                         isSeerrGenreCard || isWatchingNow || item.serverId == 'seerr'

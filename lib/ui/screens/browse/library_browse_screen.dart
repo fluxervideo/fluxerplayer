@@ -626,15 +626,12 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     };
   }
 
-  /// FLUXER: alto de la tira de calidad y tipo bajo los pósteres (0 si no va).
-  double get _fluxerStripExtent =>
+  /// FLUXER: banda de tipo y calidad al pie de los pósteres.
+  bool get _fluxerBand =>
       FluxerPosterInfo.enabled &&
-              !_vm.isMusicBrowse &&
-              !_vm.isPlaylistBrowse &&
-              _gridBaseAspectRatio() < 1 &&
-              _vm.items.any((i) => FluxerPosterInfo.appliesToType(i.type))
-          ? FluxerPosterInfo.extent
-          : 0.0;
+      !_vm.isMusicBrowse &&
+      !_vm.isPlaylistBrowse &&
+      _gridBaseAspectRatio() < 1;
 
   double _gridBaseAspectRatio() {
     if (_vm.isMusicBrowse || _vm.isPlaylistBrowse) return 1.0;
@@ -1583,9 +1580,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             crossAxisCount;
         final ar = _gridBaseAspectRatio();
         final desktopTextScale = MediaQuery.textScalerOf(context).scale(1.0);
-        final textHeight = (_showCardTitles
+        final textHeight = _showCardTitles
             ? (_hasSubtitles ? 50.0 : 26.0) * desktopTextScale
-            : 0.0) + _fluxerStripExtent; // FLUXER: tira bajo el póster
+            : 0.0;
         final imageHeight = cellWidth / ar;
         final cellHeight = imageHeight + textHeight;
         final childAspectRatio = cellWidth / cellHeight;
@@ -1862,7 +1859,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
 
     Widget card(BuildContext? revealContext) {
       return MediaCard(
-        fluxerInfoItemId: _fluxerStripExtent > 0 ? item.id : null, // FLUXER: tira bajo el póster
+        fluxerInfoItemId: _fluxerBand ? item.id : null, // FLUXER: banda al pie del póster
         animeMarkerItemId: item.id,
         posterBadgeItemId: item.id,
         recordingItemId: item.id,
@@ -1986,9 +1983,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     final ar = _gridBaseAspectRatio();
     final watchedBehavior = _prefs.get(UserPreferences.watchedIndicatorBehavior);
     final desktopTextScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final textHeight = (_showCardTitles
+    final textHeight = _showCardTitles
         ? (_hasSubtitles ? 42.0 : 24.0) * desktopTextScale
-        : 0.0) + _fluxerStripExtent; // FLUXER: tira bajo el póster
+        : 0.0;
     final rowCardHeight = cardWidth / ar + textHeight;
     final rowContainerHeight = rowCardHeight + _kGroupedRowFocusPadding;
 
@@ -2067,9 +2064,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         final bottomPadding = _gridBottomPadding(vertPadding);
         final ar = _gridBaseAspectRatio();
         final desktopTextScale = MediaQuery.textScalerOf(context).scale(1.0);
-        final textHeight = (_showCardTitles
+        final textHeight = _showCardTitles
             ? (_hasSubtitles ? 46.0 : 30.0) * desktopTextScale
-            : 0.0) + _fluxerStripExtent; // FLUXER: tira bajo el póster
+            : 0.0;
 
         final cellWidth = _cardWidth();
         final spacing = cardFocusExpansion && !isMobile
@@ -2141,7 +2138,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                       if (index >= items.length) return null;
                       final item = items[index];
                       return MediaCard(
-                        fluxerInfoItemId: _fluxerStripExtent > 0 ? item.id : null, // FLUXER: tira bajo el póster
+                        fluxerInfoItemId: _fluxerBand ? item.id : null, // FLUXER: banda al pie del póster
                         posterBadgeItemId: item.id,
                         recordingItemId: item.id,
                         imageOverlays: mergedServerCountOverlays(context, item),

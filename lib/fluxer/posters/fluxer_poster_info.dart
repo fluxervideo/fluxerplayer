@@ -1,8 +1,9 @@
-// FluxerPlayer: Tira bajo el póster de las películas y las series con la
-// calidad y el tipo (sustituye a lo que pone Cover Art en Emby, que en
-// Jellyfin no existe y apenas se ve).
+// FluxerPlayer: Banda al pie del póster de las películas y las series con el
+// tipo y la calidad, dentro del mismo redondeado que la imagen (como la banda
+// de arriba de Cover Art).
 //
-// - Tipo: película, serie o TV (una serie de la carpeta `tv`).
+// - Tipo: película, serie, episodio o programa de TV (lo de la carpeta `tv`,
+//   también sus capítulos). Un episodio lleva la calidad de su archivo.
 // - Calidad: 4K si está en una carpeta `4k`. En las películas, además, por el
 //   tamaño del archivo con los mismos cortes que el catálogo del Hub
 //   (VideoResolution): 4K = 3200 de ancho o 1800 de alto; HD = 720p o más
@@ -24,7 +25,7 @@ import '../fluxer_strings.dart';
 import '../hub/fluxer_companions.dart';
 import '../hub/fluxer_servers.dart';
 
-enum FluxerPosterKind { movie, series, tv }
+enum FluxerPosterKind { movie, series, episode, tv }
 
 enum FluxerPosterQuality { uhd, hd, sd }
 
@@ -34,14 +35,10 @@ class FluxerPosterInfo {
   final FluxerPosterKind kind;
   final FluxerPosterQuality? quality;
 
-  /// Alto que ocupa la tira bajo el póster (con su separación).
-  static const double extent = 28;
-  static const double _gap = 4;
-
   /// Solo con una cuenta de Fluxer.
   static bool get enabled => FluxerServers.activeIsFluxer;
 
-  static bool appliesToType(String? type) => type == 'Movie' || type == 'Series';
+  static bool appliesToType(String? type) => type == 'Movie' || type == 'Series' || type == 'Episode';
 
   /// Clasifica un ítem de Emby/Jellyfin con Path, Width y Height.
   static FluxerPosterInfo? fromRaw(Map raw) {
@@ -55,6 +52,9 @@ class FluxerPosterInfo {
         in4k ? FluxerPosterQuality.uhd : null,
       );
     }
+    final kind = type == 'Episode'
+        ? (segments.contains('tv') ? FluxerPosterKind.tv : FluxerPosterKind.episode)
+        : FluxerPosterKind.movie;
     final w = (raw['Width'] as num?)?.toInt() ?? 0;
     final h = (raw['Height'] as num?)?.toInt() ?? 0;
     final FluxerPosterQuality? quality;
@@ -67,7 +67,7 @@ class FluxerPosterInfo {
     } else {
       quality = null;
     }
-    return FluxerPosterInfo(FluxerPosterKind.movie, quality);
+    return FluxerPosterInfo(kind, quality);
   }
 }
 
@@ -141,19 +141,23 @@ class FluxerPosterInfoRepository {
   }
 }
 
-/// La tira: calidad a la izquierda y tipo a la derecha. Ocupa siempre
-/// [FluxerPosterInfo.extent] de alto (vacía hasta que llega o si no aplica).
-class FluxerPosterInfoStrip extends StatefulWidget {
-  const FluxerPosterInfoStrip({super.key, required this.itemId, required this.itemType});
+/// La banda: ocupa todo el ancho al pie del póster, con el color de la calidad
+/// y el texto «Película HD», «Episodio 4K», «Programa TV»... No pinta nada hasta que llega
+/// la información o si no aplica.
+class FluxerPosterBand extends StatefulWidget {
+  const FluxerPosterBand({super.key, required this.itemId, required this.itemType});
 
   final String itemId;
   final String? itemType;
 
+  /// Alto de la banda para un póster de [width] de ancho.
+  static double heightFor(double width) => (width * 0.13).clamp(16.0, 26.0);
+
   @override
-  State<FluxerPosterInfoStrip> createState() => _FluxerPosterInfoStripState();
+  State<FluxerPosterBand> createState() => _FluxerPosterBandState();
 }
 
-class _FluxerPosterInfoStripState extends State<FluxerPosterInfoStrip> {
+class _FluxerPosterBandState extends State<FluxerPosterBand> {
   FluxerPosterInfo? _info;
 
   @override
@@ -163,7 +167,7 @@ class _FluxerPosterInfoStripState extends State<FluxerPosterInfoStrip> {
   }
 
   @override
-  void didUpdateWidget(FluxerPosterInfoStrip oldWidget) {
+  void didUpdateWidget(FluxerPosterBand oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.itemId != widget.itemId) {
       _info = null;
@@ -187,49 +191,58 @@ class _FluxerPosterInfoStripState extends State<FluxerPosterInfoStrip> {
   @override
   Widget build(BuildContext context) {
     final info = _info;
-    if (info == null) return const SizedBox(height: FluxerPosterInfo.extent);
+    if (info == null) return const SizedBox.shrink();
+    return FluxerPosterBandView(info: info);
+  }
+}
+
+/// El dibujo de la banda, sin carga (también para las pruebas).
+class FluxerPosterBandView extends StatelessWidget {
+  const FluxerPosterBandView({super.key, required this.info});
+
+  final FluxerPosterInfo info;
+
+  @override
+  Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
     final kind = switch (info.kind) {
       FluxerPosterKind.movie => s.posterMovie,
       FluxerPosterKind.series => s.posterSeries,
+      FluxerPosterKind.episode => s.posterEpisode,
       FluxerPosterKind.tv => s.posterTv,
     };
-    final (label, bg, fg) = switch (info.quality) {
+    final (quality, bg, fg) = switch (info.quality) {
       FluxerPosterQuality.uhd => ('4K', const Color(0xFFF5B800), Colors.black),
       FluxerPosterQuality.hd => ('HD', const Color(0xFF1E6FD9), Colors.white),
-      FluxerPosterQuality.sd => ('SD', const Color(0xFF6B7280), Colors.white),
-      null => (null, Colors.transparent, Colors.white),
+      FluxerPosterQuality.sd => ('SD', const Color(0xFF5B6270), Colors.white),
+      null => (null, const Color(0xFF262B36), Colors.white),
     };
-    return Padding(
-      padding: const EdgeInsets.only(top: FluxerPosterInfo._gap),
-      child: Container(
-        height: FluxerPosterInfo.extent - FluxerPosterInfo._gap,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            if (label != null)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(5)),
-                child: Text(label, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w800, height: 1.2)),
-              ),
-            Expanded(
-              child: Text(
-                kind,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-                style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.2),
-              ),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final h = FluxerPosterBand.heightFor(c.maxWidth);
+        return Container(
+          height: h,
+          width: double.infinity,
+          color: bg,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: kind, style: const TextStyle(fontWeight: FontWeight.w600)),
+                if (quality != null) ...[
+                  const TextSpan(text: '  '),
+                  TextSpan(text: quality, style: const TextStyle(fontWeight: FontWeight.w900)),
+                ],
+              ]),
+              maxLines: 1,
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(color: fg, fontSize: h * 0.68, height: 1.0, letterSpacing: 0.2),
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

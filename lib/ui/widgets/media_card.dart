@@ -511,15 +511,10 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       recordingItemId: widget.recordingItemId,
                       isGenreFallback: widget.isGenreFallback,
                       fitImage: widget.fitImage,
+                      fluxerInfoItemId: widget.fluxerInfoItemId, // FLUXER
                     ),
                   ),
                 ),
-                // FLUXER: calidad y tipo bajo el póster.
-                if (widget.fluxerInfoItemId case final id?)
-                  SizedBox(
-                    width: cardWidth,
-                    child: FluxerPosterInfoStrip(itemId: id, itemType: widget.itemType),
-                  ),
                 if (widget.showLabel && widget.isBanner) ...[
                   if (widget.title != null) ...[
                     SizedBox(height: labelGap),
@@ -776,6 +771,7 @@ class _CardImage extends StatelessWidget {
   final String? animeMarkerItemId;
   final String? posterBadgeItemId;
   final String? recordingItemId;
+  final String? fluxerInfoItemId; // FLUXER: banda al pie del póster
 
   const _CardImage({
     this.imageUrl,
@@ -804,6 +800,7 @@ class _CardImage extends StatelessWidget {
     this.animeMarkerItemId,
     this.posterBadgeItemId,
     this.recordingItemId,
+    this.fluxerInfoItemId, // FLUXER
   });
 
   /// How far the focus ring sits outside the artwork. The ring is 3px thick
@@ -831,10 +828,17 @@ class _CardImage extends StatelessWidget {
     final bannerInset = seerrStyle == SeerrBadgeStyle.banner
         ? kSeerrStatusBannerHeight
         : 0.0;
+    // FLUXER: banda de tipo y calidad al pie (solo pósteres verticales).
+    final fluxerBandId = aspectRatio < 1 && !isCircular ? fluxerInfoItemId : null;
 
     return AspectRatio(
       aspectRatio: aspectRatio,
-      child: Stack(
+      child: LayoutBuilder(builder: (context, box) {
+      // FLUXER: alto de la banda (lo de abajo sube por encima).
+      final bandH = fluxerBandId != null && box.maxWidth.isFinite
+          ? FluxerPosterBand.heightFor(box.maxWidth)
+          : 0.0;
+      return Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
@@ -1011,11 +1015,19 @@ class _CardImage extends StatelessWidget {
                     right: 6,
                     child: _buildWatchedIndicator(),
                   ),
+                // FLUXER: banda de tipo y calidad, dentro del redondeado.
+                if (fluxerBandId != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: FluxerPosterBand(itemId: fluxerBandId, itemType: itemType),
+                  ),
                 if (playedPercentage != null && playedPercentage! > 0)
                   Positioned(
                     left: 6,
                     right: 6,
-                    bottom: 6,
+                    bottom: 6 + bandH,
                     child: ClipRRect(
                       borderRadius: AppRadius.circular(3),
                       child: LinearProgressIndicator(
@@ -1040,9 +1052,10 @@ class _CardImage extends StatelessWidget {
                       top:
                           bannerInset +
                           (showSeerrDot || _showWatchedIndicator ? 34 : 6),
-                      bottom: playedPercentage != null && playedPercentage! > 0
-                          ? 18
-                          : 6,
+                      bottom: bandH +
+                          (playedPercentage != null && playedPercentage! > 0
+                              ? 18
+                              : 6),
                     ),
                   ),
                 ...imageOverlays,
@@ -1073,7 +1086,8 @@ class _CardImage extends StatelessWidget {
               ),
             ),
         ],
-      ),
+      );
+      }),
     );
   }
 
