@@ -25,9 +25,9 @@ final Map<String, Object> _locked = {
   // cada aparato (grande en ordenador/tele, galería en el móvil) y con
   // «Tendencias de hoy» (fluxer_media_bar.dart). Su sección no sale en Ajustes:
   // lo que se ve lo manda la configuración del servidor (Home Screen Companion).
-  // Sincronización con el plugin de Moonfin siempre activa, pero solo de la
-  // apariencia (fluxer_sync.dart): lo demás lo fija FluxerPlayer o se queda en
-  // el aparato, y no se mezcla con el Moonfin oficial del mismo usuario.
+  // Plugin de Moonfin siempre activo (valoraciones, temas…), pero sin
+  // sincronizar ajustes (fluxer_sync.dart): todo se queda en el aparato y no
+  // se mezcla con el Moonfin oficial del mismo usuario.
   'pref_plugin_sync_enabled': true,
   // Filas de inicio: sin unir las de «Lo último en…» por tipo (cambiaría lo
   // que manda Emby). Las demás opciones de filas no salen en Ajustes.

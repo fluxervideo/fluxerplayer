@@ -1039,6 +1039,7 @@ class PluginSyncService extends ChangeNotifier {
     if (!_prefs.get(UserPreferences.pluginSyncEnabled)) return;
 
     if (!supportedProfiles.contains(profile)) return;
+    if (fluxerAppearanceOnlySync) return; // FLUXER: en cuentas de Fluxer no se sube nada
 
     try {
       final payloadProfile = _buildProfileFromLocal();
@@ -1893,7 +1894,7 @@ class PluginSyncService extends ChangeNotifier {
   Future<void> _applyServerSettingsUnbatched(
     Map<String, dynamic> resolved,
   ) async {
-    // FLUXER: en cuentas de Fluxer solo se lee la apariencia.
+    // FLUXER: en cuentas de Fluxer no se lee nada (fluxer_sync.dart).
     if (fluxerAppearanceOnlySync) {
       for (final field in syncedFields) {
         if (fluxerSyncedKeys.contains(field.serverKey)) _applySyncedField(resolved, field);
@@ -2765,7 +2766,7 @@ class PluginSyncService extends ChangeNotifier {
       payload['homeRowImageTypes'] = homeRowImageTypes;
     }
 
-    return fluxerFilterProfile(payload); // FLUXER: solo la apariencia
+    return fluxerFilterProfile(payload); // FLUXER: nada en cuentas de Fluxer
   }
 
   void _onPrefsChanged() {
