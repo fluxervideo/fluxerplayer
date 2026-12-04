@@ -1,5 +1,20 @@
 # Novedades de FluxerPlayer
 
+## 1.3.1-beta.4 — Sagas y calidad bajo el póster
+
+- Sagas de películas: en la ficha de una película de una saga verás «Saga X ·
+  N de M» y una pestaña «Saga» con todas sus películas. Las que no tenemos
+  salen atenuadas: si falta, puedes pedirla con un botón; si está en un
+  paquete extra, te dice en cuál; si no se ha estrenado, «Próximamente».
+- Fila «Sagas» en el inicio con las sagas de las que tienes varias películas.
+- Puedes hacer hasta 5 peticiones de contenido al día (contando también las
+  del portal).
+- Bajo el póster de películas y series, en el inicio y en las bibliotecas: la
+  calidad (4K, HD o SD) y si es película, serie o TV.
+- De Moonfin: búsqueda de títulos coreanos y chinos en la biblioteca, botón
+  rápido para activar o quitar subtítulos y las descargas del ordenador siguen
+  donde se quedaron al cerrar la app.
+
 ## 1.3.1-beta.3 — Tendencias al día
 
 - La barra de «Tendencias de hoy» se actualiza al volver al inicio o a la app
