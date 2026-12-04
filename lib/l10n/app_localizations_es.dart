@@ -19367,6 +19367,93 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get originalTitleModeParentheses => 'Show in Parentheses';
+
+  @override
+  String get readerLayoutSingle => 'Single';
+
+  @override
+  String get readerLayoutTwoPage => 'Two-page';
+
+  @override
+  String get readerLayoutVertical => 'Vertical';
+
+  @override
+  String get readerRightToLeft => 'Right to left (manga)';
+
+  @override
+  String get readerLeftToRight => 'Left to right';
+
+  @override
+  String get readerThumbnails => 'Thumbnails';
+
+  @override
+  String get readerHighlight => 'Highlight';
+
+  @override
+  String get readerHighlightSaved => 'Highlight saved';
+
+  @override
+  String get readerTextSelected => 'Text selected';
+
+  @override
+  String get readerSearchInDocument => 'Search in document';
+
+  @override
+  String get readerContents => 'Contenido';
+
+  @override
+  String get readerHighlights => 'Highlights';
+
+  @override
+  String get readerNoHighlights => 'No highlights yet';
+
+  @override
+  String get readerSettings => 'Reading settings';
+
+  @override
+  String get readerThemeOriginal => 'Original';
+
+  @override
+  String get readerThemePaper => 'Papel';
+
+  @override
+  String get readerThemeQuiet => 'Tranquilo';
+
+  @override
+  String get readerThemeCalm => 'Sereno';
+
+  @override
+  String get readerThemeNight => 'Noche';
+
+  @override
+  String get readerFontSystem => 'Sistema';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get readerFontSans => 'Sans';
+
+  @override
+  String get readerFontMono => 'Mono';
+
+  @override
+  String get readerJustify => 'Justificar';
+
+  @override
+  String get readerBold => 'Negrita';
+
+  @override
+  String get readerScroll => 'Scroll';
+
+  @override
+  String get readerInvertColors => 'Invert colors';
+
+  @override
+  String get readerMarkRead => 'Mark read';
+
+  @override
+  String get readerReload => 'Reload';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).
@@ -27300,6 +27387,12 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get originalTitleModeOff => 'Apagado';
+
+  @override
+  String get readerThemeOriginal => 'Original';
+
+  @override
+  String get readerFontMono => 'Mono';
 }
 
 /// The translations for Spanish Castilian, as used in Argentina (`es_AR`).
@@ -46643,6 +46736,54 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
 
   @override
   String get originalTitleModeParentheses => 'Mostrar entre paréntesis';
+
+  @override
+  String get readerLayoutVertical => 'Vertical';
+
+  @override
+  String get readerRightToLeft => 'Derecha a izquierda (manga)';
+
+  @override
+  String get readerLeftToRight => 'Izquierda a derecha';
+
+  @override
+  String get readerContents => 'Contenido';
+
+  @override
+  String get readerThemeOriginal => 'Original';
+
+  @override
+  String get readerThemePaper => 'Papel';
+
+  @override
+  String get readerThemeQuiet => 'Silencioso';
+
+  @override
+  String get readerThemeCalm => 'Tranquilo';
+
+  @override
+  String get readerThemeNight => 'Noche';
+
+  @override
+  String get readerFontSystem => 'Sistema';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get readerFontSans => 'Sans';
+
+  @override
+  String get readerFontMono => 'Mono';
+
+  @override
+  String get readerJustify => 'Justificar';
+
+  @override
+  String get readerBold => 'Negrita';
+
+  @override
+  String get readerInvertColors => 'Invertir colores';
 }
 
 /// The translations for Spanish Castilian, as used in the Dominican Republic (`es_DO`).
@@ -54373,6 +54514,12 @@ class AppLocalizationsEsDo extends AppLocalizationsEs {
 
   @override
   String get originalTitleModeOff => 'Apagado';
+
+  @override
+  String get readerThemeOriginal => 'Original';
+
+  @override
+  String get readerFontMono => 'Mononucleosis infecciosa';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
@@ -62171,4 +62318,10 @@ class AppLocalizationsEsMx extends AppLocalizationsEs {
 
   @override
   String get originalTitleModeOff => 'Apagado';
+
+  @override
+  String get readerThemeOriginal => 'Original';
+
+  @override
+  String get readerFontMono => 'Mononucleosis infecciosa';
 }

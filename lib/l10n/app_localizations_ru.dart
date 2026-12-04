@@ -19485,4 +19485,91 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get originalTitleModeParentheses => 'Показывать в скобках';
+
+  @override
+  String get readerLayoutSingle => 'Single';
+
+  @override
+  String get readerLayoutTwoPage => 'Two-page';
+
+  @override
+  String get readerLayoutVertical => 'Вертикально';
+
+  @override
+  String get readerRightToLeft => 'Right to left (manga)';
+
+  @override
+  String get readerLeftToRight => 'Left to right';
+
+  @override
+  String get readerThumbnails => 'Thumbnails';
+
+  @override
+  String get readerHighlight => 'Highlight';
+
+  @override
+  String get readerHighlightSaved => 'Highlight saved';
+
+  @override
+  String get readerTextSelected => 'Text selected';
+
+  @override
+  String get readerSearchInDocument => 'Search in document';
+
+  @override
+  String get readerContents => 'Содержимое';
+
+  @override
+  String get readerHighlights => 'Highlights';
+
+  @override
+  String get readerNoHighlights => 'No highlights yet';
+
+  @override
+  String get readerSettings => 'Reading settings';
+
+  @override
+  String get readerThemeOriginal => 'Оригинал';
+
+  @override
+  String get readerThemePaper => 'Paper';
+
+  @override
+  String get readerThemeQuiet => 'Quiet';
+
+  @override
+  String get readerThemeCalm => 'Спокойный';
+
+  @override
+  String get readerThemeNight => 'Night';
+
+  @override
+  String get readerFontSystem => 'Система';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get readerFontSans => 'Sans';
+
+  @override
+  String get readerFontMono => 'Моно';
+
+  @override
+  String get readerJustify => 'Justify';
+
+  @override
+  String get readerBold => 'Bold';
+
+  @override
+  String get readerScroll => 'Scroll';
+
+  @override
+  String get readerInvertColors => 'Invert colors';
+
+  @override
+  String get readerMarkRead => 'Mark read';
+
+  @override
+  String get readerReload => 'Reload';
 }

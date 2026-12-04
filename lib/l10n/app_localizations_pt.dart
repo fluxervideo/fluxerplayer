@@ -19277,6 +19277,93 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get originalTitleModeParentheses => 'Show in Parentheses';
+
+  @override
+  String get readerLayoutSingle => 'Single';
+
+  @override
+  String get readerLayoutTwoPage => 'Two-page';
+
+  @override
+  String get readerLayoutVertical => 'Vertical';
+
+  @override
+  String get readerRightToLeft => 'Right to left (manga)';
+
+  @override
+  String get readerLeftToRight => 'Left to right';
+
+  @override
+  String get readerThumbnails => 'Thumbnails';
+
+  @override
+  String get readerHighlight => 'Highlight';
+
+  @override
+  String get readerHighlightSaved => 'Highlight saved';
+
+  @override
+  String get readerTextSelected => 'Text selected';
+
+  @override
+  String get readerSearchInDocument => 'Search in document';
+
+  @override
+  String get readerContents => 'Contents';
+
+  @override
+  String get readerHighlights => 'Highlights';
+
+  @override
+  String get readerNoHighlights => 'No highlights yet';
+
+  @override
+  String get readerSettings => 'Reading settings';
+
+  @override
+  String get readerThemeOriginal => 'Original';
+
+  @override
+  String get readerThemePaper => 'Paper';
+
+  @override
+  String get readerThemeQuiet => 'Quiet';
+
+  @override
+  String get readerThemeCalm => 'Calm';
+
+  @override
+  String get readerThemeNight => 'Night';
+
+  @override
+  String get readerFontSystem => 'System';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get readerFontSans => 'Sans';
+
+  @override
+  String get readerFontMono => 'Mono';
+
+  @override
+  String get readerJustify => 'Justify';
+
+  @override
+  String get readerBold => 'Bold';
+
+  @override
+  String get readerScroll => 'Scroll';
+
+  @override
+  String get readerInvertColors => 'Invert colors';
+
+  @override
+  String get readerMarkRead => 'Mark read';
+
+  @override
+  String get readerReload => 'Reload';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -34640,6 +34727,24 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get originalTitleModeOff => 'Desativado';
+
+  @override
+  String get readerLayoutVertical => 'Vertical';
+
+  @override
+  String get readerContents => 'Conteúdo';
+
+  @override
+  String get readerThemeOriginal => 'Original';
+
+  @override
+  String get readerThemeCalm => 'Calmo';
+
+  @override
+  String get readerFontSystem => 'Sistema';
+
+  @override
+  String get readerFontMono => 'Mono';
 }
 
 /// The translations for Portuguese, as used in Portugal (`pt_PT`).
@@ -48307,4 +48412,19 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get originalTitleModeOff => 'Desligado';
+
+  @override
+  String get readerLayoutVertical => 'Vertical';
+
+  @override
+  String get readerContents => 'Conteúdo';
+
+  @override
+  String get readerThemeOriginal => 'Original';
+
+  @override
+  String get readerThemeCalm => 'Calmo';
+
+  @override
+  String get readerFontMono => 'Mono';
 }

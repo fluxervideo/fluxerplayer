@@ -914,7 +914,7 @@
     "@save": {
         "description": "Save action button label"
     },
-    "moreLikeThis": "Daugiau panašaus",
+    "moreLikeThis": "Daugiau panašių",
     "@moreLikeThis": {
         "description": "Section header for similar items"
     },
@@ -2612,7 +2612,7 @@
     "@serverSettingsUsersLibraries": {
         "description": "Administration section description"
     },
-    "customization": "Tinkinimas",
+    "customization": "Individualizavimas",
     "@customization": {
         "description": "Customization section title"
     },
@@ -2632,7 +2632,7 @@
     "@pluginAndRequests": {
         "description": "Integrations section description"
     },
-    "customizeAccountPlaybackInterface": "Tinkinkite paskyros, atkūrimo ir sąsajos elgseną",
+    "customizeAccountPlaybackInterface": "Tinkinkite paskyros, atkūrimo ir sąsajos nustatymus",
     "@customizeAccountPlaybackInterface": {
         "description": "Settings screen subtitle"
     },
@@ -2967,7 +2967,7 @@
     "@advancedMpv": {
         "description": "Section title for advanced mpv settings"
     },
-    "enableCustomMpvConf": "Įjungti pasirinktinį mpv.conf",
+    "enableCustomMpvConf": "Įjungti individualų mpv.conf",
     "@enableCustomMpvConf": {
         "description": "Setting for custom mpv.conf"
     },
@@ -3076,7 +3076,7 @@
     "@skipForwardLength": {
         "description": "Setting for skip forward length"
     },
-    "customMpvConfPath": "Pasirinktinis mpv.conf kelias",
+    "customMpvConfPath": "Individualaus mpv.conf keliass",
     "@customMpvConfPath": {
         "description": "Setting for custom mpv.conf path"
     },
@@ -3124,11 +3124,11 @@
     "@textStrokeColor": {
         "description": "Setting for subtitle text stroke color"
     },
-    "subtitleCustomization": "Subtitrų pritaikymas",
+    "subtitleCustomization": "Subtitrų individualizavimas",
     "@subtitleCustomization": {
         "description": "Title of the subtitle customization screen"
     },
-    "subtitleCustomizationDescription": "Tinkinkite subtitrų išvaizdą",
+    "subtitleCustomizationDescription": "Keiskite subtitrų išvaizdą",
     "@subtitleCustomizationDescription": {
         "description": "Subtitle for the subtitle customization tile"
     },
@@ -4047,11 +4047,11 @@
     "@discoverRows": {
         "description": "Section title for discover rows"
     },
-    "discoverRowsDescriptionPlugin": "Įjunkite eilutes, kurias norite matyti Seerr pagrindiniame puslapyje. Vilkite, kad pertvarkytumėte. Pasirinktinė tvarka sinchronizuojama su Moonbase.",
+    "discoverRowsDescriptionPlugin": "Įjunkite eilutes, kurios bus rodomos Seerr pagrindiniame puslapyje. Vilkite, kad pakeistumėte tvarką. Individuali tvarka sinchronizuojama su Moonbase.",
     "@discoverRowsDescriptionPlugin": {
         "description": "Description for discover rows with plugin"
     },
-    "discoverRowsDescription": "Įjunkite eilutes, kurias norite matyti Seerr pagrindiniame puslapyje. Vilkite, kad pertvarkytumėte. Pasirinktinė tvarka sinchronizuojama su Moonbase.",
+    "discoverRowsDescription": "Įjunkite eilutes, kurios bus rodomos Seerr pagrindiniame puslapyje. Vilkite, kad pakeistumėte tvarką. Individuali tvarka sinchronizuojama su Moonbase.",
     "@discoverRowsDescription": {
         "description": "Description for discover rows without plugin"
     },
@@ -4654,7 +4654,7 @@
     },
     "adminNoActivityEntries": "Nėra veiklos įrašų",
     "adminEditDeviceName": "Redaguoti įrenginio pavadinimą",
-    "adminCustomName": "Pasirinktinis pavadinimas",
+    "adminCustomName": "Individualus vardas",
     "adminDeviceNameUpdated": "Įrenginio pavadinimas atnaujintas",
     "adminDeviceUpdateFailed": "Nepavyko atnaujinti įrenginio: {error}",
     "@adminDeviceUpdateFailed": {
@@ -5302,9 +5302,9 @@
     "adminBrandingLoadFailed": "Nepavyko įkelti prekės ženklo nustatymų",
     "adminLoginDisclaimer": "Prisijungimo atsisakymas",
     "adminLoginDisclaimerHint": "HTML rodomas po prisijungimo forma",
-    "adminCustomCss": "Tinkintas CSS",
-    "adminCustomCssHint": "Tinkintas CSS, pritaikytas žiniatinklio sąsajai",
-    "adminEnableSplashScreen": "Įgalinti prisilietimo ekraną",
+    "adminCustomCss": "Individualus CSS",
+    "adminCustomCssHint": "Individualus CSS, taikomas žiniatinklio sąsajai",
+    "adminEnableSplashScreen": "Įjungti paleisties ekraną",
     "adminStreamingSaved": "Srautinio perdavimo nustatymai išsaugoti",
     "adminStreamingLoadFailed": "Nepavyko įkelti srautinio perdavimo nustatymų",
     "adminStreamingDescription": "Nustatykite visuotinius nuotolinio ryšio srautinio perdavimo pralaidumo apribojimus.",
@@ -5316,7 +5316,7 @@
     "adminHardwareAcceleration": "Aparatinis spartinimas",
     "adminVaapiDevice": "VA-API įrenginys",
     "adminEnableHardwareEncoding": "Įjungti aparatinį kodavimą",
-    "adminEnableHardwareDecoding": "Įjungti aparatinį kodavimą",
+    "adminEnableHardwareDecoding": "Įjungti aparatinį dekodavimą:",
     "adminEncodingThreads": "Kodavimo gijos",
     "adminAutomatic": "0 = automatinis",
     "adminTranscodingTempPath": "Perkodavimo temp kelias",
@@ -5900,9 +5900,9 @@
     "adminBrandingTitle": "Prekės ženklas",
     "adminBrandingLoginDisclaimer": "Prisijungimo atsisakymas",
     "adminBrandingLoginDisclaimerHint": "HTML rodomas po prisijungimo forma",
-    "adminBrandingCustomCss": "Tinkintas CSS",
-    "adminBrandingCustomCssHint": "Tinkintas CSS, pritaikytas žiniatinklio sąsajai",
-    "adminBrandingEnableSplash": "Įgalinti prisilietimo ekraną",
+    "adminBrandingCustomCss": "Individualus CSS",
+    "adminBrandingCustomCssHint": "Individualus CSS, taikomas žiniatinklio sąsajai",
+    "adminBrandingEnableSplash": "Įjungti paleisties ekraną",
     "adminPlaybackHwAccel": "Aparatinis spartinimas",
     "adminPlaybackHwAccelLabel": "Aparatinis spartinimas",
     "adminPlaybackEnableHwEncoding": "Įjungti aparatinį kodavimą",
@@ -6507,7 +6507,7 @@
     "settingsOfflineDownloads": "Atsisiuntimai neprisijungus",
     "settingsHigh": "Aukštas",
     "settingsLow": "Žemas",
-    "settingsCustomPath": "Pasirinktinis kelias",
+    "settingsCustomPath": "Individualus kelias",
     "settingsEnterDownloadFolderPath": "Įveskite atsisiuntimo aplanko kelią",
     "settingsConcurrentDownloads": "Vienu metu vykstantys atsisiuntimai",
     "settingsConcurrentDownloadsDescription": "Didžiausias vienu metu atsisiunčiamų elementų skaičius.",
@@ -7384,7 +7384,7 @@
     "@customThemeTitle": {
         "description": "Title for the custom theme settings section"
     },
-    "customThemeSubtitle": "Pasirinktinės temos keičia vaizdo elementus visoje Moonfin programoje. Pasirinkite vieną iš šių parinkčių pagal savo stilių.",
+    "customThemeSubtitle": "Individualios temos keičia vaizdinius elementus visoje Moonfin programoje. Pasirinkite vieną iš šių parinkčių pagal savo stilių.",
     "@customThemeSubtitle": {
         "description": "Description under custom themes section"
     },
@@ -8398,10 +8398,10 @@
     "adminGuideRefreshUnavailable": "Gido atnaujinimo užduotis šiame serveryje nepasiekiama.",
     "adminMetadataIdentify": "Identifikuoti",
     "adminBrandingSplashUpload": "Įkelti vaizdą",
-    "adminBrandingSplashUploaded": "Pasveikinimo ekranas atnaujintas",
-    "adminBrandingSplashUploadFailed": "Nepavyko įkelti pasveikinimo ekrano",
-    "adminBrandingSplashDeleted": "Pasveikinimo ekranas pašalintas",
-    "adminBrandingNoSplash": "Pasirinktinio pasveikinimo ekrano nėra",
+    "adminBrandingSplashUploaded": "Paleisties ekranas atnaujintas",
+    "adminBrandingSplashUploadFailed": "Nepavyko įkelti paleisties ekrano",
+    "adminBrandingSplashDeleted": "Paleisties ekranas pašalintas",
+    "adminBrandingNoSplash": "Nėra individualaus paleisties ekrano",
     "adminPlaybackQsvDevice": "QSV įrenginys",
     "adminPlaybackEnhancedNvdec": "Įjungti patobulintą NVDEC dekoderį",
     "adminPlaybackPreferNativeDecoder": "Teikti pirmenybę sistemos aparatiniam dekoderiui",
@@ -8694,7 +8694,7 @@
     "audiobookSleepTimer": "Miego laikmatis",
     "audiobookSleepOff": "Išjungta",
     "audiobookSleepEndOfChapter": "Skyriaus pabaigoje",
-    "audiobookSleepCustom": "Pasirinktinis",
+    "audiobookSleepCustom": "Individualus",
     "audiobookSleepRemaining": "Liko {remaining}",
     "@audiobookSleepRemaining": {
         "placeholders": {
@@ -8876,7 +8876,7 @@
     "sortAlphabetical": "Pagal abėcėlę",
     "sortReleaseAscending": "Išleidimo tvarka (didėjančiai)",
     "sortReleaseDescending": "Išleidimo tvarka (mažėjančiai)",
-    "sortCustomDragDrop": "Pasirinktinė (vilkimu)",
+    "sortCustomDragDrop": "Individualus (vilkti ir paleisti)",
     "playlistSortOptions": "Grojaraščio rikiavimo parinktys",
     "resetSort": "Atstatyti rikiavimą",
     "rewatchSeasonEpisode": "Žiūrėti iš naujo S{season}:E{episode}",
@@ -9189,7 +9189,7 @@
     "@detailSectionCollections": {
         "description": "Details screen section: the collections an item belongs to"
     },
-    "detailSectionMoreLikeThis": "Daugiau panašaus",
+    "detailSectionMoreLikeThis": "Daugiau panašių",
     "@detailSectionMoreLikeThis": {
         "description": "Details screen section: similar items from the library"
     },
@@ -11238,5 +11238,134 @@
     "themePreviewKeep": "Laikyti",
     "@themePreviewKeep": {
         "description": "Button in the theme preview bar that picks the theme being previewed"
-    }
+    },
+    "timesUpBackIn": "{minutes, plural, =1{Grįšime po 1 minutės} one{Grįšime po {minutes} minutės} few{Grįšime po {minutes} minučių} other{Grįšime po {minutes} minučių}}",
+    "@timesUpBackIn": {
+        "description": "Countdown on the Time's up screen when the user's access schedule opens again in less than an hour",
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "siloPasswordChangeTooShort": "{count, plural, =1{Naudokite bent 1 simbolį} one{Naudokite bent {count} simbolį} few{Naudokite bent {count} simbolius} other{Naudokite bent {count} simbolių}}",
+    "@siloPasswordChangeTooShort": {
+        "description": "Error in the Silo change-password dialog when the new password is shorter than the server allows",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "playlistFilterActiveCount": "{count, plural, =1{1 aktyvus} one{{count} aktyvus} few{{count} aktyvūs} other{{count} aktyvių}}",
+    "@playlistFilterActiveCount": {
+        "description": "Indicator of how many filters are currently active on a playlist",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "readerLayoutVertical": "Vertikali",
+    "@readerLayoutVertical": {
+        "description": "Comic reader layout where pages run down one long strip you scroll, like a webtoon"
+    },
+    "readerThemeOriginal": "Originalus",
+    "@readerThemeOriginal": {
+        "description": "Book reader page color that follows the app light or dark theme"
+    },
+    "readerFontMono": "Mono",
+    "@readerFontMono": {
+        "description": "Book reader font choice for a monospaced typeface"
+    },
+    "recordPromptStarted": "{minutes, plural, =1{Ši transliacija prasidėjo prieš 1 minutę, todėl įrašas praleis pradžią.} one{Ši transliacija prasidėjo prieš {minutes} minutę, todėl įrašas praleis pradžią.} few{Ši transliacija prasidėjo prieš {minutes} minutes, todėl įrašas praleis pradžią.} other{Ši transliacija prasidėjo prieš {minutes} minučių, todėl įrašas praleis pradžią.}}",
+    "@recordPromptStarted": {
+        "description": "First line of the Record prompt, saying how long ago the program started",
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "loadingAnimationDescription": "Individualizuokite įkėlimo animacijas, naudojamas visoje Moonfin programoje",
+    "@loadingAnimationDescription": {
+        "description": "Description for loading animation customization settings"
+    },
+    "actionButtonsOnScreenDescription": "Individualizuokite, kiek veiksmų mygtukų rodoma, kol likusieji sutalpinami į meniu „Daugiau veiksmų“.",
+    "@actionButtonsOnScreenDescription": {
+        "description": "Subtitle explaining how action buttons overflow into More Actions"
+    },
+    "homeRowsPaddingDescription": "Nustatykite tarpų dydį tarp pagrindinio ekrano eilučių",
+    "@homeRowsPaddingDescription": {
+        "description": "Description for home rows padding setting"
+    },
+    "adminNetworkingExternalDomainHelp": "Domenas arba dinaminio DNS pavadinimas nuotoliniam prisijungimui, be protokolo ir prievado. Jo reikia individualiam sertifikatui.",
+    "adminCinemaIntrosCustom": "Individualios įžangos",
+    "adminCinemaIntrosCustomPath": "Individualių įžangų aplankas",
+    "adminCinemaIntrosCustomPathHelp": "Vaizdo įrašų aplankas. Vienas atsitiktinai pasirenkamas ir paleidžiamas po anonsų.",
+    "adminCameraUploadPathHelp": "Palikite tuščią, kad būtų naudojamas numatytasis aplankas. Individualus aplankas taip pat turi būti pridėtas kaip biblioteka.",
+    "adminLibUseCustomTagDelimiters": "Naudoti individualų žymų skyriklį",
+    "adminLibCustomTagDelimiters": "Individualus žymų skyriklis",
+    "adminLibCustomTagDelimitersHelp": "Simboliai, kurie laikomi žymas skiriančiais skyrikliais.",
+    "adminBrandingSplashSizeHint": "Individualių paveikslėlių kraštinių santykis turėtų būti 16x9, o mažiausias dydis – 1920x1080.",
+    "adminNetworkingCustomCertPath": "Individualaus SSL sertifikato kelias",
+    "adminNetworkingCertPathHelp": "Kelias iki PKCS #12 failo su sertifikatu ir privačiuoju raktu, skirto TLS individualiame domene.",
+    "adminPageDescBranding": "Prisijungimo pranešimas, individualus CSS, pradžios ekranas",
+    "adminMetadataFieldCustomRating": "Individualus įvertinimas",
+    "modernCardsOnMyMediaRowDescription": "Rodyti individualizuojamus plakatus, kurie pasirinkus išsiplečia. Išjunkite, kad visada būtų rodoma horizontali miniatiūra.",
+    "sinceYouWatched": "Pagal tai, ką žiūrėjote",
+    "@sinceYouWatched": {
+        "description": "Settings section header for the Since You Watched rows"
+    },
+    "sinceYouWatchedRowTitle": "Pagal tai, ką žiūrėjote",
+    "@sinceYouWatchedRowTitle": {
+        "description": "Home row title for a Since You Watched row before its source item is known"
+    },
+    "sinceYouWatchedItemRowTitle": "Pagal tai, ką žiūrėjote „{title}“",
+    "@sinceYouWatchedItemRowTitle": {
+        "description": "Home row title for recommendations based on an item the user watched",
+        "placeholders": {
+            "title": {
+                "type": "String"
+            }
+        }
+    },
+    "sinceYouWatchedRowNumber": "Eilutė „Pagal tai, ką žiūrėjote“ {number}",
+    "@sinceYouWatchedRowNumber": {
+        "description": "Name of one of the Since You Watched rows in the home sections list",
+        "placeholders": {
+            "number": {
+                "type": "int"
+            }
+        }
+    },
+    "displaySinceYouWatchedRows": "Rodyti eilutes „Pagal tai, ką žiūrėjote“",
+    "displaySinceYouWatchedRowsSubtitle": "Rodyti ir individualizuoti eilutes „Pagal tai, ką žiūrėjote“ pagrindinio ekrano skiltyse.",
+    "sinceYouWatchedNumRowsDescription": "Pasirinkite, kiek eilučių „Pagal tai, ką žiūrėjote“ rodyti (1-5)",
+    "sinceYouWatchedSourceDescription": "Pasirinkite rekomendacijų šaltinį (Moonfin rekomenduoja – individualus vietinis algoritmas, Serverio rekomendacijos iš jūsų medijos serverio arba TMDb panašumo rodikliai). Pastaba: internetinėms rekomendacijoms reikalinga Seerr integracija.",
+    "setupTourBulletThemes": "Individualios temos",
+    "@setupTourBulletThemes": {
+        "description": "Bullet on the closing setup screen for custom themes"
+    },
+    "moonbaseFeatureRows": "Individualios eilutės iš jūsų mėgstamiausių sąrašų",
+    "@moonbaseFeatureRows": {
+        "description": "Moonbase dialog feature, rows built from Letterboxd, IMDb, TMDB and MDBList lists"
+    },
+    "settingsSyncSubtitle": "Moonbase papildinio sinchronizavimas ir individualizavimo profiliai",
+    "@settingsSyncSubtitle": {
+        "description": "Subtitle for the Settings Sync entry"
+    },
+    "settingsSavedCustomHomeRowsSection": "Išsaugotos individualios pagrindinio ekrano eilutės",
+    "@settingsSavedCustomHomeRowsSection": {
+        "description": "Section header on the Custom Rows settings screen over the rows the user already saved"
+    },
+    "spotlightMoreActions": "Daugiau veiksmų",
+    "@spotlightMoreActions": {
+        "description": "Tooltip/semantics of the spotlight ellipsis button and the title of the overflow actions menu it opens"
+    },
+    "actionButtonsOnScreenCappedDescription": "Stage rodo daugiausia 5 mygtukus, Quick Look – 6, o Frost – 5 arba 6, priklausomai nuo ekrano. Likusieji yra meniu „Daugiau“.",
+    "@actionButtonsOnScreenCappedDescription": {
+        "description": "Subtitle of Action Buttons on Screen while Stage, Quick Look or Frost is the details style, since those styles cap the row"
+    },
+    "adminTranscodingDecodingFor": "Įjungti aparatinį dekodavimą"
 }

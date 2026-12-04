@@ -19343,4 +19343,91 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get originalTitleModeParentheses => 'Näytä suluissa';
+
+  @override
+  String get readerLayoutSingle => 'Single';
+
+  @override
+  String get readerLayoutTwoPage => 'Two-page';
+
+  @override
+  String get readerLayoutVertical => 'Pystysuora';
+
+  @override
+  String get readerRightToLeft => 'Oikealta vasemmalle (manga)';
+
+  @override
+  String get readerLeftToRight => 'Vasemmalta oikealle';
+
+  @override
+  String get readerThumbnails => 'Thumbnails';
+
+  @override
+  String get readerHighlight => 'Highlight';
+
+  @override
+  String get readerHighlightSaved => 'Highlight saved';
+
+  @override
+  String get readerTextSelected => 'Text selected';
+
+  @override
+  String get readerSearchInDocument => 'Search in document';
+
+  @override
+  String get readerContents => 'Sisältö';
+
+  @override
+  String get readerHighlights => 'Highlights';
+
+  @override
+  String get readerNoHighlights => 'No highlights yet';
+
+  @override
+  String get readerSettings => 'Reading settings';
+
+  @override
+  String get readerThemeOriginal => 'Alkuperäinen';
+
+  @override
+  String get readerThemePaper => 'Paperi';
+
+  @override
+  String get readerThemeQuiet => 'Hiljainen';
+
+  @override
+  String get readerThemeCalm => 'Rauhallinen';
+
+  @override
+  String get readerThemeNight => 'Yö';
+
+  @override
+  String get readerFontSystem => 'Järjestelmä';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get readerFontSans => 'Sans';
+
+  @override
+  String get readerFontMono => 'Mono';
+
+  @override
+  String get readerJustify => 'Tasaa';
+
+  @override
+  String get readerBold => 'Lihavoitu';
+
+  @override
+  String get readerScroll => 'Scroll';
+
+  @override
+  String get readerInvertColors => 'Käännä värit';
+
+  @override
+  String get readerMarkRead => 'Mark read';
+
+  @override
+  String get readerReload => 'Reload';
 }

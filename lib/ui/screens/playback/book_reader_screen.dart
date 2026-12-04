@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
 import 'package:archive_extract/archive_extract.dart';
@@ -38,7 +40,6 @@ import '../../util/error_message.dart';
 import '../../../l10n/current_app_localizations.dart';
 import '../../../util/system_ui.dart';
 import '../../widgets/adaptive/sf_symbol.dart';
-import '../../widgets/focus/focusable_wrapper.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/reader/epub_js_view.dart';
 import '../../widgets/reader/reader_chrome_bar.dart';
@@ -48,16 +49,8 @@ import '../../widgets/reader/reader_settings_sheet.dart';
 class BookReaderScreen extends StatefulWidget {
   final String itemId;
   final String? serverId;
-  final int? initialPosition;
-  final String? initialMode;
 
-  const BookReaderScreen({
-    super.key,
-    required this.itemId,
-    this.serverId,
-    this.initialPosition,
-    this.initialMode,
-  });
+  const BookReaderScreen({super.key, required this.itemId, this.serverId});
 
   @override
   State<BookReaderScreen> createState() => _BookReaderScreenState();
@@ -86,9 +79,14 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   final TransformationController _comicTransformController =
       TransformationController();
   final ScrollController _comicVerticalController = ScrollController();
-  List<ArchiveFile> _comicEntries = const [];
-  final Map<int, Uint8List> _comicPageCache = {};
+  List<_ComicPage> _comicPages = const [];
+  // A RAR or 7z comic is read from the folder it was extracted to.
+  Directory? _comicWorkspace;
   final Map<int, double> _comicAspectRatios = {};
+  double _comicVerticalWidth = 0;
+  bool? _lastSpreadActive;
+  Offset? _comicDoubleTapAt;
+  int _lastComicWheelMs = 0;
   double? _comicMeasuredAspect;
   int _comicDecodeWidth = 1080;
   int _currentComicPage = 0;
@@ -108,6 +106,8 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   Timer? _overlayHideTimer;
   bool _overlayHovered = false;
   final FocusNode _comicFocusNode = FocusNode(debugLabel: 'comic reader');
+  final FocusNode _epubFocusNode = FocusNode(debugLabel: 'epub reader');
+  final FocusNode _epubContentsFocusNode = FocusNode();
   final Map<_ComicLayout, FocusNode> _comicLayoutFocusNodes = {
     for (final layout in _ComicLayout.values) layout: FocusNode(),
   };
@@ -115,9 +115,19 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   int _currentPdfPage = 1;
   int _pdfPageCount = 0;
   List<String> _epubChapterHtml = const [];
+  // Text length per chapter, how the chapter reader works out its share of
+  // the book.
+  List<int> _epubChapterChars = const [];
+  String? _epubChapterStyleKey;
+  // How far down the current chapter the chapter reader is, 0 to 1.
+  double _epubChapterOffset = 0;
+  int _epubOffsetJumpId = 0;
+  String? _nativeEpubSelection;
+  EdgeInsets _epubInsets = EdgeInsets.zero;
+  Size? _epubInsetsSize;
+  double? _epubScrubFraction;
   int _currentEpubChapter = 0;
   Uint8List? _epubBytes;
-  final Map<String, List<String>> _epubThemeCache = {};
   final ScrollController _epubScrollController = ScrollController();
   bool _epubScrollToBottomOnLoad = false;
   final EpubJsController _epubJs = EpubJsController();
@@ -128,21 +138,20 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   double? _epubStartFraction;
   int _epubStartSection = 0;
   String? _epubCfi;
+  String? _epubTocAnchor;
   double? _epubFraction;
   bool _epubAtEnd = false;
   int? _epubMinutesLeft;
   int? _reportedEpubTicks;
   Timer? _epubSaveDebounce;
   Future<void> _epubSaveChain = Future.value();
-  Timer? _comicStateSaveDebounce;
-  Timer? _pdfPageSaveDebounce;
+  Timer? _pageSaveDebounce;
+  Future<void> _pageSaveChain = Future.value();
   int? _reportedPageIndex;
   List<_BookmarkEntry> _bookmarks = const [];
   List<_HighlightEntry> _highlights = const [];
-  List<({String title, int chapterIndex, int depth})> _epubTocEntries =
-      const [];
+  List<EpubTocEntry> _epubTocEntries = const [];
   List<({String title, int page, int depth})> _pdfOutline = const [];
-  static const int _comicCacheRadius = 3;
   static const double _defaultComicAspect = 0.66;
   static const String _fixedLayoutInvertPrefKey =
       'book_reader_fixed_layout_invert';
@@ -278,9 +287,11 @@ class _BookReaderScreenState extends State<BookReaderScreen>
         PlatformDetection.isLinux;
   }
 
-  bool get _desktopInputEnabled => PlatformDetection.useDesktopUi;
+  // A keyboard or mouse on a phone or tablet works the reader too. TV has its
+  // own remote handling.
+  bool get _desktopInputEnabled => !PlatformDetection.isTV;
 
-  int get _comicPageCount => _comicEntries.length;
+  int get _comicPageCount => _comicPages.length;
 
   bool get _comicVerticalActive =>
       _mode == _ReaderMode.comic && _comicLayout == _ComicLayout.vertical;
@@ -394,10 +405,12 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     HardwareKeyboard.instance.removeHandler(_onAnyKey);
     InlineBackInterceptor.remove(_hideOverlayFromBack);
     if (_epubSaveDebounce != null) _saveEpubPlace();
-    _comicStateSaveDebounce?.cancel();
-    _pdfPageSaveDebounce?.cancel();
+    if (_pageSaveDebounce != null) _savePageProgress();
+    _releaseComicWorkspace();
     _overlayHideTimer?.cancel();
     _comicFocusNode.dispose();
+    _epubFocusNode.dispose();
+    _epubContentsFocusNode.dispose();
     for (final node in _comicLayoutFocusNodes.values) {
       node.dispose();
     }
@@ -412,8 +425,9 @@ class _BookReaderScreenState extends State<BookReaderScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused && _epubSaveDebounce != null) {
-      _saveEpubPlace();
+    if (state == AppLifecycleState.paused) {
+      if (_epubSaveDebounce != null) _saveEpubPlace();
+      if (_pageSaveDebounce != null) _savePageProgress();
     }
     if (state == AppLifecycleState.resumed && !_loading && !_loadingContent) {
       _refreshItem();
@@ -425,6 +439,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       _currentEpubChapter = location.sectionIndex;
       _epubFraction = location.fraction;
       _epubMinutesLeft = location.minutesLeftInSection;
+      _epubTocAnchor = location.tocAnchor;
     });
     _epubCfi = location.cfi;
     _epubAtEnd = location.atEnd;
@@ -432,17 +447,19 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     _epubSaveDebounce = Timer(const Duration(seconds: 2), _saveEpubPlace);
   }
 
-  ({String cfi, int? ticks, DateTime savedAt})? _readEpubJsPlace(
-    SharedPreferences prefs,
-    int bookBytes,
-  ) {
+  /// The place saved on this device: a CFI from epub.js, or a chapter and
+  /// how far down it from the chapter reader.
+  ({String? cfi, int? chapter, double offset, int? ticks, DateTime savedAt})?
+  _readEpubPlace(SharedPreferences prefs, int bookBytes) {
     try {
       final raw = jsonDecode(prefs.getString(_epubJsPlacePrefKey) ?? '');
       // A changed file size means the server has a different copy of the
       // book, where the saved CFI may point anywhere.
       if (raw is! Map || raw['bytes'] != bookBytes) return null;
       return (
-        cfi: raw['cfi'] as String,
+        cfi: raw['cfi'] as String?,
+        chapter: raw['chapter'] as int?,
+        offset: (raw['offset'] as num?)?.toDouble() ?? 0,
         ticks: raw['ticks'] as int?,
         savedAt: DateTime.fromMillisecondsSinceEpoch(raw['savedAt'] as int),
       );
@@ -459,7 +476,9 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     final item = _item;
     final cfi = _epubCfi;
     final bytes = _epubBytes;
-    if (item == null || cfi == null || bytes == null) return;
+    if (item == null || bytes == null || (cfi == null && !_useNativeHtmlEpub)) {
+      return;
+    }
     final fraction = _epubFraction;
     final ticks = fraction != null && _reportsEpubProgress
         ? BookReaderService.epubTicks(fraction)
@@ -472,8 +491,11 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     final savedAt = DateTime.now().millisecondsSinceEpoch;
     // The ticks kept with the place are the last ones the server took, which
     // is how the next open knows the server position is this one.
+    final spot = cfi != null
+        ? {'cfi': cfi}
+        : {'chapter': chapter, 'offset': _epubChapterOffset};
     String place(int? reported) => jsonEncode({
-      'cfi': cfi,
+      ...spot,
       'ticks': reported,
       'bytes': bytes.length,
       'savedAt': savedAt,
@@ -499,37 +521,70 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     _prepareReaderContent();
   }
 
-  Future<void> _reportServerProgress() async {
+  // A scrubber drag settles into one save.
+  void _schedulePageSave() {
+    _pageSaveDebounce?.cancel();
+    _pageSaveDebounce = Timer(
+      const Duration(milliseconds: 400),
+      _savePageProgress,
+    );
+  }
+
+  /// Saves the comic or PDF page on this device and reports it to the
+  /// server. Saves run one after another so an older one can't land last.
+  /// It reads nothing from [context] since it also runs from [dispose].
+  void _savePageProgress() {
+    _pageSaveDebounce?.cancel();
+    _pageSaveDebounce = null;
     final item = _item;
-    final (pageIndex, lastVisibleIndex, pageCount) = switch (_mode) {
-      _ReaderMode.pdf => (
-        _currentPdfPage - 1,
-        _currentPdfPage - 1,
-        _pdfPageCount,
-      ),
-      _ReaderMode.comic => (
-        _currentComicPage,
-        _currentComicPage + (_twoPageSpreadActive ? 1 : 0),
-        _comicPageCount,
-      ),
-      _ => (0, 0, 0),
-    };
-    if (item == null || pageCount <= 0 || pageIndex == _reportedPageIndex) {
-      return;
-    }
+    if (item == null) return;
+    final spread =
+        _lastSpreadActive == true && _comicLayout == _ComicLayout.double;
+    final (pageIndex, lastVisibleIndex, pageCount, pageKey, savedAtKey) =
+        switch (_mode) {
+          _ReaderMode.pdf => (
+            _currentPdfPage - 1,
+            _currentPdfPage - 1,
+            _pdfPageCount,
+            _pdfProgressPrefKey,
+            _pdfSavedAtPrefKey,
+          ),
+          _ReaderMode.comic => (
+            _currentComicPage,
+            _currentComicPage + (spread ? 1 : 0),
+            _comicPageCount,
+            '${_comicProgressKeyPrefix}_page',
+            _comicSavedAtPrefKey,
+          ),
+          _ => (0, 0, 0, '', ''),
+        };
+    if (pageCount <= 0) return;
+    // The PDF reader keeps its page one based.
+    final stored = _mode == _ReaderMode.pdf ? pageIndex + 1 : pageIndex;
     final api = _resolveClient().userLibraryApi;
-    try {
-      // The position goes first so it still saves offline, where markPlayed
-      // throws.
-      await api.updatePlayedPosition(
-        item.id,
-        positionTicks: pageIndex * BookReaderService.ticksPerPage,
-      );
-      if ((lastVisibleIndex + 1) / pageCount >= 0.98) {
-        await api.markPlayed(item.id);
-      }
-      _reportedPageIndex = pageIndex;
-    } catch (_) {}
+
+    _pageSaveChain = _pageSaveChain.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        // Only a page change updates the save time, so reopening can't
+        // outrank a newer page from another device.
+        if (prefs.getInt(pageKey) != stored) {
+          await prefs.setInt(savedAtKey, DateTime.now().millisecondsSinceEpoch);
+        }
+        await prefs.setInt(pageKey, stored);
+        if (pageIndex == _reportedPageIndex) return;
+        // The position goes first so it still saves offline, where
+        // markPlayed throws.
+        await api.updatePlayedPosition(
+          item.id,
+          positionTicks: pageIndex * BookReaderService.ticksPerPage,
+        );
+        _reportedPageIndex = pageIndex;
+        if ((lastVisibleIndex + 1) / pageCount >= 0.98) {
+          await api.markPlayed(item.id);
+        }
+      } catch (_) {}
+    });
   }
 
   Future<void> _loadAndPrepare() async {
@@ -579,6 +634,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
         return;
       }
 
+      if (!mounted) return;
       setState(() {
         _item = item;
         _extension = extension;
@@ -606,12 +662,14 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     Uri? fallbackUriCandidate;
 
     if (_epubSaveDebounce != null) _saveEpubPlace();
+    if (_pageSaveDebounce != null) _savePageProgress();
+    _releaseComicWorkspace();
     setState(() {
       _loadingContent = true;
       _error = null;
       _fallbackMessage = null;
-      _comicEntries = const [];
-      _comicPageCache.clear();
+      _comicPages = const [];
+      _lastSpreadActive = null;
       _comicAspectRatios.clear();
       _comicMeasuredAspect = null;
       _currentComicPage = 0;
@@ -627,7 +685,9 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       _epubChapterHtml = const [];
       _currentEpubChapter = 0;
       _epubBytes = null;
-      _epubThemeCache.clear();
+      _epubChapterChars = const [];
+      _epubChapterStyleKey = null;
+      _epubChapterOffset = 0;
       _epubSectionCount = 0;
       _epubCfi = null;
       _epubFraction = null;
@@ -684,12 +744,12 @@ class _BookReaderScreenState extends State<BookReaderScreen>
           ext == 'cbt' ||
           ext == 'cbr' ||
           ext == 'cb7') {
-        final entries = await _extractComicEntriesForExtension(
+        final pages = await _extractComicPagesForExtension(
           uris,
           headers,
           ext,
         );
-        if (entries.isEmpty) {
+        if (pages.isEmpty) {
           throw StateError(
             currentAppLocalizations().noImagePagesFoundInArchive(ext),
           );
@@ -701,11 +761,10 @@ class _BookReaderScreenState extends State<BookReaderScreen>
 
         setState(() {
           _mode = _ReaderMode.comic;
-          _comicEntries = entries;
+          _comicPages = pages;
         });
 
         await _restoreComicState();
-        _primeComicCacheAround(_currentComicPage);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             _precacheComicNeighbors(_currentComicPage);
@@ -841,25 +900,18 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     }
 
     final prefs = await SharedPreferences.getInstance();
-    final chapterRequested =
-        widget.initialMode == 'epub' && widget.initialPosition != null;
-    final initialChapter = chapterRequested
-        ? widget.initialPosition!
-        : (prefs.getInt(_epubProgressPrefKey) ?? 0);
+    final initialChapter = prefs.getInt(_epubProgressPrefKey) ?? 0;
+    final item = _item;
+    final local = _readEpubPlace(prefs, bytes.length);
+    final serverFraction = item == null || !_reportsEpubProgress
+        ? null
+        : BookReaderService.newerServerEpubFraction(
+            item,
+            localTicks: local?.ticks,
+            localSavedAt: local?.savedAt,
+          );
 
     if (_useEpubJs) {
-      final item = _item;
-      final local = chapterRequested
-          ? null
-          : _readEpubJsPlace(prefs, bytes.length);
-      final serverFraction =
-          chapterRequested || item == null || !_reportsEpubProgress
-          ? null
-          : BookReaderService.newerServerEpubFraction(
-              item,
-              localTicks: local?.ticks,
-              localSavedAt: local?.savedAt,
-            );
       if (!mounted) return;
       setState(() {
         _mode = _ReaderMode.epub;
@@ -876,22 +928,134 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       return;
     }
 
-    final chapterHtml = _resolveEpubChapterHtml(bytes, _currentEpubTheme);
-    final savedChapter = initialChapter.clamp(0, chapterHtml.length - 1);
-
-    if (!mounted) {
-      return;
-    }
+    final chapters = await _buildEpubChapters(bytes);
+    if (!mounted || chapters.html.isEmpty) return;
+    _epubChapterChars = chapters.chars;
+    final (chapter, offset) = serverFraction != null
+        ? _epubChapterAtFraction(serverFraction)
+        : (local?.chapter ?? initialChapter, local?.offset ?? 0.0);
+    final savedChapter = chapter.clamp(0, chapters.html.length - 1);
 
     setState(() {
       _mode = _ReaderMode.epub;
       _webController = null;
       _epubBytes = bytes;
-      _epubChapterHtml = chapterHtml;
+      _epubChapterHtml = chapters.html;
       _currentEpubChapter = savedChapter;
+      _epubChapterOffset = offset;
+      _reportedEpubTicks = local?.ticks;
+      _epubFraction = _epubChapterFraction();
       _webLoadProgress = _useNativeHtmlEpub ? 100 : 0;
     });
+    if (_useNativeHtmlEpub) _jumpToEpubChapterOffset(offset);
     await prefs.setInt(_epubProgressPrefKey, savedChapter);
+  }
+
+  /// The chapter reader's HTML for the current style, built on another
+  /// isolate since it parses the whole book and inlines its images.
+  Future<({List<String> html, List<int> chars})> _buildEpubChapters(
+    Uint8List bytes,
+  ) async {
+    final styleKey = _settings.epubStyleKey;
+    final chapters = await compute(
+      _epubChaptersOf,
+      (bytes, _currentEpubTheme, _epubStyle()),
+    );
+    _epubChapterStyleKey = styleKey;
+    return chapters;
+  }
+
+  static ({List<String> html, List<int> chars}) _epubChaptersOf(
+    (Uint8List, BookDocumentTheme, BookDocumentStyle) args,
+  ) {
+    final html = BookDocumentService.extractEpubChapterHtml(
+      args.$1,
+      theme: args.$2,
+      style: args.$3,
+    );
+    return (html: html, chars: [for (final h in html) _visibleTextLength(h)]);
+  }
+
+  static int _visibleTextLength(String html) => html
+      .replaceAll(RegExp(r'<style[^>]*>.*?</style>', dotAll: true), ' ')
+      .replaceAll(RegExp(r'<[^>]*>'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim()
+      .length;
+
+  /// The chapter reader's share of the book, counted in characters like
+  /// epub.js counts its locations, so a place read here lands close by on
+  /// other devices.
+  double? _epubChapterFraction() {
+    final chars = _epubChapterChars;
+    if (chars.isEmpty) return null;
+    final total = chars.fold<int>(0, (a, b) => a + b);
+    if (total <= 0) return null;
+    final chapter = _currentEpubChapter.clamp(0, chars.length - 1);
+    final before = chars.take(chapter).fold<int>(0, (a, b) => a + b);
+    return ((before + chars[chapter] * _epubChapterOffset) / total)
+        .clamp(0.0, 1.0);
+  }
+
+  /// The chapter, and how far down it, that [fraction] of the book falls in.
+  (int, double) _epubChapterAtFraction(double fraction) {
+    final chars = _epubChapterChars;
+    final total = chars.fold<int>(0, (a, b) => a + b);
+    if (total <= 0) return (0, 0);
+    var target = fraction.clamp(0.0, 1.0) * total;
+    for (var i = 0; i < chars.length; i++) {
+      if (target < chars[i] || i == chars.length - 1) {
+        return (i, chars[i] > 0 ? (target / chars[i]).clamp(0.0, 1.0) : 0);
+      }
+      target -= chars[i];
+    }
+    return (0, 0);
+  }
+
+  /// Scrolls the chapter reader [offset] of the way down its chapter. A long
+  /// chapter takes a few frames to lay out, and a restyled one shows its old
+  /// text until the new one is ready, so the jump repeats until the height
+  /// has held still for a few frames, or the reader scrolls.
+  void _jumpToEpubChapterOffset(double offset) {
+    final jump = ++_epubOffsetJumpId;
+    double? lastMax;
+    double? jumpedTo;
+    var stableFrames = 0;
+    var frames = 0;
+    void attempt() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || jump != _epubOffsetJumpId || ++frames > 240) return;
+        final controller = _epubScrollController;
+        if (controller.hasClients) {
+          final position = controller.position;
+          final max = position.maxScrollExtent;
+          if (max == lastMax) {
+            if (jumpedTo != null && (position.pixels - jumpedTo!).abs() > 1) {
+              return;
+            }
+            if (max > 0 && ++stableFrames >= 8) return;
+          } else {
+            stableFrames = 0;
+            lastMax = max;
+            if (max > 0) controller.jumpTo(jumpedTo = max * offset);
+          }
+        }
+        attempt();
+        WidgetsBinding.instance.scheduleFrame();
+      });
+    }
+
+    attempt();
+  }
+
+  /// Keeps the chapter reader's place after it scrolled or changed chapter.
+  void _onEpubChapterMoved() {
+    setState(() => _epubFraction = _epubChapterFraction());
+    _epubAtEnd =
+        _currentEpubChapter >= _epubChapterHtml.length - 1 &&
+        _epubChapterOffset >= 0.98;
+    _epubSaveDebounce?.cancel();
+    _epubSaveDebounce = Timer(const Duration(seconds: 2), _saveEpubPlace);
   }
 
   bool _shouldAllowEpubNavigation(String url, {required bool isMainFrame}) {
@@ -935,8 +1099,10 @@ class _BookReaderScreenState extends State<BookReaderScreen>
 
     setState(() {
       _currentEpubChapter = clamped;
+      _epubChapterOffset = 0;
       _webLoadProgress = controller == null ? 100 : 0;
     });
+    _onEpubChapterMoved();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_epubProgressPrefKey, clamped);
@@ -954,14 +1120,8 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     await _loadEpubChapter(index);
 
     if (_useNativeHtmlEpub && landAtBottom) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_epubScrollController.hasClients) {
-          return;
-        }
-        _epubScrollController.jumpTo(
-          _epubScrollController.position.maxScrollExtent,
-        );
-      });
+      _epubChapterOffset = 1;
+      _jumpToEpubChapterOffset(1);
     }
   }
 
@@ -1018,7 +1178,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     }
   }
 
-  KeyEventResult _onEpubKey(FocusNode _, KeyEvent event) {
+  KeyEventResult _onEpubKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent || _mode != _ReaderMode.epub) {
       return KeyEventResult.ignored;
     }
@@ -1032,14 +1192,19 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     final isSelect =
         key == LogicalKeyboardKey.select || key == LogicalKeyboardKey.enter;
 
-    // On TV, Select toggles the chrome, and while it is showing the D-pad is
-    // left free to move between the chrome buttons.
+    // On TV, Select toggles the chrome, and while it's showing the D-pad
+    // moves between the chrome buttons. The page covers the whole screen, so
+    // the D-pad can't find the buttons from it and is put on Contents.
     if (PlatformDetection.isTV) {
       if (isSelect) {
         _toggleOverlay();
         return KeyEventResult.handled;
       }
       if (_overlayVisible) {
+        if (node.hasPrimaryFocus && key.isDirectional) {
+          _epubContentsFocusNode.requestFocus();
+          return KeyEventResult.handled;
+        }
         return KeyEventResult.ignored;
       }
     }
@@ -1190,9 +1355,12 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     }
     _overlayHideTimer?.cancel();
     // Take focus out of the hidden bars, so the remote's next press reaches
-    // [_onComicTvKey].
+    // [_onComicTvKey] or [_onEpubKey].
     if (PlatformDetection.isTV && _mode == _ReaderMode.comic) {
       _comicFocusNode.requestFocus();
+    }
+    if (PlatformDetection.isTV && _mode == _ReaderMode.epub) {
+      _epubFocusNode.requestFocus();
     }
   }
 
@@ -1258,10 +1426,12 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   /// Back pops this route before the focus tree sees the key, so the bars
   /// claim it through the interceptor while they're up.
   bool _hideOverlayFromBack() {
-    if (_mode != _ReaderMode.comic ||
+    final hasBars = _mode == _ReaderMode.comic
+        ? _comicPages.isNotEmpty
+        : _mode == _ReaderMode.epub;
+    if (!hasBars ||
         _loading ||
         _loadingContent ||
-        _comicEntries.isEmpty ||
         !_overlayVisible ||
         ModalRoute.of(context)?.isCurrent == false) {
       return false;
@@ -1302,12 +1472,12 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     final back = vertical
         ? key.isUpKey
         : (rtl ? key.isRightKey : key.isLeftKey);
-    if (forward) {
-      _nextComicPage();
-      return KeyEventResult.handled;
-    }
-    if (back) {
-      _previousComicPage();
+    if (forward || back) {
+      if (vertical) {
+        _scrollComicVertical(forward ? 1 : -1);
+      } else {
+        forward ? _nextComicPage() : _previousComicPage();
+      }
       return KeyEventResult.handled;
     }
     if (event is KeyDownEvent) _setOverlayVisible(true);
@@ -1315,8 +1485,9 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   }
 
   Widget _holdOverlayWhileUsed(Widget child) {
+    // A see-through region would also hand a tap on the bars to the page
+    // below, whose double tap holds every press back.
     return MouseRegion(
-      opaque: false,
       hitTestBehavior: HitTestBehavior.deferToChild,
       onEnter: (_) {
         _overlayHovered = true;
@@ -1385,7 +1556,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     }
   }
 
-  Future<List<ArchiveFile>> _extractComicEntriesForExtension(
+  Future<List<_ComicPage>> _extractComicPagesForExtension(
     List<Uri> uris,
     Map<String, String> headers,
     String extension,
@@ -1396,11 +1567,11 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       case 'cbz':
       case 'zip':
       case 'cbt':
-        return _extractComicEntries(bytes, extension);
+        return _extractComicPages(bytes, extension);
       case 'cbr':
-        return _extractCbrEntries(bytes);
+        return _extractCbrPages(bytes);
       case 'cb7':
-        return _extractCb7Entries(bytes);
+        return _extractCb7Pages(bytes);
       default:
         throw UnsupportedError(
           currentAppLocalizations().unsupportedComicArchiveFormat(extension),
@@ -1408,16 +1579,18 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     }
   }
 
-  Future<List<ArchiveFile>> _extractCbrEntries(Uint8List bytes) async {
+  Future<List<_ComicPage>> _extractCbrPages(Uint8List bytes) async {
     // A browser has no temp folder to extract into.
     if (kIsWeb) {
       throw UnsupportedError(
         currentAppLocalizations().cbrExtractionPluginUnavailable,
       );
     }
+    await _sweepComicWorkspaces();
     final workspace = await Directory.systemTemp.createTemp('moonfin_cbr_');
+    final archiveFile = File('${workspace.path}/archive.cbr');
+    var pages = const <_ComicPage>[];
     try {
-      final archiveFile = File('${workspace.path}/archive.cbr');
       await archiveFile.writeAsBytes(bytes, flush: true);
 
       final outputDir = Directory('${workspace.path}/out');
@@ -1428,9 +1601,9 @@ class _BookReaderScreenState extends State<BookReaderScreen>
           archivePath: archiveFile.path,
           destinationPath: outputDir.path,
         );
-        final entries = await _readExtractedComicEntries(outputDir);
-        if (entries.isNotEmpty) {
-          return entries;
+        pages = _readExtractedComicPages(outputDir);
+        if (pages.isNotEmpty) {
+          return pages;
         }
       } catch (_) {}
 
@@ -1464,22 +1637,24 @@ class _BookReaderScreenState extends State<BookReaderScreen>
         throw StateError(message);
       }
 
-      return await _readExtractedComicEntries(outputDir);
+      return pages = _readExtractedComicPages(outputDir);
     } finally {
-      await workspace.delete(recursive: true);
+      await _keepComicWorkspace(workspace, archiveFile, keep: pages.isNotEmpty);
     }
   }
 
-  Future<List<ArchiveFile>> _extractCb7Entries(Uint8List bytes) async {
+  Future<List<_ComicPage>> _extractCb7Pages(Uint8List bytes) async {
     if (!_supportsCb7Extraction) {
       throw UnsupportedError(
         currentAppLocalizations().cb7ExtractionUnavailable,
       );
     }
 
+    await _sweepComicWorkspaces();
     final workspace = await Directory.systemTemp.createTemp('moonfin_cb7_');
+    final archiveFile = File('${workspace.path}/archive.cb7');
+    var pages = const <_ComicPage>[];
     try {
-      final archiveFile = File('${workspace.path}/archive.cb7');
       await archiveFile.writeAsBytes(bytes, flush: true);
 
       final outputDir = Directory('${workspace.path}/out');
@@ -1490,110 +1665,113 @@ class _BookReaderScreenState extends State<BookReaderScreen>
         destinationPath: outputDir.path,
       );
 
-      return await _readExtractedComicEntries(outputDir);
+      return pages = _readExtractedComicPages(outputDir);
     } on MissingPluginException {
       throw UnsupportedError(
         currentAppLocalizations().cb7ExtractionPluginUnavailable,
       );
     } finally {
-      await workspace.delete(recursive: true);
+      await _keepComicWorkspace(workspace, archiveFile, keep: pages.isNotEmpty);
     }
   }
 
-  Future<List<ArchiveFile>> _readExtractedComicEntries(
-    Directory outputDir,
-  ) async {
-    final files =
-        outputDir
-            .listSync(recursive: true, followLinks: false)
-            .whereType<File>()
-            .where((file) => _isImageFileName(file.path))
-            .toList()
-          ..sort(
-            (a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()),
-          );
-
-    final entries = <ArchiveFile>[];
-    for (final file in files) {
-      final data = await file.readAsBytes();
-      final relativeName = file.path
-          .substring(outputDir.path.length + 1)
-          .replaceAll('\\', '/');
-      entries.add(ArchiveFile(relativeName, data.length, data));
-    }
-
-    return entries;
+  /// Pages extracted to [outputDir], read from disk each time one is drawn.
+  List<_ComicPage> _readExtractedComicPages(Directory outputDir) {
+    final files = [
+      for (final file
+          in outputDir
+              .listSync(recursive: true, followLinks: false)
+              .whereType<File>())
+        (
+          file: file,
+          name: file.path
+              .substring(outputDir.path.length + 1)
+              .replaceAll('\\', '/'),
+        ),
+    ].where((e) => BookReaderService.isComicPageName(e.name)).toList()
+      ..sort((a, b) => BookReaderService.compareComicPageNames(a.name, b.name));
+    return [for (final e in files) _ComicPage(e.file.readAsBytesSync)];
   }
 
-  List<ArchiveFile> _extractComicEntries(Uint8List bytes, String extension) {
+  /// Keeps an extracted comic for as long as it's open, or deletes it.
+  Future<void> _keepComicWorkspace(
+    Directory workspace,
+    File archive, {
+    required bool keep,
+  }) async {
+    if (!keep || !mounted) {
+      await workspace.delete(recursive: true).catchError((_) => workspace);
+      return;
+    }
+    await archive.delete().catchError((_) => archive);
+    _releaseComicWorkspace();
+    _comicWorkspace = workspace;
+  }
+
+  void _releaseComicWorkspace() {
+    final workspace = _comicWorkspace;
+    _comicWorkspace = null;
+    workspace?.delete(recursive: true).catchError((_) => workspace);
+  }
+
+  /// A reader that was closed by the system with a RAR or 7z comic open
+  /// leaves its extracted pages behind. A folder a day old is no longer
+  /// read, while a newer one may belong to another window.
+  static Future<void> _sweepComicWorkspaces() async {
+    try {
+      final stale = DateTime.now().subtract(const Duration(days: 1));
+      await for (final entry in Directory.systemTemp.list()) {
+        final name = entry.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+        if (entry is Directory &&
+            (name.startsWith('moonfin_cbr_') ||
+                name.startsWith('moonfin_cb7_')) &&
+            (await entry.stat()).modified.isBefore(stale)) {
+          await entry.delete(recursive: true);
+        }
+      }
+    } catch (_) {}
+  }
+
+  List<_ComicPage> _extractComicPages(Uint8List bytes, String extension) {
     final archive = extension == 'cbt'
         ? TarDecoder().decodeBytes(bytes)
         : ZipDecoder().decodeBytes(bytes);
 
-    return archive.files
-        .where((file) => file.isFile && _isImageFileName(file.name))
-        .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final files =
+        archive.files
+            .where(
+              (file) =>
+                  file.isFile && BookReaderService.isComicPageName(file.name),
+            )
+            .toList()
+          ..sort(
+            (a, b) => BookReaderService.compareComicPageNames(a.name, b.name),
+          );
+    return [
+      for (final file in files)
+        _ComicPage(() {
+          // ArchiveFile.content would keep every page it ever unpacked, so
+          // each read unpacks into a buffer only the image decoder holds.
+          final out = OutputMemoryStream(size: file.size);
+          file.writeContent(out);
+          return out.getBytes();
+        }),
+    ];
   }
 
-  bool _isImageFileName(String name) {
-    final lower = name.toLowerCase();
-    return lower.endsWith('.jpg') ||
-        lower.endsWith('.jpeg') ||
-        lower.endsWith('.png') ||
-        lower.endsWith('.webp') ||
-        lower.endsWith('.gif');
-  }
-
-  Uint8List? _comicPageBytesAt(int index) {
-    final cached = _comicPageCache[index];
-    if (cached != null) {
-      return cached;
-    }
-
-    if (index < 0 || index >= _comicEntries.length) {
-      return null;
-    }
-
-    final bytes = _comicEntries[index].content;
-    _comicPageCache[index] = bytes;
-    _trimComicCache(index);
-    return bytes;
-  }
-
-  void _primeComicCacheAround(int centerIndex) {
-    for (
-      var i = centerIndex - _comicCacheRadius;
-      i <= centerIndex + _comicCacheRadius;
-      i++
-    ) {
-      _comicPageBytesAt(i);
-    }
-    _trimComicCache(centerIndex);
-  }
-
-  void _trimComicCache(int centerIndex) {
-    _comicPageCache.removeWhere(
-      (index, _) => (index - centerIndex).abs() > _comicCacheRadius,
-    );
-  }
-
-  ImageProvider _comicImageProvider(Uint8List bytes) =>
-      ResizeImage(MemoryImage(bytes), width: _comicDecodeWidth);
+  ImageProvider _comicImage(int index, [int? width]) => ResizeImage(
+    _ComicPageImageProvider(_comicPages[index]),
+    width: width ?? _comicDecodeWidth,
+  );
 
   void _precacheComicNeighbors(int centerIndex) {
     if (!mounted) {
       return;
     }
     for (final i in [centerIndex + 1, centerIndex + 2, centerIndex - 1]) {
-      if (i < 0 || i >= _comicPageCount) {
-        continue;
+      if (i >= 0 && i < _comicPageCount) {
+        precacheImage(_comicImage(i), context);
       }
-      final bytes = _comicPageBytesAt(i);
-      if (bytes == null) {
-        continue;
-      }
-      precacheImage(_comicImageProvider(bytes), context);
     }
   }
 
@@ -1685,14 +1863,16 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     );
   }
 
-  Future<void> _addHighlight(String rawText) async {
+  Future<void> _addHighlight(String rawText, {String? cfi}) async {
     final text = rawText.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (text.isEmpty || _mode != _ReaderMode.epub) {
       return;
     }
     final snippet = text.length > 280 ? '${text.substring(0, 280)}…' : text;
     if (_highlights.any(
-      (h) => h.chapterIndex == _currentEpubChapter && h.text == snippet,
+      (h) => cfi != null
+          ? h.cfi == cfi
+          : h.chapterIndex == _currentEpubChapter && h.text == snippet,
     )) {
       return;
     }
@@ -1702,38 +1882,115 @@ class _BookReaderScreenState extends State<BookReaderScreen>
           chapterIndex: _currentEpubChapter,
           text: snippet,
           createdAt: DateTime.now(),
+          cfi: cfi,
         ),
         ..._highlights,
       ];
     });
+    _showEpubMarks();
     await _saveHighlights();
     if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Highlight saved')));
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.readerHighlightSaved)));
     }
   }
 
-  Future<void> _deleteHighlight(int index) async {
-    if (index < 0 || index >= _highlights.length) return;
+  Future<void> _highlightEpubSelection() async {
+    final selected = await _epubJs.selection();
+    if (selected.text.trim().isNotEmpty) {
+      await _addHighlight(selected.text, cfi: selected.cfi);
+    }
+  }
+
+  /// macOS and Windows can't add Highlight to the text menu, so a selection
+  /// offers it below the page instead.
+  void _offerEpubHighlight() {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.readerTextSelected),
+          action: SnackBarAction(
+            label: l10n.readerHighlight,
+            onPressed: _highlightEpubSelection,
+          ),
+        ),
+      );
+  }
+
+  void _showEpubMarks() {
+    if (!_useEpubJs) return;
+    _epubJs.showMarks([
+      for (final h in _highlights)
+        if (h.cfi != null) h.cfi!,
+    ]);
+  }
+
+  Future<void> _deleteHighlight(_HighlightEntry entry) async {
     setState(() {
-      _highlights = [..._highlights]..removeAt(index);
+      _highlights = [..._highlights]..remove(entry);
     });
+    _showEpubMarks();
     await _saveHighlights();
+  }
+
+  Future<void> _jumpToHighlight(_HighlightEntry entry) async {
+    final cfi = entry.cfi;
+    if (cfi != null && _useEpubJs) {
+      await _epubJs.displayCfi(cfi);
+    } else {
+      await _loadEpubChapter(entry.chapterIndex);
+    }
+  }
+
+  /// The table of contents entry the reader is in: the one for the anchor
+  /// epub.js says the page reached, else the first one in the current
+  /// chapter file, or the last one before it when a chapter spans several
+  /// files.
+  int? _currentTocIndex() {
+    final section = _currentEpubChapter;
+    int? before;
+    int? first;
+    for (var i = 0; i < _epubTocEntries.length; i++) {
+      final entry = _epubTocEntries[i];
+      if (entry.chapterIndex == section) {
+        if (_epubTocAnchor != null && entry.anchor == _epubTocAnchor) return i;
+        first ??= i;
+      } else if (entry.chapterIndex < section) {
+        before = i;
+      }
+    }
+    return first ?? before;
+  }
+
+  String? _currentEpubTitle() {
+    final i = _currentTocIndex();
+    return i == null ? null : _epubTocEntries[i].title;
   }
 
   String _currentPositionLabel() {
     final l10n = AppLocalizations.of(context);
     return switch (_mode) {
-      _ReaderMode.epub => l10n.chapterNumber(_currentEpubChapter + 1),
+      _ReaderMode.epub => [
+        ?_currentEpubTitle(),
+        if (_epubFraction != null) '${(_epubFraction! * 100).round()}%',
+      ].join(' · '),
       _ReaderMode.pdf => l10n.pageLabel(_currentPdfPage),
       _ReaderMode.comic => l10n.pageLabel(_currentComicPage + 1),
       _ => l10n.position,
     };
   }
 
+  /// Where a bookmark sorts. An EPUB one sorts by its share of the book,
+  /// which is also how it's told apart from the others.
   int _currentPositionIndex() {
     return switch (_mode) {
+      _ReaderMode.epub when _epubFraction != null =>
+        (_epubFraction! * 100000).round(),
       _ReaderMode.epub => _currentEpubChapter,
       _ReaderMode.pdf => _currentPdfPage,
       _ReaderMode.comic => _currentComicPage,
@@ -1742,11 +1999,19 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   }
 
   Future<void> _addCurrentBookmark() async {
-    final label = _currentPositionLabel();
+    var label = _currentPositionLabel();
+    if (label.isEmpty) {
+      label = AppLocalizations.of(context).chapterNumber(_currentEpubChapter + 1);
+    }
     final position = _currentPositionIndex();
     final mode = _mode;
+    final cfi = mode == _ReaderMode.epub && _useEpubJs ? _epubCfi : null;
 
-    if (_bookmarks.any((b) => b.mode == mode && b.position == position)) {
+    if (_bookmarks.any(
+      (b) =>
+          b.mode == mode &&
+          (cfi != null ? b.cfi == cfi : b.position == position),
+    )) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1764,6 +2029,11 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       position: position,
       label: label,
       createdAt: DateTime.now(),
+      cfi: cfi,
+      chapter: mode == _ReaderMode.epub ? _currentEpubChapter : null,
+      offset: mode == _ReaderMode.epub && cfi == null
+          ? _epubChapterOffset
+          : null,
     );
 
     setState(() {
@@ -1781,10 +2051,9 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     }
   }
 
-  Future<void> _deleteBookmark(int index) async {
-    final updated = List<_BookmarkEntry>.from(_bookmarks)..removeAt(index);
+  Future<void> _deleteBookmark(_BookmarkEntry bookmark) async {
     setState(() {
-      _bookmarks = updated;
+      _bookmarks = [..._bookmarks]..remove(bookmark);
     });
     await _saveBookmarks();
   }
@@ -1792,7 +2061,18 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   Future<void> _jumpToBookmarkPosition(_BookmarkEntry bookmark) async {
     switch (bookmark.mode) {
       case _ReaderMode.epub:
-        await _loadEpubChapter(bookmark.position);
+        final cfi = bookmark.cfi;
+        if (cfi != null && _useEpubJs) {
+          await _epubJs.displayCfi(cfi);
+          return;
+        }
+        // Older bookmarks keep their chapter in the position.
+        await _loadEpubChapter(bookmark.chapter ?? bookmark.position);
+        final offset = bookmark.offset;
+        if (offset != null && _useNativeHtmlEpub) {
+          _epubChapterOffset = offset;
+          _jumpToEpubChapterOffset(offset);
+        }
       case _ReaderMode.pdf:
         await _goToPdfPage(bookmark.position);
       case _ReaderMode.comic:
@@ -1805,10 +2085,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   double _readerProgressFraction() {
     switch (_mode) {
       case _ReaderMode.epub:
-        if (_useEpubJs) return _epubFraction ?? 0;
-        final count = _epubChapterHtml.length;
-        if (count <= 1) return 0;
-        return ((_currentEpubChapter + 1) / count).clamp(0.0, 1.0);
+        return _epubFraction ?? 0;
       case _ReaderMode.pdf:
         if (_pdfPageCount <= 1) return 0;
         return (_currentPdfPage / _pdfPageCount).clamp(0.0, 1.0);
@@ -1828,16 +2105,14 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   int _estimateEpubChapterMinutes() {
     if (_useEpubJs) return _epubMinutesLeft ?? 0;
     if (_currentEpubChapter < 0 ||
-        _currentEpubChapter >= _epubChapterHtml.length) {
+        _currentEpubChapter >= _epubChapterChars.length) {
       return 0;
     }
-    final text = _epubChapterHtml[_currentEpubChapter]
-        .replaceAll(RegExp(r'<[^>]*>'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    if (text.isEmpty) return 0;
-    final words = text.split(' ').length;
-    return (words / 200).ceil().clamp(1, 600);
+    final charsLeft =
+        _epubChapterChars[_currentEpubChapter] * (1 - _epubChapterOffset);
+    if (charsLeft < 1) return 0;
+    // About six characters to a word, read at 200 words a minute.
+    return (charsLeft / 6 / 200).ceil().clamp(1, 600);
   }
 
   String _formatBookmarkDate(DateTime dt, AppLocalizations l10n) {
@@ -1849,15 +2124,10 @@ class _BookReaderScreenState extends State<BookReaderScreen>
 
   Future<void> _restoreComicState() async {
     final prefs = await SharedPreferences.getInstance();
-    final initialPage =
-        (widget.initialMode == 'comic' && widget.initialPosition != null)
-        ? widget.initialPosition!
-        : _newerServerPageIndex(prefs, _comicSavedAtPrefKey) ??
-              prefs.getInt('${_comicProgressKeyPrefix}_page') ??
-              0;
-    final savedPage = initialPage;
-    final savedZoom = prefs.getDouble('${_comicProgressKeyPrefix}_zoom') ?? 1.0;
-
+    final savedPage =
+        _newerServerPageIndex(prefs, _comicSavedAtPrefKey) ??
+        prefs.getInt('${_comicProgressKeyPrefix}_page') ??
+        0;
     final clampedPage = savedPage.clamp(0, _comicPageCount - 1);
 
     if (!mounted) {
@@ -1868,46 +2138,108 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       _currentComicPage = clampedPage;
     });
     _reportedPageIndex = clampedPage;
+    _resetComicZoom();
+    _scheduleComicViewportSync();
+  }
 
-    _setComicZoom(savedZoom);
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_pageController.hasClients) {
+  /// Puts the page view, or the vertical strip, on [_currentComicPage] after
+  /// opening, switching layout, or a resize that turns two-page spreads on
+  /// or off. A spread starts on an even page.
+  void _scheduleComicViewportSync() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _mode != _ReaderMode.comic || _comicPageCount == 0) {
         return;
       }
-
-      final viewport = _viewportFromPageIndex(_currentComicPage);
-      _pageController.jumpToPage(viewport);
-    });
-  }
-
-  Future<void> _saveComicState() async {
-    final item = _item;
-    if (item == null || _mode != _ReaderMode.comic) {
-      return;
-    }
-
-    final prefs = await SharedPreferences.getInstance();
-    final pageKey = '${_comicProgressKeyPrefix}_page';
-    // Only a page change updates the save time, so a zoom can't outrank a
-    // newer page from another device.
-    if (prefs.getInt(pageKey) != _currentComicPage) {
-      await prefs.setInt(
-        _comicSavedAtPrefKey,
-        DateTime.now().millisecondsSinceEpoch,
+      if (_comicVerticalActive) {
+        final page = _currentComicPage;
+        await _measureComicPages(page);
+        if (mounted && _comicVerticalController.hasClients) {
+          _comicVerticalController.jumpTo(_comicVerticalOffsetOf(page));
+        }
+        return;
+      }
+      final page = _pageIndexFromViewport(
+        _viewportFromPageIndex(_currentComicPage),
       );
-    }
-    await prefs.setInt(pageKey, _currentComicPage);
-    await prefs.setDouble('${_comicProgressKeyPrefix}_zoom', _comicZoom);
-
-    await _reportServerProgress();
+      if (page != _currentComicPage) {
+        setState(() => _currentComicPage = page);
+      }
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(_viewportFromPageIndex(page));
+      }
+    });
   }
 
-  void _scheduleComicStateSave() {
-    _comicStateSaveDebounce?.cancel();
-    _comicStateSaveDebounce = Timer(const Duration(milliseconds: 250), () {
-      _saveComicState();
-    });
+  /// Reads the shape of the pages before [end] from their image headers,
+  /// without decoding them, so a jump down the vertical strip knows how tall
+  /// the pages above its target are.
+  Future<void> _measureComicPages(int end) async {
+    final pages = _comicPages;
+    var changed = false;
+    for (var i = 0; i < end && i < pages.length; i++) {
+      if (_comicAspectRatios.containsKey(i)) continue;
+      try {
+        final buffer = await ui.ImmutableBuffer.fromUint8List(pages[i].read());
+        final descriptor = await ui.ImageDescriptor.encoded(buffer);
+        if (descriptor.height > 0) {
+          _comicAspectRatios[i] = descriptor.width / descriptor.height;
+          _comicMeasuredAspect ??= _comicAspectRatios[i];
+          changed = true;
+        }
+        descriptor.dispose();
+        buffer.dispose();
+      } catch (_) {}
+      if (!mounted || !identical(pages, _comicPages)) return;
+    }
+    if (changed) setState(() {});
+  }
+
+  double _comicVerticalExtent(int index) {
+    final aspect =
+        _comicAspectRatios[index] ??
+        _comicMeasuredAspect ??
+        _defaultComicAspect;
+    final width = _comicVerticalWidth > 0
+        ? _comicVerticalWidth
+        : MediaQuery.sizeOf(context).width;
+    return aspect > 0 ? width / aspect : width;
+  }
+
+  double _comicVerticalOffsetOf(int page) {
+    var offset = 0.0;
+    for (var i = 0; i < page && i < _comicPageCount; i++) {
+      offset += _comicVerticalExtent(i);
+    }
+    return offset;
+  }
+
+  /// The page a quarter of the way down the screen, the one being read.
+  int _comicPageAtVerticalOffset(ScrollMetrics metrics) {
+    if (metrics.pixels >= metrics.maxScrollExtent - 1) {
+      return _comicPageCount - 1;
+    }
+    final probe = metrics.pixels + metrics.viewportDimension * 0.25;
+    var end = 0.0;
+    for (var i = 0; i < _comicPageCount; i++) {
+      end += _comicVerticalExtent(i);
+      if (probe < end) return i;
+    }
+    return _comicPageCount - 1;
+  }
+
+  /// Scrolls the vertical strip most of a screen, so a long webtoon page is
+  /// read through instead of skipped.
+  void _scrollComicVertical(int dir) {
+    if (!_comicVerticalController.hasClients) return;
+    final position = _comicVerticalController.position;
+    _comicVerticalController.animateTo(
+      (position.pixels + dir * position.viewportDimension * 0.85).clamp(
+        0.0,
+        position.maxScrollExtent,
+      ),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
   }
 
   Future<void> _goToComicPage(int target) async {
@@ -1918,21 +2250,18 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     final clamped = target.clamp(0, _comicPageCount - 1);
 
     if (_comicVerticalActive) {
-      if (_comicVerticalController.hasClients) {
-        final max = _comicVerticalController.position.maxScrollExtent;
-        final offset = _comicPageCount > 1
-            ? max * (clamped / (_comicPageCount - 1))
-            : 0.0;
+      if (mounted) {
+        setState(() => _currentComicPage = clamped);
+      }
+      _schedulePageSave();
+      await _measureComicPages(clamped);
+      if (mounted && _comicVerticalController.hasClients) {
         await _comicVerticalController.animateTo(
-          offset,
+          _comicVerticalOffsetOf(clamped),
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
         );
       }
-      if (mounted) {
-        setState(() => _currentComicPage = clamped);
-      }
-      await _saveComicState();
       return;
     }
 
@@ -1955,7 +2284,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       });
     }
 
-    await _saveComicState();
+    _schedulePageSave();
   }
 
   int get _comicNavigationStep => _twoPageSpreadActive ? 2 : 1;
@@ -1992,17 +2321,32 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     _setComicZoom(1.0);
   }
 
-  void _setComicZoom(double value) {
-    final clamped = value.clamp(1.0, 5.0);
+  /// Zooms around [focal], a point on screen that stays put, or the middle of
+  /// the screen. The page fills the screen, so the pan is kept to where it
+  /// still covers it.
+  void _setComicZoom(double value, {Offset? focal}) {
+    final scale = value.clamp(1.0, 5.0).toDouble();
+    final matrix = _comicTransformController.value;
+    final oldScale = matrix.getMaxScaleOnAxis();
+    final size = MediaQuery.maybeSizeOf(context) ?? Size.zero;
+    final at = focal ?? size.center(Offset.zero);
+    final move = matrix.getTranslation();
+    final dx = (at.dx - (at.dx - move.x) * scale / oldScale).clamp(
+      size.width * (1 - scale),
+      0.0,
+    );
+    final dy = (at.dy - (at.dy - move.y) * scale / oldScale).clamp(
+      size.height * (1 - scale),
+      0.0,
+    );
     _comicTransformController.value = Matrix4.identity()
-      ..scaleByDouble(clamped, clamped, clamped, 1.0);
+      ..translateByDouble(dx, dy, 0, 1)
+      ..scaleByDouble(scale, scale, 1, 1);
     if (mounted) {
       setState(() {
-        _comicZoom = clamped;
+        _comicZoom = scale;
       });
     }
-
-    _scheduleComicStateSave();
   }
 
   void _zoomComicIn() {
@@ -2017,7 +2361,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     if (_comicZoomed) {
       _resetComicZoom();
     } else {
-      _setComicZoom(2.2);
+      _setComicZoom(2.2, focal: _comicDoubleTapAt);
     }
   }
 
@@ -2037,10 +2381,17 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       if (event.scrollDelta.dy > 0) {
         _zoomComicOut();
       } else {
-        _zoomComicIn();
+        _setComicZoom(_comicZoom + 0.2, focal: event.localPosition);
       }
       return;
     }
+
+    // A wheel flick or a touchpad swipe sends a burst of events, so a burst
+    // turns one page, like the EPUB reader.
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final burstStart = now - _lastComicWheelMs > 250;
+    _lastComicWheelMs = now;
+    if (!burstStart) return;
 
     if (event.scrollDelta.dy > 0) {
       _nextComicPage();
@@ -2057,6 +2408,21 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     }
 
     final key = event.logicalKey;
+    if (_comicVerticalActive) {
+      final shift = HardwareKeyboard.instance.isShiftPressed;
+      if (key == LogicalKeyboardKey.arrowDown ||
+          key == LogicalKeyboardKey.pageDown ||
+          (key == LogicalKeyboardKey.space && !shift)) {
+        _scrollComicVertical(1);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.arrowUp ||
+          key == LogicalKeyboardKey.pageUp ||
+          (key == LogicalKeyboardKey.space && shift)) {
+        _scrollComicVertical(-1);
+        return KeyEventResult.handled;
+      }
+    }
     // The arrows follow the reading direction, like the tap zones do.
     final rtl = _comicDirection == _ComicDirection.rtl;
     final forwardArrow =
@@ -2108,14 +2474,16 @@ class _BookReaderScreenState extends State<BookReaderScreen>
 
     final chapters = <ReaderHubEntry>[];
     if (_mode == _ReaderMode.epub) {
-      for (final e in _epubTocEntries) {
+      final current = _currentTocIndex();
+      for (final (i, e) in _epubTocEntries.indexed) {
         chapters.add(
           ReaderHubEntry(
             title: e.title,
-            trailing: l10n.chapterNumber(e.chapterIndex + 1),
             depth: e.depth,
-            isCurrent: e.chapterIndex == _currentEpubChapter,
-            onTap: () => _loadEpubChapter(e.chapterIndex),
+            isCurrent: i == current,
+            onTap: () => _useEpubJs
+                ? _epubJs.displayAnchor(e.chapterIndex, e.anchor)
+                : _loadEpubChapter(e.chapterIndex),
           ),
         );
       }
@@ -2134,22 +2502,22 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     }
 
     final bookmarks = <ReaderHubEntry>[
-      for (final entry in _bookmarks.asMap().entries)
+      for (final bookmark in _bookmarks)
         ReaderHubEntry(
-          title: entry.value.label,
-          trailing: _formatBookmarkDate(entry.value.createdAt, l10n),
-          onTap: () => _jumpToBookmarkPosition(entry.value),
-          onDelete: () => _deleteBookmark(entry.key),
+          title: bookmark.label,
+          trailing: _formatBookmarkDate(bookmark.createdAt, l10n),
+          onTap: () => _jumpToBookmarkPosition(bookmark),
+          onDelete: () => _deleteBookmark(bookmark),
         ),
     ];
 
     final highlights = <ReaderHubEntry>[
-      for (final entry in _highlights.asMap().entries)
+      for (final highlight in _highlights)
         ReaderHubEntry(
-          title: entry.value.text,
-          trailing: l10n.chapterNumber(entry.value.chapterIndex + 1),
-          onTap: () => _loadEpubChapter(entry.value.chapterIndex),
-          onDelete: () => _deleteHighlight(entry.key),
+          title: highlight.text,
+          trailing: _formatBookmarkDate(highlight.createdAt, l10n),
+          onTap: () => _jumpToHighlight(highlight),
+          onDelete: () => _deleteHighlight(highlight),
         ),
     ];
 
@@ -2212,16 +2580,11 @@ class _BookReaderScreenState extends State<BookReaderScreen>
 
   Future<void> _setComicLayout(_ComicLayout layout) async {
     if (_comicLayout == layout) return;
-    final previousPage = _currentComicPage;
+    _resetComicZoom();
     setState(() => _comicLayout = layout);
+    _scheduleComicViewportSync();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_comicLayoutPrefKey, layout.name);
-
-    if (layout != _ComicLayout.vertical) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _goToComicPage(previousPage);
-      });
-    }
   }
 
   Future<void> _setComicDirection(_ComicDirection direction) async {
@@ -2265,25 +2628,31 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   Future<void> _refreshEpubTheme() async {
     final bytes = _epubBytes;
     // epub.js gets the new style when the reader rebuilds.
-    if (bytes == null || _mode != _ReaderMode.epub || _useEpubJs) {
+    if (bytes == null ||
+        _mode != _ReaderMode.epub ||
+        _useEpubJs ||
+        _epubChapterStyleKey == _settings.epubStyleKey) {
       return;
     }
 
-    final currentIndex = _epubChapterHtml.isEmpty
-        ? 0
-        : _currentEpubChapter.clamp(0, _epubChapterHtml.length - 1);
-    final themed = _resolveEpubChapterHtml(bytes, _currentEpubTheme);
-
-    if (!mounted) {
+    final chapters = await _buildEpubChapters(bytes);
+    if (!mounted || chapters.html.isEmpty) {
       return;
     }
+    final currentIndex = _currentEpubChapter.clamp(
+      0,
+      chapters.html.length - 1,
+    );
 
     setState(() {
-      _epubChapterHtml = themed;
+      _epubChapterHtml = chapters.html;
+      _epubChapterChars = chapters.chars;
       _currentEpubChapter = currentIndex;
     });
+    // The new text reflows the chapter, so keep the share of it read.
+    if (_useNativeHtmlEpub) _jumpToEpubChapterOffset(_epubChapterOffset);
 
-    await _webController?.loadData(data: themed[currentIndex]);
+    await _webController?.loadData(data: chapters.html[currentIndex]);
   }
 
   List<({String title, int page, int depth})> _flattenPdfOutline(
@@ -2299,25 +2668,6 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       result.addAll(_flattenPdfOutline(node.children, depth + 1));
     }
     return result;
-  }
-
-  List<String> _resolveEpubChapterHtml(
-    Uint8List bytes,
-    BookDocumentTheme theme,
-  ) {
-    final key = _settings.epubStyleKey;
-    final cached = _epubThemeCache[key];
-    if (cached != null) {
-      return cached;
-    }
-
-    final chapters = BookDocumentService.extractEpubChapterHtml(
-      bytes,
-      theme: theme,
-      style: _epubStyle(),
-    );
-    _epubThemeCache[key] = chapters;
-    return chapters;
   }
 
   static const _fixedLayoutInvertMatrix = <double>[
@@ -2387,30 +2737,15 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     }
   }
 
-  String _formatDuration(Duration? value) {
-    if (value == null) {
-      return 'Unknown';
-    }
-
-    if (value.inHours > 0) {
-      final minutes = (value.inMinutes % 60).toString().padLeft(2, '0');
-      return '${value.inHours}:$minutes';
-    }
-
-    final minutes = value.inMinutes;
-    final seconds = (value.inSeconds % 60).toString().padLeft(2, '0');
-    return '$minutes:$seconds';
-  }
-
   @override
   Widget build(BuildContext context) {
     if (PlatformDetection.isAppleTV) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
           child: Padding(
-            padding: EdgeInsets.all(48),
+            padding: const EdgeInsets.all(48),
             child: Text(
-              'Reading books is not supported on Apple TV.',
+              AppLocalizations.of(context).bookReadingUnavailableTitle,
               textAlign: TextAlign.center,
             ),
           ),
@@ -2438,7 +2773,6 @@ class _BookReaderScreenState extends State<BookReaderScreen>
         (_extension == null ||
             BookReaderService.isSupportedExtension(_extension));
     final playedPercentage = item?.playedPercentage;
-    final playbackPosition = item?.playbackPosition;
     final hasProgress = (playedPercentage ?? 0) > 0;
     final isPlayed = item?.isPlayed ?? false;
 
@@ -2480,8 +2814,9 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                           if (hasProgress)
                             Chip(
                               label: Text(
-                                '${l10n.percentRead(playedPercentage!.toStringAsFixed(0))}'
-                                '${playbackPosition != null ? ' (${_formatDuration(playbackPosition)})' : ''}',
+                                l10n.percentRead(
+                                  playedPercentage!.toStringAsFixed(0),
+                                ),
                               ),
                             )
                           else if (isPlayed)
@@ -2573,7 +2908,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       backgroundColor: Colors.black,
       body: _loadingContent
           ? const Center(child: CircularProgressIndicator())
-          : _comicEntries.isEmpty
+          : _comicPages.isEmpty
           ? Center(
               child: Text(
                 l10n.noPagesFound,
@@ -2679,6 +3014,13 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   }
 
   Widget _buildComicPaged(AppLocalizations l10n) {
+    // Turning the screen or resizing the window can start or end two-page
+    // spreads, which moves every page to another place in the page view.
+    final spread = _twoPageSpreadActive;
+    if (_lastSpreadActive != null && _lastSpreadActive != spread) {
+      _scheduleComicViewportSync();
+    }
+    _lastSpreadActive = spread;
     return Focus(
       // On TV focus starts on [_comicFocusNode] instead, and the D-pad must
       // never land here, where it couldn't find its way back to the bars.
@@ -2698,17 +3040,15 @@ class _BookReaderScreenState extends State<BookReaderScreen>
           onPageChanged: (viewportIndex) {
             final pageIndex = _pageIndexFromViewport(viewportIndex);
             _resetComicZoom();
-            _primeComicCacheAround(pageIndex);
             _precacheComicNeighbors(pageIndex);
             setState(() {
               _currentComicPage = pageIndex;
             });
-            _saveComicState();
+            _schedulePageSave();
           },
           itemBuilder: (context, viewportIndex) {
             final leftIndex = _pageIndexFromViewport(viewportIndex);
-            final leftBytes = _comicPageBytesAt(leftIndex);
-            if (leftBytes == null) {
+            if (leftIndex >= _comicPageCount) {
               return Center(
                 child: Text(
                   l10n.failedToDecodePageImage,
@@ -2716,28 +3056,15 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                 ),
               );
             }
-
-            final rightIndex = _twoPageSpreadActive ? leftIndex + 1 : null;
-            final rightBytes =
-                rightIndex != null && rightIndex < _comicPageCount
-                ? _comicPageBytesAt(rightIndex)
-                : null;
+            final rightIndex = leftIndex + 1;
 
             final pages = <Widget>[
-              Expanded(
-                child: _ComicPageImage(
-                  bytes: leftBytes,
-                  decodeWidth: _comicDecodeWidth,
-                ),
-              ),
-              if (_twoPageSpreadActive) ...[
+              Expanded(child: _ComicPageImage(image: _comicImage(leftIndex))),
+              if (spread) ...[
                 const SizedBox(width: 8),
                 Expanded(
-                  child: rightBytes != null
-                      ? _ComicPageImage(
-                          bytes: rightBytes,
-                          decodeWidth: _comicDecodeWidth,
-                        )
+                  child: rightIndex < _comicPageCount
+                      ? _ComicPageImage(image: _comicImage(rightIndex))
                       : const SizedBox.shrink(),
                 ),
               ],
@@ -2745,6 +3072,8 @@ class _BookReaderScreenState extends State<BookReaderScreen>
 
             return GestureDetector(
               onTapUp: _handleComicTap,
+              onDoubleTapDown: (details) =>
+                  _comicDoubleTapAt = details.localPosition,
               onDoubleTap: _toggleComicZoom,
               child: InteractiveViewer(
                 transformationController: _comicTransformController,
@@ -2758,11 +3087,10 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                       _comicZoom = zoom;
                     });
                   }
-                  _saveComicState();
                 },
                 child: _maybeInvertFixedLayout(
                   SizedBox.expand(
-                    child: _twoPageSpreadActive
+                    child: spread
                         ? Row(
                             textDirection:
                                 _comicDirection == _ComicDirection.rtl
@@ -2770,10 +3098,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                                 : TextDirection.ltr,
                             children: pages,
                           )
-                        : _ComicPageImage(
-                            bytes: leftBytes,
-                            decodeWidth: _comicDecodeWidth,
-                          ),
+                        : _ComicPageImage(image: _comicImage(leftIndex)),
                   ),
                 ),
               ),
@@ -2785,65 +3110,60 @@ class _BookReaderScreenState extends State<BookReaderScreen>
   }
 
   Widget _buildComicVertical(AppLocalizations l10n) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        final metrics = notification.metrics;
-        if (metrics.maxScrollExtent > 0 && _comicPageCount > 1) {
-          final fraction = (metrics.pixels / metrics.maxScrollExtent).clamp(
-            0.0,
-            1.0,
-          );
-          final page = (fraction * (_comicPageCount - 1)).round();
-          if (page != _currentComicPage) {
-            _currentComicPage = page;
-            _primeComicCacheAround(page);
-            _precacheComicNeighbors(page);
+    return Focus(
+      autofocus: !PlatformDetection.isTV,
+      skipTraversal: PlatformDetection.isTV,
+      onKeyEvent: _onComicKey,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          final metrics = notification.metrics;
+          if (notification.depth == 0 && _comicPageCount > 0) {
+            final page = _comicPageAtVerticalOffset(metrics);
+            if (page != _currentComicPage) {
+              _currentComicPage = page;
+              _precacheComicNeighbors(page);
+            }
           }
-        }
-        if (notification is ScrollEndNotification) {
-          if (mounted) {
-            setState(() {});
+          if (notification is ScrollEndNotification) {
+            if (mounted) {
+              setState(() {});
+            }
+            _schedulePageSave();
           }
-          _scheduleComicStateSave();
-        }
-        return false;
-      },
-      child: GestureDetector(
-        onTapUp: (details) => _toggleOverlayFromTap(details.kind),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth.isFinite
-                ? constraints.maxWidth
-                : MediaQuery.sizeOf(context).width;
-            return ListView.builder(
-              controller: _comicVerticalController,
-              itemCount: _comicPageCount,
-              itemBuilder: (context, index) {
-                final aspect =
-                    _comicAspectRatios[index] ??
-                    _comicMeasuredAspect ??
-                    _defaultComicAspect;
-                final estimatedHeight = aspect > 0 ? width / aspect : width;
-                final bytes = _comicPageBytesAt(index);
-                if (bytes == null) {
-                  return SizedBox(height: estimatedHeight);
-                }
-                return _maybeInvertFixedLayout(
-                  _ComicVerticalPage(
-                    key: ValueKey<int>(index),
-                    bytes: bytes,
-                    width: width,
-                    decodeWidth: _comicDecodeWidth,
-                    initialAspect: aspect,
-                    onAspect: (value) {
-                      _comicAspectRatios[index] = value;
-                      _comicMeasuredAspect ??= value;
-                    },
-                  ),
-                );
-              },
-            );
-          },
+          return false;
+        },
+        child: GestureDetector(
+          onTapUp: (details) => _toggleOverlayFromTap(details.kind),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth.isFinite
+                  ? constraints.maxWidth
+                  : MediaQuery.sizeOf(context).width;
+              _comicVerticalWidth = width;
+              return ListView.builder(
+                controller: _comicVerticalController,
+                itemCount: _comicPageCount,
+                itemBuilder: (context, index) {
+                  final aspect =
+                      _comicAspectRatios[index] ??
+                      _comicMeasuredAspect ??
+                      _defaultComicAspect;
+                  return _maybeInvertFixedLayout(
+                    _ComicVerticalPage(
+                      key: ValueKey<int>(index),
+                      image: _comicImage(index),
+                      width: width,
+                      initialAspect: aspect,
+                      onAspect: (value) {
+                        _comicAspectRatios[index] = value;
+                        _comicMeasuredAspect ??= value;
+                      },
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -2859,7 +3179,6 @@ class _BookReaderScreenState extends State<BookReaderScreen>
         itemCount: _comicPageCount,
         itemBuilder: (context, index) {
           final selected = index == _currentComicPage;
-          final bytes = _comicEntries[index].content;
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: _comicPressable(
@@ -2874,10 +3193,9 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                   borderRadius: AppRadius.circular(4),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Image.memory(
-                  bytes,
+                child: Image(
+                  image: _comicImage(index, 110),
                   fit: BoxFit.cover,
-                  cacheWidth: 110,
                   gaplessPlayback: true,
                   errorBuilder: (context, error, stack) =>
                       const ColoredBox(color: Colors.white10),
@@ -2898,20 +3216,13 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     Widget child, {
     required double radius,
     FocusNode? focusNode,
-  }) {
-    if (!PlatformDetection.isTV) {
-      return GestureDetector(onTap: onTap, child: child);
-    }
-    return FocusableWrapper(
-      onSelect: onTap,
-      focusNode: focusNode,
-      borderRadius: radius,
-      autoScroll: true,
-      disableScale: true,
-      focusColor: Colors.white,
-      child: child,
-    );
-  }
+  }) => readerPressable(
+    onTap: onTap,
+    radius: radius,
+    focusNode: focusNode,
+    focusColor: Colors.white,
+    child: child,
+  );
 
   Widget _buildComicControlsBar() {
     final l10n = AppLocalizations.of(context);
@@ -2990,9 +3301,9 @@ class _BookReaderScreenState extends State<BookReaderScreen>
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  pill('Single', _ComicLayout.single),
-                  pill('Two-page', _ComicLayout.double),
-                  pill('Vertical', _ComicLayout.vertical),
+                  pill(l10n.readerLayoutSingle, _ComicLayout.single),
+                  pill(l10n.readerLayoutTwoPage, _ComicLayout.double),
+                  pill(l10n.readerLayoutVertical, _ComicLayout.vertical),
                 ],
               ),
             ),
@@ -3004,8 +3315,8 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                   : Icons.format_textdirection_l_to_r,
               _comicDirection == _ComicDirection.rtl,
               _comicDirection == _ComicDirection.rtl
-                  ? 'Right to left (manga)'
-                  : 'Left to right',
+                  ? l10n.readerRightToLeft
+                  : l10n.readerLeftToRight,
               () => _setComicDirection(
                 _comicDirection == _ComicDirection.rtl
                     ? _ComicDirection.ltr
@@ -3015,13 +3326,13 @@ class _BookReaderScreenState extends State<BookReaderScreen>
           iconToggle(
             Icons.view_carousel_outlined,
             _filmstripVisible,
-            'Thumbnails',
+            l10n.readerThumbnails,
             () => setState(() => _filmstripVisible = !_filmstripVisible),
           ),
           iconToggle(
             Icons.invert_colors,
             _invertFixedLayout,
-            'Invert colors',
+            l10n.readerInvertColors,
             () => _setFixedLayoutInvert(!_invertFixedLayout),
           ),
           iconToggle(
@@ -3045,10 +3356,12 @@ class _BookReaderScreenState extends State<BookReaderScreen>
         : _epubChapterHtml.length;
     final chromeColors = _pageColors;
     final epubMinutes = _estimateEpubChapterMinutes();
+    final fraction = _epubScrubFraction ?? _epubFraction;
 
     return Scaffold(
       backgroundColor: _readerBackgroundColor,
       body: Focus(
+        focusNode: _epubFocusNode,
         autofocus: true,
         onKeyEvent: _onEpubKey,
         child: Stack(
@@ -3067,9 +3380,8 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                   duration: const Duration(milliseconds: 250),
                   child: ReaderTopBar(
                     title: title,
-                    subtitle: chapterCount > 1
-                        ? l10n.chapterNumber(_currentEpubChapter + 1)
-                        : null,
+                    subtitle: _currentEpubTitle(),
+                    contentsFocusNode: _epubContentsFocusNode,
                     pageColors: chromeColors,
                     onBack: () => Navigator.of(context).pop(),
                     onContents: _openContentsHub,
@@ -3081,7 +3393,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                 ),
               ),
             ),
-            if (chapterCount > 1)
+            if (chapterCount > 0)
               Positioned(
                 bottom: 0,
                 left: 0,
@@ -3091,23 +3403,34 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                   child: AnimatedOpacity(
                     opacity: _overlayVisible ? 1.0 : 0.0,
                     duration: const Duration(milliseconds: 250),
+                    // The slider runs through the whole book, so a book that
+                    // is one long chapter gets one too.
                     child: ReaderBottomBar(
                       pageColors: chromeColors,
                       accent: _readerAccent,
-                      leftLabel: '${_currentEpubChapter + 1} / $chapterCount',
-                      rightLabel: epubMinutes > 0 ? '~$epubMinutes min' : null,
-                      captionLabel: _readerProgressCaption(),
-                      value: (_currentEpubChapter + 1).toDouble(),
-                      min: 1,
-                      max: chapterCount.toDouble(),
-                      divisions: chapterCount > 1 ? chapterCount - 1 : null,
+                      leftLabel: _currentEpubTitle() ?? '',
+                      rightLabel: epubMinutes > 0
+                          ? '~${l10n.minutesShort(epubMinutes)}'
+                          : null,
+                      captionLabel: fraction == null
+                          ? null
+                          : '${(fraction * 100).round()}%',
+                      value: (fraction ?? 0) * 100,
+                      min: 0,
+                      max: 100,
                       onPrev: _currentEpubChapter > 0
                           ? () => _loadEpubChapter(_currentEpubChapter - 1)
                           : null,
                       onNext: _currentEpubChapter < chapterCount - 1
                           ? () => _loadEpubChapter(_currentEpubChapter + 1)
                           : null,
-                      onChanged: (value) => _loadEpubChapter(value.round() - 1),
+                      onChanged: fraction == null
+                          ? null
+                          : (value) =>
+                                setState(() => _epubScrubFraction = value / 100),
+                      onChangeEnd: fraction == null
+                          ? null
+                          : (value) => _goToEpubFraction(value / 100),
                     ),
                   ),
                 ),
@@ -3116,6 +3439,19 @@ class _BookReaderScreenState extends State<BookReaderScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _goToEpubFraction(double fraction) async {
+    if (_useEpubJs) {
+      await _epubJs.displayFraction(fraction);
+    } else {
+      final (chapter, offset) = _epubChapterAtFraction(fraction);
+      await _loadEpubChapter(chapter);
+      _epubChapterOffset = offset;
+      _jumpToEpubChapterOffset(offset);
+      _onEpubChapterMoved();
+    }
+    if (mounted) setState(() => _epubScrubFraction = null);
   }
 
   Widget _buildDocumentFullscreen() {
@@ -3206,7 +3542,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Search in document',
+                  hintText: AppLocalizations.of(context).readerSearchInDocument,
                   hintStyle: TextStyle(
                     color: colors.foreground.withValues(alpha: 0.5),
                   ),
@@ -3300,6 +3636,23 @@ class _BookReaderScreenState extends State<BookReaderScreen>
     );
   }
 
+  /// The room the system bars take while they show. Hiding the reader's bars
+  /// hides the system bars too, and a page that grew into their room would
+  /// have epub.js lay the chapter out again, which lands a little earlier
+  /// every time. The reader's bars sit over the page, so it keeps the room.
+  EdgeInsets _steadyEpubInsets() {
+    final size = MediaQuery.sizeOf(context);
+    final padding = MediaQuery.paddingOf(context);
+    final kept = size == _epubInsetsSize ? _epubInsets : EdgeInsets.zero;
+    _epubInsetsSize = size;
+    return _epubInsets = EdgeInsets.fromLTRB(
+      math.max(kept.left, padding.left),
+      math.max(kept.top, padding.top),
+      math.max(kept.right, padding.right),
+      math.max(kept.bottom, padding.bottom),
+    );
+  }
+
   Widget _buildReaderSurface() {
     if (_loadingContent) {
       return Center(
@@ -3350,11 +3703,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                   prefs,
                   _pdfSavedAtPrefKey,
                 );
-                final initialPage =
-                    (widget.initialMode == 'pdf' &&
-                        widget.initialPosition != null)
-                    ? widget.initialPosition!
-                    : serverPageIndex != null
+                final initialPage = serverPageIndex != null
                     ? serverPageIndex + 1
                     : (prefs.getInt(_pdfProgressPrefKey) ?? 1);
                 final savedPage = initialPage.clamp(1, pageCount);
@@ -3379,21 +3728,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
                 setState(() {
                   _currentPdfPage = pageNumber;
                 });
-                _pdfPageSaveDebounce?.cancel();
-                _pdfPageSaveDebounce = Timer(
-                  const Duration(milliseconds: 300),
-                  () async {
-                    final prefs = await SharedPreferences.getInstance();
-                    if (prefs.getInt(_pdfProgressPrefKey) != pageNumber) {
-                      await prefs.setInt(
-                        _pdfSavedAtPrefKey,
-                        DateTime.now().millisecondsSinceEpoch,
-                      );
-                    }
-                    await prefs.setInt(_pdfProgressPrefKey, pageNumber);
-                    await _reportServerProgress();
-                  },
-                );
+                _schedulePageSave();
               },
             ),
           ),
@@ -3460,22 +3795,51 @@ class _BookReaderScreenState extends State<BookReaderScreen>
           )];
       final colors = _pageColors;
 
+      final l10n = AppLocalizations.of(context);
       return GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTapUp: _handleEpubTap,
         child: ColoredBox(
           color: colors.background,
-          child: SingleChildScrollView(
+          child: NotificationListener<ScrollEndNotification>(
+            onNotification: (notification) {
+              final metrics = notification.metrics;
+              if (notification.depth == 0) {
+                _epubChapterOffset = metrics.maxScrollExtent > 0
+                    ? (metrics.pixels / metrics.maxScrollExtent).clamp(0.0, 1.0)
+                    : 0;
+                _onEpubChapterMoved();
+              }
+              return false;
+            },
+            child: SingleChildScrollView(
             controller: _epubScrollController,
-            key: ValueKey<String>(
-              'epub-native-${_settings.epubStyleKey}-$_currentEpubChapter',
-            ),
+            // Restyling keeps the scroll view, and the place in the chapter
+            // is put back once the new text has laid out.
+            key: ValueKey<String>('epub-native-$_currentEpubChapter'),
             padding: EdgeInsets.symmetric(
               horizontal: _settings.marginPx.toDouble(),
               vertical: 20,
             ),
 
             child: SelectionArea(
+              onSelectionChanged: (content) =>
+                  _nativeEpubSelection = content?.plainText,
+              contextMenuBuilder: (context, state) =>
+                  AdaptiveTextSelectionToolbar.buttonItems(
+                    anchors: state.contextMenuAnchors,
+                    buttonItems: [
+                      ...state.contextMenuButtonItems,
+                      ContextMenuButtonItem(
+                        label: l10n.readerHighlight,
+                        onPressed: () {
+                          final text = _nativeEpubSelection;
+                          ContextMenuController.removeAny();
+                          if (text != null) _addHighlight(text);
+                        },
+                      ),
+                    ],
+                  ),
               child: HtmlWidget(
                 chapter,
                 textStyle: TextStyle(
@@ -3489,6 +3853,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
               ),
             ),
           ),
+          ),
         ),
       );
     }
@@ -3498,7 +3863,8 @@ class _BookReaderScreenState extends State<BookReaderScreen>
       if (bytes == null) {
         return const Center(child: CircularProgressIndicator());
       }
-      return SafeArea(
+      return Padding(
+        padding: _steadyEpubInsets(),
         child: EpubJsView(
           bytes: bytes,
           controller: _epubJs,
@@ -3507,27 +3873,29 @@ class _BookReaderScreenState extends State<BookReaderScreen>
           startCfi: _epubStartCfi,
           startFraction: _epubStartFraction,
           startSection: _epubStartSection,
-          // macOS and Windows don't build custom menu items.
+          // macOS and Windows don't build custom menu items, so they offer
+          // Highlight when text is selected.
           contextMenu: PlatformDetection.isAndroid || PlatformDetection.isIOS
               ? ContextMenu(
                   menuItems: [
                     ContextMenuItem(
                       id: 1,
-                      title: 'Highlight',
-                      action: () async {
-                        final selected = await _epubJs.selectedText();
-                        if (selected.trim().isNotEmpty) {
-                          await _addHighlight(selected);
-                        }
-                      },
+                      title: AppLocalizations.of(context).readerHighlight,
+                      action: _highlightEpubSelection,
                     ),
                   ],
                 )
               : null,
-          onReady: (sections, rtl) => setState(() {
-            _epubSectionCount = sections;
-            _epubBookRtl = rtl;
-          }),
+          onSelected: PlatformDetection.isAndroid || PlatformDetection.isIOS
+              ? null
+              : _offerEpubHighlight,
+          onReady: (sections, rtl) {
+            setState(() {
+              _epubSectionCount = sections;
+              _epubBookRtl = rtl;
+            });
+            _showEpubMarks();
+          },
           onRelocated: _onEpubRelocated,
           onToggleChrome: _toggleOverlay,
           onError: _onEpubJsError,
@@ -3576,7 +3944,7 @@ class _BookReaderScreenState extends State<BookReaderScreen>
               menuItems: [
                 ContextMenuItem(
                   id: 1,
-                  title: 'Highlight',
+                  title: AppLocalizations.of(context).readerHighlight,
                   action: () async {
                     final selected = await _webController?.getSelectedText();
                     if (selected != null && selected.trim().isNotEmpty) {
@@ -3678,33 +4046,35 @@ class _BookmarkEntry {
   final String label;
   final DateTime createdAt;
 
+  /// The exact place in an EPUB read with epub.js.
+  final String? cfi;
+
+  /// The chapter, and how far down it, in the chapter reader.
+  final int? chapter;
+  final double? offset;
+
   const _BookmarkEntry({
     required this.mode,
     required this.position,
     required this.label,
     required this.createdAt,
+    this.cfi,
+    this.chapter,
+    this.offset,
   });
 
-  String toJson() {
-    return '{"mode":"${mode.name}","position":$position,"label":${_jsonString(label)},"createdAt":"${createdAt.toIso8601String()}"}';
-  }
-
-  static String _jsonString(String s) =>
-      '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
+  String toJson() => jsonEncode({
+    'mode': mode.name,
+    'position': position,
+    'label': label,
+    'createdAt': createdAt.toIso8601String(),
+    'cfi': ?cfi,
+    'chapter': ?chapter,
+    'offset': ?offset,
+  });
 
   factory _BookmarkEntry.fromJson(String raw) {
-    final map = <String, dynamic>{};
-
-    final clean = raw.trim();
-    final pairs = RegExp(
-      r'"(\w+)"\s*:\s*(?:"([^"]*)"|([\d]+))',
-    ).allMatches(clean);
-    for (final m in pairs) {
-      final key = m.group(1)!;
-      final strVal = m.group(2);
-      final numVal = m.group(3);
-      map[key] = strVal ?? int.parse(numVal!);
-    }
+    final map = jsonDecode(raw) as Map<String, dynamic>;
     final modeName = map['mode'] as String? ?? 'epub';
     final mode = _ReaderMode.values.firstWhere(
       (e) => e.name == modeName,
@@ -3712,11 +4082,14 @@ class _BookmarkEntry {
     );
     return _BookmarkEntry(
       mode: mode,
-      position: map['position'] as int? ?? 0,
+      position: (map['position'] as num?)?.toInt() ?? 0,
       label: map['label'] as String? ?? '',
       createdAt:
           DateTime.tryParse(map['createdAt'] as String? ?? '') ??
           DateTime.now(),
+      cfi: map['cfi'] as String?,
+      chapter: (map['chapter'] as num?)?.toInt(),
+      offset: (map['offset'] as num?)?.toDouble(),
     );
   }
 }
@@ -3726,16 +4099,21 @@ class _HighlightEntry {
   final String text;
   final DateTime createdAt;
 
+  /// The range epub.js draws the highlight over.
+  final String? cfi;
+
   const _HighlightEntry({
     required this.chapterIndex,
     required this.text,
     required this.createdAt,
+    this.cfi,
   });
 
   String toJson() => jsonEncode({
     'chapterIndex': chapterIndex,
     'text': text,
     'createdAt': createdAt.toIso8601String(),
+    'cfi': ?cfi,
   });
 
   factory _HighlightEntry.fromJson(String raw) {
@@ -3746,6 +4124,7 @@ class _HighlightEntry {
       createdAt:
           DateTime.tryParse(map['createdAt'] as String? ?? '') ??
           DateTime.now(),
+      cfi: map['cfi'] as String?,
     );
   }
 }
@@ -3785,17 +4164,52 @@ Widget _comicImageError(
   ),
 );
 
-class _ComicPageImage extends StatelessWidget {
-  final Uint8List bytes;
-  final int decodeWidth;
+/// One comic page, read from the archive or disk each time it's decoded, so
+/// only the image cache keeps pages in memory.
+class _ComicPage {
+  final Uint8List Function() read;
 
-  const _ComicPageImage({required this.bytes, required this.decodeWidth});
+  const _ComicPage(this.read);
+}
+
+/// A comic page as an image. Its key is the page itself, so the image cache
+/// knows a page again on every rebuild.
+class _ComicPageImageProvider extends ImageProvider<_ComicPageImageProvider> {
+  final _ComicPage page;
+
+  const _ComicPageImageProvider(this.page);
+
+  @override
+  Future<_ComicPageImageProvider> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _ComicPageImageProvider key,
+    ImageDecoderCallback decode,
+  ) => MultiFrameImageStreamCompleter(codec: _decode(decode), scale: 1);
+
+  Future<ui.Codec> _decode(ImageDecoderCallback decode) async =>
+      decode(await ui.ImmutableBuffer.fromUint8List(page.read()));
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ComicPageImageProvider && identical(other.page, page);
+
+  @override
+  int get hashCode => identityHashCode(page);
+}
+
+class _ComicPageImage extends StatelessWidget {
+  final ImageProvider image;
+
+  const _ComicPageImage({required this.image});
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Image(
-        image: ResizeImage(MemoryImage(bytes), width: decodeWidth),
+        image: image,
         fit: BoxFit.contain,
         gaplessPlayback: true,
         filterQuality: FilterQuality.medium,
@@ -3806,17 +4220,15 @@ class _ComicPageImage extends StatelessWidget {
 }
 
 class _ComicVerticalPage extends StatefulWidget {
-  final Uint8List bytes;
+  final ImageProvider image;
   final double width;
-  final int decodeWidth;
   final double initialAspect;
   final ValueChanged<double> onAspect;
 
   const _ComicVerticalPage({
     super.key,
-    required this.bytes,
+    required this.image,
     required this.width,
-    required this.decodeWidth,
     required this.initialAspect,
     required this.onAspect,
   });
@@ -3826,10 +4238,6 @@ class _ComicVerticalPage extends StatefulWidget {
 }
 
 class _ComicVerticalPageState extends State<_ComicVerticalPage> {
-  late final ImageProvider _provider = ResizeImage(
-    MemoryImage(widget.bytes),
-    width: widget.decodeWidth,
-  );
   ImageStream? _stream;
   ImageStreamListener? _listener;
   double? _aspect;
@@ -3837,7 +4245,7 @@ class _ComicVerticalPageState extends State<_ComicVerticalPage> {
   @override
   void initState() {
     super.initState();
-    final stream = _provider.resolve(ImageConfiguration.empty);
+    final stream = widget.image.resolve(ImageConfiguration.empty);
     final listener = ImageStreamListener((info, _) {
       final h = info.image.height;
       if (h <= 0) {
@@ -3870,7 +4278,7 @@ class _ComicVerticalPageState extends State<_ComicVerticalPage> {
       width: widget.width,
       height: height,
       child: Image(
-        image: _provider,
+        image: widget.image,
         fit: BoxFit.fitWidth,
         gaplessPlayback: true,
         filterQuality: FilterQuality.medium,
