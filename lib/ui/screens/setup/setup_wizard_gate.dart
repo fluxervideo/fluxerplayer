@@ -171,6 +171,7 @@ class SetupWizardGate {
     Duration timeout = const Duration(seconds: 3),
   }) async {
     if (!GetIt.instance.isRegistered<PluginSyncService>()) return true;
+    if (_rerunning) return true; // FLUXER: relanzado a mano, los ajustes ya están (en cuentas de Fluxer vienen del Hub)
     final sync = GetIt.instance<PluginSyncService>();
     // Has to be the id the sync service wrote under. Reading without it falls
     // back to the address, which is a key nothing ever sets, so the wait could
