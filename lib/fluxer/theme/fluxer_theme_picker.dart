@@ -23,7 +23,10 @@ import '../fluxer_strings.dart';
 
 const String fluxerThemePickerPath = '/fluxer-theme';
 
-final _shownPref = Preference<bool>(key: 'fluxer_theme_picker_v1', defaultValue: false);
+/// Versión de la pantalla: al añadirle algo se sube y vuelve a salir a todos,
+/// una vez. 1: temas. 2: «Personalizar más» (preguntas del asistente).
+const _pickerVersion = 2;
+final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
 
 final GoRoute fluxerThemePickerRoute = GoRoute(
   path: fluxerThemePickerPath,
@@ -34,7 +37,7 @@ final GoRoute fluxerThemePickerRoute = GoRoute(
 String? fluxerThemePickerRedirect(String path) {
   if (path != Destinations.home || PreviewMode.active) return null;
   try {
-    if (GetIt.instance<UserPreferences>().get(_shownPref)) return null;
+    if (GetIt.instance<UserPreferences>().get(_shownPref) >= _pickerVersion) return null;
   } catch (_) {
     return null;
   }
@@ -112,7 +115,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   Future<void> _finish({required bool apply, bool customize = false}) async {
     if (_busy) return;
     setState(() => _busy = true);
-    await GetIt.instance<UserPreferences>().set(_shownPref, true);
+    await GetIt.instance<UserPreferences>().set(_shownPref, _pickerVersion);
     _controller?.endPreview();
     if (apply && _selected != _current && mounted) await pickTheme(context, _selected);
     if (!mounted) return;

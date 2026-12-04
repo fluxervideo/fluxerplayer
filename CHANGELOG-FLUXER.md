@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.3.1-beta.9 — Personaliza a tu gusto
+
+- En la pantalla de elegir tema, «Personalizar más» te deja elegir la barra
+  de navegación, las filas del inicio y la ficha, con vista previa. Sale una
+  vez más a todos.
+- En Ajustes → Apariencia → «Elegir tema y personalizar» puedes repetirlo
+  cuando quieras.
+
 ## 1.3.1-beta.8 — Tema Fluxer para todos
 
 - El tema Fluxer pasa a ser el de todos los que tenían el de Moonfin sin
