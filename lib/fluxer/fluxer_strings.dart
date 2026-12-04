@@ -110,6 +110,10 @@ class FluxerStrings {
         'You can change it any time in Settings › Appearance › App theme.',
       );
   String get notNow => _t('Ahora no', 'Not now');
+  String get customizeMore => _t('Personalizar más', 'Customize more');
+  String get pickThemeAgain => _t('Elegir tema y personalizar', 'Choose theme and customize');
+  String get pickThemeAgainSubtitle =>
+      _t('Tema, barra de navegación, filas y ficha, con vista previa', 'Theme, navigation bar, rows and details, with previews');
   String useTheme(String name) => _t('Usar «$name»', 'Use "$name"');
   String get currentTheme => _t('Tu tema actual', 'Your current theme');
   String get myTheme => _t('Volver a mi tema', 'Back to my theme');

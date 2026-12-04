@@ -14,6 +14,7 @@ import '../../l10n/app_localizations.dart';
 import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
 import '../../ui/navigation/destinations.dart';
+import '../../ui/screens/setup/setup_wizard_gate.dart';
 import '../../ui/screens/settings/theme_pick.dart';
 import '../../ui/theme/app_theme_controller.dart';
 import '../../ui/widgets/focus/focusable_button.dart';
@@ -106,13 +107,21 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     }
   }
 
-  Future<void> _finish({required bool apply}) async {
+  /// Con [customize], después del tema van las preguntas del asistente de
+  /// Moonfin (barra, filas, ficha), partiendo de lo que trae el tema.
+  Future<void> _finish({required bool apply, bool customize = false}) async {
     if (_busy) return;
     setState(() => _busy = true);
     await GetIt.instance<UserPreferences>().set(_shownPref, true);
     _controller?.endPreview();
     if (apply && _selected != _current && mounted) await pickTheme(context, _selected);
-    if (mounted) context.go(Destinations.home);
+    if (!mounted) return;
+    if (customize && GetIt.instance.isRegistered<SetupWizardGate>()) {
+      GetIt.instance<SetupWizardGate>().beginRerun();
+      context.go(Destinations.setup);
+      return;
+    }
+    context.go(Destinations.home);
   }
 
   @override
@@ -173,20 +182,28 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 12,
+                  runSpacing: 8,
                   children: [
                     FocusableButton(
                       onPressed: _busy ? null : () => unawaited(_finish(apply: false)),
                       child: Text(s.notNow),
                     ),
-                    const SizedBox(width: 12),
+                    FocusableButton(
+                      onPressed: _busy ? null : () => unawaited(_finish(apply: true, customize: true)),
+                      child: Text(s.customizeMore),
+                    ),
                     FocusableButton(
                       focusNode: _useFocus,
                       onPressed: _busy ? null : () => unawaited(_finish(apply: true)),
                       child: Text(s.useTheme(fluxerThemeName(l10n, selectedSpec))),
                     ),
                   ],
+                  ),
                 ),
               ],
             ),

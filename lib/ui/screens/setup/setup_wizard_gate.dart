@@ -128,7 +128,8 @@ class SetupWizardGate {
   /// frame. A deliberate re-run asks everything, because going looking for it
   /// says more than the stored values do.
   List<SetupStep> remainingSteps() {
-    if (_rerunning) return SetupStep.values;
+    // FLUXER: el tema se elige antes, en el selector de tema de Fluxer.
+    if (_rerunning) return SetupStep.values.where((s) => s != SetupStep.tour).toList();
 
     final askNavbar = !_prefs.containsPreference(
       UserPreferences.navbarPosition,

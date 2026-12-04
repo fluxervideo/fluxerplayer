@@ -141,6 +141,12 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                         ? l10n.focusColorThemeDefault
                         : _formatCamelCaseLabel(v.name),
                   ),
+                  _TvSettingsListTile( // FLUXER: elegir tema y personalizar
+                    leading: const Icon(Icons.auto_awesome),
+                    title: Text(FluxerStrings.of(context).pickThemeAgain),
+                    subtitle: Text(FluxerStrings.of(context).pickThemeAgainSubtitle),
+                    onTap: () => context.navigateTopLevel(fluxerThemePickerPath),
+                  ),
                   _TvSettingsListTile(
                     leading: const Icon(Icons.storefront_outlined),
                     title: Text(l10n.themeStore),
