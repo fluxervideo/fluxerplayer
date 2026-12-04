@@ -20,6 +20,9 @@ import '../../ui/theme/app_theme_controller.dart';
 import '../../ui/widgets/focus/focusable_button.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import '../fluxer_sync.dart';
+import '../hub/fluxer_hub_client.dart';
+import 'fluxer_saved_themes.dart';
 
 const String fluxerThemePickerPath = '/fluxer-theme';
 
@@ -60,11 +63,22 @@ class FluxerThemePickerScreen extends StatefulWidget {
   State<FluxerThemePickerScreen> createState() => _FluxerThemePickerScreenState();
 }
 
+/// Una tarjeta: un tema de la app o uno guardado por el usuario (con su nombre,
+/// sobre un tema de la app).
+class _Choice {
+  const _Choice(this.key, this.spec, {this.saved});
+
+  final String key;
+  final ThemeSpec spec;
+  final Map<String, dynamic>? saved;
+}
+
 class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   final _useFocus = FocusNode(debugLabel: 'fluxer_theme_use');
   late final String _current;
   late String _selected;
   late final List<ThemeSpec> _themes;
+  List<_Choice> _saved = const [];
   AppThemeController? _controller;
   bool _busy = false;
 
@@ -73,7 +87,22 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     super.initState();
     _themes = ThemeRegistry.availableThemes.values.toList()
       ..sort((a, b) => _rank(a.id).compareTo(_rank(b.id)));
+    if (fluxerAppearanceOnlySync) unawaited(_loadSaved());
   }
+
+  /// Los temas guardados en el Hub van primero.
+  Future<void> _loadSaved() async {
+    final list = await FluxerHubClient.instance.playerThemes();
+    if (!mounted || list == null) return;
+    setState(() {
+      _saved = [
+        for (final t in list)
+          if (ThemeRegistry.availableThemes[t['theme_id']] case final spec?) _Choice('saved:${t['id']}', spec, saved: t),
+      ];
+    });
+  }
+
+  List<_Choice> get _choices => [..._saved, for (final spec in _themes) _Choice(spec.id, spec)];
 
   @override
   void didChangeDependencies() {
@@ -100,10 +129,11 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
         _ => 5,
       };
 
-  void _select(ThemeSpec spec) {
-    if (_selected == spec.id) return;
-    setState(() => _selected = spec.id);
-    if (spec.id == _current) {
+  void _select(_Choice choice) {
+    final spec = choice.spec;
+    if (_selected == choice.key) return;
+    setState(() => _selected = choice.key);
+    if (choice.key == _current) {
       _controller?.endPreview();
     } else {
       _controller?.preview(spec);
@@ -117,7 +147,12 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     setState(() => _busy = true);
     await GetIt.instance<UserPreferences>().set(_shownPref, _pickerVersion);
     _controller?.endPreview();
-    if (apply && _selected != _current && mounted) await pickTheme(context, _selected);
+    final saved = _choices.where((c) => c.key == _selected).firstOrNull?.saved;
+    if (apply && saved != null && mounted) {
+      await fluxerApplySavedTheme(context, saved);
+    } else if (apply && _selected != _current && mounted) {
+      await pickTheme(context, _selected);
+    }
     if (!mounted) return;
     if (customize && GetIt.instance.isRegistered<SetupWizardGate>()) {
       GetIt.instance<SetupWizardGate>().beginRerun();
@@ -131,7 +166,9 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final s = FluxerStrings.of(context);
-    final selectedSpec = _themes.firstWhere((t) => t.id == _selected, orElse: () => _themes.first);
+    final choices = _choices;
+    final selected = choices.firstWhere((c) => c.key == _selected, orElse: () => choices.firstWhere((c) => c.key == _current, orElse: () => choices.first));
+    String nameOf(_Choice c) => c.saved != null ? '${c.saved!['name']}' : fluxerThemeName(l10n, c.spec);
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final pad = PlatformDetection.isTV ? 48.0 : 20.0;
 
@@ -166,18 +203,23 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                       crossAxisSpacing: 16,
                       childAspectRatio: 0.92,
                     ),
-                    itemCount: _themes.length,
+                    itemCount: choices.length,
                     itemBuilder: (context, i) {
-                      final spec = _themes[i];
+                      final choice = choices[i];
                       return _ThemeCard(
-                        spec: spec,
-                        name: fluxerThemeName(l10n, spec),
-                        badge: spec.id == _current ? s.currentTheme : null,
-                        selected: spec.id == _selected,
-                        autofocus: spec.id == _current,
-                        onFocus: () => _select(spec),
+                        key: ValueKey(choice.key),
+                        spec: choice.spec,
+                        name: nameOf(choice),
+                        badge: choice.key == _current
+                            ? s.currentTheme
+                            : choice.saved != null
+                                ? s.savedThemeBadge
+                                : null,
+                        selected: choice.key == _selected,
+                        autofocus: choice.key == _current,
+                        onFocus: () => _select(choice),
                         onTap: () {
-                          _select(spec);
+                          _select(choice);
                           _useFocus.requestFocus();
                         },
                       );
@@ -203,7 +245,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                     FocusableButton(
                       focusNode: _useFocus,
                       onPressed: _busy ? null : () => unawaited(_finish(apply: true)),
-                      child: Text(s.useTheme(fluxerThemeName(l10n, selectedSpec))),
+                      child: Text(s.useTheme(nameOf(selected))),
                     ),
                   ],
                   ),
@@ -219,6 +261,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
 
 class _ThemeCard extends StatefulWidget {
   const _ThemeCard({
+    super.key,
     required this.spec,
     required this.name,
     required this.badge,

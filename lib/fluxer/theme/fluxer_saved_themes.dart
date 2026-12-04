@@ -12,6 +12,24 @@ import '../fluxer_strings.dart';
 import '../hub/fluxer_hub_client.dart';
 import 'fluxer_my_theme.dart';
 
+/// Aplica un tema guardado: el tema, el color de enfoque y, si se guardó en
+/// este tipo de aparato, la disposición. Antes recuerda «Mi tema».
+Future<void> fluxerApplySavedTheme(BuildContext context, Map<String, dynamic> theme) async {
+  final themeId = theme['theme_id'];
+  if (themeId is! String) return;
+  final prefs = GetIt.instance<UserPreferences>();
+  final sync = GetIt.instance<PluginSyncService>();
+  final controller = AppThemeScope.of(context);
+  await FluxerMyTheme.rememberBefore(context, themeId);
+  await controller.applyThemeById(prefs, themeId);
+  final focus = AppTheme.values.where((t) => t.name == theme['focus']).firstOrNull;
+  if (focus != null) await prefs.set(UserPreferences.focusColor, focus);
+  final layout = theme['layout'];
+  if (theme['device_profile'] == sync.currentDeviceProfile && layout is Map && layout.isNotEmpty) {
+    await sync.writeSyncedValues(Map<String, dynamic>.from(layout));
+  }
+}
+
 class FluxerSavedThemes extends StatefulWidget {
   const FluxerSavedThemes({super.key, required this.themeName});
 
@@ -75,21 +93,7 @@ class _FluxerSavedThemesState extends State<FluxerSavedThemes> {
     }
   }
 
-  Future<void> _apply(Map<String, dynamic> theme) async {
-    final themeId = theme['theme_id'];
-    if (themeId is! String) return;
-    final prefs = GetIt.instance<UserPreferences>();
-    final sync = GetIt.instance<PluginSyncService>();
-    await FluxerMyTheme.rememberBefore(context, themeId);
-    if (!mounted) return;
-    await AppThemeScope.of(context).applyThemeById(prefs, themeId);
-    final focus = AppTheme.values.where((t) => t.name == theme['focus']).firstOrNull;
-    if (focus != null) await prefs.set(UserPreferences.focusColor, focus);
-    final layout = theme['layout'];
-    if (theme['device_profile'] == sync.currentDeviceProfile && layout is Map && layout.isNotEmpty) {
-      await sync.writeSyncedValues(Map<String, dynamic>.from(layout));
-    }
-  }
+  Future<void> _apply(Map<String, dynamic> theme) => fluxerApplySavedTheme(context, theme);
 
   Future<void> _delete(Map<String, dynamic> theme) async {
     final s = FluxerStrings.of(context);

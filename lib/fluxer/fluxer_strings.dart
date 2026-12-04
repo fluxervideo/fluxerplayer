@@ -120,6 +120,7 @@ class FluxerStrings {
   String get savedThemes => _t('Mis temas guardados', 'My saved themes');
   String get savedThemesSubtitle =>
       _t('Hasta 5, en tu cuenta: los tienes en todos tus aparatos.', 'Up to 5, in your account: on all your devices.');
+  String get savedThemeBadge => _t('Guardado', 'Saved');
   String get saveCurrentTheme => _t('Guardar el tema actual', 'Save current theme');
   String get themeNameLabel => _t('Nombre del tema', 'Theme name');
   String get save => _t('Guardar', 'Save');
