@@ -163,6 +163,8 @@ import 'detail_layout_metrics.dart';
 import 'play_item_on_screen.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_report_dialog.dart'; // FLUXER:
+import '../../../fluxer/sagas/fluxer_saga_grid.dart'; // FLUXER:
+import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 
 const _textShadows = [Shadow(blurRadius: 4, color: Colors.black54)];
 
@@ -6232,6 +6234,27 @@ class _HorizontalActionRowState extends State<_HorizontalActionRow> {
 }
 
 class DetailActionButtonsState extends State<DetailActionButtons> {
+  // FLUXER: la saga de la película (FluxerHub), cargada una vez por película,
+  // para el botón «Saga» de los estilos de ficha sin pestaña «Saga».
+  FluxerSaga? _fluxerSaga;
+  String? _fluxerSagaFor;
+
+  FluxerSaga? _fluxerSagaButton(AggregatedItem item, UserPreferences prefs) {
+    final style = prefs.get(UserPreferences.detailScreenStyle);
+    if (style == DetailScreenStyle.modern || style == DetailScreenStyle.frost) return null;
+    if (_fluxerSagaFor != item.id) {
+      _fluxerSagaFor = item.id;
+      _fluxerSaga = null;
+      if (FluxerSagas.appliesTo(item)) {
+        FluxerSagas.load(item).then((saga) {
+          if (!mounted || _fluxerSagaFor != item.id || saga == null) return;
+          setState(() => _fluxerSaga = saga);
+        });
+      }
+    }
+    return _fluxerSaga;
+  }
+
   int? get _selectedAudioIndex => viewModel.selectedAudioIndex;
   set _selectedAudioIndex(int? value) => viewModel.selectedAudioIndex = value;
 
@@ -8116,6 +8139,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         ?byButton[button],
         ?cancelByButton[button],
       ],
+      if (_fluxerSagaButton(item, prefs) case final saga?) // FLUXER: la saga, en los estilos sin pestaña «Saga»
+        _DetailActionButton(
+          label: FluxerStrings.of(context).saga,
+          icon: Icons.collections_outlined,
+          onPressed: () => FluxerSagaPage.open(context, saga),
+        ),
       if (fluxerCanReport(item)) // FLUXER: reportar un problema a FluxerHub
         _DetailActionButton(
           label: FluxerStrings.of(context).reportProblem,
@@ -8133,6 +8162,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         if (byButton[button] != null) button,
         if (cancelByButton[button] != null) ('cancel', button),
       ],
+      if (_fluxerSagaButton(item, prefs) != null) 'fluxer-saga', // FLUXER: mismo orden que allButtons
       if (fluxerCanReport(item)) 'fluxer-report', // FLUXER: mismo orden que allButtons
     ];
 
