@@ -74,6 +74,16 @@ class _ReportDialogState extends State<_ReportDialog> {
   bool _sending = false;
   String? _error;
 
+  /// Lo escrito en «Otra cosa»; se envía al pulsar «Enviar».
+  String? _comment;
+  final _sendFocus = FocusNode(debugLabel: 'fluxer_report_send');
+
+  @override
+  void dispose() {
+    _sendFocus.dispose();
+    super.dispose();
+  }
+
   /// «Serie · T2E5 · Título» o «Película (2021)».
   String _title() {
     final item = widget.item;
@@ -88,13 +98,19 @@ class _ReportDialogState extends State<_ReportDialog> {
     return year != null ? '${item.name} ($year)' : item.name;
   }
 
-  /// «Otra cosa»: ventana con una caja de texto; al enviarla, se manda el
-  /// reporte con lo escrito.
+  /// «Otra cosa»: ventana con una caja de texto. Al aceptarla se vuelve aquí
+  /// con lo escrito a la vista, y se envía con «Enviar».
   Future<void> _askOther() async {
-    final text = await showDialog<String>(context: context, builder: (_) => const _OtherDialog());
+    final text = await showDialog<String>(context: context, builder: (_) => _OtherDialog(initial: _comment));
     if (text == null || !mounted) return;
-    setState(() => _option = 'other');
-    await _send(comment: text);
+    setState(() {
+      _option = 'other';
+      _comment = text;
+    });
+    // Para revisar y pulsar «Enviar» (en la tele, con el mando ya encima).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sendFocus.requestFocus();
+    });
   }
 
   Future<void> _send({String? comment}) async {
@@ -178,6 +194,16 @@ class _ReportDialogState extends State<_ReportDialog> {
                           ? _askOther
                           : () => setState(() => _option = key),
                 ),
+              if (_option == 'other' && _comment != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Text(
+                    '«$_comment»',
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontStyle: FontStyle.italic, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8)),
+                  ),
+                ),
               const SizedBox(height: 8),
               if (_canAttach)
                 FluxerTile(
@@ -197,7 +223,12 @@ class _ReportDialogState extends State<_ReportDialog> {
       actions: [
         TextButton(onPressed: _sending ? null : () => Navigator.pop(context), child: Text(s.back)),
         FilledButton(
-          onPressed: _sending ? null : () => _option == 'other' ? _askOther() : _send(),
+          focusNode: _sendFocus,
+          onPressed: _sending
+              ? null
+              : () => _option == 'other'
+                  ? (_comment == null ? _askOther() : _send(comment: _comment))
+                  : _send(),
           child: _sending
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : Text(s.send),
@@ -207,17 +238,20 @@ class _ReportDialogState extends State<_ReportDialog> {
   }
 }
 
-/// «Otra cosa»: caja de texto con el foco puesto. Enter (o «Enviar» del
-/// teclado) envía; en la tele, ↑/↓ saltan entre la caja y los botones.
+/// «Otra cosa»: caja de texto con el foco puesto. Enter (o «Aceptar» del
+/// teclado) vuelve a la lista con lo escrito, sin enviar; en la tele, ↑/↓
+/// saltan entre la caja y los botones.
 class _OtherDialog extends StatefulWidget {
-  const _OtherDialog();
+  const _OtherDialog({this.initial});
+
+  final String? initial;
 
   @override
   State<_OtherDialog> createState() => _OtherDialogState();
 }
 
 class _OtherDialogState extends State<_OtherDialog> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.initial);
 
   @override
   void dispose() {
@@ -247,7 +281,7 @@ class _OtherDialogState extends State<_OtherDialog> {
             maxLines: 5,
             maxLength: 1000,
             textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.send,
+            textInputAction: TextInputAction.done,
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _submit(),
             decoration: InputDecoration(
@@ -259,7 +293,7 @@ class _OtherDialogState extends State<_OtherDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(s.back)),
-        FilledButton(onPressed: _hasText ? _submit : null, child: Text(s.send)),
+        FilledButton(onPressed: _hasText ? _submit : null, child: Text(s.accept)),
       ],
     );
   }
