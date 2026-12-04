@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.4.0-beta.4 — Elegir tema, más sencillo
+
+- Al abrir la app, primero una pregunta: elegir tema y opciones visuales, u
+  omitir. Sale una vez a todos, aunque ya lo hubieras hecho.
+
 ## 1.4.0-beta.3 — Tus temas al elegir tema
 
 - Tus temas guardados salen los primeros en la pantalla de elegir tema.
