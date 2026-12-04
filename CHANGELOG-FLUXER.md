@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.4.0-beta.2 — Arreglo
+
+- «Personalizar más» vuelve a abrir las preguntas de personalización.
+
 ## 1.4.0-beta.1 — Tus ajustes en tu cuenta
 
 - Tus ajustes se guardan en tu cuenta de Fluxer, aparte para móvil,
