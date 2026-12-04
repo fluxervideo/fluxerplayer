@@ -103,6 +103,16 @@ class FluxerStrings {
   String get posterTv => _t('Programa TV', 'TV show');
   String get fluxerTrendingSource => _t('Tendencias de Fluxer', 'Fluxer trending');
   String get themeFluxerSubtitle => _t('Los colores de Fluxer y su disposición en cada aparato', 'Fluxer colors and layout on every device');
+  String get pickThemeTitle => _t('Elige tu tema', 'Choose your theme');
+  String get pickThemeSubtitle => _t(
+        'Puedes cambiarlo cuando quieras en Ajustes › Apariencia › Tema de la aplicación.',
+        'You can change it any time in Settings › Appearance › App theme.',
+      );
+  String get notNow => _t('Ahora no', 'Not now');
+  String useTheme(String name) => _t('Usar «$name»', 'Use "$name"');
+  String get currentTheme => _t('Actual', 'Current');
+  String get myTheme => _t('Volver a mi tema', 'Back to my theme');
+  String myThemeSubtitle(String name) => _t('$name, con tu disposición de antes', '$name, with your previous layout');
   String get posterBandSetting => _t('Tipo y calidad en los pósteres', 'Type and quality on posters');
   String get posterBandSettingSubtitle =>
       _t('Una franja al pie: «Película HD», «Episodio 4K», «Programa TV»…', 'A strip at the bottom: "Movie HD", "Episode 4K", "TV show"…');

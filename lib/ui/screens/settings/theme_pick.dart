@@ -5,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../data/services/plugin_sync_service.dart';
+import '../../../fluxer/theme/fluxer_my_theme.dart'; // FLUXER: «Mi tema»
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/user_preferences.dart';
 import '../../theme/app_theme_controller.dart';
@@ -16,6 +17,8 @@ import '../../widgets/overlay_sheet.dart';
 Future<void> pickTheme(BuildContext context, String themeId) async {
   if (!context.mounted) return;
   final l10n = AppLocalizations.of(context);
+  await FluxerMyTheme.rememberBefore(context, themeId); // FLUXER: «Mi tema»
+  if (!context.mounted) return; // FLUXER:
   await AppThemeScope.of(context)
       .applyThemeById(GetIt.instance<UserPreferences>(), themeId);
   final spec = ThemeRegistry.availableThemes[themeId];

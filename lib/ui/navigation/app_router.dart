@@ -89,6 +89,7 @@ import 'focus_route_observer.dart';
 import 'route_lifecycle_observer.dart';
 import '../screens/watch_party/watch_together_route.dart';
 import '../../fluxer/fluxer_routes.dart'; // FLUXER:
+import '../../fluxer/theme/fluxer_theme_picker.dart'; // FLUXER: elegir tema
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
 
 const _authRoutes = {
@@ -234,6 +235,8 @@ final appRouter = GoRouter(
         _shouldRunSetupWizard()) {
       return Destinations.setup;
     }
+    final fluxerTheme = fluxerThemePickerRedirect(path); // FLUXER: elegir tema, una vez
+    if (fluxerTheme != null) return fluxerTheme;
 
     if (path.startsWith('/admin')) {
       final user = getIt<UserRepository>().currentUser;
@@ -285,6 +288,7 @@ final appRouter = GoRouter(
       builder: (context, state) => const SetupWizardScreen(),
     ),
     fluxerLoginRoute, // FLUXER:
+    fluxerThemePickerRoute, // FLUXER: elegir tema
     GoRoute(
       path: Destinations.embyConnect,
       builder: (context, state) => const EmbyConnectScreen(),
