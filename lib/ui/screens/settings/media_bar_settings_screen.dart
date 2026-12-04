@@ -21,6 +21,10 @@ import '../../widgets/settings/settings_panel.dart';
 import '../../widgets/settings/settings_preview_scope.dart';
 import 'home_sections_screen.dart';
 import 'ratings_config_screen.dart';
+import '../../../fluxer/fluxer_locks.dart'; // FLUXER:
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../fluxer/hub/fluxer_media_bar.dart' show fluxerTrendingSource; // FLUXER:
+import '../../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import 'settings_app_bar.dart';
 import '../../widgets/focus/request_initial_focus.dart';
 
@@ -361,6 +365,8 @@ class _MediaBarSettingsScreenState extends State<MediaBarSettingsScreen> {
                   title: l10n.mediaBarSourceType,
                   icon: Icons.auto_awesome_motion,
                   options: {
+                    if (FluxerServers.activeIsFluxer) // FLUXER:
+                      fluxerTrendingSource: FluxerStrings.of(context).fluxerTrendingSource,
                     UserPreferences.mediaBarSourceRandom:
                         l10n.mediaBarSourceRandom,
                     UserPreferences.mediaBarSourceRecentlyAdded:
@@ -472,6 +478,7 @@ class _MediaBarSettingsScreenState extends State<MediaBarSettingsScreen> {
               SettingsSectionHeader(l10n.ratings),
               adaptiveListSection(
                 children: [
+                  if (!fluxerIsLocked(UserPreferences.mediaBarEnableAdditionalRatings.key)) // FLUXER: no gastar el cupo de MDBList
                   SwitchPreferenceTile(
                     preference: UserPreferences.mediaBarEnableAdditionalRatings,
                     title: l10n.additionalRatings,

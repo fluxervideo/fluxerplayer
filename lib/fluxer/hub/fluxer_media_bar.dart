@@ -1,9 +1,22 @@
 // FluxerPlayer: Barra de inicio con «Tendencias de hoy».
 
+import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
+
+import '../../preference/user_preferences.dart';
 
 import 'fluxer_hub_client.dart';
 import 'fluxer_servers.dart';
+
+/// Fuente de la barra de inicio «Tendencias de Fluxer» (la de por defecto en
+/// cuentas de Fluxer; las de Moonfin se pueden elegir en Ajustes).
+const fluxerTrendingSource = 'fluxerTrending';
+
+/// ¿La barra saca sus títulos de «Tendencias de Fluxer»?
+bool get fluxerTrendingSelected =>
+    FluxerServers.activeIsFluxer &&
+    GetIt.instance.isRegistered<UserPreferences>() &&
+    GetIt.instance<UserPreferences>().get(UserPreferences.mediaBarSourceType) == fluxerTrendingSource;
 
 /// Tope de seguridad: la colección suele tener 10-30 títulos.
 const _maxTrending = 40;
@@ -13,7 +26,7 @@ Future<List<Map<String, dynamic>>> fluxerTrendingMediaBarItems(
   required String fields,
   required int maxItems,
 }) async {
-  if (!FluxerServers.activeIsFluxer) return const [];
+  if (!fluxerTrendingSelected) return const [];
   try {
     final ids = await FluxerHubClient.instance.trendingIds().timeout(const Duration(seconds: 6));
     if (ids.isEmpty) return const [];

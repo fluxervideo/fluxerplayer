@@ -64,9 +64,9 @@ abstract final class FluxerFeatures {
   /// de Moonfin ni se pide permiso de notificaciones.
   static const moonfinPush = false;
 
-  /// Estilo y precisión de la puntuación personal: en FluxerPlayer, siempre
-  /// estrellas en cuartos, sin ajuste para cambiarlo.
-  static const personalRatingSettings = false;
+  /// Estilo y precisión de la puntuación personal en Ajustes (por defecto
+  /// estrellas en cuartos, ver fluxer_locks.dart).
+  static const personalRatingSettings = true;
 }
 
 /// Red de seguridad del router (lib/ui/navigation/app_router.dart): si algo

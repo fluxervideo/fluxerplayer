@@ -1,11 +1,13 @@
 // FluxerPlayer: Opciones fijadas en cuentas de Fluxer.
 
 import 'package:flutter/widgets.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart' show PreferenceStore;
 
 import '../preference/preference_constants.dart';
 import '../preference/user_preferences.dart';
 import '../util/platform_detection.dart';
 import 'home/fluxer_home_layout.dart';
+import 'hub/fluxer_media_bar.dart' show fluxerTrendingSource;
 import 'fluxer_strings.dart';
 import 'hub/fluxer_servers.dart';
 import 'hub/fluxer_settings_pane.dart';
@@ -21,10 +23,6 @@ final Map<String, Object> _locked = {
   // TV en vivo: reproducción directa desactivada (lo de Moonfin por defecto).
   // La opción no sale en Ajustes.
   'pref_live_direct': false,
-  // Barra de medios de inicio: siempre activa, con el estilo por defecto de
-  // cada aparato (grande en ordenador/tele, galería en el móvil) y con
-  // «Tendencias de hoy» (fluxer_media_bar.dart). Su sección no sale en Ajustes:
-  // lo que se ve lo manda la configuración del servidor (Home Screen Companion).
   // Plugin de Moonfin siempre activo (valoraciones, temas…), pero sin
   // sincronizar ajustes (fluxer_sync.dart): todo se queda en el aparato y no
   // se mezcla con el Moonfin oficial del mismo usuario.
@@ -32,13 +30,10 @@ final Map<String, Object> _locked = {
   // Filas de inicio: sin unir las de «Lo último en…» por tipo (cambiaría lo
   // que manda Emby). Las demás opciones de filas no salen en Ajustes.
   'pref_merge_recent_rows_by_type': false,
-  'mediaBarEnabled': true,
-  // Siempre la imagen grande (en el móvil Moonfin pone por defecto «galería»,
-  // con carátulas): igual en el móvil que en el ordenador y la tele.
-  'mediaBarMode': UserPreferences.mediaBarModeMoonfin,
-  // Valoraciones adicionales (IMDb, TMDb… vía MDBList, clave en el plugin):
-  // siempre en la ficha. Solo ahí, para no gastar el cupo diario.
-  'enableAdditionalRatings': true,
+  // Valoraciones adicionales (MDBList) en la barra y las filas de inicio: apagadas y sin
+  // opción, para no gastar el cupo diario (en la ficha sí, ver _defaults).
+  'mediaBarEnableAdditionalRatings': false,
+  'homeRowsEnableAdditionalRatings': false,
   // Varios servidores: el contenido está repartido entre el principal y sus
   // acompañantes (fluxer_companions.dart). Se ven siempre juntos.
   'enable_multi_server_libraries': true,
@@ -56,6 +51,18 @@ final Map<String, Object> _defaults = {
   'pref_sidebar_style': SidebarStyle.classic,
   // Filas de inicio en carrusel (con panel de detalles).
   'pref_home_rows_style': HomeRowsStyle.carousel,
+  // Barra de inicio encendida, con la imagen grande y «Tendencias de Fluxer»
+  // (en el móvil Moonfin pone por defecto «galería»). En Ajustes se puede
+  // apagar o elegir otro estilo y otra fuente.
+  'mediaBarEnabled': true,
+  'mediaBarMode': UserPreferences.mediaBarModeMoonfin,
+  'mediaBarSourceType': fluxerTrendingSource,
+  // Valoraciones adicionales (IMDb, TMDb… vía MDBList, clave en el plugin) en
+  // la ficha. Solo ahí, para no gastar el cupo diario.
+  'enableAdditionalRatings': true,
+  // Puntuación personal en estrellas, en cuartos.
+  'pref_personal_rating_style': PersonalRatingStyle.stars,
+  'pref_personal_rating_intervals': 21,
 };
 
 /// En el móvil, estos sustituyen o se suman a los de [_defaults].
@@ -69,6 +76,35 @@ final Map<String, Object> _defaultsMobile = {
 };
 
 bool get _mobileValues => PlatformDetection.useMobileUi && !PlatformDetection.isWeb;
+
+/// Opciones que antes estaban fijadas y ahora se pueden cambiar: lo guardado
+/// de antes no lo eligió el usuario (venía del servidor o de otra versión), así
+/// que se olvida una vez y vale el valor por defecto de Fluxer. El estilo de la
+/// ficha solo en el móvil (en el ordenador ya se podía elegir).
+const _formerlyLocked = [
+  'pref_navbar_position',
+  'pref_sidebar_style',
+  'pref_bottom_navbar_style',
+  'pref_top_navbar_style',
+  'pref_home_rows_style',
+  'mediaBarEnabled',
+  'mediaBarMode',
+  'mediaBarSourceType',
+  'enableAdditionalRatings',
+  'pref_personal_rating_style',
+  'pref_personal_rating_intervals',
+];
+const _formerlyLockedMobile = ['pref_detail_screen_style'];
+const _forgetDoneKey = 'fluxer_unlocked_v1';
+
+void fluxerForgetOldLockedValues(PreferenceStore store) {
+  if (store.getBool(_forgetDoneKey) == true) return;
+  final keys = [..._formerlyLocked, if (_mobileValues) ..._formerlyLockedMobile];
+  for (final stored in store.keys.toList()) {
+    if (keys.any((k) => stored == k || stored.startsWith('${k}_'))) store.remove(stored);
+  }
+  store.setBool(_forgetDoneKey, true);
+}
 
 /// El valor por defecto de Fluxer para [key] (sesión de Fluxer y sin nada
 /// guardado por el usuario); si no hay, null.
@@ -90,7 +126,7 @@ Object? fluxerLockedValue(String key) {
 /// Secciones de Ajustes que no salen en cuentas de Fluxer (las manda el
 /// servidor). Buscador de ajustes: por el prefijo de su id.
 bool fluxerHidesSettingsSection(String slug) =>
-    FluxerServers.activeIsFluxer && const {'media-bar', 'plugin-sync', 'settings-sync', 'home-sections', 'row-options-rows'}.contains(slug);
+    FluxerServers.activeIsFluxer && const {'plugin-sync', 'settings-sync', 'home-sections', 'row-options-rows'}.contains(slug);
 
 /// ¿Está fijada esta opción ahora mismo (cuenta de Fluxer)?
 bool fluxerIsLocked(String key) => fluxerLockedValue(key) != null;

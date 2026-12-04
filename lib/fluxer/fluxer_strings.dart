@@ -101,6 +101,7 @@ class FluxerStrings {
   String get posterSeries => _t('Serie', 'Series');
   String get posterEpisode => _t('Episodio', 'Episode');
   String get posterTv => _t('Programa TV', 'TV show');
+  String get fluxerTrendingSource => _t('Tendencias de Fluxer', 'Fluxer trending');
   String get posterBandSetting => _t('Tipo y calidad en los pósteres', 'Type and quality on posters');
   String get posterBandSettingSubtitle =>
       _t('Una franja al pie: «Película HD», «Episodio 4K», «Programa TV»…', 'A strip at the bottom: "Movie HD", "Episode 4K", "TV show"…');

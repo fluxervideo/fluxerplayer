@@ -7103,18 +7103,21 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     return maxButtons > 2 ? maxButtons : 2;
   }
 
-  // FLUXER: siempre estrellas, para todos; sin ajuste para cambiarlo.
   PersonalRatingStyle _personalRatingStyle() {
+    final style = GetIt.instance<UserPreferences>().get(
+      UserPreferences.personalRatingStyle,
+    );
     return viewModel.supportsNumericUserRatings
-        ? PersonalRatingStyle.stars
+        ? style
         : PersonalRatingStyle.thumbs;
   }
 
-  // FLUXER: cuartos de estrella fijos; sin ajuste para cambiarlo.
   int _personalRatingIntervals() =>
       _personalRatingStyle() != PersonalRatingStyle.thumbs &&
           viewModel.supportsFractionalRatings
-      ? 21
+      ? GetIt.instance<UserPreferences>().get(
+          UserPreferences.personalRatingIntervals,
+        )
       : defaultPersonalRatingIntervals;
 
   bool? _displayRatingLikes(AggregatedItem item) =>

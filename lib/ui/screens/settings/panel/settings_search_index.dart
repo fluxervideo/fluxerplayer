@@ -1193,6 +1193,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       'gap',
     ]),
     home.leaf('poster_size', l10n.cardSize, keywords: ['poster size']),
+    if (!fluxerIsLocked('homeRowsEnableAdditionalRatings')) // FLUXER: no gastar el cupo de MDBList
     home.leaf(
       'homeRowsEnableAdditionalRatings',
       l10n.additionalRatings,
@@ -1582,6 +1583,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         'oldest',
       ],
     ),
+    if (!fluxerIsLocked('mediaBarEnableAdditionalRatings')) // FLUXER: no gastar el cupo de MDBList
     mediaBar.leaf(
       'mediaBarEnableAdditionalRatings',
       l10n.additionalRatings,

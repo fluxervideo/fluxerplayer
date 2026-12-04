@@ -4,8 +4,9 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/rating_icon_provider.dart';
 import '../../preference/user_preferences.dart';
-// import '../../util/personal_rating_intervals.dart'; // FLUXER: formato propio
+import '../../util/personal_rating_intervals.dart';
 import '../../util/tv_ui_scale.dart';
+import 'settings/settings_preview_scope.dart';
 
 final _textShadows = [
   Shadow(blurRadius: 4, color: AppColors.black.withValues(alpha: 0.54)),
@@ -120,10 +121,14 @@ class RatingsRow extends StatelessWidget {
   }
 
   /// The viewer picked how ratings read on the detail screen, so the row
-  /// speaks the same dialect: five-star users see their score out of five.
-  // FLUXER: siempre en estrellas y con 2 decimales (2.75/5, no 2.8/5).
+  /// speaks the same dialect and precision.
   static String _formatPersonal(BuildContext context, double value) {
-    return '${(value / 2).toStringAsFixed(2)}/5';
+    final style = previewValue(context, UserPreferences.personalRatingStyle);
+    final intervals = previewValue(
+      context,
+      UserPreferences.personalRatingIntervals,
+    );
+    return formatPersonalRatingBadge(value, style, intervals);
   }
 
   @override

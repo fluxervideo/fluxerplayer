@@ -20,6 +20,7 @@ import 'home_section_config.dart';
 import 'preference_constants.dart';
 import 'seerr_row_config.dart';
 import '../fluxer/fluxer_locks.dart'; // FLUXER:
+import '../fluxer/hub/fluxer_media_bar.dart' show fluxerTrendingSource; // FLUXER:
 
 class UserPreferences extends ChangeNotifier {
   static const _lastServerIdPreferenceKey = 'pref_last_server_id';
@@ -130,6 +131,7 @@ class UserPreferences extends ChangeNotifier {
     mediaBarSourceRecentlyAdded,
     mediaBarSourceRecentlyReleased,
     mediaBarSourceNewReleases,
+    fluxerTrendingSource, // FLUXER: «Tendencias de Fluxer»
   };
 
   // Display order applied to the selected media bar slides after the source
@@ -175,6 +177,7 @@ class UserPreferences extends ChangeNotifier {
     _adoptNewlyScopedPreferences();
     _repairMediaBarContentType();
     _repairMediaBarSourceType();
+    fluxerForgetOldLockedValues(_store); // FLUXER: lo que antes estaba fijado
     _migrateDefaultAudioLanguagePreference();
     _migrateSeerrPreferenceKeys();
     _migrateSeerrRowsVisibility();
