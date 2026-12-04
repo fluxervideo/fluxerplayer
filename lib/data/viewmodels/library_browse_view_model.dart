@@ -26,6 +26,7 @@ import '../utils/genre_browse_utils.dart';
 import '../utils/merged_copies.dart';
 import '../utils/playlist_utils.dart';
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
+import '../../fluxer/fluxer_genres.dart'; // FLUXER: géneros iguales juntos
 
 enum LibraryBrowseState { loading, ready, error }
 
@@ -2062,7 +2063,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   }) => (client ?? _client).itemsApi.getItems(
     ids: ids,
     parentId: parentId,
-    genreIds: genreIds,
+    genreIds: fluxerGenreNames(genreId) != null ? null : genreIds, // FLUXER: género juntado, por nombres
     studios: studios,
     includeItemTypes: includeItemTypes,
     excludeItemTypes: excludeItemTypes,
@@ -2080,7 +2081,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     isFavorite: isFavorite,
     enableTotalRecordCount: enableTotalRecordCount,
     enableUserData: enableUserData,
-    genres: _genreNamesFilter,
+    genres: fluxerGenreNames(genreId) ?? _genreNamesFilter, // FLUXER: género juntado, por nombres
     officialRatings: _officialRatingsFilter,
     tags: _tagsFilter,
     years: _yearsFilter,

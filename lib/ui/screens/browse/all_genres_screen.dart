@@ -26,6 +26,7 @@ import '../../widgets/focus/context_menu_sheet.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../widgets/skeleton/skeleton_library_grid.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../fluxer/fluxer_genres.dart'; // FLUXER: géneros iguales juntos
 
 Color get _navyBackground => AppColorScheme.background;
 const _horizontalPadding = 60.0;
@@ -167,6 +168,7 @@ class _AllGenresScreenState extends State<AllGenresScreen> {
           isGenreFallback: !hasOwnArtwork,
         );
       }).toList();
+      _genres = fluxerGroupGenres(_genres); // FLUXER: géneros iguales juntos
     } catch (e) {
       // The screen shows the same empty state either way, so without this a
       // server that refuses the request looks like a library with no genres.
@@ -241,7 +243,8 @@ class _AllGenresScreenState extends State<AllGenresScreen> {
       // This genre has art of its own, so the count is all that is missing.
       if (!genre.isGenreFallback) {
         final response = await _client.itemsApi.getItems(
-          genreIds: [genre.id],
+          genreIds: fluxerGenreIdsArg(genre.id), // FLUXER: juntados, por nombres
+          genres: fluxerGenreNamesArg(genre.id),
           includeItemTypes: includeItemTypes,
           excludeItemTypes: kNonRootBrowseItemTypes,
           collapseBoxSetItems: groupCollections,
@@ -268,7 +271,8 @@ class _AllGenresScreenState extends State<AllGenresScreen> {
 
       // Four random items to build the tile from, since this genre has none.
       final response = await _client.itemsApi.getItems(
-        genreIds: [genre.id],
+        genreIds: fluxerGenreIdsArg(genre.id), // FLUXER: juntados, por nombres
+        genres: fluxerGenreNamesArg(genre.id),
         includeItemTypes: includeItemTypes,
         excludeItemTypes: kNonRootBrowseItemTypes,
         sortBy: 'Random',

@@ -22,6 +22,7 @@ import '../../widgets/genre_grid_card.dart';
 import '../../widgets/focus/context_menu_sheet.dart';
 import '../../widgets/skeleton/skeleton_library_grid.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../fluxer/fluxer_genres.dart'; // FLUXER: géneros iguales juntos
 
 Color get _navyBackground => AppColorScheme.background;
 const _horizontalPadding = 60.0;
@@ -155,6 +156,7 @@ class _LibraryGenresScreenState extends State<LibraryGenresScreen> {
           isGenreFallback: !hasOwnArtwork,
         );
       }).toList();
+      if (_collectionType != 'music') _genres = fluxerGroupGenres(_genres); // FLUXER: géneros iguales juntos
     } catch (e) {
       // The empty state looks the same as a library with no genres, so a
       // refused request is logged.
@@ -239,7 +241,8 @@ class _LibraryGenresScreenState extends State<LibraryGenresScreen> {
       if (!genre.isGenreFallback && _collectionType != 'music') {
         final response = await _client.itemsApi.getItems(
           parentId: widget.libraryId,
-          genreIds: [genre.id],
+          genreIds: fluxerGenreIdsArg(genre.id), // FLUXER: juntados, por nombres
+          genres: fluxerGenreNamesArg(genre.id),
           includeItemTypes: includeItemTypes,
           excludeItemTypes: kNonRootBrowseItemTypes,
           collapseBoxSetItems: groupCollections,
@@ -264,7 +267,8 @@ class _LibraryGenresScreenState extends State<LibraryGenresScreen> {
 
       final response = await _client.itemsApi.getItems(
         parentId: widget.libraryId,
-        genreIds: [genre.id],
+        genreIds: fluxerGenreIdsArg(genre.id), // FLUXER: juntados, por nombres
+        genres: fluxerGenreNamesArg(genre.id),
         includeItemTypes: includeItemTypes,
         excludeItemTypes: kNonRootBrowseItemTypes,
         sortBy: 'Random',
