@@ -63,6 +63,10 @@ final Map<String, Object> _defaults = {
   // Puntuación personal en estrellas, en cuartos.
   'pref_personal_rating_style': PersonalRatingStyle.stars,
   'pref_personal_rating_intervals': 21,
+  // Tema Fluxer, con el color de enfoque del propio tema. Quien ya eligió
+  // otro tema lo tiene guardado y se queda con el suyo.
+  'pref_custom_theme_id': 'fluxer',
+  'focus_color': AppTheme.themeDefault,
 };
 
 /// En el móvil, estos sustituyen o se suman a los de [_defaults].

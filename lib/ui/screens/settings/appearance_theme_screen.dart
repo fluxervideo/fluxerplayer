@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER: tema Fluxer
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -160,11 +161,13 @@ class _AppearanceThemeScreenState extends State<AppearanceThemeScreen> {
       ThemeRegistry.neonPulseId => l10n.themeNeonPulseSubtitle,
       ThemeRegistry.glassId => l10n.themeGlassSubtitle,
       ThemeRegistry.eightbitHeroId => l10n.theme8BitHeroSubtitle,
+      ThemeRegistry.fluxerId => FluxerStrings.forLanguage(l10n.localeName).themeFluxerSubtitle, // FLUXER: tema Fluxer
       _ => spec.description,
     };
   }
 
   static int _themeSortRank(String id) {
+    if (id == ThemeRegistry.fluxerId) return -1; // FLUXER: el tema Fluxer, el primero
     if (id == ThemeRegistry.moonfinId) return 0;
     if (id == ThemeRegistry.neonPulseId) return 1;
     if (id == ThemeRegistry.glassId) return 2;
