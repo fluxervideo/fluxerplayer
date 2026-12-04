@@ -137,8 +137,8 @@ class AppLocalizationsSv extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'Förr i tiden $minutes minutes',
-      one: 'Back in 1 minute',
+      other: 'Tillbaka om $minutes minuter',
+      one: 'Tillbaka om 1 minut',
     );
     return '$_temp0';
   }

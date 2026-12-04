@@ -138,8 +138,8 @@ class AppLocalizationsFi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'Aikaisemmin $minutes minutes',
-      one: 'Back in 1 minute',
+      other: 'Takaisin $minutes minuutin kuluttua',
+      one: 'Takaisin 1 minuutin kuluttua',
     );
     return '$_temp0';
   }
