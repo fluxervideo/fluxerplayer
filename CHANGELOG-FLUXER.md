@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.4.0-beta.6 — Géneros juntos
+
+- Los géneros que significan lo mismo (Acción, Action, Acció…) salen juntos
+  en uno solo, en castellano.
+- Reportar un problema: en «Otra cosa», después de escribir vuelves a la lista
+  para revisarlo y lo envías con «Enviar».
+- Más ajustes de la pantalla de inicio y de la barra de medios en castellano.
+
 ## 1.4.0-beta.5 — Botones del asistente
 
 - Los botones de las pantallas de elegir tema son como los del asistente.
