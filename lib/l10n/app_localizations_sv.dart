@@ -587,6 +587,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recommendationSystemTmdb => 'TMDb-likhet';
 
   @override
+  String get recommendationSystemHybrid => 'Hybrid';
+
+  @override
   String get recommendationsApplyParentalRatingCap =>
       'Tillämpa betygsgräns på rekommendationer';
 
@@ -1684,13 +1687,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get goToSeries => 'Gå till serien';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Gå till albumet';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Gå till Artisten';
 
   @override
-  String get goToAlbumOrArtist => 'Go to Album or Artist';
+  String get goToAlbumOrArtist => 'Gå till albumet eller artisten';
 
   @override
   String get editMetadata => 'Redigera metadata';
@@ -1835,6 +1838,18 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get downloadQuality => 'Ladda ner kvalitet';
+
+  @override
+  String get downloadQualityHigh => 'High';
+
+  @override
+  String get downloadQualityMedium => 'Medium';
+
+  @override
+  String get downloadQualityLow => 'Low';
+
+  @override
+  String get downloadQualityMobile => 'Mobile';
 
   @override
   String get originalFileNoReencoding => 'Originalfil, ingen omkodning';
@@ -2206,6 +2221,11 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String bitrateValueMbps(int mbps) {
     return '$mbps Mbps';
+  }
+
+  @override
+  String bitrateValueKbps(int kbps) {
+    return '$kbps kbps';
   }
 
   @override
@@ -3301,6 +3321,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get focusBorderColor => 'Fokus kantfärg';
 
   @override
+  String get focusColorThemeDefault => 'Theme Default';
+
+  @override
   String get watchedIndicators => 'Bevakade indikatorer';
 
   @override
@@ -3827,6 +3850,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Anpassa hur många åtgärdsknappar som ska visas innan de döljs i menyn ”Fler åtgärder”.';
 
   @override
+  String get actionButtonsOnScreenCappedDescription =>
+      'Stage shows at most 5 buttons, Quick Look 6, and Frost 5 or 6 depending on the screen. The rest are under More.';
+
+  @override
   String get actionButtonsOnScreenAuto =>
       'Auto (standardinställning för temat)';
 
@@ -4012,6 +4039,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'IMDb, TMDB och sociala medier';
 
   @override
+  String get detailSectionMinimalistFallbackSubtitle =>
+      'Shown on pages Minimalist hands to Spotlight';
+
+  @override
   String get detailSectionGuestAppearances => 'Gästframträdanden';
 
   @override
@@ -4122,7 +4153,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get buttonShownInSyncPlayGroup =>
-      'Visas endast när du deltar i en tittarfest';
+      'Visas endast när du deltar i en watch party';
 
   @override
   String get orientationLock => 'Skärmorienteringslås';
@@ -12844,6 +12875,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get themeStoreInvalidMessage => 'Det här temat kunde inte läsas in.';
 
   @override
+  String get themeStoreNetworkErrorMessage =>
+      'Couldn\'t download this theme. Check your connection and try again.';
+
+  @override
   String themeStoreSavedMessage(String themeName) {
     return '\"$themeName\" har sparats.';
   }
@@ -12862,12 +12897,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get savedThemesTitle => 'Spara teman';
 
   @override
-  String get savedThemesDescription =>
-      'Det här är teman som laddats ner från Moonfin-pluginet för den aktuella servern. Borttagning tar endast bort den lokala kopian.';
-
-  @override
   String get savedThemesEmpty =>
       'Inga sparade teman hittades för den här servern.';
+
+  @override
+  String get savedThemesListDescription =>
+      'Themes from your server and the ones you saved from the Theme Store. Only Theme Store themes can be deleted here.';
 
   @override
   String savedThemesCurrentThemeId(String themeId) {
@@ -12880,6 +12915,34 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get savedThemesManageSubtitle =>
       'Hantera nedladdade plugin-teman på den här enheten';
+
+  @override
+  String get themePreview => 'Preview';
+
+  @override
+  String get themePreviewKeep => 'Keep';
+
+  @override
+  String get themePreviewRevert => 'Revert';
+
+  @override
+  String themeLayoutPromptTitle(String themeName) {
+    return '$themeName has its own layout';
+  }
+
+  @override
+  String themeLayoutPromptMessage(String settings) {
+    return 'Use its layout on this device too? It changes: $settings.';
+  }
+
+  @override
+  String get themeLayoutUse => 'Use its layout';
+
+  @override
+  String get themeLayoutKeepMine => 'Keep mine';
+
+  @override
+  String get themeLayoutRestore => 'Restore my previous layout';
 
   @override
   String get themeEditor => 'Temaredigerare';
@@ -13442,6 +13505,39 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get rewindSubtitlesDescription =>
       'Om undertexterna är avstängda visas de när man spolar tillbaka 30 sekunder eller mindre, tills uppspelningen hinner ikapp.';
+
+  @override
+  String get quickSubtitleToggle => 'Quick Subtitle Toggle';
+
+  @override
+  String get quickSubtitleToggleDescriptionTv =>
+      'Press Up while controls are hidden or short-press the CC remote button to toggle subtitles on and off. Long-press CC to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionMobile =>
+      'Tap the subtitle button to toggle subtitles on and off. Long-press it to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionDesktop =>
+      'Press C or click the subtitle button to toggle subtitles on and off. Long-press the button to pick a track.';
+
+  @override
+  String get quickSubtitleToggleToast => 'Subtitle Toggle Notification';
+
+  @override
+  String get quickSubtitleToggleToastDescription =>
+      'Show a brief notification when quick-toggling subtitles.';
+
+  @override
+  String get playerSubtitlesOff => 'Subtitles: Off';
+
+  @override
+  String playerSubtitlesOn(String track) {
+    return 'Subtitles: $track';
+  }
+
+  @override
+  String get playerNoSubtitlesAvailable => 'No subtitles available';
 
   @override
   String get webDiagnostics => 'Webbdiagnostik';

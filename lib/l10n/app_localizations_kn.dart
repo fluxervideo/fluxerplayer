@@ -586,6 +586,9 @@ class AppLocalizationsKn extends AppLocalizations {
   String get recommendationSystemTmdb => 'TMDb ಸಾಮ್ಯತೆ';
 
   @override
+  String get recommendationSystemHybrid => 'Hybrid';
+
+  @override
   String get recommendationsApplyParentalRatingCap =>
       'ಪೋಷಕರ ರೇಟಿಂಗ್ ಮಿತಿಯನ್ನು ಅನ್ವಯಿಸುವುದೇ?';
 
@@ -1839,6 +1842,18 @@ class AppLocalizationsKn extends AppLocalizations {
   String get downloadQuality => 'ಡೌನ್‌ಲೋಡ್ ಗುಣಮಟ್ಟ';
 
   @override
+  String get downloadQualityHigh => 'High';
+
+  @override
+  String get downloadQualityMedium => 'Medium';
+
+  @override
+  String get downloadQualityLow => 'Low';
+
+  @override
+  String get downloadQualityMobile => 'Mobile';
+
+  @override
   String get originalFileNoReencoding => 'ಮೂಲ ಫೈಲ್, ಮರು-ಎನ್ಕೋಡಿಂಗ್ ಇಲ್ಲ';
 
   @override
@@ -2209,6 +2224,11 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String bitrateValueMbps(int mbps) {
     return '$mbps Mbps';
+  }
+
+  @override
+  String bitrateValueKbps(int kbps) {
+    return '$kbps kbps';
   }
 
   @override
@@ -3299,6 +3319,9 @@ class AppLocalizationsKn extends AppLocalizations {
   String get focusBorderColor => 'ಫೋಕಸ್ ಬಾರ್ಡರ್ ಕಲರ್';
 
   @override
+  String get focusColorThemeDefault => 'Theme Default';
+
+  @override
   String get watchedIndicators => 'ಸೂಚಕಗಳನ್ನು ವೀಕ್ಷಿಸಲಾಗಿದೆ';
 
   @override
@@ -3823,6 +3846,10 @@ class AppLocalizationsKn extends AppLocalizations {
       'Customize how many action buttons appear before folding into the More Actions menu.';
 
   @override
+  String get actionButtonsOnScreenCappedDescription =>
+      'Stage shows at most 5 buttons, Quick Look 6, and Frost 5 or 6 depending on the screen. The rest are under More.';
+
+  @override
   String get actionButtonsOnScreenAuto => 'Auto (Theme Default)';
 
   @override
@@ -4004,6 +4031,10 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get detailSectionPersonLinksSubtitle => 'IMDb, TMDB and social media';
+
+  @override
+  String get detailSectionMinimalistFallbackSubtitle =>
+      'Shown on pages Minimalist hands to Spotlight';
 
   @override
   String get detailSectionGuestAppearances => 'Guest appearances';
@@ -12821,6 +12852,10 @@ class AppLocalizationsKn extends AppLocalizations {
       'ಈ ಥೀಮ್ ಅನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.';
 
   @override
+  String get themeStoreNetworkErrorMessage =>
+      'Couldn\'t download this theme. Check your connection and try again.';
+
+  @override
   String themeStoreSavedMessage(String themeName) {
     return '\"$themeName\" ಉಳಿಸಲಾಗಿದೆ.';
   }
@@ -12839,12 +12874,12 @@ class AppLocalizationsKn extends AppLocalizations {
   String get savedThemesTitle => 'ಉಳಿಸಿದ ಥೀಮ್‌ಗಳು';
 
   @override
-  String get savedThemesDescription =>
-      'ಇವು ಪ್ರಸ್ತುತ ಸರ್ವರ್‌ಗಾಗಿ Moonfin ಪ್ಲಗಿನ್‌ನಿಂದ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ ಥೀಮ್‌ಗಳು. ಅಳಿಸುವಿಕೆಯು ಈ ಸ್ಥಳೀಯ ಪ್ರತಿಯನ್ನು ಮಾತ್ರ ತೆಗೆದುಹಾಕುತ್ತದೆ.';
-
-  @override
   String get savedThemesEmpty =>
       'ಈ ಸರ್ವರ್‌ಗಾಗಿ ಯಾವುದೇ ಉಳಿಸಿದ ಥೀಮ್‌ಗಳು ಕಂಡುಬಂದಿಲ್ಲ.';
+
+  @override
+  String get savedThemesListDescription =>
+      'Themes from your server and the ones you saved from the Theme Store. Only Theme Store themes can be deleted here.';
 
   @override
   String savedThemesCurrentThemeId(String themeId) {
@@ -12857,6 +12892,34 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get savedThemesManageSubtitle =>
       'ಈ ಸಾಧನದಲ್ಲಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ ಪ್ಲಗಿನ್ ಥೀಮ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಿ';
+
+  @override
+  String get themePreview => 'Preview';
+
+  @override
+  String get themePreviewKeep => 'Keep';
+
+  @override
+  String get themePreviewRevert => 'Revert';
+
+  @override
+  String themeLayoutPromptTitle(String themeName) {
+    return '$themeName has its own layout';
+  }
+
+  @override
+  String themeLayoutPromptMessage(String settings) {
+    return 'Use its layout on this device too? It changes: $settings.';
+  }
+
+  @override
+  String get themeLayoutUse => 'Use its layout';
+
+  @override
+  String get themeLayoutKeepMine => 'Keep mine';
+
+  @override
+  String get themeLayoutRestore => 'Restore my previous layout';
 
   @override
   String get themeEditor => 'ಥೀಮ್ ಎಡಿಟರ್';
@@ -13417,6 +13480,39 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get rewindSubtitlesDescription =>
       'With subtitles off, going back 30 seconds or less shows them until playback catches up.';
+
+  @override
+  String get quickSubtitleToggle => 'Quick Subtitle Toggle';
+
+  @override
+  String get quickSubtitleToggleDescriptionTv =>
+      'Press Up while controls are hidden or short-press the CC remote button to toggle subtitles on and off. Long-press CC to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionMobile =>
+      'Tap the subtitle button to toggle subtitles on and off. Long-press it to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionDesktop =>
+      'Press C or click the subtitle button to toggle subtitles on and off. Long-press the button to pick a track.';
+
+  @override
+  String get quickSubtitleToggleToast => 'Subtitle Toggle Notification';
+
+  @override
+  String get quickSubtitleToggleToastDescription =>
+      'Show a brief notification when quick-toggling subtitles.';
+
+  @override
+  String get playerSubtitlesOff => 'Subtitles: Off';
+
+  @override
+  String playerSubtitlesOn(String track) {
+    return 'Subtitles: $track';
+  }
+
+  @override
+  String get playerNoSubtitlesAvailable => 'No subtitles available';
 
   @override
   String get webDiagnostics => 'ವೆಬ್ ಡಯಾಗ್ನೋಸ್ಟಿಕ್ಸ್';

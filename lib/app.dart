@@ -38,6 +38,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/current_app_localizations.dart';
 import 'preference/preference_constants.dart' show GlassSettledQuality;
 import 'preference/user_preferences.dart';
+import 'preview/preview_session.dart';
 import 'syncplay/syncplay_manager.dart';
 import 'ui/navigation/app_router.dart';
 import 'ui/navigation/deferred_route_pop.dart';
@@ -107,10 +108,12 @@ class _MoonfinAppState extends State<MoonfinApp> {
     CustomKeyboard.onStylePicked = (style) =>
         _prefs.set(UserPreferences.keyboardStyle, style);
     _themeController = AppThemeController.fromPreferences(_prefs);
+    attachPreviewBridge(_themeController);
     _lastResolvedLocale = _resolveLocale();
     AppUiIdiomResolver.setOverride(_prefs.get(UserPreferences.interfaceStyle));
     GlassCapability.apply(_prefs.get(UserPreferences.glassQuality));
     _prefs.addListener(_syncThemeFromPrefs);
+    ThemeRegistry.changes.addListener(_syncThemeFromPrefs);
     _prefs.addListener(_syncLocaleFromPrefs);
     _prefs.addListener(_syncIdiomFromPrefs);
     _prefs.addListener(_syncGlassFromPrefs);
@@ -264,6 +267,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
   @override
   void dispose() {
     _prefs.removeListener(_syncThemeFromPrefs);
+    ThemeRegistry.changes.removeListener(_syncThemeFromPrefs);
     _prefs.removeListener(_syncLocaleFromPrefs);
     _prefs.removeListener(_syncIdiomFromPrefs);
     _prefs.removeListener(_syncGlassFromPrefs);
@@ -445,10 +449,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
                     final systemScale = MediaQuery.textScalerOf(
                       context,
                     ).scale(1.0);
-                    // The pixel font renders far larger and wider than a normal
-                    // face at a given size, so shrink all text to keep dense
-                    // layouts from overflowing.
-                    final pixelScale = AppColorScheme.isPixel ? 0.6 : 1.0;
+                    final pixelScale = ThemeRegistry.active.textScale;
                     return MediaQuery(
                       data: MediaQuery.of(context).copyWith(
                         textScaler: TextScaler.linear(

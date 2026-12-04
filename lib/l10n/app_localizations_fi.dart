@@ -590,6 +590,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get recommendationSystemTmdb => 'TMDb Samankaltaisuus';
 
   @override
+  String get recommendationSystemHybrid => 'Hybrid';
+
+  @override
   String get recommendationsApplyParentalRatingCap =>
       'Käytä arviointirajaa suosituksiin';
 
@@ -1689,13 +1692,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get goToSeries => 'Avaa sarja';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Siirry albumiin';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Siirry Artistiin';
 
   @override
-  String get goToAlbumOrArtist => 'Go to Album or Artist';
+  String get goToAlbumOrArtist => 'Siirry albumiin tai artistiin';
 
   @override
   String get editMetadata => 'Muokkaa metatietoja';
@@ -1840,6 +1843,18 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get downloadQuality => 'Lataamisen Laatu';
+
+  @override
+  String get downloadQualityHigh => 'High';
+
+  @override
+  String get downloadQualityMedium => 'Medium';
+
+  @override
+  String get downloadQualityLow => 'Low';
+
+  @override
+  String get downloadQualityMobile => 'Mobile';
 
   @override
   String get originalFileNoReencoding =>
@@ -2211,6 +2226,11 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String bitrateValueMbps(int mbps) {
     return '$mbps Mbps';
+  }
+
+  @override
+  String bitrateValueKbps(int kbps) {
+    return '$kbps kbps';
   }
 
   @override
@@ -2660,7 +2680,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String platformCannotHostDocumentEngine(String extension) {
-    return 'Tämä alusta ei voi isännöidä $extension tiedostojen upotettua asiakirjamoottoria.';
+    return 'Tämä alusta ei tue ${extension}tiedostojen upotettua dokumenttimoottoria.';
   }
 
   @override
@@ -3303,6 +3323,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get focusBorderColor => 'Kohdistuksen reunan väri';
 
   @override
+  String get focusColorThemeDefault => 'Theme Default';
+
+  @override
   String get watchedIndicators => 'Katsotut indikaattorit';
 
   @override
@@ -3829,6 +3852,10 @@ class AppLocalizationsFi extends AppLocalizations {
       'Määritä, kuinka monta toimintopainiketta näkyy ennen kuin ne piilotetaan Lisää toimintoja -valikkoon.';
 
   @override
+  String get actionButtonsOnScreenCappedDescription =>
+      'Stage shows at most 5 buttons, Quick Look 6, and Frost 5 or 6 depending on the screen. The rest are under More.';
+
+  @override
   String get actionButtonsOnScreenAuto => 'Auto (Oletusasetus)';
 
   @override
@@ -4014,6 +4041,10 @@ class AppLocalizationsFi extends AppLocalizations {
       'IMDb, TMDB ja sosiaalinen media';
 
   @override
+  String get detailSectionMinimalistFallbackSubtitle =>
+      'Shown on pages Minimalist hands to Spotlight';
+
+  @override
   String get detailSectionGuestAppearances => 'Vierailut';
 
   @override
@@ -4125,7 +4156,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get buttonShownInSyncPlayGroup =>
-      'Näkyy vain, kun olet watch partyssä';
+      'Näkyy vain, kun olet watch partyissä';
 
   @override
   String get orientationLock => 'Suuntalukitus';
@@ -12858,6 +12889,10 @@ class AppLocalizationsFi extends AppLocalizations {
   String get themeStoreInvalidMessage => 'Tätä teemaa ei voitu ladata.';
 
   @override
+  String get themeStoreNetworkErrorMessage =>
+      'Couldn\'t download this theme. Check your connection and try again.';
+
+  @override
   String themeStoreSavedMessage(String themeName) {
     return 'Teema \"$themeName\" tallennettu.';
   }
@@ -12876,12 +12911,12 @@ class AppLocalizationsFi extends AppLocalizations {
   String get savedThemesTitle => 'Tallennetut Teemat';
 
   @override
-  String get savedThemesDescription =>
-      'Nämä ovat teemoja, jotka on ladattu nykyisen palvelimen Moonfin laajennuksesta. Poistaminen poistaa vain tämän paikallisen kopion.';
-
-  @override
   String get savedThemesEmpty =>
       'Tälle palvelimelle ei löytynyt tallennettuja teemoja.';
+
+  @override
+  String get savedThemesListDescription =>
+      'Themes from your server and the ones you saved from the Theme Store. Only Theme Store themes can be deleted here.';
 
   @override
   String savedThemesCurrentThemeId(String themeId) {
@@ -12894,6 +12929,34 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get savedThemesManageSubtitle =>
       'Hallinnoi ladattuja laajennusteemoja tällä laitteella';
+
+  @override
+  String get themePreview => 'Preview';
+
+  @override
+  String get themePreviewKeep => 'Keep';
+
+  @override
+  String get themePreviewRevert => 'Revert';
+
+  @override
+  String themeLayoutPromptTitle(String themeName) {
+    return '$themeName has its own layout';
+  }
+
+  @override
+  String themeLayoutPromptMessage(String settings) {
+    return 'Use its layout on this device too? It changes: $settings.';
+  }
+
+  @override
+  String get themeLayoutUse => 'Use its layout';
+
+  @override
+  String get themeLayoutKeepMine => 'Keep mine';
+
+  @override
+  String get themeLayoutRestore => 'Restore my previous layout';
 
   @override
   String get themeEditor => 'Teeman editori';
@@ -13459,6 +13522,39 @@ class AppLocalizationsFi extends AppLocalizations {
       'Kun tekstitys on pois päältä, 30 sekuntia tai vähemmän taaksepäin kelattaessa tekstitys näkyy, kunnes toisto saavuttaa kyseisen kohdan.';
 
   @override
+  String get quickSubtitleToggle => 'Quick Subtitle Toggle';
+
+  @override
+  String get quickSubtitleToggleDescriptionTv =>
+      'Press Up while controls are hidden or short-press the CC remote button to toggle subtitles on and off. Long-press CC to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionMobile =>
+      'Tap the subtitle button to toggle subtitles on and off. Long-press it to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionDesktop =>
+      'Press C or click the subtitle button to toggle subtitles on and off. Long-press the button to pick a track.';
+
+  @override
+  String get quickSubtitleToggleToast => 'Subtitle Toggle Notification';
+
+  @override
+  String get quickSubtitleToggleToastDescription =>
+      'Show a brief notification when quick-toggling subtitles.';
+
+  @override
+  String get playerSubtitlesOff => 'Subtitles: Off';
+
+  @override
+  String playerSubtitlesOn(String track) {
+    return 'Subtitles: $track';
+  }
+
+  @override
+  String get playerNoSubtitlesAvailable => 'No subtitles available';
+
+  @override
   String get webDiagnostics => 'Verkkodiagnostiikka';
 
   @override
@@ -13690,7 +13786,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get watchPartyGuestVoteHelp =>
-      'Äänestä sitä, mitä haluat katsoa. Juontaja toistaa yhden valinnan.';
+      'Äänestä sitä, mitä haluat katsoa. Järjestäjä toistaa yhden valinnan.';
 
   @override
   String get watchPartySearchMovies => 'Hae elokuvia';
@@ -13724,11 +13820,11 @@ class AppLocalizationsFi extends AppLocalizations {
   String get watchPartyRoomCode => 'Huoneen koodi';
 
   @override
-  String get watchPartyStart => 'Aloita Watch Party';
+  String get watchPartyStart => 'Aloita watch partyt';
 
   @override
   String get watchPartyPickTitle =>
-      'Avaa elokuva tai sarja ja valitse ”Katso ryhmän kanssa” -vaihtoehto, jotta voit valita, mitä kaikki katsovat.';
+      'Avaa jokin nimike ja katso ryhmän kanssa vaihtoehto jotta voit valita mitä kaikki katsovat.';
 
   @override
   String get watchPartyWaitingForHost =>

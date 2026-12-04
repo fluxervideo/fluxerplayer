@@ -580,6 +580,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recommendationSystemTmdb => 'TMDb 相似影片推荐';
 
   @override
+  String get recommendationSystemHybrid => 'Hybrid';
+
+  @override
   String get recommendationsApplyParentalRatingCap => '启用推荐分级限制';
 
   @override
@@ -1792,6 +1795,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadQuality => '下载画质';
 
   @override
+  String get downloadQualityHigh => 'High';
+
+  @override
+  String get downloadQualityMedium => 'Medium';
+
+  @override
+  String get downloadQualityLow => 'Low';
+
+  @override
+  String get downloadQualityMobile => 'Mobile';
+
+  @override
   String get originalFileNoReencoding => '原始文件，不重新编码';
 
   @override
@@ -2157,6 +2172,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String bitrateValueMbps(int mbps) {
     return '$mbps Mbps';
+  }
+
+  @override
+  String bitrateValueKbps(int kbps) {
+    return '$kbps kbps';
   }
 
   @override
@@ -3214,6 +3234,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get focusBorderColor => '焦点边框颜色';
 
   @override
+  String get focusColorThemeDefault => 'Theme Default';
+
+  @override
   String get watchedIndicators => '已观看标记';
 
   @override
@@ -3713,6 +3736,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get actionButtonsOnScreenDescription => '自定义在折叠到“更多操作”菜单之前显示多少个操作按钮。';
 
   @override
+  String get actionButtonsOnScreenCappedDescription =>
+      'Stage shows at most 5 buttons, Quick Look 6, and Frost 5 or 6 depending on the screen. The rest are under More.';
+
+  @override
   String get actionButtonsOnScreenAuto => '自动（主题默认）';
 
   @override
@@ -3888,6 +3915,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get detailSectionPersonLinksSubtitle => 'IMDb、TMDb 和社交媒体';
+
+  @override
+  String get detailSectionMinimalistFallbackSubtitle =>
+      'Shown on pages Minimalist hands to Spotlight';
 
   @override
   String get detailSectionGuestAppearances => '客串演出';
@@ -12232,6 +12263,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeStoreInvalidMessage => '无法加载此主题。';
 
   @override
+  String get themeStoreNetworkErrorMessage =>
+      'Couldn\'t download this theme. Check your connection and try again.';
+
+  @override
   String themeStoreSavedMessage(String themeName) {
     return '已保存“$themeName”。';
   }
@@ -12250,11 +12285,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get savedThemesTitle => '已保存的主题';
 
   @override
-  String get savedThemesDescription =>
-      '这些主题来自当前服务器的 Moonfin 插件。删除时只会移除此设备上的本地副本。';
+  String get savedThemesEmpty => '找不到该服务器的已保存主题。';
 
   @override
-  String get savedThemesEmpty => '找不到该服务器的已保存主题。';
+  String get savedThemesListDescription =>
+      'Themes from your server and the ones you saved from the Theme Store. Only Theme Store themes can be deleted here.';
 
   @override
   String savedThemesCurrentThemeId(String themeId) {
@@ -12266,6 +12301,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get savedThemesManageSubtitle => '管理此设备上下载的插件主题';
+
+  @override
+  String get themePreview => 'Preview';
+
+  @override
+  String get themePreviewKeep => 'Keep';
+
+  @override
+  String get themePreviewRevert => 'Revert';
+
+  @override
+  String themeLayoutPromptTitle(String themeName) {
+    return '$themeName has its own layout';
+  }
+
+  @override
+  String themeLayoutPromptMessage(String settings) {
+    return 'Use its layout on this device too? It changes: $settings.';
+  }
+
+  @override
+  String get themeLayoutUse => 'Use its layout';
+
+  @override
+  String get themeLayoutKeepMine => 'Keep mine';
+
+  @override
+  String get themeLayoutRestore => 'Restore my previous layout';
 
   @override
   String get themeEditor => '主题编辑器';
@@ -12784,6 +12847,39 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get rewindSubtitlesDescription =>
       'With subtitles off, going back 30 seconds or less shows them until playback catches up.';
+
+  @override
+  String get quickSubtitleToggle => 'Quick Subtitle Toggle';
+
+  @override
+  String get quickSubtitleToggleDescriptionTv =>
+      'Press Up while controls are hidden or short-press the CC remote button to toggle subtitles on and off. Long-press CC to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionMobile =>
+      'Tap the subtitle button to toggle subtitles on and off. Long-press it to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionDesktop =>
+      'Press C or click the subtitle button to toggle subtitles on and off. Long-press the button to pick a track.';
+
+  @override
+  String get quickSubtitleToggleToast => 'Subtitle Toggle Notification';
+
+  @override
+  String get quickSubtitleToggleToastDescription =>
+      'Show a brief notification when quick-toggling subtitles.';
+
+  @override
+  String get playerSubtitlesOff => 'Subtitles: Off';
+
+  @override
+  String playerSubtitlesOn(String track) {
+    return 'Subtitles: $track';
+  }
+
+  @override
+  String get playerNoSubtitlesAvailable => 'No subtitles available';
 
   @override
   String get webDiagnostics => 'Web 诊断';
@@ -26356,10 +26452,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get savedThemesTitle => '已儲存的主題';
-
-  @override
-  String get savedThemesDescription =>
-      '這些是為目前伺服器從 Moonfin 外掛程式下載的主題。刪除僅會移除此本機副本。';
 
   @override
   String get savedThemesEmpty => '找不到此伺服器的已儲存主題。';

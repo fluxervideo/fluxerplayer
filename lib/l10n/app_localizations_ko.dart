@@ -582,6 +582,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recommendationSystemTmdb => 'TMDb 유사도';
 
   @override
+  String get recommendationSystemHybrid => 'Hybrid';
+
+  @override
   String get recommendationsApplyParentalRatingCap => '추천에 시청 등급 제한 적용';
 
   @override
@@ -1803,6 +1806,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get downloadQuality => '다운로드 품질';
 
   @override
+  String get downloadQualityHigh => 'High';
+
+  @override
+  String get downloadQualityMedium => 'Medium';
+
+  @override
+  String get downloadQualityLow => 'Low';
+
+  @override
+  String get downloadQualityMobile => 'Mobile';
+
+  @override
   String get originalFileNoReencoding => '원본 파일, 재인코딩 없음';
 
   @override
@@ -2168,6 +2183,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String bitrateValueMbps(int mbps) {
     return '$mbps Mbps';
+  }
+
+  @override
+  String bitrateValueKbps(int kbps) {
+    return '$kbps kbps';
   }
 
   @override
@@ -3230,6 +3250,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get focusBorderColor => '포커스 테두리 색상';
 
   @override
+  String get focusColorThemeDefault => 'Theme Default';
+
+  @override
   String get watchedIndicators => '시청 표시';
 
   @override
@@ -3741,6 +3764,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '\'추가 작업\' 메뉴로 접히기 전에 표시할 작업 버튼 수를 설정합니다.';
 
   @override
+  String get actionButtonsOnScreenCappedDescription =>
+      'Stage shows at most 5 buttons, Quick Look 6, and Frost 5 or 6 depending on the screen. The rest are under More.';
+
+  @override
   String get actionButtonsOnScreenAuto => '자동(테마 기본값)';
 
   @override
@@ -3918,6 +3945,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get detailSectionPersonLinksSubtitle => 'IMDb, TMDB 및 소셜 미디어';
+
+  @override
+  String get detailSectionMinimalistFallbackSubtitle =>
+      'Shown on pages Minimalist hands to Spotlight';
 
   @override
   String get detailSectionGuestAppearances => '특별 출연';
@@ -12394,6 +12425,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get themeStoreInvalidMessage => '이 테마를 불러올 수 없습니다.';
 
   @override
+  String get themeStoreNetworkErrorMessage =>
+      'Couldn\'t download this theme. Check your connection and try again.';
+
+  @override
   String themeStoreSavedMessage(String themeName) {
     return '\"$themeName\"을(를) 저장했습니다.';
   }
@@ -12412,11 +12447,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get savedThemesTitle => '저장된 테마';
 
   @override
-  String get savedThemesDescription =>
-      '현재 서버의 Moonfin 플러그인에서 다운로드한 테마입니다. 삭제해도 이 기기의 사본만 지워집니다.';
+  String get savedThemesEmpty => '이 서버에 저장된 테마가 없습니다.';
 
   @override
-  String get savedThemesEmpty => '이 서버에 저장된 테마가 없습니다.';
+  String get savedThemesListDescription =>
+      'Themes from your server and the ones you saved from the Theme Store. Only Theme Store themes can be deleted here.';
 
   @override
   String savedThemesCurrentThemeId(String themeId) {
@@ -12428,6 +12463,34 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get savedThemesManageSubtitle => '이 기기에 다운로드한 플러그인 테마를 관리합니다';
+
+  @override
+  String get themePreview => 'Preview';
+
+  @override
+  String get themePreviewKeep => 'Keep';
+
+  @override
+  String get themePreviewRevert => 'Revert';
+
+  @override
+  String themeLayoutPromptTitle(String themeName) {
+    return '$themeName has its own layout';
+  }
+
+  @override
+  String themeLayoutPromptMessage(String settings) {
+    return 'Use its layout on this device too? It changes: $settings.';
+  }
+
+  @override
+  String get themeLayoutUse => 'Use its layout';
+
+  @override
+  String get themeLayoutKeepMine => 'Keep mine';
+
+  @override
+  String get themeLayoutRestore => 'Restore my previous layout';
 
   @override
   String get themeEditor => '테마 편집기';
@@ -12964,6 +13027,39 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get rewindSubtitlesDescription =>
       'With subtitles off, going back 30 seconds or less shows them until playback catches up.';
+
+  @override
+  String get quickSubtitleToggle => 'Quick Subtitle Toggle';
+
+  @override
+  String get quickSubtitleToggleDescriptionTv =>
+      'Press Up while controls are hidden or short-press the CC remote button to toggle subtitles on and off. Long-press CC to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionMobile =>
+      'Tap the subtitle button to toggle subtitles on and off. Long-press it to pick a track.';
+
+  @override
+  String get quickSubtitleToggleDescriptionDesktop =>
+      'Press C or click the subtitle button to toggle subtitles on and off. Long-press the button to pick a track.';
+
+  @override
+  String get quickSubtitleToggleToast => 'Subtitle Toggle Notification';
+
+  @override
+  String get quickSubtitleToggleToastDescription =>
+      'Show a brief notification when quick-toggling subtitles.';
+
+  @override
+  String get playerSubtitlesOff => 'Subtitles: Off';
+
+  @override
+  String playerSubtitlesOn(String track) {
+    return 'Subtitles: $track';
+  }
+
+  @override
+  String get playerNoSubtitlesAvailable => 'No subtitles available';
 
   @override
   String get webDiagnostics => '웹 진단';
