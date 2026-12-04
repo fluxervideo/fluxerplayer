@@ -4,10 +4,11 @@
 
 - Al abrir la app, primero una pregunta: elegir tema y opciones visuales, u
   omitir. Sale una vez a todos, aunque ya lo hubieras hecho.
-
-## 1.4.0-beta.3 — Tus temas al elegir tema
-
+- En esa pregunta puedes dejar marcado «Instalar actualizaciones
+  automáticamente», para que no te interrumpa la pantalla de actualizar.
 - Tus temas guardados salen los primeros en la pantalla de elegir tema.
+- Punto rojo en tu icono de perfil cuando hay versión nueva, y el aviso de
+  actualizar se ve mejor.
 
 ## 1.4.0-beta.2 — Arreglo
 
