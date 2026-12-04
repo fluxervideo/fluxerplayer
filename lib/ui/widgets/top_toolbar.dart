@@ -62,6 +62,7 @@ import '../../util/focus/input_mode_tracker.dart';
 import '../navigation/app_router.dart';
 import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
+import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER: punto rojo de actualización
 
 const _kToolbarHeightTV = 95.0;
 const _kToolbarHeightDesktop = 80.0;
@@ -1374,7 +1375,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         child: AnimatedScale(
           scale: avatarFocusVisible ? 1.08 : 1.0,
           duration: const Duration(milliseconds: 200),
-          child: Container(
+          child: _fluxerUpdateDot(Container( // FLUXER: punto rojo si hay versión nueva
             width: avatarSize,
             height: avatarSize,
             decoration: BoxDecoration(
@@ -1395,11 +1396,17 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                 fallback: _avatarFallback(),
               ),
             ),
-          ),
+          )),
         ),
       ),
     );
   }
+
+  // FLUXER: con la barra a la izquierda el aviso ya sale abajo en ella.
+  Widget _fluxerUpdateDot(Widget avatar) =>
+      NavigationLayout.sanitizeNavbarPosition(_prefs.get(UserPreferences.navbarPosition)) == NavbarPosition.left
+          ? avatar
+          : FluxerUpdateDot(child: avatar);
 
   Widget _avatarFallback() {
     final user = _userRepo.currentUser;

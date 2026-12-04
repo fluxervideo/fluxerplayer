@@ -106,14 +106,15 @@ class _UpdateButtonState extends State<_UpdateButton> {
             margin: EdgeInsets.symmetric(horizontal: widget.expanded ? 10 : 6, vertical: 4),
             padding: EdgeInsets.symmetric(horizontal: widget.expanded ? 12 : 8, vertical: 10),
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: active ? 0.35 : 0.18),
+              color: Color.alphaBlend(Colors.white.withValues(alpha: active ? 0.15 : 0), accent),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: active ? Colors.white : accent.withValues(alpha: 0.5), width: active ? 2 : 1),
+              border: Border.all(color: Colors.white.withValues(alpha: active ? 1 : 0.35), width: active ? 2 : 1),
+              boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.55), blurRadius: active ? 16 : 10)],
             ),
             child: widget.expanded
                 ? Row(
                     children: [
-                      Icon(Icons.system_update_alt_rounded, size: 20, color: Colors.white),
+                      const FluxerUpdateDot(size: 10, child: Icon(Icons.system_update_alt_rounded, size: 20, color: Colors.white)),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -130,17 +131,57 @@ class _UpdateButtonState extends State<_UpdateButton> {
                               s.sidebarUpdateAction,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.75)),
+                              style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.9)),
                             ),
                           ],
                         ),
                       ),
                     ],
                   )
-                : const Center(child: Icon(Icons.system_update_alt_rounded, size: 20, color: Colors.white)),
+                : const Center(child: FluxerUpdateDot(size: 10, child: Icon(Icons.system_update_alt_rounded, size: 20, color: Colors.white))),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// El punto rojo sobre el icono de perfil cuando hay versión nueva (barra
+/// arriba o abajo; con la barra a la izquierda ya sale el aviso abajo).
+class FluxerUpdateDot extends StatelessWidget {
+  const FluxerUpdateDot({super.key, required this.child, this.size = 12});
+
+  final Widget child;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<DesktopUpdateInfo?>(
+      valueListenable: fluxerKnownUpdate,
+      builder: (context, update, child) {
+        if (update == null) return child!;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            child!,
+            Positioned(
+              top: -1,
+              right: -1,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF3B30),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                  boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 4)],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+      child: child,
     );
   }
 }

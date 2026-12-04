@@ -4,6 +4,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../unread_badge.dart';
 import 'bottom_nav_metrics.dart';
 import '../user_avatar_image.dart';
+import '../../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER: punto rojo de actualización
 
 /// What a bar style needs to draw one cell, with no services behind it, so
 /// the setup wizard can draw the real bars from sample data.
@@ -136,7 +137,9 @@ class BottomNavAvatar extends StatelessWidget {
       ),
     );
     final url = imageUrl;
-    return Container(
+    return FluxerUpdateDot( // FLUXER: punto rojo si hay versión nueva
+      size: size < 30 ? 10 : 12,
+      child: Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -147,6 +150,6 @@ class BottomNavAvatar extends StatelessWidget {
         clipBehavior: AppColorScheme.isPixel ? Clip.none : Clip.antiAlias,
         child: UserAvatarImage(url: url, size: size, fallback: fallback),
       ),
-    );
+    ));
   }
 }
