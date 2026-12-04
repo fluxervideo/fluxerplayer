@@ -95,6 +95,11 @@ class FluxerStrings {
       _t('Ya has hecho las peticiones de hoy. Mañana podrás pedir más.', "You've used today's requests. You can ask for more tomorrow.");
   String get sagaRequestFailed => _t('No se ha podido pedir. Inténtalo de nuevo.', 'Could not request it. Please try again.');
   String get sagasRow => _t('Sagas', 'Sagas');
+
+  // Tira bajo el póster.
+  String get posterMovie => _t('Película', 'Movie');
+  String get posterSeries => _t('Serie', 'Series');
+  String get posterTv => _t('TV', 'TV');
   String get reportProblem => _t('Reportar un problema', 'Report a problem');
   String get reportWhatHappens => _t('¿Qué pasa?', 'What happens?');
   String get reportSent => _t('Enviado. Lo revisaremos pronto, gracias.', 'Sent. We will look into it soon, thanks.');

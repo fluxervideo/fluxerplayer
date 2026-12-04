@@ -1,3 +1,4 @@
+import '../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tvos/flutter_tvos.dart'
@@ -181,6 +182,10 @@ class MediaCard extends StatefulWidget {
   /// favorite heart shifts down, like it does for the Seerr badge.
   final bool overlayOccupiesTopLeft;
 
+  /// FLUXER: id del ítem para la tira de calidad y tipo bajo el póster. Solo
+  /// la ponen las pantallas que reservan su alto (FluxerPosterInfo.extent).
+  final String? fluxerInfoItemId;
+
   const MediaCard({
     super.key,
     this.title,
@@ -219,6 +224,7 @@ class MediaCard extends StatefulWidget {
     this.imageUnderlays = const [],
     this.imageSourceAspectRatio,
     this.overlayOccupiesTopLeft = false,
+    this.fluxerInfoItemId, // FLUXER
     this.isGenreFallback = false,
     this.fitImage = false,
     this.isBanner = false,
@@ -508,6 +514,12 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                     ),
                   ),
                 ),
+                // FLUXER: calidad y tipo bajo el póster.
+                if (widget.fluxerInfoItemId case final id?)
+                  SizedBox(
+                    width: cardWidth,
+                    child: FluxerPosterInfoStrip(itemId: id, itemType: widget.itemType),
+                  ),
                 if (widget.showLabel && widget.isBanner) ...[
                   if (widget.title != null) ...[
                     SizedBox(height: labelGap),
