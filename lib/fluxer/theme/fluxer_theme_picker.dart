@@ -1,6 +1,7 @@
 // FluxerPlayer: elegir tema, una vez, al llegar al inicio (también a quien ya
-// usaba la app). Cada tema se ve en su tarjeta y, al marcarlo, en toda la
-// pantalla. Salir sin elegir no cambia nada.
+// usaba la app). Primero una pregunta (elegir u omitir); luego cada tema se ve
+// en su tarjeta y, al marcarlo, en toda la pantalla. Salir sin elegir no
+// cambia nada.
 
 import 'dart:async';
 
@@ -33,7 +34,7 @@ final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultVa
 
 final GoRoute fluxerThemePickerRoute = GoRoute(
   path: fluxerThemePickerPath,
-  builder: (context, state) => const FluxerThemePickerScreen(),
+  builder: (context, state) => FluxerThemePickerScreen(intro: state.uri.queryParameters['intro'] == '1'),
 );
 
 /// Al ir al inicio por primera vez, la pantalla de elegir tema.
@@ -44,7 +45,7 @@ String? fluxerThemePickerRedirect(String path) {
   } catch (_) {
     return null;
   }
-  return fluxerThemePickerPath;
+  return '$fluxerThemePickerPath?intro=1';
 }
 
 /// El nombre de un tema como sale en Ajustes.
@@ -57,7 +58,10 @@ String fluxerThemeName(AppLocalizations l10n, ThemeSpec spec) => switch (spec.id
     };
 
 class FluxerThemePickerScreen extends StatefulWidget {
-  const FluxerThemePickerScreen({super.key});
+  const FluxerThemePickerScreen({super.key, this.intro = false});
+
+  /// Abierta sola al llegar al inicio: antes, la pregunta.
+  final bool intro;
 
   @override
   State<FluxerThemePickerScreen> createState() => _FluxerThemePickerScreenState();
@@ -81,6 +85,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   List<_Choice> _saved = const [];
   AppThemeController? _controller;
   bool _busy = false;
+  late bool _intro = widget.intro;
 
   @override
   void initState() {
@@ -171,6 +176,63 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     String nameOf(_Choice c) => c.saved != null ? '${c.saved!['name']}' : fluxerThemeName(l10n, c.spec);
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final pad = PlatformDetection.isTV ? 48.0 : 20.0;
+
+    if (_intro) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_finish(apply: false));
+        },
+        child: Scaffold(
+          backgroundColor: AppColorScheme.background,
+          body: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(pad),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.palette_outlined, size: 56, color: AppColorScheme.accent),
+                      const SizedBox(height: 16),
+                      Text(
+                        s.themeIntroTitle,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColorScheme.onBackground, fontSize: wide ? 28 : 22, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        s.themeIntroSubtitle,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.75), fontSize: 15),
+                      ),
+                      const SizedBox(height: 28),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          FocusableButton(
+                            onPressed: _busy ? null : () => unawaited(_finish(apply: false)),
+                            child: Text(s.skip),
+                          ),
+                          FocusableButton(
+                            autofocus: true,
+                            onPressed: () => setState(() => _intro = false),
+                            child: Text(s.themeIntroStart),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return PopScope(
       canPop: false,

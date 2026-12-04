@@ -104,6 +104,13 @@ class FluxerStrings {
   String get posterTv => _t('Programa TV', 'TV show');
   String get fluxerTrendingSource => _t('Tendencias de Fluxer', 'Fluxer trending');
   String get themeFluxerSubtitle => _t('Los colores de Fluxer y su disposición en cada aparato', 'Fluxer colors and layout on every device');
+  String get themeIntroTitle => _t('Novedad: temas y opciones visuales', 'New: themes and visual options');
+  String get themeIntroSubtitle => _t(
+        '¿Quieres elegir el tema y cómo se ve FluxerPlayer? Puedes cambiarlo cuando quieras en Ajustes → Apariencia.',
+        'Want to choose the theme and how FluxerPlayer looks? You can change it anytime in Settings → Appearance.',
+      );
+  String get themeIntroStart => _t('Elegir tema y opciones visuales', 'Choose theme and visual options');
+  String get skip => _t('Omitir', 'Skip');
   String get pickThemeTitle => _t('Elige tu tema', 'Choose your theme');
   String get pickThemeSubtitle => _t(
         'Puedes cambiarlo cuando quieras en Ajustes › Apariencia › Tema de la aplicación.',
