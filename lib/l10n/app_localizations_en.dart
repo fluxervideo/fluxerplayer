@@ -20544,6 +20544,12 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   String get goToSeries => 'Go to Series';
 
   @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
   String get editMetadata => 'Edit Metadata';
 
   @override
@@ -20680,6 +20686,12 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get downloadQuality => 'Download Quality';
+
+  @override
+  String get downloadQualityMedium => 'Medium';
+
+  @override
+  String get downloadQualityMobile => 'Mobile';
 
   @override
   String get originalFileNoReencoding => 'Original file, no re-encoding';
@@ -28975,6 +28987,12 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   @override
   String get savedThemesManageSubtitle =>
       'Manage downloaded plugin themes on this device';
+
+  @override
+  String get themePreview => 'Preview';
+
+  @override
+  String get themePreviewKeep => 'Keep';
 
   @override
   String get themeEditor => 'Theme Editor';

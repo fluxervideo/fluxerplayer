@@ -1690,10 +1690,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get goToSeries => 'Buka ke Seri';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Buka Album';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Buka Artis';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1847,13 +1847,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Sedang';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Seluler';
 
   @override
   String get originalFileNoReencoding => 'File asli, tanpa re-encoding';
@@ -12836,7 +12836,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Simpan';
 
   @override
   String get themePreviewRevert => 'Revert';

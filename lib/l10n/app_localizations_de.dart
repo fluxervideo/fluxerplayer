@@ -1922,13 +1922,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Mittel';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobil';
 
   @override
   String get originalFileNoReencoding =>
@@ -3392,7 +3392,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get focusBorderColor => 'Fokusrahmenfarbe';
 
   @override
-  String get focusColorThemeDefault => 'Theme Default';
+  String get focusColorThemeDefault => 'Theme-Standard';
 
   @override
   String get watchedIndicators => 'Gesehen-Indikatoren';
@@ -13042,10 +13042,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Heruntergeladene Plugin-Themes auf diesem Gerät verwalten';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Vorschau';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Behalten';
 
   @override
   String get themePreviewRevert => 'Revert';

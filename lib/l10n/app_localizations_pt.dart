@@ -1689,10 +1689,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get goToSeries => 'Ir para a Série';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Ir para o Álbum';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Ir para o Artista';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1846,13 +1846,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Médio';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Celular';
 
   @override
   String get originalFileNoReencoding => 'Arquivo original, sem recodificação';
@@ -12907,7 +12907,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Manter';
 
   @override
   String get themePreviewRevert => 'Revert';
@@ -19713,6 +19713,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get recommendationSystemTmdb => 'Similaridade do TMDb';
 
   @override
+  String get recommendationSystemHybrid => 'Híbrido';
+
+  @override
   String get recommendationsApplyParentalRatingCap =>
       'Aplicar limite de classificação indicativa?';
 
@@ -20770,6 +20773,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get goToSeries => 'Ir para a série';
 
   @override
+  String get goToAlbum => 'Ir para o álbum';
+
+  @override
+  String get goToArtist => 'Ir para o Artista';
+
+  @override
   String get editMetadata => 'Editar metadados';
 
   @override
@@ -20909,6 +20918,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get downloadQuality => 'Qualidade de download';
+
+  @override
+  String get downloadQualityMedium => 'Médio';
+
+  @override
+  String get downloadQualityMobile => 'Celular';
 
   @override
   String get originalFileNoReencoding => 'Arquivo original, sem recodificação';
@@ -22252,6 +22267,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get focusBorderColor => 'Cor da borda do foco';
+
+  @override
+  String get focusColorThemeDefault => 'Tema padrão';
 
   @override
   String get watchedIndicators => 'Indicadores observados';
@@ -31233,6 +31251,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Gerencie os temas de plug-in baixados neste dispositivo';
 
   @override
+  String get themePreview => 'Pré-visualização';
+
+  @override
+  String get themePreviewKeep => 'Manter';
+
+  @override
   String get themeEditor => 'Editor de temas';
 
   @override
@@ -35044,6 +35068,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get recommendationSystemTmdb => 'Semelhança TMDb';
 
   @override
+  String get recommendationSystemHybrid => 'Híbrido';
+
+  @override
   String get recommendationsApplyParentalRatingCap =>
       'Aplicar limite de classificação etária às recomendações';
 
@@ -36061,6 +36088,12 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get goToSeries => 'Ir para a série';
 
   @override
+  String get goToAlbum => 'Ir para o álbum';
+
+  @override
+  String get goToArtist => 'Ir para o artista';
+
+  @override
   String get editMetadata => 'Editar metadados';
 
   @override
@@ -36201,6 +36234,12 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get downloadQuality => 'Qualidade de transferência';
+
+  @override
+  String get downloadQualityMedium => 'Médio';
+
+  @override
+  String get downloadQualityMobile => 'Móvel';
 
   @override
   String get originalFileNoReencoding => 'Ficheiro original, sem recodificação';
@@ -37529,6 +37568,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get focusBorderColor => 'Cor do contorno de seleção';
+
+  @override
+  String get focusColorThemeDefault => 'Predefinição do tema';
 
   @override
   String get watchedIndicators => 'Indicadores de conteúdo visto';
@@ -44949,6 +44991,12 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   @override
   String get savedThemesManageSubtitle =>
       'Gerir temas transferidos do plugin neste dispositivo';
+
+  @override
+  String get themePreview => 'Pré-visualização';
+
+  @override
+  String get themePreviewKeep => 'Manter';
 
   @override
   String get themeEditor => 'Editor de temas';

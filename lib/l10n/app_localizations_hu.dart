@@ -1689,10 +1689,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get goToSeries => 'Ugrás a sorozathoz';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Ugrás az albumhoz';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Ugrás az előadóhoz';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1847,13 +1847,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Közepes';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobil';
 
   @override
   String get originalFileNoReencoding => 'Eredeti fájl, nincs újrakódolás';
@@ -3325,7 +3325,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get focusBorderColor => 'Fókuszkeret színe';
 
   @override
-  String get focusColorThemeDefault => 'Theme Default';
+  String get focusColorThemeDefault => 'Alapértelmezett téma';
 
   @override
   String get watchedIndicators => 'Megtekintési jelölők';
@@ -12933,10 +12933,10 @@ class AppLocalizationsHu extends AppLocalizations {
       'A letöltött beépülőmodul-témák kezelése ezen az eszközön';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Előnézet';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Megtartás';
 
   @override
   String get themePreviewRevert => 'Revert';

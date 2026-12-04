@@ -1692,10 +1692,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get goToSeries => 'தொடருக்குச் செல்லவும்';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'ஆல்பத்திற்கு செல்க';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'கலைஞரிடம் செல்லுங்கள்';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1850,13 +1850,13 @@ class AppLocalizationsTa extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'நடுத்தர';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'மொபைல்';
 
   @override
   String get originalFileNoReencoding => 'அசல் கோப்பு, மறு-குறியீடு இல்லை';
@@ -12904,7 +12904,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'வைத்துக்கொள்';
 
   @override
   String get themePreviewRevert => 'Revert';

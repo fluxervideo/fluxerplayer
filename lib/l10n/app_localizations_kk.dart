@@ -1687,10 +1687,10 @@ class AppLocalizationsKk extends AppLocalizations {
   String get goToSeries => 'Серияға өтіңіз';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Альбомға өтіңіз';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Суретшіге өтіңіз';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1844,13 +1844,13 @@ class AppLocalizationsKk extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Орташа';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Ұялы';
 
   @override
   String get originalFileNoReencoding => 'Түпнұсқа файл, қайта кодтау жоқ';
@@ -12880,7 +12880,7 @@ class AppLocalizationsKk extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Сақтау';
 
   @override
   String get themePreviewRevert => 'Revert';

@@ -1644,10 +1644,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get goToSeries => '前往剧集';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => '前往专辑';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => '前往艺人';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1798,13 +1798,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => '中';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => '移动端';
 
   @override
   String get originalFileNoReencoding => '原始文件，不重新编码';
@@ -12303,10 +12303,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get savedThemesManageSubtitle => '管理此设备上下载的插件主题';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => '预览';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => '保留';
 
   @override
   String get themePreviewRevert => 'Revert';
@@ -19430,6 +19430,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get goToSeries => '前往劇集';
 
   @override
+  String get goToAlbum => '前往相簿';
+
+  @override
+  String get goToArtist => '前往藝術家';
+
+  @override
   String get editMetadata => '編輯元數據';
 
   @override
@@ -19553,6 +19559,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get downloadQuality => '下載品質';
+
+  @override
+  String get downloadQualityMedium => '中';
+
+  @override
+  String get downloadQualityMobile => '移動的';
 
   @override
   String get originalFileNoReencoding => '原始文件，無需重新編碼';
@@ -26466,6 +26478,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get savedThemesManageSubtitle => '管理此裝置上已下載的外掛程式主題';
+
+  @override
+  String get themePreviewKeep => '保持';
 
   @override
   String get themeEditor => '主題編輯器';

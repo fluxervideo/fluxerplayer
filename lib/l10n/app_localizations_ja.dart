@@ -1662,10 +1662,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get goToSeries => 'シリーズへ';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'アルバムに移動';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'アーティストに移動';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1816,13 +1816,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => '中くらい';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => '携帯';
 
   @override
   String get originalFileNoReencoding => '元のファイル、再エンコードなし';
@@ -12596,7 +12596,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => '保つ';
 
   @override
   String get themePreviewRevert => 'Revert';

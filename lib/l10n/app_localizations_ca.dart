@@ -129,7 +129,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String timesUpMessageNamed(String name) {
-    return '$name\'s account isn\'t available right now.';
+    return 'El compte de $name no està disponible ara mateix.';
   }
 
   @override
@@ -137,8 +137,8 @@ class AppLocalizationsCa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'Back in $minutes minutes',
-      one: 'Back in 1 minute',
+      other: 'Disponible d\'aquí a $minutes minuts',
+      one: 'Disponible d\'aquí a 1 minut',
     );
     return '$_temp0';
   }
@@ -587,7 +587,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get recommendationSystemTmdb => 'Similitud de TMDb';
 
   @override
-  String get recommendationSystemHybrid => 'Hybrid';
+  String get recommendationSystemHybrid => 'Híbrid';
 
   @override
   String get recommendationsApplyParentalRatingCap =>
@@ -1697,13 +1697,13 @@ class AppLocalizationsCa extends AppLocalizations {
   String get goToSeries => 'Ves a la sèrie';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Vés a l\'àlbum';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Vés a Artista';
 
   @override
-  String get goToAlbumOrArtist => 'Go to Album or Artist';
+  String get goToAlbumOrArtist => 'Ves a l\'àlbum o a l\'artista';
 
   @override
   String get editMetadata => 'Edita les metadades';
@@ -1851,16 +1851,16 @@ class AppLocalizationsCa extends AppLocalizations {
   String get downloadQuality => 'Qualitat de baixada';
 
   @override
-  String get downloadQualityHigh => 'High';
+  String get downloadQualityHigh => 'Alta';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Mitjana';
 
   @override
-  String get downloadQualityLow => 'Low';
+  String get downloadQualityLow => 'Baixa';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mòbil';
 
   @override
   String get originalFileNoReencoding => 'Fitxer original, sense recodificació';
@@ -3341,7 +3341,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get focusBorderColor => 'Color de la vora del focus';
 
   @override
-  String get focusColorThemeDefault => 'Theme Default';
+  String get focusColorThemeDefault => 'Predeterminat del tema';
 
   @override
   String get watchedIndicators => 'Indicadors de contingut vist';
@@ -3874,7 +3874,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get actionButtonsOnScreenCappedDescription =>
-      'Stage shows at most 5 buttons, Quick Look 6, and Frost 5 or 6 depending on the screen. The rest are under More.';
+      'Stage mostra com a màxim 5 botons, Quick Look 6 i Frost 5 o 6 segons la pantalla. La resta són a «Més».';
 
   @override
   String get actionButtonsOnScreenAuto => 'Auto (predeterminat del tema)';
@@ -4062,7 +4062,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get detailSectionMinimalistFallbackSubtitle =>
-      'Shown on pages Minimalist hands to Spotlight';
+      'Es mostra a les pàgines que Minimalista deixa a Spotlight';
 
   @override
   String get detailSectionGuestAppearances => 'Aparicions de convidats';
@@ -13025,7 +13025,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get themeStoreNetworkErrorMessage =>
-      'Couldn\'t download this theme. Check your connection and try again.';
+      'No s\'ha pogut baixar aquest tema. Comprova la connexió i torna-ho a provar.';
 
   @override
   String themeStoreSavedMessage(String themeName) {
@@ -13051,7 +13051,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get savedThemesListDescription =>
-      'Themes from your server and the ones you saved from the Theme Store. Only Theme Store themes can be deleted here.';
+      'Temes del teu servidor i els que has desat de la botiga de temes. Aquí només es poden eliminar els temes de la botiga de temes.';
 
   @override
   String savedThemesCurrentThemeId(String themeId) {
@@ -13066,32 +13066,32 @@ class AppLocalizationsCa extends AppLocalizations {
       'Gestiona els temes de connectors baixats en aquest dispositiu';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Vista prèvia';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Mantenir';
 
   @override
-  String get themePreviewRevert => 'Revert';
+  String get themePreviewRevert => 'Reverteix';
 
   @override
   String themeLayoutPromptTitle(String themeName) {
-    return '$themeName has its own layout';
+    return '$themeName té el seu propi disseny';
   }
 
   @override
   String themeLayoutPromptMessage(String settings) {
-    return 'Use its layout on this device too? It changes: $settings.';
+    return 'Vols fer servir el seu disseny també en aquest dispositiu? Canviarà: $settings.';
   }
 
   @override
-  String get themeLayoutUse => 'Use its layout';
+  String get themeLayoutUse => 'Fes servir el seu disseny';
 
   @override
-  String get themeLayoutKeepMine => 'Keep mine';
+  String get themeLayoutKeepMine => 'Mantén el meu';
 
   @override
-  String get themeLayoutRestore => 'Restore my previous layout';
+  String get themeLayoutRestore => 'Restaura el meu disseny anterior';
 
   @override
   String get themeEditor => 'Editor de temes';
@@ -13580,11 +13580,11 @@ class AppLocalizationsCa extends AppLocalizations {
       'Reprodueix l\'àudio 5.1 i 7.1 com a estèreo 3D, de manera que el so envoltant t\'arriba de tot arreu. Només s\'utilitza mentre hi ha auriculars connectats.';
 
   @override
-  String get atmosSpeakerLayout => 'Atmos speaker layout';
+  String get atmosSpeakerLayout => 'Disposició dels altaveus Atmos';
 
   @override
   String get atmosSpeakerLayoutDescription =>
-      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+      'Manté el Dolby Atmos als vídeos que descodifica el mateix Apple TV, com ara AV1. Tria la disposició dels altaveus del teu receptor o barra de so, o deixa-ho desactivat si no té Atmos.';
 
   @override
   String get loudnessTarget => 'Sonoritat objectiu';
@@ -13666,37 +13666,38 @@ class AppLocalizationsCa extends AppLocalizations {
       'Amb els subtítols desactivats, si tornes enrere 30 segons o menys, es mostren fins que la reproducció arriba al punt on eres.';
 
   @override
-  String get quickSubtitleToggle => 'Quick Subtitle Toggle';
+  String get quickSubtitleToggle => 'Commutació ràpida de subtítols';
 
   @override
   String get quickSubtitleToggleDescriptionTv =>
-      'Press Up while controls are hidden or short-press the CC remote button to toggle subtitles on and off. Long-press CC to pick a track.';
+      'Prem Amunt mentre els controls estan amagats o prem breument el botó CC del comandament per activar i desactivar els subtítols. Mantén premut CC per triar una pista.';
 
   @override
   String get quickSubtitleToggleDescriptionMobile =>
-      'Tap the subtitle button to toggle subtitles on and off. Long-press it to pick a track.';
+      'Toca el botó de subtítols per activar i desactivar els subtítols. Mantén-lo premut per triar una pista.';
 
   @override
   String get quickSubtitleToggleDescriptionDesktop =>
-      'Press C or click the subtitle button to toggle subtitles on and off. Long-press the button to pick a track.';
+      'Prem C o fes clic al botó de subtítols per activar i desactivar els subtítols. Mantén premut el botó per triar una pista.';
 
   @override
-  String get quickSubtitleToggleToast => 'Subtitle Toggle Notification';
+  String get quickSubtitleToggleToast =>
+      'Notificació de commutació de subtítols';
 
   @override
   String get quickSubtitleToggleToastDescription =>
-      'Show a brief notification when quick-toggling subtitles.';
+      'Mostra una notificació breu en commutar ràpidament els subtítols.';
 
   @override
-  String get playerSubtitlesOff => 'Subtitles: Off';
+  String get playerSubtitlesOff => 'Subtítols: desactivats';
 
   @override
   String playerSubtitlesOn(String track) {
-    return 'Subtitles: $track';
+    return 'Subtítols: $track';
   }
 
   @override
-  String get playerNoSubtitlesAvailable => 'No subtitles available';
+  String get playerNoSubtitlesAvailable => 'No hi ha subtítols disponibles';
 
   @override
   String get webDiagnostics => 'Diagnòstic web';
@@ -16541,10 +16542,12 @@ class AppLocalizationsCa extends AppLocalizations {
       'Quin aspecte ha de tenir la barra inferior?';
 
   @override
-  String get setupTopNavbarStyleQuestion => 'How should the top bar look?';
+  String get setupTopNavbarStyleQuestion =>
+      'Quin aspecte ha de tenir la barra superior?';
 
   @override
-  String get setupSidebarStyleQuestion => 'How should the sidebar look?';
+  String get setupSidebarStyleQuestion =>
+      'Quin aspecte ha de tenir la barra lateral?';
 
   @override
   String get setupNavbarStyleDockHint =>

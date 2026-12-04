@@ -616,7 +616,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get recommendationSystemTmdb => 'Podobieństwo TMDb';
 
   @override
-  String get recommendationSystemHybrid => 'Hybrid';
+  String get recommendationSystemHybrid => 'Hybrydowy';
 
   @override
   String get recommendationsApplyParentalRatingCap =>
@@ -1787,10 +1787,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get goToSeries => 'Otwórz serial';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Przejdź do albumu';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Przejdź do artysty';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1951,13 +1951,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Średnie';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Przenośny';
 
   @override
   String get originalFileNoReencoding => 'Oryginalny plik';
@@ -3473,7 +3473,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get focusBorderColor => 'Kolor obramowania zaznaczenia';
 
   @override
-  String get focusColorThemeDefault => 'Theme Default';
+  String get focusColorThemeDefault => 'Domyślny motyw';
 
   @override
   String get watchedIndicators => 'Wskaźniki obejrzenia';
@@ -13139,10 +13139,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zarządzaj pobranymi motywami wtyczki na tym urządzeniu';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Podgląd';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Zachowaj';
 
   @override
   String get themePreviewRevert => 'Revert';

@@ -1687,10 +1687,10 @@ class AppLocalizationsEo extends AppLocalizations {
   String get goToSeries => 'Iru al Serio';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Iru al Albumo';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Iru al Artisto';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1844,13 +1844,13 @@ class AppLocalizationsEo extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Meza';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Poŝtelefono';
 
   @override
   String get originalFileNoReencoding => 'Originala dosiero, sen rekodigo';
@@ -12828,7 +12828,7 @@ class AppLocalizationsEo extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Konservu';
 
   @override
   String get themePreviewRevert => 'Revert';

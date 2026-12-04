@@ -1655,10 +1655,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get goToSeries => '시리즈로 이동';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => '앨범으로 이동';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => '아티스트로 이동';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1809,13 +1809,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => '중간';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => '이동하는';
 
   @override
   String get originalFileNoReencoding => '원본 파일, 재인코딩 없음';
@@ -12465,10 +12465,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get savedThemesManageSubtitle => '이 기기에 다운로드한 플러그인 테마를 관리합니다';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => '미리보기';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => '유지';
 
   @override
   String get themePreviewRevert => 'Revert';

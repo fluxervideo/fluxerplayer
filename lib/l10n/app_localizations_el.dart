@@ -1695,10 +1695,10 @@ class AppLocalizationsEl extends AppLocalizations {
   String get goToSeries => 'Μεταβείτε στη σειρά';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Μετάβαση στο Άλμπουμ';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Μεταβείτε στον Καλλιτέχνη';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1856,13 +1856,13 @@ class AppLocalizationsEl extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Μέσον';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Κινητός';
 
   @override
   String get originalFileNoReencoding =>
@@ -12978,7 +12978,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Διατήρηση';
 
   @override
   String get themePreviewRevert => 'Revert';

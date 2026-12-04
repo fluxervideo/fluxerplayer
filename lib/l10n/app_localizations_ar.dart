@@ -1694,10 +1694,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get goToSeries => 'اذهب إلى السلسلة';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'اذهب إلى الألبوم';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'اذهب إلى الفنان';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1852,13 +1852,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'واسطة';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'متحرك';
 
   @override
   String get originalFileNoReencoding => 'الملف الأصلي، لا إعادة الترميز';
@@ -12818,7 +12818,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'يحفظ';
 
   @override
   String get themePreviewRevert => 'Revert';

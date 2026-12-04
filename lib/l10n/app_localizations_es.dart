@@ -586,7 +586,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recommendationSystemTmdb => 'Similitud de TMDb';
 
   @override
-  String get recommendationSystemHybrid => 'Hybrid';
+  String get recommendationSystemHybrid => 'Híbrido';
 
   @override
   String get recommendationsApplyParentalRatingCap =>
@@ -1693,10 +1693,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get goToSeries => 'Ir a la serie';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Ir al álbum';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Ir al artista';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1852,13 +1852,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Medio';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Móvil';
 
   @override
   String get originalFileNoReencoding => 'Archivo original, sin recodificación';
@@ -5328,7 +5328,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Orden en que se muestran las diapositivas seleccionadas de la barra multimedia';
 
   @override
-  String get mediaBarSortDefault => 'Source Default';
+  String get mediaBarSortDefault => 'Fuente Por defecto';
 
   @override
   String get mediaBarSortRandom => 'Aleatorio';
@@ -12960,10 +12960,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Administrar temas de complementos descargados en este dispositivo';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Avance';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Mantener';
 
   @override
   String get themePreviewRevert => 'Revert';
@@ -13051,7 +13051,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get favoritesRowSortOrderDescription =>
-      'Sort Favorites rows in ascending or descending order.';
+      'Ordenar filas de Favoritos en orden ascendente o descendente.';
 
   @override
   String get displayCollectionsRows => 'Mostrar filas de colecciones';
@@ -13069,7 +13069,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get collectionsRowSortOrderDescription =>
-      'Sort Collections rows in ascending or descending order.';
+      'Ordenar filas de Colecciones en orden ascendente o descendente.';
 
   @override
   String get collectionsRowShowEpisodes => 'Show Individual Episodes';
@@ -13094,7 +13094,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get genresRowSortOrderDescription =>
-      'Sort Genres rows in ascending or descending order.';
+      'Ordenar filas de Géneros en orden ascendente o descendente.';
 
   @override
   String get genresRowItems => 'Elementos de fila de géneros';
@@ -13238,7 +13238,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playlistsRowSortOrderDescription =>
-      'Sort Playlist rows in ascending or descending order.';
+      'Ordenar filas de Listas de Reproducción en orden ascendente o descendente.';
 
   @override
   String get playlistsRowShowEpisodes => 'Show Individual Episodes';
@@ -13263,7 +13263,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get audioRowsSortOrderDescription =>
-      'Sort Audio rows in ascending or descending order.';
+      'Ordenar filas de Audio en orden ascendente o descendente.';
 
   @override
   String get sorting => 'Sorting';
@@ -17057,7 +17057,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rowOptions => 'Opciones de Fila';
 
   @override
-  String get rowOptionsSubtitle => 'Sorting and content for each row';
+  String get rowOptionsSubtitle => 'Clasificación y contenido de cada fila';
 
   @override
   String get imageTypePerRow => 'Tipo de imagen por fila';
@@ -18292,7 +18292,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsPreviewSaved => 'Guardado';
 
   @override
-  String get smartSearch => 'Smart Search';
+  String get smartSearch => 'Búsqueda Inteligente';
 
   @override
   String smartSearchOnSeerr(String seerr) {
@@ -19167,7 +19167,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get siloSectionSeasonalStPatricksIrishTv => 'TV irlandesa';
 
   @override
-  String get siloSectionSeasonalSummerBlockbusters => 'Summer Blockbusters';
+  String get siloSectionSeasonalSummerBlockbusters =>
+      'Éxitos de taquilla del verano';
 
   @override
   String get siloSectionSeasonalSummerClassicSummer =>
@@ -19197,7 +19198,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get siloSectionSeasonalValentinesRomcoms => 'Valentine\'s Rom-Coms';
 
   @override
-  String get siloSectionSeasonalPicks => 'Seasonal Picks';
+  String get siloSectionSeasonalPicks => 'Selecciones de Temporada';
 
   @override
   String siloSectionTopGenre(String genre) {
@@ -20337,6 +20338,12 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get goToSeries => 'Ir a la serie';
 
   @override
+  String get goToAlbum => 'Ir al álbum';
+
+  @override
+  String get goToArtist => 'Ir al artista';
+
+  @override
   String get editMetadata => 'Editar metadatos';
 
   @override
@@ -20466,6 +20473,12 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get downloadQuality => 'Calidad de descarga';
+
+  @override
+  String get downloadQualityMedium => 'Medio';
+
+  @override
+  String get downloadQualityMobile => 'Móvil';
 
   @override
   String get originalFileNoReencoding => 'Archivo original, sin recodificación';
@@ -26523,6 +26536,9 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'Administrar temas de complementos descargados en este dispositivo';
 
   @override
+  String get themePreviewKeep => 'Mantener';
+
+  @override
   String get themeEditor => 'Editor de temas';
 
   @override
@@ -27852,6 +27868,9 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
   String get recommendationSystemTmdb => 'Similitud de TMDb';
 
   @override
+  String get recommendationSystemHybrid => 'Híbrido';
+
+  @override
   String get recommendationsApplyParentalRatingCap =>
       'Aplicar límite de clasificación a las recomendaciones';
 
@@ -28957,6 +28976,12 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
   String get goToSeries => 'Ir a la serie';
 
   @override
+  String get goToAlbum => 'Ir al álbum';
+
+  @override
+  String get goToArtist => 'Ir al artista';
+
+  @override
   String get editMetadata => 'Editar metadatos';
 
   @override
@@ -29102,6 +29127,12 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
 
   @override
   String get downloadQuality => 'Calidad de descarga';
+
+  @override
+  String get downloadQualityMedium => 'Mediano';
+
+  @override
+  String get downloadQualityMobile => 'Móvil';
 
   @override
   String get originalFileNoReencoding => 'Archivo original, sin recodificar';
@@ -30565,6 +30596,9 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
 
   @override
   String get focusBorderColor => 'Color del borde de enfoque';
+
+  @override
+  String get focusColorThemeDefault => 'Por defecto del tema';
 
   @override
   String get watchedIndicators => 'Indicadores de visto';
@@ -40244,6 +40278,12 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
       'Gestioná los temas de complementos descargados en este dispositivo';
 
   @override
+  String get themePreview => 'Vista previa';
+
+  @override
+  String get themePreviewKeep => 'Conservar';
+
+  @override
   String get themeEditor => 'Editor de temas';
 
   @override
@@ -47498,6 +47538,12 @@ class AppLocalizationsEsDo extends AppLocalizationsEs {
   String get goToSeries => 'Ir a la serie';
 
   @override
+  String get goToAlbum => 'Ir al álbum';
+
+  @override
+  String get goToArtist => 'Ir al artista';
+
+  @override
   String get editMetadata => 'Editar metadatos';
 
   @override
@@ -47627,6 +47673,12 @@ class AppLocalizationsEsDo extends AppLocalizationsEs {
 
   @override
   String get downloadQuality => 'Calidad de descarga';
+
+  @override
+  String get downloadQualityMedium => 'Medio';
+
+  @override
+  String get downloadQualityMobile => 'Móvil';
 
   @override
   String get originalFileNoReencoding => 'Archivo original, sin recodificación';
@@ -53566,6 +53618,9 @@ class AppLocalizationsEsDo extends AppLocalizationsEs {
       'Administrar temas de complementos descargados en este dispositivo';
 
   @override
+  String get themePreviewKeep => 'Mantener';
+
+  @override
   String get themeEditor => 'Editor de temas';
 
   @override
@@ -55260,6 +55315,12 @@ class AppLocalizationsEsMx extends AppLocalizationsEs {
   String get goToSeries => 'Ir a la serie';
 
   @override
+  String get goToAlbum => 'Ir al álbum';
+
+  @override
+  String get goToArtist => 'Ir al artista';
+
+  @override
   String get editMetadata => 'Editar metadatos';
 
   @override
@@ -55389,6 +55450,12 @@ class AppLocalizationsEsMx extends AppLocalizationsEs {
 
   @override
   String get downloadQuality => 'Calidad de descarga';
+
+  @override
+  String get downloadQualityMedium => 'Medio';
+
+  @override
+  String get downloadQualityMobile => 'Móvil';
 
   @override
   String get originalFileNoReencoding => 'Archivo original, sin recodificación';
@@ -61336,6 +61403,9 @@ class AppLocalizationsEsMx extends AppLocalizationsEs {
   @override
   String get savedThemesManageSubtitle =>
       'Administrar temas de complementos descargados en este dispositivo';
+
+  @override
+  String get themePreviewKeep => 'Mantener';
 
   @override
   String get themeEditor => 'Editor de temas';

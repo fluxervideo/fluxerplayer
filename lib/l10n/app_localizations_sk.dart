@@ -1697,10 +1697,10 @@ class AppLocalizationsSk extends AppLocalizations {
   String get goToSeries => 'Prejdite na Séria';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Prejdite do albumu';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Prejdite na položku Umelec';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1855,13 +1855,13 @@ class AppLocalizationsSk extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Stredná';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobil';
 
   @override
   String get originalFileNoReencoding => 'Pôvodný súbor, žiadne prekódovanie';
@@ -12889,7 +12889,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Udržujte';
 
   @override
   String get themePreviewRevert => 'Revert';

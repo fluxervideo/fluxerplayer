@@ -1682,10 +1682,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get goToSeries => 'ไปที่ซีรีส์';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'ไปที่อัลบั้ม';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'ไปที่ศิลปิน';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1837,13 +1837,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'ปานกลาง';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'มือถือ';
 
   @override
   String get originalFileNoReencoding => 'ไฟล์ต้นฉบับไม่มีการเข้ารหัสซ้ำ';
@@ -12771,7 +12771,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'เก็บ';
 
   @override
   String get themePreviewRevert => 'Revert';

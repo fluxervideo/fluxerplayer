@@ -586,7 +586,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get recommendationSystemTmdb => 'Similarità TMDb';
 
   @override
-  String get recommendationSystemHybrid => 'Hybrid';
+  String get recommendationSystemHybrid => 'Ibrido';
 
   @override
   String get recommendationsApplyParentalRatingCap =>
@@ -1692,10 +1692,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get goToSeries => 'Vai alla Serie';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Vai all\'Album';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Vai all\'Artista';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1848,7 +1848,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Medio';
 
   @override
   String get downloadQualityLow => 'Low';
@@ -3325,7 +3325,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get focusBorderColor => 'Colore Bordo Focus';
 
   @override
-  String get focusColorThemeDefault => 'Theme Default';
+  String get focusColorThemeDefault => 'Predefinito del Tema';
 
   @override
   String get watchedIndicators => 'Indicatori Visti';
@@ -12960,10 +12960,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Gestisci i temi del plugin scaricati su questo dispositivo';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Anteprima';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Mantieni';
 
   @override
   String get themePreviewRevert => 'Revert';

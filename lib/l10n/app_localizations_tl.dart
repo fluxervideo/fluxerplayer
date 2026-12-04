@@ -1691,10 +1691,10 @@ class AppLocalizationsTl extends AppLocalizations {
   String get goToSeries => 'Pumunta sa Serye';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Pumunta sa Album';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Pumunta sa Artist';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1850,7 +1850,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Katamtaman';
 
   @override
   String get downloadQualityLow => 'Low';
@@ -12935,7 +12935,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Panatilihin';
 
   @override
   String get themePreviewRevert => 'Revert';

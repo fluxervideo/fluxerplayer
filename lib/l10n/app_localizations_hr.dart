@@ -1746,10 +1746,10 @@ class AppLocalizationsHr extends AppLocalizations {
   String get goToSeries => 'Idite na Serije';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Idite na Album';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Idite na Umjetnik';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1904,13 +1904,13 @@ class AppLocalizationsHr extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'srednje';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobilni';
 
   @override
   String get originalFileNoReencoding =>
@@ -13038,7 +13038,7 @@ class AppLocalizationsHr extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Zadržati';
 
   @override
   String get themePreviewRevert => 'Revert';

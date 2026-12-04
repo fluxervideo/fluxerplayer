@@ -1682,10 +1682,10 @@ class AppLocalizationsBn extends AppLocalizations {
   String get goToSeries => 'সিরিজে যান';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'অ্যালবামে যান';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'শিল্পীর কাছে যান';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1839,13 +1839,13 @@ class AppLocalizationsBn extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'মাঝারি';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'মোবাইল';
 
   @override
   String get originalFileNoReencoding => 'আসল ফাইল, কোন রি-এনকোডিং নেই';
@@ -12827,7 +12827,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'রাখা';
 
   @override
   String get themePreviewRevert => 'Revert';

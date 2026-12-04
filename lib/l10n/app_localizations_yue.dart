@@ -1655,10 +1655,10 @@ class AppLocalizationsYue extends AppLocalizations {
   String get goToSeries => '前往系列';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => '前往相簿';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => '前往藝術家';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1809,13 +1809,13 @@ class AppLocalizationsYue extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => '中等的';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => '移動的';
 
   @override
   String get originalFileNoReencoding => '原始文件，無需重新編碼';
@@ -12534,7 +12534,7 @@ class AppLocalizationsYue extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => '保持';
 
   @override
   String get themePreviewRevert => 'Revert';
@@ -19708,6 +19708,12 @@ class AppLocalizationsYueCn extends AppLocalizationsYue {
   String get goToSeries => '前往系列';
 
   @override
+  String get goToAlbum => '前往相册';
+
+  @override
+  String get goToArtist => '前往艺术家';
+
+  @override
   String get editMetadata => '编辑元数据';
 
   @override
@@ -19831,6 +19837,12 @@ class AppLocalizationsYueCn extends AppLocalizationsYue {
 
   @override
   String get downloadQuality => '下载质量';
+
+  @override
+  String get downloadQualityMedium => '中等的';
+
+  @override
+  String get downloadQualityMobile => '移动的';
 
   @override
   String get originalFileNoReencoding => '原始文件，无需重新编码';
@@ -25504,6 +25516,9 @@ class AppLocalizationsYueCn extends AppLocalizationsYue {
       'Manage downloaded plugin themes on this device';
 
   @override
+  String get themePreviewKeep => '保持';
+
+  @override
   String get themeEditor => 'Theme Editor';
 
   @override
@@ -27121,6 +27136,12 @@ class AppLocalizationsYueHk extends AppLocalizationsYue {
   String get goToSeries => '前往系列';
 
   @override
+  String get goToAlbum => '前往相簿';
+
+  @override
+  String get goToArtist => '前往藝術家';
+
+  @override
   String get editMetadata => '編輯元數據';
 
   @override
@@ -27244,6 +27265,12 @@ class AppLocalizationsYueHk extends AppLocalizationsYue {
 
   @override
   String get downloadQuality => '下載品質';
+
+  @override
+  String get downloadQualityMedium => '中等的';
+
+  @override
+  String get downloadQualityMobile => '移動的';
 
   @override
   String get originalFileNoReencoding => '原始文件，無需重新編碼';
@@ -32914,6 +32941,9 @@ class AppLocalizationsYueHk extends AppLocalizationsYue {
   @override
   String get savedThemesManageSubtitle =>
       'Manage downloaded plugin themes on this device';
+
+  @override
+  String get themePreviewKeep => '保持';
 
   @override
   String get themeEditor => 'Theme Editor';

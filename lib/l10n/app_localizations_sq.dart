@@ -1693,10 +1693,10 @@ class AppLocalizationsSq extends AppLocalizations {
   String get goToSeries => 'Shkoni te Seria';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Shkoni te Albumi';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Shkoni te Artisti';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1851,13 +1851,13 @@ class AppLocalizationsSq extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'E mesme';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Celular';
 
   @override
   String get originalFileNoReencoding => 'Skedar origjinal, pa ri-kodim';
@@ -12915,7 +12915,7 @@ class AppLocalizationsSq extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Mbaj';
 
   @override
   String get themePreviewRevert => 'Revert';

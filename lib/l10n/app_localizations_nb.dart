@@ -1687,10 +1687,10 @@ class AppLocalizationsNb extends AppLocalizations {
   String get goToSeries => 'Gå til serien';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Gå til Album';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Gå til artist';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1843,13 +1843,13 @@ class AppLocalizationsNb extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Middels';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobil';
 
   @override
   String get originalFileNoReencoding => 'Originalfil, ingen omkoding';
@@ -12834,7 +12834,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Beholde';
 
   @override
   String get themePreviewRevert => 'Revert';

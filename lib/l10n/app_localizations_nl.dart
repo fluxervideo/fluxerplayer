@@ -1689,10 +1689,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get goToSeries => 'Ga naar Serie';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Ga naar Album';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Ga naar Artiest';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1853,7 +1853,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobiel';
 
   @override
   String get originalFileNoReencoding => 'Origineel bestand, geen hercodering';
@@ -12883,10 +12883,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Beheer gedownloade plug-in-thema\'s op dit apparaat';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Voorbeeld';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Houden';
 
   @override
   String get themePreviewRevert => 'Revert';

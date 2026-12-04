@@ -590,7 +590,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get recommendationSystemTmdb => 'TMDb Samankaltaisuus';
 
   @override
-  String get recommendationSystemHybrid => 'Hybrid';
+  String get recommendationSystemHybrid => 'Hybridi';
 
   @override
   String get recommendationsApplyParentalRatingCap =>
@@ -1848,13 +1848,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Keskikokoinen';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'mobiili';
 
   @override
   String get originalFileNoReencoding =>
@@ -3323,7 +3323,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get focusBorderColor => 'Kohdistuksen reunan väri';
 
   @override
-  String get focusColorThemeDefault => 'Theme Default';
+  String get focusColorThemeDefault => 'Oletusteema';
 
   @override
   String get watchedIndicators => 'Katsotut indikaattorit';
@@ -12931,10 +12931,10 @@ class AppLocalizationsFi extends AppLocalizations {
       'Hallinnoi ladattuja laajennusteemoja tällä laitteella';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Esikatselu';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Säilytä';
 
   @override
   String get themePreviewRevert => 'Revert';

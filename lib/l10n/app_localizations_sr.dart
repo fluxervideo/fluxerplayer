@@ -1707,10 +1707,10 @@ class AppLocalizationsSr extends AppLocalizations {
   String get goToSeries => 'Иди на серију';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Иди на албум';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Иди на извођача';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1864,13 +1864,13 @@ class AppLocalizationsSr extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Средње';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Мобилни';
 
   @override
   String get originalFileNoReencoding =>
@@ -12953,10 +12953,10 @@ class AppLocalizationsSr extends AppLocalizations {
       'Управљај преузетим темама додатка на овом уређају';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Преглед';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Задржи';
 
   @override
   String get themePreviewRevert => 'Revert';

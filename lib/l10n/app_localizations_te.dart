@@ -1689,10 +1689,10 @@ class AppLocalizationsTe extends AppLocalizations {
   String get goToSeries => 'సిరీస్‌కి వెళ్లండి';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'ఆల్బమ్‌కి వెళ్లండి';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'ఆర్టిస్ట్‌కి వెళ్లండి';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1846,13 +1846,13 @@ class AppLocalizationsTe extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'మధ్యస్థం';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'మొబైల్';
 
   @override
   String get originalFileNoReencoding => 'అసలు ఫైల్, రీ-ఎన్‌కోడింగ్ లేదు';
@@ -12901,7 +12901,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'ఉంచండి';
 
   @override
   String get themePreviewRevert => 'Revert';

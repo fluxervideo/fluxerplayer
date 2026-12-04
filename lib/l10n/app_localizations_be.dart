@@ -1692,10 +1692,10 @@ class AppLocalizationsBe extends AppLocalizations {
   String get goToSeries => 'Перайсці да серыі';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Перайдзіце ў альбом';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Перайсці да Выканаўца';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1848,13 +1848,13 @@ class AppLocalizationsBe extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Сярэдні';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Мабільны';
 
   @override
   String get originalFileNoReencoding => 'Арыгінальны файл, без перакадзіроўкі';
@@ -12894,7 +12894,7 @@ class AppLocalizationsBe extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Трымайце';
 
   @override
   String get themePreviewRevert => 'Revert';

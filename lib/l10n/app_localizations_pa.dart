@@ -1688,10 +1688,10 @@ class AppLocalizationsPa extends AppLocalizations {
   String get goToSeries => 'ਸੀਰੀਜ਼ \'ਤੇ ਜਾਓ';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'ਐਲਬਮ \'ਤੇ ਜਾਓ';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'ਕਲਾਕਾਰ \'ਤੇ ਜਾਓ';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1844,13 +1844,13 @@ class AppLocalizationsPa extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'ਦਰਮਿਆਨਾ';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'ਮੋਬਾਈਲ';
 
   @override
   String get originalFileNoReencoding => 'ਮੂਲ ਫ਼ਾਈਲ, ਕੋਈ ਰੀ-ਏਨਕੋਡਿੰਗ ਨਹੀਂ';
@@ -12804,7 +12804,7 @@ class AppLocalizationsPa extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'ਰੱਖੋ';
 
   @override
   String get themePreviewRevert => 'Revert';

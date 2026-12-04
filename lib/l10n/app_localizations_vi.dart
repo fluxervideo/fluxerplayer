@@ -1691,10 +1691,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get goToSeries => 'Đi tới loạt bài';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Đi tới Anbom';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Chuyển đến Nghệ sĩ';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1847,13 +1847,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Trung bình';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Điện thoại di động';
 
   @override
   String get originalFileNoReencoding => 'Tệp gốc, không mã hóa lại';
@@ -12837,7 +12837,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Giữ';
 
   @override
   String get themePreviewRevert => 'Revert';

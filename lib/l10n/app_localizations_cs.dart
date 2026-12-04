@@ -1695,10 +1695,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get goToSeries => 'Přejděte na Série';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Přejděte do alba';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Přejděte na Umělce';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1851,13 +1851,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Střední';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobilní';
 
   @override
   String get originalFileNoReencoding => 'Původní soubor, žádné překódování';
@@ -12866,7 +12866,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Nechat';
 
   @override
   String get themePreviewRevert => 'Revert';

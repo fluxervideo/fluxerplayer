@@ -1694,10 +1694,10 @@ class AppLocalizationsSw extends AppLocalizations {
   String get goToSeries => 'Nenda kwenye Series';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Nenda kwa Albamu';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Nenda kwa Msanii';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1853,13 +1853,13 @@ class AppLocalizationsSw extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Kati';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Simu ya Mkononi';
 
   @override
   String get originalFileNoReencoding => 'Faili asili, hakuna usimbaji upya';
@@ -12903,7 +12903,7 @@ class AppLocalizationsSw extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Weka';
 
   @override
   String get themePreviewRevert => 'Revert';

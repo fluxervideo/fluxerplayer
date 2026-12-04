@@ -1687,10 +1687,10 @@ class AppLocalizationsMn extends AppLocalizations {
   String get goToSeries => 'Цуврал руу оч';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Цомог руу оч';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Зураач руу оч';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1843,13 +1843,13 @@ class AppLocalizationsMn extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Дунд зэрэг';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Гар утас';
 
   @override
   String get originalFileNoReencoding => 'Эх файл, дахин кодчилолгүй';
@@ -12856,7 +12856,7 @@ class AppLocalizationsMn extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Хадгалах';
 
   @override
   String get themePreviewRevert => 'Revert';

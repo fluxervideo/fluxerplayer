@@ -1685,10 +1685,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get goToSeries => 'Diziye Git';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Albüme Git';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Sanatçıya Git';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1842,13 +1842,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Orta';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobil';
 
   @override
   String get originalFileNoReencoding => 'Orijinal dosya, yeniden kodlama yok';
@@ -12870,10 +12870,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu cihazdaki indirilen eklenti temalarını yönetin';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Önizleme';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Sakla';
 
   @override
   String get themePreviewRevert => 'Revert';

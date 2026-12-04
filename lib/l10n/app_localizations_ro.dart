@@ -601,7 +601,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get recommendationSystemTmdb => 'Similaritate TMDb';
 
   @override
-  String get recommendationSystemHybrid => 'Hybrid';
+  String get recommendationSystemHybrid => 'Hibrid';
 
   @override
   String get recommendationsApplyParentalRatingCap =>
@@ -1709,10 +1709,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get goToSeries => 'Mergi la serial';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Mergi la album';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Mergi la artist';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1867,13 +1867,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Mediu';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobil';
 
   @override
   String get originalFileNoReencoding => 'Fișier original, fără recodificare';
@@ -3349,7 +3349,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get focusBorderColor => 'Culoarea chenarului de focalizare';
 
   @override
-  String get focusColorThemeDefault => 'Theme Default';
+  String get focusColorThemeDefault => 'Implicit temei';
 
   @override
   String get watchedIndicators => 'Indicatori de vizionare';
@@ -12955,10 +12955,10 @@ class AppLocalizationsRo extends AppLocalizations {
       'Gestionează temele de plugin descărcate pe acest dispozitiv';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Previzualizare';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Păstrează';
 
   @override
   String get themePreviewRevert => 'Revert';

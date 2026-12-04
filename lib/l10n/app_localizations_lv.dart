@@ -1691,10 +1691,10 @@ class AppLocalizationsLv extends AppLocalizations {
   String get goToSeries => 'Dodieties uz sēriju';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Dodieties uz albumu';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Dodieties uz Mākslinieks';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1850,13 +1850,13 @@ class AppLocalizationsLv extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Vidēja';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobilais';
 
   @override
   String get originalFileNoReencoding =>
@@ -12887,7 +12887,7 @@ class AppLocalizationsLv extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Saglabāt';
 
   @override
   String get themePreviewRevert => 'Revert';

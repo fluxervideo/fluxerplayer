@@ -1679,10 +1679,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get goToSeries => 'לך לסדרה';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'עבור לאלבום';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'עבור אל אמן';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1834,13 +1834,13 @@ class AppLocalizationsHe extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'בֵּינוֹנִי';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'נייד';
 
   @override
   String get originalFileNoReencoding => 'קובץ מקורי, ללא קידוד מחדש';
@@ -12719,7 +12719,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'לִשְׁמוֹר';
 
   @override
   String get themePreviewRevert => 'Revert';

@@ -1686,10 +1686,10 @@ class AppLocalizationsUg extends AppLocalizations {
   String get goToSeries => 'يۈرۈشلۈككە بېرىڭ';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'ئالبۇمغا بېرىڭ';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'سەنئەتكارغا بېرىڭ';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1844,13 +1844,13 @@ class AppLocalizationsUg extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'ئوتتۇراھال';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'كۆچمە';
 
   @override
   String get originalFileNoReencoding => 'ئەسلى ھۆججەت ، قايتا كودلاش يوق';
@@ -12864,7 +12864,7 @@ class AppLocalizationsUg extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'ساقلاڭ';
 
   @override
   String get themePreviewRevert => 'Revert';

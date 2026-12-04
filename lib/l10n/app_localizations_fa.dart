@@ -1683,10 +1683,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get goToSeries => 'به سریال بروید';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'به آلبوم بروید';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'به هنرمند بروید';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1839,13 +1839,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'متوسط';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'موبایل';
 
   @override
   String get originalFileNoReencoding => 'فایل اصلی، بدون رمزگذاری مجدد';
@@ -12784,7 +12784,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'نگه دارید';
 
   @override
   String get themePreviewRevert => 'Revert';

@@ -1694,10 +1694,10 @@ class AppLocalizationsCy extends AppLocalizations {
   String get goToSeries => 'Ewch i Gyfres';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Ewch i Albwm';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Ewch i Artist';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1853,13 +1853,13 @@ class AppLocalizationsCy extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Canolig';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Symudol';
 
   @override
   String get originalFileNoReencoding => 'Ffeil wreiddiol, dim ail-godio';
@@ -12888,7 +12888,7 @@ class AppLocalizationsCy extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Cadw';
 
   @override
   String get themePreviewRevert => 'Revert';

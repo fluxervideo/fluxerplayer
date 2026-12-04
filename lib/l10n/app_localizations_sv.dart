@@ -1843,13 +1843,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Mellan';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobil';
 
   @override
   String get originalFileNoReencoding => 'Originalfil, ingen omkodning';
@@ -12917,10 +12917,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Hantera nedladdade plugin-teman på den här enheten';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Förhandsgranskning';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Hålla';
 
   @override
   String get themePreviewRevert => 'Revert';

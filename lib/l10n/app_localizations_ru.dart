@@ -1723,10 +1723,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get goToSeries => 'Перейти к сериалу';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Перейти к альбому';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Перейти к исполнителю';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1879,13 +1879,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Средний';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Мобильный';
 
   @override
   String get originalFileNoReencoding =>
@@ -13001,10 +13001,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Управление темами плагина, скачанными на это устройство';
 
   @override
-  String get themePreview => 'Preview';
+  String get themePreview => 'Предпросмотр';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Держать';
 
   @override
   String get themePreviewRevert => 'Revert';

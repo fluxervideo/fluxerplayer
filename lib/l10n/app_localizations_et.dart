@@ -1689,10 +1689,10 @@ class AppLocalizationsEt extends AppLocalizations {
   String get goToSeries => 'Minge seeriasse';
 
   @override
-  String get goToAlbum => 'Go to Album';
+  String get goToAlbum => 'Minge albumisse';
 
   @override
-  String get goToArtist => 'Go to Artist';
+  String get goToArtist => 'Mine Artist';
 
   @override
   String get goToAlbumOrArtist => 'Go to Album or Artist';
@@ -1846,13 +1846,13 @@ class AppLocalizationsEt extends AppLocalizations {
   String get downloadQualityHigh => 'High';
 
   @override
-  String get downloadQualityMedium => 'Medium';
+  String get downloadQualityMedium => 'Keskmine';
 
   @override
   String get downloadQualityLow => 'Low';
 
   @override
-  String get downloadQualityMobile => 'Mobile';
+  String get downloadQualityMobile => 'Mobiilne';
 
   @override
   String get originalFileNoReencoding =>
@@ -12846,7 +12846,7 @@ class AppLocalizationsEt extends AppLocalizations {
   String get themePreview => 'Preview';
 
   @override
-  String get themePreviewKeep => 'Keep';
+  String get themePreviewKeep => 'Hoidke';
 
   @override
   String get themePreviewRevert => 'Revert';
