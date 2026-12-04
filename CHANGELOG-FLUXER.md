@@ -1,5 +1,18 @@
 # Novedades de FluxerPlayer
 
+## 1.3.1-beta.5 — Elige tu barra y temas nuevos
+
+- Ahora puedes elegir en Ajustes dónde va la barra de navegación (al lado,
+  arriba o abajo en el móvil) y su estilo, el tipo de filas del inicio y el
+  estilo de la ficha. Por defecto todo sigue como antes. Plataformas, tu
+  cuenta y la versión salen en todas las barras.
+- La calidad y el tipo van ahora en una franja dentro del póster, del color de
+  la calidad: «Película HD», «Episodio 4K», «Programa TV»… También en el
+  ordenador, la tele y «Continuar viendo». Se puede quitar en Ajustes →
+  Pantalla de inicio.
+- «Plataformas» ya no muestra colecciones que no son plataformas.
+- De Moonfin: temas nuevos con más opciones de aspecto y un editor guiado.
+
 ## 1.3.1-beta.4 — Sagas y calidad bajo el póster
 
 - Sagas de películas: en la ficha de una película de una saga verás «Saga X ·
