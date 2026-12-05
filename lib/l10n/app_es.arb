@@ -13841,5 +13841,9 @@
     "readerBold": "Negrita",
     "@readerBold": {
         "description": "Book reader toggle that makes all text heavier"
+    },
+    "readerFontBook": "Libro",
+    "@readerFontBook": {
+        "description": "Book reader font choice that keeps the book's own fonts, line spacing and alignment"
     }
 }

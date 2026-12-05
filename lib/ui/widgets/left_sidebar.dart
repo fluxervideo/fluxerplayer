@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart'; // FLUXER: medida de la tarjeta de Flux
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart';
 
@@ -881,8 +882,8 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       if (_prefs.get(UserPreferences.showShuffleButton))
         NavEntry(
           id: 'shuffle',
-          label: l10n.shuffle,
-          icon: Icons.shuffle_rounded,
+          label: l10n.shufflePickSurprise,
+          icon: Symbols.featured_seasonal_and_gifts_rounded,
           onSelect: () => openOver(() => showShuffleOverlay(context)),
         ),
       if (_prefs.get(UserPreferences.showGenresButton))
@@ -1600,8 +1601,8 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 if (showShuffle)
                   _SidebarItem(
                     key: const ValueKey('sidebar-shuffle'),
-                    icon: Icons.shuffle_rounded,
-                    label: l10n.shuffle,
+                    icon: Symbols.featured_seasonal_and_gifts_rounded,
+                    label: l10n.shufflePickSurprise,
                     baseColor: nextMainSidebarColor(),
                     showLabel: _showLabels,
                     onPressed: () {

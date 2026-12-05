@@ -645,6 +645,10 @@
   "@detailScreenStyleFrost": {
     "description": "Detail screen style option: the title in a glass window over a blurred copy of its art, with tabs under the buttons"
   },
+  "detailScreenStyleMarquee": "Marquee",
+  "@detailScreenStyleMarquee": {
+    "description": "Detail screen style option: tabs ringed with bulbs over the title, a ticket-shaped Play button, and each part of the page behind its own tab"
+  },
   "quickLookOpenFullPage": "Open full page",
   "@quickLookOpenFullPage": {
     "description": "Button at the foot of the Quick Look drawer that opens the title's full details page"
@@ -4009,6 +4013,15 @@
       }
     }
   },
+  "searchStillSearching": "Still searching {sources}",
+  "@searchStillSearching": {
+    "description": "Search screen, next to a small spinner while the rest of the results already show. {sources} is the names of the result sections that haven't answered yet, such as \"Seerr · Games\"",
+    "placeholders": {
+      "sources": {
+        "type": "String"
+      }
+    }
+  },
   "seerr": "Seerr",
   "@seerr": {
     "description": "Seerr brand name"
@@ -5789,6 +5802,16 @@
     "description": "Title of the audio passthrough mode selector"
   },
   "settingsAudioPassthroughModeDescription": "How compressed surround sound reaches your TV or receiver.",
+  "settingsAudioDelayDecoded": "Audio Delay (Decoded)",
+  "@settingsAudioDelayDecoded": {
+    "description": "Title of the saved audio delay applied to audio the device decodes (Media3 and mpv engines)"
+  },
+  "settingsAudioDelayDecodedDescription": "Applied to every video when this device decodes the audio. Negative plays the sound earlier.",
+  "settingsAudioDelayPassthrough": "Audio Delay (Passthrough)",
+  "@settingsAudioDelayPassthrough": {
+    "description": "Title of the saved audio delay applied to passthrough audio (Media3 and mpv engines)"
+  },
+  "settingsAudioDelayPassthroughDescription": "Applied to every video when the audio is passed through to your TV or receiver. Negative plays the sound earlier.",
   "settingsAudioPassthroughModeDisabled": "Disabled (always decode on this device)",
   "settingsAudioPassthroughModeAuto": "Auto (match detected device support)",
   "settingsAudioPassthroughModeManual": "Manual (choose formats below)",
@@ -6493,9 +6516,9 @@
   "@leftSidebar": {
     "description": "Navigation style: left sidebar"
   },
-  "showShuffleButton": "Show Shuffle Button",
+  "showShuffleButton": "Show Surprise Me Button",
   "@showShuffleButton": {
-    "description": "Setting for showing shuffle button"
+    "description": "Setting for showing the Surprise me button in the navigation"
   },
   "showGenresButton": "Show Genres Button",
   "@showGenresButton": {
@@ -7256,6 +7279,14 @@
   "homeRowsPaddingDescription": "Customize padding between home rows",
   "@homeRowsPaddingDescription": {
     "description": "Description for home rows padding setting"
+  },
+  "homeRowsPaddingClassic": "Classic Row Padding",
+  "@homeRowsPaddingClassic": {
+    "description": "Title for a second padding slider, shown when All rows is Modern or Carousel and some rows are set to Classic. It sets the padding under those Classic rows"
+  },
+  "homeRowsPaddingModern": "Modern Row Padding",
+  "@homeRowsPaddingModern": {
+    "description": "Title for a second padding slider, shown when All rows is Classic and some rows are set to Modern or Carousel. It sets the padding under those rows"
   },
   "homeRowsGenresAndStudios": "Genres and Studios",
   "@homeRowsGenresAndStudios": {
@@ -11203,12 +11234,8 @@
   "trackActionDeleteFileFailed": "Could not delete downloaded file",
 
   "shuffleBy": "Shuffle By",
-  "shuffleSelectLibrary": "Select Library",
-  "shuffleSelectGenre": "Select Genre",
   "shuffleLibrary": "Library",
   "shuffleGenre": "Genre",
-  "shuffleNoLibraries": "No compatible libraries available.",
-  "shuffleNoGenres": "No genres found for this shuffle mode.",
 
   "posterDisplayTitle": "Display",
   "posterImageType": "Image Type",
@@ -11534,7 +11561,7 @@
   "dateFormatSystem": "Locale Default",
   "dateFormatMonthDay": "Month / Day (Nov 10)",
   "dateFormatDayMonth": "Day / Month (10 Nov)",
-  "settingsShowShuffleButtonInNavigation": "Show the shuffle button in the navigation bar",
+  "settingsShowShuffleButtonInNavigation": "Show the Surprise me button in the navigation bar",
   "settingsShowGenresButtonInNavigation": "Show the genres button in the navigation bar",
   "settingsShowFavoritesButtonInNavigation": "Show the favorites button in the navigation bar",
   "settingsShowLiveTvButtonInNavigation": "Show the Live TV button in the navigation bar when the server has a Live TV library",
@@ -12041,6 +12068,100 @@
   "rowsTypeDescription": "Classic keeps per-row image type and info overlay. Modern uses portrait-to-backdrop rows. Carousel adds a details panel under each row.",
   "modernCardsOnMyMediaRow": "Modern cards on My Media row",
   "modernCardsOnMyMediaRowDescription": "Display customizable posters that expand on focus. Disable to always show landscape thumbnail.",
+  "homeRowsAllRows": "All rows",
+  "@homeRowsAllRows": {
+    "description": "Rows settings: heading of the section that sets the type, details and image type for every row that follows it"
+  },
+  "homeRowsAllRowsTypeDescription": "Rows set to Follow All rows use this",
+  "@homeRowsAllRowsTypeDescription": {
+    "description": "Rows settings: description under the All rows Row type tile"
+  },
+  "homeRowsAllRowsImageTypeDescription": "Card image for rows set to Follow All rows",
+  "@homeRowsAllRowsImageTypeDescription": {
+    "description": "Rows settings: description under the All rows Image Type tile, shown when All rows is Classic"
+  },
+  "homeRowTypeCarouselDescription": "Details panel under the row",
+  "@homeRowTypeCarouselDescription": {
+    "description": "Row type choice: what the Carousel type looks like"
+  },
+  "homeRowTypeModernDescription": "Short info line under the card",
+  "@homeRowTypeModernDescription": {
+    "description": "Row type choice: what the Modern type looks like"
+  },
+  "homeRowTypeClassicDescription": "Pick an image type, details at the top of Home",
+  "@homeRowTypeClassicDescription": {
+    "description": "Row type choice: what the Classic type looks like"
+  },
+  "homeRowTypeClassicPlainDescription": "Cards keep their shape, no details",
+  "@homeRowTypeClassicPlainDescription": {
+    "description": "Row type choice: what Classic looks like for music and My Media rows, which have no details or image type"
+  },
+  "homeRowFollowAllRows": "Follow All rows",
+  "@homeRowFollowAllRows": {
+    "description": "Row type choice: the row uses the type set under All rows"
+  },
+  "homeRowFollowAllRowsNow": "{type} right now",
+  "@homeRowFollowAllRowsNow": {
+    "description": "Row type choice: under Follow All rows, the type All rows has now, such as 'Carousel right now'",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRowFollowAllRowsLine": "Follow All rows ({type})",
+  "@homeRowFollowAllRowsLine": {
+    "description": "Rows list: line under a row that follows All rows, with All rows' type, such as 'Follow All rows (Carousel)'",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRowDetailsOn": "Details on",
+  "@homeRowDetailsOn": {
+    "description": "Rows list: part of the line under a row whose details are shown"
+  },
+  "homeRowDetailsOff": "Details off",
+  "@homeRowDetailsOff": {
+    "description": "Rows list: part of the line under a row whose details are hidden"
+  },
+  "homeRowDetailsCarouselDescription": "Show the focused item's details in the panel under the row",
+  "@homeRowDetailsCarouselDescription": {
+    "description": "Description of the Details switch for a Carousel row"
+  },
+  "homeRowDetailsModernDescription": "Show the focused item's ratings and overview under its card",
+  "@homeRowDetailsModernDescription": {
+    "description": "Description of the Details switch for a Modern row"
+  },
+  "homeRowDetailsClassicDescription": "Show the focused item's details at the top of Home",
+  "@homeRowDetailsClassicDescription": {
+    "description": "Description of the Details switch for a Classic row"
+  },
+  "homeRowImageTypeDescription": "Card image for this row",
+  "@homeRowImageTypeDescription": {
+    "description": "Description of the Image Type tile on one row's settings page"
+  },
+  "homeRowOptions": "Options",
+  "@homeRowOptions": {
+    "description": "Heading on one row's settings page above its Details and Image Type settings"
+  },
+  "homeRowShowOnHome": "Show on Home",
+  "@homeRowShowOnHome": {
+    "description": "Switch at the top of one row's settings page on TV that turns the row on or off"
+  },
+  "homeRowMusicNote": "Music rows keep square covers and never show details, so Carousel, Image Type and Details aren't offered here.",
+  "@homeRowMusicNote": {
+    "description": "Note on a music row's settings page"
+  },
+  "homeRowMyMediaNote": "My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren't offered here.",
+  "@homeRowMyMediaNote": {
+    "description": "Note on a My Media row's settings page"
+  },
+  "homeRowMergedNextUpNote": "Merged with Continue Watching, which sets this row's look.",
+  "@homeRowMergedNextUpNote": {
+    "description": "Note on the Next Up row's settings page, and its line in the Rows list, while Continue Watching and Next Up are merged into one row"
+  },
   "sortOrder": "Sort Order",
   "ascending": "Ascending",
   "descending": "Descending",
@@ -14176,10 +14297,6 @@
   "failedToExtractCbrArchive": "Failed to extract .cbr archive.",
   "cb7ExtractionUnavailable": "CB7 extraction is not available on this platform.",
   "cb7ExtractionPluginUnavailable": "CB7 extraction plugin is not available on this platform.",
-  "loadingShuffle": "Loading shuffle...",
-  "libraryShuffleLabel": "LIBRARY SHUFFLE",
-  "randomShuffleLabel": "RANDOM SHUFFLE",
-  "genresShuffleLabel": "GENRES SHUFFLE",
   "autoHdrSwitching": "Auto HDR Switching",
   "autoHdrSwitchingDescription": "Automatically enable HDR for HDR video playback and restore display mode on exit.",
   "whenFullscreen": "When fullscreen",
@@ -15180,6 +15297,136 @@
   "@setupDetailFrostHint": {
     "description": "What the Frost detail screen style gives you"
   },
+  "setupStyleMarquee": "Marquee",
+  "@setupStyleMarquee": {
+    "description": "Name of the detail layout with tabs ringed with bulbs and a ticket-shaped Play button, offered in the setup wizard"
+  },
+  "setupDetailMarqueeHint": "Lit tabs over the title, a ticket to play, and each part of the page behind its own tab.",
+  "@setupDetailMarqueeHint": {
+    "description": "What the Marquee detail screen style gives you"
+  },
+  "marqueeNowShowing": "Now showing",
+  "@marqueeNowShowing": {
+    "description": "Small spaced-out label over the title on the Marquee details page, like a cinema sign"
+  },
+  "marqueeDirectorsWriters": "Directors and writers",
+  "@marqueeDirectorsWriters": {
+    "description": "Title of the row of directors and writers in the Cast & Crew tab of the Marquee details page"
+  },
+  "marqueePartOf": "Part of",
+  "@marqueePartOf": {
+    "description": "Title of the row of collections a title belongs to, first row of the Similar tab on the Marquee details page"
+  },
+  "marqueeSeasonEpisode": "S{season} · E{episode}",
+  "@marqueeSeasonEpisode": {
+    "description": "Short season and episode number on the Marquee details page, on the Play ticket and under the logo, like S2 · E3",
+    "placeholders": {
+      "season": {"type": "int"},
+      "episode": {"type": "int"}
+    }
+  },
+  "marqueeEpisodeNumber": "E{episode}",
+  "@marqueeEpisodeNumber": {
+    "description": "Short episode number before an episode's name in the Marquee phone episode list, like E4",
+    "placeholders": {
+      "episode": {"type": "int"}
+    }
+  },
+  "marqueeDirectPlayYes": "Direct Play on this device",
+  "@marqueeDirectPlayYes": {
+    "description": "Chip in the Details tab of the Marquee details page when this device plays the file as it is"
+  },
+  "marqueeEpisodeDetails": "Episode details",
+  "@marqueeEpisodeDetails": {
+    "description": "Title of the block under a season's episodes on the Marquee details page, with the picked episode's file, streams and Direct Play check"
+  },
+  "marqueeOpenSeason": "Open season",
+  "@marqueeOpenSeason": {
+    "description": "Tooltip of the button on a season poster of the Marquee details page that opens that season's tab"
+  },
+  "marqueeNowReading": "Now reading",
+  "@marqueeNowReading": {
+    "description": "Kicker above a book's title on the Marquee details page, like 'Now showing' for a film"
+  },
+  "marqueeSeriesBook": "{series}, book {number}",
+  "@marqueeSeriesBook": {
+    "description": "Under a book's title on the Marquee details page: its series and its number in it, e.g. 'Dune Chronicles, book 2'",
+    "placeholders": {
+      "series": {"type": "String"},
+      "number": {"type": "int"}
+    }
+  },
+  "marqueeChapterOf": "Chapter {number} of {count}",
+  "@marqueeChapterOf": {
+    "description": "Above an audiobook's chapter list on the Marquee details page: the chapter being listened to, e.g. 'Chapter 4 of 32'",
+    "placeholders": {
+      "number": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "marqueePerson": "Person",
+  "@marqueePerson": {
+    "description": "First tab label on a person's Marquee details page"
+  },
+  "marqueeInTitles": "{count, plural, =1{In 1 title} other{In {count} titles}}",
+  "@marqueeInTitles": {
+    "description": "Kicker over a person's name on the Marquee details page: how many titles of the library they appear in",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "marqueeComingSoon": "Coming soon",
+  "@marqueeComingSoon": {
+    "description": "Kicker over a title on the Marquee details page when it is not out yet"
+  },
+  "marqueeNotInLibrary": "Not in your library",
+  "@marqueeNotInLibrary": {
+    "description": "On the Marquee details page of a title from Seerr that the library does not have, where a library title shows its file"
+  },
+  "marqueeRequestedOn": "Requested {date}",
+  "@marqueeRequestedOn": {
+    "description": "On the Marquee details page of a title from Seerr: when it was requested, e.g. 'Requested Nov 28'",
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "marqueeArtist": "Artist",
+  "@marqueeArtist": {
+    "description": "Tab label on the Marquee details page: on an artist's page the artist's own tab, on an album's page the tab with the other albums of its artist"
+  },
+  "marqueeItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@marqueeItemCount": {
+    "description": "How many items a playlist holds, on the Marquee details page (kicker, info line, Play button stub)",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "marqueeFilmCount":"{count, plural, =1{1 film} other{{count} films}}",
+  "@marqueeFilmCount": {
+    "description": "How many films a collection holds, on the Marquee details page (kicker, info line, Play button stub)",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "marqueeFilmOf": "{position} of {count}",
+  "@marqueeFilmOf": {
+    "description": "Stub of a collection's Resume button on the Marquee details page: which film Play resumes, e.g. '2 of 3'",
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "marqueeInLibrary": "{count} in your library",
+  "@marqueeInLibrary": {
+    "description": "Info line of a collection on the Marquee details page: how many of its films the library holds, when Seerr lists the others",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "marqueeDirectPlayNo": "Transcodes on this device",
+  "@marqueeDirectPlayNo": {
+    "description": "Chip in the Details tab of the Marquee details page when the server has to convert the file for this device, followed by the reason"
+  },
   "setupNavbarStyleQuestion": "How should the bottom bar look?",
   "@setupNavbarStyleQuestion": {
     "description": "Setup question asking which style the bottom navigation bar should use"
@@ -15975,6 +16222,14 @@
   "@homeRows": {
     "description": "Settings entry and screen for turning Home rows on or off and ordering them"
   },
+  "arrangeRows": "Arrange Rows",
+  "@arrangeRows": {
+    "description": "Switch above the Home rows list on TV. While on, Select turns rows on and off and Left/Right moves them instead of opening each row's page"
+  },
+  "arrangeRowsSubtitle": "Turn rows on and off and move them with Left and Right",
+  "@arrangeRowsSubtitle": {
+    "description": "Subtitle for the Arrange Rows switch"
+  },
   "homeRowsSubtitle": "Turn rows on or off and change their order",
   "@homeRowsSubtitle": {
     "description": "Subtitle for the Home rows entry"
@@ -16214,7 +16469,7 @@
   },
   "playlistSortRandom": "Random",
   "@playlistSortRandom": {
-    "description": "Label for sorting playlist items randomly"
+    "description": "Random, as a playlist sort option and as the shuffle button that picks without asking more questions"
   },
   "playlistFilterActiveCount": "{count, plural, =1{1 active} other{{count} active}}",
   "@playlistFilterActiveCount": {
@@ -19142,5 +19397,337 @@
   "readerPdfWrongPassword": "That password doesn't open this PDF",
   "@readerPdfWrongPassword": {
     "description": "Shown under the password field when the password typed for a locked PDF was wrong"
+  },
+  "shufflePickBadge": "HELP ME PICK",
+  "@shufflePickBadge": {
+    "description": "Help me pick shuffle: label on the pill at the top of the shuffle opened from the nav"
+  },
+  "shufflePickProgress": "Question {current} of {total}",
+  "@shufflePickProgress": {
+    "description": "Help me pick shuffle: which question is showing",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shufflePickProgressShort": "{current} of {total}",
+  "@shufflePickProgressShort": {
+    "description": "Help me pick shuffle: short question counter on phones",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shufflePickYourAnswers": "YOUR ANSWERS",
+  "@shufflePickYourAnswers": {
+    "description": "Help me pick shuffle: heading over the list of questions and answers on TV"
+  },
+  "shufflePickChange": "Change",
+  "@shufflePickChange": {
+    "description": "Help me pick shuffle: button beside an answer that reopens its question"
+  },
+  "shufflePickQuestionCaption": "QUESTION {number}",
+  "@shufflePickQuestionCaption": {
+    "description": "Help me pick shuffle: small caption above the question",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "shufflePickTypeTitle": "Movie or a show?",
+  "@shufflePickTypeTitle": {
+    "description": "Help me pick shuffle: first question"
+  },
+  "shufflePickTypeSub": "Pick one, or let it be either.",
+  "@shufflePickTypeSub": {
+    "description": "Help me pick shuffle: hint under the first question"
+  },
+  "shufflePickMovie": "A movie",
+  "@shufflePickMovie": {
+    "description": "Help me pick shuffle: answer and answer chip for a movie"
+  },
+  "shufflePickShow": "A show",
+  "@shufflePickShow": {
+    "description": "Help me pick shuffle: answer and answer chip for a TV show"
+  },
+  "shufflePickEither": "Either",
+  "@shufflePickEither": {
+    "description": "Help me pick shuffle: answer that leaves a question open"
+  },
+  "shufflePickAnythingGoes": "Anything goes",
+  "@shufflePickAnythingGoes": {
+    "description": "Help me pick shuffle: hint under Either on the movie or show question"
+  },
+  "shufflePickMovieOrShow": "Movie or show",
+  "@shufflePickMovieOrShow": {
+    "description": "Help me pick shuffle: answer chip when the user picked Either for movie or show"
+  },
+  "shufflePickMovieCount": "{count, plural, =1{1 movie} other{{count} movies}}",
+  "@shufflePickMovieCount": {
+    "description": "Help me pick shuffle: how many movies a choice holds",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "shufflePickShowCount": "{count, plural, =1{1 show} other{{count} shows}}",
+  "@shufflePickShowCount": {
+    "description": "Help me pick shuffle: how many shows a choice holds",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "shufflePickTitleCount": "{count, plural, =1{1 title} other{{count} titles}}",
+  "@shufflePickTitleCount": {
+    "description": "Help me pick shuffle: how many movies and shows a library holds",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "shufflePickLibraryTitle": "Which library?",
+  "@shufflePickLibraryTitle": {
+    "description": "Help me pick shuffle: library question"
+  },
+  "shufflePickLibrarySubMovies": "Only libraries with movies are listed.",
+  "@shufflePickLibrarySubMovies": {
+    "description": "Help me pick shuffle: hint under the library question after picking a movie"
+  },
+  "shufflePickLibrarySubShows": "Only libraries with shows are listed.",
+  "@shufflePickLibrarySubShows": {
+    "description": "Help me pick shuffle: hint under the library question after picking a show"
+  },
+  "shufflePickLibrarySubBoth": "Only libraries with movies or shows are listed.",
+  "@shufflePickLibrarySubBoth": {
+    "description": "Help me pick shuffle: hint under the library question after picking Either"
+  },
+  "shufflePickAllLibraries": "All libraries",
+  "@shufflePickAllLibraries": {
+    "description": "Help me pick shuffle: answer that searches every library"
+  },
+  "shufflePickGenreTitle": "Any genre in mind?",
+  "@shufflePickGenreTitle": {
+    "description": "Help me pick shuffle: genre question"
+  },
+  "shufflePickGenreSub": "Pick one, or leave it open.",
+  "@shufflePickGenreSub": {
+    "description": "Help me pick shuffle: hint under the genre question"
+  },
+  "shufflePickAnyGenre": "Any genre",
+  "@shufflePickAnyGenre": {
+    "description": "Help me pick shuffle: answer that allows every genre"
+  },
+  "shufflePickTimeTitle": "How much time do you have?",
+  "@shufflePickTimeTitle": {
+    "description": "Help me pick shuffle: runtime question, asked for movies only"
+  },
+  "shufflePickTimeSub": "We'll only pick movies that fit.",
+  "@shufflePickTimeSub": {
+    "description": "Help me pick shuffle: hint under the runtime question"
+  },
+  "shufflePickTimeShort": "Under 90 minutes",
+  "@shufflePickTimeShort": {
+    "description": "Help me pick shuffle: runtime answer for short movies"
+  },
+  "shufflePickTimeShortHint": "Something quick",
+  "@shufflePickTimeShortHint": {
+    "description": "Help me pick shuffle: hint under Under 90 minutes"
+  },
+  "shufflePickTimeNormal": "About 2 hours",
+  "@shufflePickTimeNormal": {
+    "description": "Help me pick shuffle: runtime answer for movies between 90 and 140 minutes"
+  },
+  "shufflePickTimeNormalHint": "A normal movie night",
+  "@shufflePickTimeNormalHint": {
+    "description": "Help me pick shuffle: hint under About 2 hours"
+  },
+  "shufflePickTimeLong": "An epic",
+  "@shufflePickTimeLong": {
+    "description": "Help me pick shuffle: runtime answer for movies over 140 minutes"
+  },
+  "shufflePickTimeLongHint": "Long ones welcome",
+  "@shufflePickTimeLongHint": {
+    "description": "Help me pick shuffle: hint under An epic"
+  },
+  "shufflePickDoesntMatter": "Doesn't matter",
+  "@shufflePickDoesntMatter": {
+    "description": "Help me pick shuffle: answer or hint that leaves a question open"
+  },
+  "shufflePickAnyLength": "Any length",
+  "@shufflePickAnyLength": {
+    "description": "Help me pick shuffle: hint and answer chip when runtime doesn't matter"
+  },
+  "shufflePickSeenTitle": "Seen it before?",
+  "@shufflePickSeenTitle": {
+    "description": "Help me pick shuffle: watched question"
+  },
+  "shufflePickSeenSub": "Stick to new ones, or go back to an old favorite.",
+  "@shufflePickSeenSub": {
+    "description": "Help me pick shuffle: hint under the watched question"
+  },
+  "shufflePickSomethingNew": "Something new",
+  "@shufflePickSomethingNew": {
+    "description": "Help me pick shuffle: answer and chip for titles not watched yet"
+  },
+  "shufflePickSomethingNewHint": "Haven't watched it",
+  "@shufflePickSomethingNewHint": {
+    "description": "Help me pick shuffle: hint under Something new"
+  },
+  "shufflePickRewatch": "A rewatch",
+  "@shufflePickRewatch": {
+    "description": "Help me pick shuffle: answer and chip for titles already watched"
+  },
+  "shufflePickRewatchHint": "An old favorite",
+  "@shufflePickRewatchHint": {
+    "description": "Help me pick shuffle: hint under A rewatch"
+  },
+  "shufflePickSeenOrNot": "Seen or not",
+  "@shufflePickSeenOrNot": {
+    "description": "Help me pick shuffle: answer chip when watched doesn't matter"
+  },
+  "shufflePickProgressTitle": "Something new or keep watching?",
+  "@shufflePickProgressTitle": {
+    "description": "Help me pick shuffle: question for shows about whether they were started"
+  },
+  "shufflePickProgressSub": "Start a new show or pick one back up.",
+  "@shufflePickProgressSub": {
+    "description": "Help me pick shuffle: hint under the show progress question"
+  },
+  "shufflePickStartNew": "Start something new",
+  "@shufflePickStartNew": {
+    "description": "Help me pick shuffle: answer for shows not started yet"
+  },
+  "shufflePickStartNewHint": "Shows you haven't started",
+  "@shufflePickStartNewHint": {
+    "description": "Help me pick shuffle: hint under Start something new"
+  },
+  "shufflePickKeepWatching": "Keep watching",
+  "@shufflePickKeepWatching": {
+    "description": "Help me pick shuffle: answer and chip for shows already started"
+  },
+  "shufflePickKeepWatchingHint": "Pick up where you left off",
+  "@shufflePickKeepWatchingHint": {
+    "description": "Help me pick shuffle: hint under Keep watching"
+  },
+  "shufflePickNewOrStarted": "New or started",
+  "@shufflePickNewOrStarted": {
+    "description": "Help me pick shuffle: answer chip when show progress doesn't matter"
+  },
+  "shufflePickSurprise": "Surprise me",
+  "@shufflePickSurprise": {
+    "description": "Help me pick shuffle: the nav entry that opens it, in the top bar, sidebar and phone hub"
+  },
+  "shufflePickPicked": "PICKED FOR YOU",
+  "@shufflePickPicked": {
+    "description": "Help me pick shuffle: caption above the pick"
+  },
+  "shufflePickClosest": "CLOSEST MATCH",
+  "@shufflePickClosest": {
+    "description": "Help me pick shuffle: caption above a pick that ignores some answers"
+  },
+  "shufflePickRelaxed": "{count, plural, =1{Nothing matched every answer, so this pick ignores your {answers} answer.} other{Nothing matched every answer, so this pick ignores your {answers} answers.}}",
+  "@shufflePickRelaxed": {
+    "description": "Help me pick shuffle: note when answers were dropped to find a pick. answers is a list like 'time and genre'",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "answers": {
+        "type": "String"
+      }
+    }
+  },
+  "shufflePickRelaxSeen": "seen it",
+  "@shufflePickRelaxSeen": {
+    "description": "Help me pick shuffle: names the watched answer inside the note about ignored answers"
+  },
+  "shufflePickRelaxProgress": "new or started",
+  "@shufflePickRelaxProgress": {
+    "description": "Help me pick shuffle: names the show progress answer inside the note about ignored answers"
+  },
+  "shufflePickRelaxTime": "time",
+  "@shufflePickRelaxTime": {
+    "description": "Help me pick shuffle: names the runtime answer inside the note about ignored answers"
+  },
+  "shufflePickRelaxGenre": "genre",
+  "@shufflePickRelaxGenre": {
+    "description": "Help me pick shuffle: names the genre answer inside the note about ignored answers"
+  },
+  "shufflePickRelaxLibrary": "library",
+  "@shufflePickRelaxLibrary": {
+    "description": "Help me pick shuffle: names the library answer inside the note about ignored answers"
+  },
+  "shufflePickAnd": "{first} and {second}",
+  "@shufflePickAnd": {
+    "description": "Help me pick shuffle: joins two ignored answers in the note",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "shufflePickMoreInfo": "More info",
+  "@shufflePickMoreInfo": {
+    "description": "Help me pick shuffle: opens the pick's details page"
+  },
+  "shufflePickNotThisOne": "Not this one",
+  "@shufflePickNotThisOne": {
+    "description": "Help me pick shuffle: shows the next pick"
+  },
+  "shufflePickShuffleAgain": "Shuffle again",
+  "@shufflePickShuffleAgain": {
+    "description": "Help me pick shuffle: picks again when only one title matched"
+  },
+  "shufflePickStartOver": "Start over",
+  "@shufflePickStartOver": {
+    "description": "Help me pick shuffle: clears the answers and asks again"
+  },
+  "shufflePickCount": "{total, plural, =1{Pick {current} of 1 match} other{Pick {current} of {total} matches}}",
+  "@shufflePickCount": {
+    "description": "Help me pick shuffle: which pick is showing out of every match",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "shufflePickAlsoFits": "ALSO FITS",
+  "@shufflePickAlsoFits": {
+    "description": "Help me pick shuffle: heading over other titles that match"
+  },
+  "shufflePickInProgress": "In progress",
+  "@shufflePickInProgress": {
+    "description": "Help me pick shuffle: badge on a pick the user started"
+  },
+  "shufflePickNothing": "Nothing to pick from",
+  "@shufflePickNothing": {
+    "description": "Help me pick shuffle: shown when no title matches even after ignoring answers"
+  },
+  "shufflePickLoadFailed": "Couldn't load from the server.",
+  "@shufflePickLoadFailed": {
+    "description": "Help me pick shuffle: shown when a request fails, above a retry button"
   }
 }
