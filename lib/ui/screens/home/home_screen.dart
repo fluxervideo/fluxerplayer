@@ -118,6 +118,7 @@ import '../../widgets/seerr/seerr_genre_label.dart';
 import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
+import '../../../fluxer/ads/fluxer_ad.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
@@ -5391,6 +5392,9 @@ class _ContentRowsState extends State<_ContentRows>
                         isLoading: true,
                         children: const [],
                       );
+                    } else if (FluxerAd.ofRow(row) case final ad?) {
+                      // FLUXER: publicidad, del tamaño de una fila.
+                      rowChild = _fluxerBuildAdRow(row, ad, focusColor, rowIndex: rowIndex, rows: rows);
                     } else if (row.rowType == HomeRowType.watchParties) {
                       rowChild = _buildWatchPartiesRow(
                         row,
@@ -5844,6 +5848,48 @@ class _ContentRowsState extends State<_ContentRows>
 
   /// Rooms to join, newest first, then SyncPlay's groups on Jellyfin, then
   /// a card to start one.
+  // FLUXER: la publicidad ocupa lo que una fila normal; con el mando se pasa
+  // por ella como por las demás.
+  Widget _fluxerBuildAdRow(
+    HomeRow row,
+    FluxerAd ad,
+    Color focusColor, {
+    required int rowIndex,
+    required List<HomeRow> rows,
+  }) {
+    final height = _staticRowHeight(rowIndex);
+    const padding = EdgeInsets.fromLTRB(_kHomeRowLabelInset, 8, 20, 8);
+    return RepaintBoundary(
+      child: SizedBox(
+        key: _rowContainerKey(rowIndex),
+        height: height,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = (constraints.maxWidth - padding.horizontal).clamp(0.0, double.infinity);
+            return LockedFocusRow<FluxerAd>(
+              key: _rowKey(rowIndex),
+              items: [ad],
+              hubKey: _hubKeyForRow(row),
+              controller: _rowHorizontalController(rowIndex),
+              height: height,
+              itemExtent: width,
+              itemSpacing: 0,
+              clipBehavior: Clip.hardEdge,
+              padding: padding,
+              onIndexChanged: (_, _) => _onHomeRowTileFocused(null),
+              onFocusChange: (has) => _onRowFocusTracked(rowIndex, has),
+              onVerticalNavigation: (isUp) => _onRowVerticalNavigation(rowIndex: rowIndex, rows: rows, isUp: isUp),
+              onLeftEdge: _onRowLeftEdge,
+              onTap: (_, item) => unawaited(item.open()),
+              itemBuilder: (context, item, index, isFocused) =>
+                  FluxerAdView(ad: item, focused: isFocused, focusColor: focusColor),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildWatchPartiesRow(
     HomeRow row,
     Color focusColor, {

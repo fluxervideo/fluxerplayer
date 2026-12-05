@@ -1,0 +1,229 @@
+// FluxerPlayer: Publicidad del inicio. Es una fila del Hub (kind «ad») con el
+// alto y el ancho de una fila normal: HTML, imagen o vídeo (sin sonido, en
+// bucle). En la tele, si el Hub da una imagen para la tele, sale esa en vez
+// del HTML. Al pulsarla puede abrir una web (no en la tele).
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:moonfin_native_video/moonfin_native_video.dart' show UnscaledPlatformView;
+import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+import '../../data/models/home_row.dart';
+import '../../ui/widgets/offline_aware_image.dart';
+import '../../util/platform_detection.dart';
+
+class FluxerAd {
+  const FluxerAd({required this.type, this.html, this.url, this.tvImage, this.actionUrl});
+
+  /// html, image o video.
+  final String type;
+  final String? html;
+  final String? url;
+  final String? tvImage;
+  final String? actionUrl;
+
+  /// La clave con la que va en el elemento de la fila.
+  static const rawKey = 'FluxerAd';
+
+  static FluxerAd? fromRaw(Object? raw) {
+    if (raw is! Map) return null;
+    String? text(String key) {
+      final value = raw[key];
+      return value is String && value.trim().isNotEmpty ? value.trim() : null;
+    }
+
+    final type = text('type');
+    if (type == null) return null;
+    return FluxerAd(
+      type: type,
+      html: text('html'),
+      url: text('url'),
+      tvImage: text('tv_image'),
+      actionUrl: raw['action'] == 'url' ? text('action_url') : null,
+    );
+  }
+
+  /// La publicidad de una fila del inicio, o null si no lo es.
+  static FluxerAd? ofRow(HomeRow row) =>
+      row.items.length == 1 ? fromRaw(row.items.first.rawData[rawKey]) : null;
+
+  /// En la tele no hay navegador: no se abre nada.
+  bool get hasAction => actionUrl != null && !PlatformDetection.isTV;
+
+  Future<void> open() async {
+    final target = actionUrl;
+    if (!hasAction || target == null) return;
+    final uri = Uri.tryParse(target);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+}
+
+/// El anuncio, ocupando el sitio que le dan.
+class FluxerAdView extends StatelessWidget {
+  const FluxerAdView({super.key, required this.ad, required this.focused, required this.focusColor});
+
+  final FluxerAd ad;
+  final bool focused;
+  final Color focusColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget content;
+    final tvImage = PlatformDetection.isTV ? ad.tvImage : null;
+    if (tvImage != null) {
+      content = _AdImage(url: tvImage);
+    } else {
+      content = switch (ad.type) {
+        'html' when ad.html != null => _AdHtml(html: ad.html!),
+        'image' when ad.url != null => _AdImage(url: ad.url!),
+        'video' when ad.url != null => _AdVideo(url: ad.url!),
+        _ => const SizedBox.shrink(),
+      };
+    }
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: focused ? Border.all(color: focusColor, width: 3) : null,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: MouseRegion(
+          cursor: ad.hasAction ? SystemMouseCursors.click : MouseCursor.defer,
+          child: content,
+        ),
+      ),
+    );
+  }
+}
+
+class _AdImage extends StatelessWidget {
+  const _AdImage({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => OfflineAwareImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        errorWidget: (_, _, _) => const SizedBox.shrink(),
+      );
+}
+
+/// El HTML del Hub en un recuadro web, sin barras ni navegación: los enlaces
+/// no se abren (pulsar hace lo que diga el Hub).
+class _AdHtml extends StatefulWidget {
+  const _AdHtml({required this.html});
+
+  final String html;
+
+  @override
+  State<_AdHtml> createState() => _AdHtmlState();
+}
+
+class _AdHtmlState extends State<_AdHtml> {
+  WebViewController? _controller;
+
+  static String _page(String html) => '<!DOCTYPE html><html><head>'
+      '<meta name="viewport" content="width=device-width, initial-scale=1">'
+      '<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}</style>'
+      '</head><body>$html</body></html>';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void didUpdateWidget(covariant _AdHtml oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.html != widget.html) unawaited(_controller?.loadHtmlString(_page(widget.html)));
+  }
+
+  Future<void> _load() async {
+    if (WebViewPlatform.instance == null) return;
+    try {
+      var first = true;
+      final controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setNavigationDelegate(NavigationDelegate(
+          onNavigationRequest: (request) {
+            // Solo la propia página; nada de salir a otra web.
+            if (first) {
+              first = false;
+              return NavigationDecision.navigate;
+            }
+            return NavigationDecision.prevent;
+          },
+        ));
+      try {
+        await controller.setBackgroundColor(const Color(0x00000000));
+      } on UnimplementedError {
+        // Sin fondo transparente: se queda el de la página.
+      }
+      await controller.loadHtmlString(_page(widget.html));
+      if (mounted) setState(() => _controller = controller);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (controller == null) return const SizedBox.shrink();
+    // Los toques y el ratón van a la fila, no a la página.
+    return IgnorePointer(child: UnscaledPlatformView(child: WebViewWidget(controller: controller)));
+  }
+}
+
+/// Un vídeo sin sonido, en bucle.
+class _AdVideo extends StatefulWidget {
+  const _AdVideo({required this.url});
+
+  final String url;
+
+  @override
+  State<_AdVideo> createState() => _AdVideoState();
+}
+
+class _AdVideoState extends State<_AdVideo> {
+  late final Player _player = Player();
+  late final VideoController _video = VideoController(_player);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    try {
+      await _player.setVolume(0);
+      await _player.setPlaylistMode(PlaylistMode.single);
+      await _player.open(Media(widget.url));
+    } catch (_) {}
+  }
+
+  @override
+  void didUpdateWidget(covariant _AdVideo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) unawaited(_player.open(Media(widget.url)));
+  }
+
+  @override
+  void dispose() {
+    unawaited(_player.dispose());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Video(controller: _video, controls: NoVideoControls, fit: BoxFit.cover, fill: Colors.transparent);
+}

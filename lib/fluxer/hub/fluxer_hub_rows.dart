@@ -275,6 +275,8 @@ class _Built {
         return own({'kind': 'platforms'});
       case 'sagas':
         return own({'kind': 'sagas'});
+      case 'ad':
+        return own({'kind': 'ad', 'ad': row['config']});
       default:
         return null;
     }

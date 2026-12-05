@@ -43,6 +43,15 @@ class FluxerHomeLayout {
     }
   }
 
+  /// La publicidad de una fila de FluxerPlayer (`fluxer:<clave>`), o null si
+  /// no lo es: lo que va en su único elemento.
+  static Map<String, dynamic>? adOf(String section, String? additionalData) {
+    if (!section.startsWith(FluxerHubRows.sectionPrefix)) return null;
+    final query = _query(additionalData);
+    final ad = query['ad'];
+    return query['kind'] == 'ad' && ad is Map ? ad.cast<String, dynamic>() : null;
+  }
+
   /// Contenido de una fila de FluxerPlayer (`fluxer:<clave>`) en el servidor
   /// de [client]. Null si la fila no es de FluxerPlayer.
   static Future<Map<String, dynamic>?> serverRowItems(
