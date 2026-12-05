@@ -1,6 +1,7 @@
-// FluxerPlayer: Sagas de películas (colecciones de TMDb), desde FluxerHub.
+// FluxerPlayer: Sagas de películas (de Wikidata), desde FluxerHub.
 //
-// El Hub dice de qué saga es una película y, para este cliente, el estado de
+// El Hub dice de qué sagas es una película (puede ser de varias: la más
+// pequeña primero) y, para este cliente, el estado de
 // cada parte: la tiene (y en qué servidor: el principal o un acompañante),
 // está en un paquete que no tiene, no se ha estrenado, ya la pidió o falta.
 // En Emby y Jellyfin las colecciones son las de plataformas: las sagas solo
@@ -75,8 +76,8 @@ class FluxerSaga {
     required this.position,
     required this.total,
     required this.parts,
-    required this.requestsLeft,
-  });
+    required FluxerSagaRequests requests,
+  }) : _requests = requests;
 
   final int id;
   final String name;
@@ -84,7 +85,20 @@ class FluxerSaga {
   final int? position;
   final int total;
   final List<FluxerSagaPart> parts;
-  int requestsLeft;
+
+  /// Peticiones que le quedan hoy: las mismas en todas las sagas de la película.
+  final FluxerSagaRequests _requests;
+  int get requestsLeft => _requests.left;
+  set requestsLeft(int value) => _requests.left = value;
+
+  /// Las demás sagas de la película (de la más pequeña a la más grande).
+  List<FluxerSaga> others = const [];
+}
+
+class FluxerSagaRequests {
+  FluxerSagaRequests(this.left);
+
+  int left;
 }
 
 class FluxerSagas {
@@ -98,7 +112,8 @@ class FluxerSagas {
 
   static final Map<String, (DateTime, FluxerSaga?)> _cache = {};
 
-  /// La saga de [item], o null si no es de ninguna (o no se ha podido leer).
+  /// La saga más pequeña de [item], con las demás en [FluxerSaga.others], o
+  /// null si no es de ninguna (o no se ha podido leer).
   static Future<FluxerSaga?> load(AggregatedItem item, {bool fresh = false}) async {
     if (!appliesTo(item)) return null;
     final tmdbId = item.tmdbId!;
@@ -108,8 +123,11 @@ class FluxerSagas {
     }
     try {
       final data = await FluxerHubClient.instance.sagaForMovie(tmdbId).timeout(const Duration(seconds: 10));
-      final raw = (data?['saga'] as Map?)?.cast<String, dynamic>();
-      final saga = raw == null ? null : await _build(raw, (data?['requests_left_today'] as num?)?.toInt() ?? 0);
+      final list = data?['sagas'] is List
+          ? (data!['sagas'] as List).whereType<Map>().map((m) => m.cast<String, dynamic>()).toList()
+          : [if (data?['saga'] is Map) (data!['saga'] as Map).cast<String, dynamic>()];
+      final sagas = list.isEmpty ? const <FluxerSaga>[] : await _build(list, (data?['requests_left_today'] as num?)?.toInt() ?? 0);
+      final saga = sagas.isEmpty ? null : (sagas.first..others = sagas.sublist(1));
       _cache[tmdbId] = (DateTime.now(), saga);
       return saga;
     } catch (_) {
@@ -120,40 +138,63 @@ class FluxerSagas {
   /// Olvida lo guardado (tras pedir una película).
   static void forget() => _cache.clear();
 
-  static Future<FluxerSaga> _build(Map<String, dynamic> raw, int requestsLeft) async {
-    final parts = <FluxerSagaPart>[];
-    final wanted = <String, List<String>>{}; // dirección del servidor → ids
-    for (final p in (raw['parts'] as List? ?? const []).whereType<Map>()) {
-      final part = p.cast<String, dynamic>();
-      final status = FluxerSagaStatus.values.firstWhere(
-        (v) => v.name == part['status'],
-        orElse: () => FluxerSagaStatus.unavailable,
-      );
-      parts.add(FluxerSagaPart(
-        tmdbId: (part['tmdb_id'] as num).toInt(),
-        title: part['title'] as String? ?? '',
-        year: (part['year'] as num?)?.toInt(),
-        overview: part['overview'] as String?,
-        posterUrl: part['poster_url'] as String?,
-        status: status,
-        package: part['package'] as String?,
-        current: part['current'] == true,
-      ));
-      for (final i in (part['items'] as List? ?? const []).whereType<Map>()) {
-        final url = i['server_url'] as String?;
-        final id = i['item_id'] as String?;
-        if (url != null && id != null) (wanted[url] ??= []).add(id);
+  /// Las sagas del Hub, con cada película disponible pedida a su servidor
+  /// (una tanda por servidor para todas). Una película que está en varias
+  /// sagas es el mismo [FluxerSagaPart] en todas.
+  static Future<List<FluxerSaga>> _build(List<Map<String, dynamic>> raws, int requestsLeft) async {
+    final byTmdb = <int, FluxerSagaPart>{};
+    final refs = <int, List<Map>>{}; // película → dónde abrirla (el servidor de la app primero)
+    final wanted = <String, Set<String>>{}; // dirección del servidor → ids
+    final sagas = <FluxerSaga>[];
+    final requests = FluxerSagaRequests(requestsLeft);
+    for (final raw in raws) {
+      final parts = <FluxerSagaPart>[];
+      for (final p in (raw['parts'] as List? ?? const []).whereType<Map>()) {
+        final part = p.cast<String, dynamic>();
+        final tmdbId = (part['tmdb_id'] as num).toInt();
+        parts.add(byTmdb.putIfAbsent(tmdbId, () {
+          final status = FluxerSagaStatus.values.firstWhere(
+            (v) => v.name == part['status'],
+            orElse: () => FluxerSagaStatus.unavailable,
+          );
+          final items = (part['items'] as List? ?? const []).whereType<Map>().toList();
+          refs[tmdbId] = items;
+          for (final i in items) {
+            final url = i['server_url'] as String?;
+            final id = i['item_id'] as String?;
+            if (url != null && id != null) (wanted[url] ??= {}).add(id);
+          }
+          return FluxerSagaPart(
+            tmdbId: tmdbId,
+            title: part['title'] as String? ?? '',
+            year: (part['year'] as num?)?.toInt(),
+            overview: part['overview'] as String?,
+            posterUrl: part['poster_url'] as String?,
+            status: status,
+            package: part['package'] as String?,
+            current: part['current'] == true,
+          );
+        }));
       }
+      sagas.add(FluxerSaga(
+        id: (raw['id'] as num).toInt(),
+        name: raw['name'] as String? ?? '',
+        overview: raw['overview'] as String?,
+        position: (raw['position'] as num?)?.toInt(),
+        total: (raw['total'] as num?)?.toInt() ?? parts.length,
+        parts: parts,
+        requests: requests,
+      ));
     }
 
-    // Cada película disponible, pedida a su servidor (en orden: el principal primero).
+    // Cada película disponible, pedida a su servidor.
     final found = <String, (MediaServerClient, Map<String, dynamic>)>{};
     for (final entry in wanted.entries) {
       final client = clientFor(entry.key);
       if (client == null) continue;
       try {
         final response = await client.itemsApi
-            .getItems(ids: entry.value, fields: _fields, enableTotalRecordCount: false)
+            .getItems(ids: entry.value.toList(), fields: _fields, enableTotalRecordCount: false)
             .timeout(const Duration(seconds: 10));
         for (final item in (response['Items'] as List? ?? const []).whereType<Map>()) {
           final map = item.cast<String, dynamic>();
@@ -164,11 +205,9 @@ class FluxerSagas {
     }
 
     final factory = GetIt.instance<MediaServerClientFactory>();
-    var i = 0;
-    for (final p in (raw['parts'] as List? ?? const []).whereType<Map>()) {
-      final part = parts[i++];
+    for (final MapEntry(key: tmdbId, value: part) in byTmdb.entries) {
       if (part.status != FluxerSagaStatus.available) continue;
-      for (final ref in (p['items'] as List? ?? const []).whereType<Map>()) {
+      for (final ref in refs[tmdbId] ?? const <Map>[]) {
         final hit = found[ref['item_id']];
         if (hit == null) continue;
         final (client, map) = hit;
@@ -183,15 +222,7 @@ class FluxerSagas {
       if (part.item == null) part.status = FluxerSagaStatus.unavailable;
     }
 
-    return FluxerSaga(
-      id: (raw['id'] as num).toInt(),
-      name: raw['name'] as String? ?? '',
-      overview: raw['overview'] as String?,
-      position: (raw['position'] as num?)?.toInt(),
-      total: (raw['total'] as num?)?.toInt() ?? parts.length,
-      parts: parts,
-      requestsLeft: requestsLeft,
-    );
+    return sagas;
   }
 
   /// El cliente del servidor con esa dirección (el activo o un acompañante).

@@ -401,7 +401,9 @@ class FluxerHubClient {
 
   /// Fila «Sagas» del inicio: las sagas de las que ve 2 películas o más.
   Future<List<Map<String, dynamic>>> sagasHome() async {
-    final response = await _request((options) => _dio.get<Map<String, dynamic>>('sagas', options: options));
+    final response = await _request(
+      (options) => _dio.get<Map<String, dynamic>>('sagas', queryParameters: {'all': 1}, options: options),
+    );
     final list = response?.data?['sagas'];
     return list is List ? list.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList() : const [];
   }

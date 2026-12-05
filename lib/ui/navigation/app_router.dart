@@ -1,4 +1,5 @@
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../fluxer/sagas/fluxer_sagas_screen.dart'; // FLUXER:
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -443,6 +444,11 @@ final appRouter = GoRouter(
     GoRoute(
       path: FluxerPlatformsScreen.route,
       builder: (context, state) => const FluxerPlatformsScreen(),
+    ),
+    // FLUXER: «Ver todo» de la fila «Sagas».
+    GoRoute(
+      path: FluxerSagasScreen.route,
+      builder: (context, state) => const FluxerSagasScreen(),
     ),
     GoRoute(
       path: Destinations.folderBrowse,

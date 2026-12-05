@@ -44,6 +44,7 @@ import '../item_detail_screen.dart';
 import '../play_item_on_screen.dart';
 import '../../../../util/original_title.dart';
 import '../../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../../fluxer/sagas/fluxer_saga_grid.dart'; // FLUXER:
 import '../../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 
 enum _Tab {
@@ -1246,15 +1247,21 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         _scroll(_castGrid(columns: 5, phone: false)),
       ),
       _Tab.extras => area(_scroll(_extrasGrid(columns: 3, phone: false))),
-      // FLUXER: la saga, como la rejilla de «Más como esto».
+      // FLUXER: la saga, como la rejilla de «Más como esto», y debajo las demás sagas.
       _Tab.saga => area(
         _scroll(
-          _posterGrid(
-            _fluxerSagaPosters(),
-            columns: 7,
-            gap: 6,
-            phone: false,
-            upFromTop: upFromTop,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _posterGrid(
+                _fluxerSagaPosters(),
+                columns: 7,
+                gap: 6,
+                phone: false,
+                upFromTop: upFromTop,
+              ),
+              if (_fluxerSaga case final saga?) FluxerOtherSagas(saga: saga, cardWidth: 150),
+            ],
           ),
         ),
       ),
@@ -2884,8 +2891,14 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         return _castGrid(columns: 3, phone: true);
       case _Tab.extras:
         return _extrasGrid(columns: 1, phone: true);
-      case _Tab.saga: // FLUXER:
-        return _posterGrid(_fluxerSagaPosters(), columns: 3, gap: 10, phone: true);
+      case _Tab.saga: // FLUXER: y debajo las demás sagas
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _posterGrid(_fluxerSagaPosters(), columns: 3, gap: 10, phone: true),
+            if (_fluxerSaga case final saga?) FluxerOtherSagas(saga: saga, cardWidth: 110),
+          ],
+        );
       case _Tab.items:
         return _posterGrid(
           _collectionPosters(),

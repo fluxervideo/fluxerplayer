@@ -68,9 +68,10 @@ class FluxerStrings {
 
   // Sagas de películas.
   String get saga => _t('Saga', 'Saga');
+  // El nombre de la saga es el de Wikidata, tal cual («trilogía de Iron Man»).
   String sagaLine(String name, int position, int total) =>
-      _t('Saga $name · $position de $total', '$name saga · $position of $total');
-  String sagaTitle(String name) => _t('Saga $name', '$name saga');
+      _t('$name · $position de $total', '$name · $position of $total');
+  String sagaTitle(String name) => name;
   String get sagaNotAvailable => _t('No disponible', 'Not available');
   String get sagaNotYet => _t('No la tenemos todavía', "We don't have it yet");
   String sagaComingSoon(int? year) =>
@@ -95,6 +96,9 @@ class FluxerStrings {
       _t('Ya has hecho las peticiones de hoy. Mañana podrás pedir más.', "You've used today's requests. You can ask for more tomorrow.");
   String get sagaRequestFailed => _t('No se ha podido pedir. Inténtalo de nuevo.', 'Could not request it. Please try again.');
   String get sagasRow => _t('Sagas', 'Sagas');
+  String get noSagas => _t('No hay sagas ahora mismo.', 'No sagas right now.');
+  String sagaMoviesCount(int available, int total) =>
+      _t('$available de $total películas', '$available of $total movies');
 
   // Banda al pie del póster.
   String get posterMovie => _t('Película', 'Movie');

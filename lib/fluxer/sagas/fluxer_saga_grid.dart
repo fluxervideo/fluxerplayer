@@ -1,7 +1,8 @@
 // FluxerPlayer: Rejilla de las películas de una saga (pestaña «Saga» de las
 // fichas moderna y frost; en los demás estilos, el botón «Saga» abre
-// [FluxerSagaPage]). Las que no puede ver salen atenuadas, con lo que les
-// pasa, y abren su ventana (con «Pedir película» si falta).
+// [FluxerSagaPage]) y, debajo, las demás sagas de la película, una fila cada
+// una ([FluxerOtherSagas]). Las que no puede ver salen en blanco y negro, con
+// lo que les pasa, y abren su ventana (con «Pedir película» si falta).
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -24,87 +25,182 @@ class FluxerSagaGrid extends StatefulWidget {
 }
 
 class _FluxerSagaGridState extends State<FluxerSagaGrid> {
-  Future<void> _open(FluxerSagaPart part) async {
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 12.0;
+        final columns = (constraints.maxWidth / 130).floor().clamp(3, 8);
+        final width = ((constraints.maxWidth - gap * (columns - 1)) / columns).floorToDouble();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: gap,
+              runSpacing: 16,
+              children: [
+                for (final part in widget.saga.parts)
+                  FluxerSagaPartCard(
+                    saga: widget.saga,
+                    part: part,
+                    width: width,
+                    beforeOpen: widget.beforeOpen,
+                    onChanged: () => setState(() {}),
+                  ),
+              ],
+            ),
+            FluxerOtherSagas(saga: widget.saga, cardWidth: width, beforeOpen: widget.beforeOpen),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Las demás sagas de la película, debajo de la principal: una fila cada
+/// una, con desplazamiento lateral.
+class FluxerOtherSagas extends StatefulWidget {
+  const FluxerOtherSagas({super.key, required this.saga, this.cardWidth = 130, this.beforeOpen});
+
+  final FluxerSaga saga;
+  final double cardWidth;
+  final VoidCallback? beforeOpen;
+
+  @override
+  State<FluxerOtherSagas> createState() => _FluxerOtherSagasState();
+}
+
+class _FluxerOtherSagasState extends State<FluxerOtherSagas> {
+  @override
+  Widget build(BuildContext context) {
+    final others = widget.saga.others;
+    if (others.isEmpty) return const SizedBox.shrink();
+    final s = FluxerStrings.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final saga in others) ...[
+          const SizedBox(height: 28),
+          Text(
+            saga.position == null ? saga.name : s.sagaLine(saga.name, saga.position!, saga.total),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                for (final part in saga.parts)
+                  FluxerSagaPartCard(
+                    saga: saga,
+                    part: part,
+                    width: widget.cardWidth,
+                    beforeOpen: widget.beforeOpen,
+                    onChanged: () => setState(() {}),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Una película de una saga: póster (en blanco y negro si no la puede ver),
+/// título y lo que le pasa.
+class FluxerSagaPartCard extends StatelessWidget {
+  const FluxerSagaPartCard({
+    super.key,
+    required this.saga,
+    required this.part,
+    required this.width,
+    this.beforeOpen,
+    this.onChanged,
+  });
+
+  final FluxerSaga saga;
+  final FluxerSagaPart part;
+  final double width;
+  final VoidCallback? beforeOpen;
+
+  /// Tras pedirla (cambia lo que pone debajo).
+  final VoidCallback? onChanged;
+
+  Future<void> _open(BuildContext context) async {
     final item = part.item;
     if (part.available && item != null) {
       if (part.current) return;
       final router = GoRouter.of(context);
-      widget.beforeOpen?.call();
+      beforeOpen?.call();
       router.push(Destinations.item(item.id, serverId: item.serverId));
       return;
     }
-    if (await showFluxerSagaPartDialog(context, widget.saga, part) && mounted) setState(() {});
+    if (await showFluxerSagaPartDialog(context, saga, part)) onChanged?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
     final theme = Theme.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = 12.0;
-        final columns = (constraints.maxWidth / 130).floor().clamp(3, 8);
-        final width = ((constraints.maxWidth - gap * (columns - 1)) / columns).floorToDouble();
-        return Wrap(
-          spacing: gap,
-          runSpacing: 16,
+    final note = part.note(s);
+    return SizedBox(
+      width: width,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _open(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final part in widget.saga.parts)
-              SizedBox(
-                width: width,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => _open(part),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Opacity(
-                        opacity: part.note(s) == null ? 1 : 0.6,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: AspectRatio(
-                            aspectRatio: 2 / 3,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.06),
-                                border: part.current ? Border.all(color: theme.colorScheme.primary, width: 2) : null,
-                              ),
-                              child: part.poster == null
-                                  ? const SizedBox.shrink()
-                                  : ColorFiltered(
-                                      // Las que no puede ver, en blanco y negro.
-                                      colorFilter: part.note(s) == null ? _noFilter : _grayscale,
-                                      child: OfflineAwareImage(
-                                        imageUrl: part.poster!,
-                                        fit: BoxFit.cover,
-                                        errorWidget: (_, _, _) => const SizedBox.shrink(),
-                                      ),
-                                    ),
+            Opacity(
+              opacity: note == null ? 1 : 0.6,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AspectRatio(
+                  aspectRatio: 2 / 3,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      border: part.current ? Border.all(color: theme.colorScheme.primary, width: 2) : null,
+                    ),
+                    child: part.poster == null
+                        ? const SizedBox.shrink()
+                        : ColorFiltered(
+                            // Las que no puede ver, en blanco y negro.
+                            colorFilter: note == null ? _noFilter : _grayscale,
+                            child: OfflineAwareImage(
+                              imageUrl: part.poster!,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, _, _) => const SizedBox.shrink(),
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        part.year == null ? part.title : '${part.title} (${part.year})',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      if (part.note(s) case final note?)
-                        Text(
-                          note,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(color: Colors.white60),
-                        ),
-                    ],
                   ),
                 ),
               ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              part.year == null ? part.title : '${part.title} (${part.year})',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            if (note != null)
+              Text(
+                note,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(color: Colors.white60),
+              ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }

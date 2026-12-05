@@ -7,7 +7,10 @@
   «Restaurar» vuelve a como venía.
 - Filas nuevas: Navidad y Halloween (en sus fechas) y Series turcas.
 - Los ajustes vienen preparados para cada aparato: móvil, ordenador y TV.
-- Sagas: las películas que no tenemos salen en blanco y negro.
+- Sagas: una película puede ser de varias sagas (Iron Man 2 → trilogía de
+  Iron Man, Fase Uno, The Infinity Saga…) y en su pestaña salen todas, cada una
+  en su fila. Las películas que no tenemos, en blanco y negro. En la fila
+  «Sagas» del inicio, «Ver todo» las enseña todas.
 - Recargar saldo: escribes la cantidad que quieras y ves lo que vale cada plan.
 - Con varias cuentas en el mismo aparato, cada una usa solo su propia sesión.
 - De Moonfin: cada fila del inicio puede tener su propio estilo, mando de

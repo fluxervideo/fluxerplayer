@@ -187,6 +187,20 @@ class FluxerHomeLayout {
 
   // ── Sagas ──────────────────────────────────────────────────────────────────
 
+  /// Sagas como mucho en la fila del inicio; con más, «Ver todo» al final
+  /// abre [sagasRoute] con todas.
+  static const homeSagasLimit = 20;
+
+  static const sagasRoute = '/fluxer/sagas';
+
+  static bool _moreSagas = false;
+
+  static final _sagasRowId = jsonEncode({'kind': 'sagas'});
+
+  /// «Ver todo» de la fila «Sagas» del inicio cuando no caben todas.
+  static String? seeAllRoute(String rowId) =>
+      _moreSagas && rowId.startsWith('pluginDynamic:') && rowId.endsWith(':$_sagasRowId') ? sagasRoute : null;
+
   static (DateTime, List<Map<String, dynamic>>)? _sagasCache;
 
   static Future<List<Map<String, dynamic>>> _sagas() async {
@@ -198,10 +212,13 @@ class FluxerHomeLayout {
   }
 
   /// Cada saga es la película por la que se entra, con el nombre de la saga
-  /// (al abrirla, su pestaña «Saga»). Solo las del servidor de [client].
+  /// (al abrirla, su pestaña «Saga»). Solo las del servidor de [client], de
+  /// las [homeSagasLimit] más populares.
   static Future<Map<String, dynamic>> _sagaItems(MediaServerClient client) async {
+    final all = await _sagas();
+    _moreSagas = all.length > homeSagasLimit;
     final mine = [
-      for (final saga in await _sagas())
+      for (final saga in all.take(homeSagasLimit))
         if (_sameServer((saga['item'] as Map?)?['server_url'], client)) saga,
     ];
     if (mine.isEmpty) return _empty;
@@ -211,8 +228,46 @@ class FluxerHomeLayout {
     for (final saga in mine) {
       final it = byId[(saga['item'] as Map)['item_id'].toString()];
       if (it == null) continue; // no la puede ver: fuera
-      items.add({...it, 'Name': saga['name'] ?? it['Name'], 'FluxerSaga': true});
+      items.add(_sagaItem(saga, it));
     }
     return {'Items': items, 'TotalRecordCount': items.length};
+  }
+
+  static Map<String, dynamic> _sagaItem(Map<String, dynamic> saga, Map<String, dynamic> item) => {
+        ...item,
+        'Name': saga['name'] ?? item['Name'],
+        'FluxerSaga': true,
+        'FluxerSagaAvailable': saga['available'],
+        'FluxerSagaTotal': saga['total'],
+      };
+
+  /// Todas las sagas (pantalla «Sagas»), en el orden del Hub, cada una con su
+  /// película de entrada y el cliente de su servidor.
+  static Future<List<(MediaServerClient, Map<String, dynamic>)>> allSagas() async {
+    final sagas = await _sagas();
+    final byServer = <String, List<String>>{};
+    for (final saga in sagas) {
+      final ref = saga['item'] as Map?;
+      final url = ref?['server_url']?.toString();
+      final id = ref?['item_id']?.toString();
+      if (url != null && id != null) (byServer[url] ??= []).add(id);
+    }
+    final found = <String, (MediaServerClient, Map<String, dynamic>)>{};
+    for (final MapEntry(key: url, value: ids) in byServer.entries) {
+      final client = FluxerSagas.clientFor(url);
+      if (client == null) continue;
+      try {
+        for (final it in await _itemsInOrder(client, ids)) {
+          found['$url|${it['Id']}'] = (client, it);
+        }
+      } catch (_) {
+        // Un servidor caído: sus sagas no salen.
+      }
+    }
+    return [
+      for (final saga in sagas)
+        if (found['${(saga['item'] as Map?)?['server_url']}|${(saga['item'] as Map?)?['item_id']}'] case (final client, final it))
+          (client, _sagaItem(saga, it)),
+    ];
   }
 }

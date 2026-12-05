@@ -7140,6 +7140,7 @@ class _ContentRowsState extends State<_ContentRows>
 
   static bool _showsSeeAll(HomeRow row, UserPreferences prefs) =>
       _showsCalendarSeeAll(row, prefs) ||
+      (row.items.isNotEmpty && FluxerHomeLayout.seeAllRoute(row.id) != null) || // FLUXER: todas las sagas
       (row.items.isNotEmpty && homeRowSeeAllTarget(row) != null);
 
   Future<void> _openSeeAll(HomeRow row) async {
@@ -7149,6 +7150,7 @@ class _ContentRowsState extends State<_ContentRows>
 
   static Future<String?> _seeAllRoute(HomeRow row) async {
     if (_calendarRowIds.contains(row.id)) return Destinations.calendarMonth;
+    if (FluxerHomeLayout.seeAllRoute(row.id) case final route?) return route; // FLUXER: todas las sagas
     final target = homeRowSeeAllTarget(row);
     if (target == null) return null;
     final serverId = row.items.first.serverId;
