@@ -1263,27 +1263,24 @@ class MultiServerRepository {
     final sessions = await getLoggedInServers();
     final perServer = (limit * 3).clamp(1, 100);
 
-    final results = await Future.wait(
-      sessions.map(
-        (session) => _withTimeout(() async {
-          final response = await session.client.itemsApi.getItems(
-            includeItemTypes: includeItemTypes,
-            sortBy: sortBy,
-            sortOrder: sortOrder,
-            recursive: true,
-            limit: perServer,
-            isFavorite: isFavorite,
-            fields: _fields,
-            enableImageTypes: _imageTypes,
-            imageTypeLimit: _imageTypeLimit,
-          );
-          final items = _parseItems(response, session.server.id);
-          _rowTotals['${id}_${session.server.id}'] =
-              response['TotalRecordCount'] as int? ?? items.length;
-          return items;
-        }, label: '$logPrefix from ${session.server.name}'),
-      ),
-    );
+    // FLUXER: un servidor que falla o tarda no se lleva la fila entera.
+    final results = await _gatherPerServer(sessions, (session) async {
+      final response = await session.client.itemsApi.getItems(
+        includeItemTypes: includeItemTypes,
+        sortBy: sortBy,
+        sortOrder: sortOrder,
+        recursive: true,
+        limit: perServer,
+        isFavorite: isFavorite,
+        fields: _fields,
+        enableImageTypes: _imageTypes,
+        imageTypeLimit: _imageTypeLimit,
+      );
+      final items = _parseItems(response, session.server.id);
+      _rowTotals['${id}_${session.server.id}'] =
+          response['TotalRecordCount'] as int? ?? items.length;
+      return items;
+    }, label: logPrefix);
 
     final all = sortAggregatedItems(
       results.expand((e) => e).toList(growable: false),
