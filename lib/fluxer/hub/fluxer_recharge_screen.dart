@@ -56,8 +56,6 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
   Map<String, dynamic>? _method;
   String? _concept;
   double? _amount;
-  bool _customAmount = false;
-  double? _customValue;
   bool _submitting = false;
   String? _error;
 
@@ -114,8 +112,6 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
       _method = method;
       _concept = null;
       _amount = null;
-      _customAmount = false;
-      _customValue = null;
       _error = null;
       _step = _Step.pay;
     });
@@ -130,20 +126,26 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
     }
   }
 
-  double? get _effectiveAmount => _customAmount ? _customValue : _amount;
+  double? get _effectiveAmount => _amount;
 
-  /// «Otra cantidad»: se escribe en un cuadro aparte, así el campo de texto
-  /// no queda en medio de la pantalla atrapando el foco del mando.
-  Future<void> _askCustomAmount() async {
+  /// La cantidad se escribe en un cuadro aparte, así el campo de texto no
+  /// queda en medio de la pantalla atrapando el foco del mando.
+  Future<void> _askAmount() async {
     final value = await showDialog<double>(
       context: context,
-      builder: (_) => _CustomAmountDialog(initial: _customValue),
+      builder: (_) => _AmountDialog(initial: _amount),
     );
     if (!mounted || value == null) return;
-    setState(() {
-      _customAmount = true;
-      _customValue = value;
-    });
+    setState(() => _amount = value);
+  }
+
+  /// «Mensual (1 mes): 5 € · Anual (1 año): 50 €», o null sin planes.
+  String? _planPrices(FluxerStrings s) {
+    final plans = _list('plans');
+    if (plans.isEmpty) return null;
+    return plans
+        .map((p) => '${p['name']} (${s.planDuration((p['duration_value'] as num?)?.toInt() ?? 1, p['duration_unit'] as String? ?? '')}): ${p['price']} €')
+        .join(' · ');
   }
 
   Future<void> _submit() async {
@@ -316,7 +318,7 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
 
   Widget _payStep(FluxerStrings s) {
     final method = _method ?? const {};
-    final amounts = _list('amounts');
+    final planPrices = _planPrices(s);
     final destination = method['destination'] as String?;
     final comment = method['comment'] as String?;
     final amount = _effectiveAmount;
@@ -327,38 +329,24 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
         children: [
           Text(s.rechargeHowMuch, style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final (i, a) in amounts.indexed)
-                _AmountChip(
-                  autofocus: i == 0,
-                  label: a['label'] as String? ?? '',
-                  price: (a['price'] as num).ceil().toDouble(),
-                  selected: !_customAmount && _amount == (a['price'] as num).ceil().toDouble(),
-                  onTap: () => setState(() {
-                    _customAmount = false;
-                    _amount = (a['price'] as num).ceil().toDouble();
-                  }),
-                ),
-              _AmountChip(
-                autofocus: amounts.isEmpty,
-                label: s.otherAmount,
-                price: _customAmount ? _customValue : null,
-                selected: _customAmount,
-                onTap: _askCustomAmount,
-              ),
-            ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _AmountChip(
+              autofocus: true,
+              label: _amount == null ? s.enterAmount : s.amountEuros,
+              price: _amount,
+              selected: _amount != null,
+              onTap: _askAmount,
+            ),
           ),
-          if (amounts.isNotEmpty) ...[
+          if (planPrices != null) ...[
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.info_outline, size: 18, color: _muted),
                 const SizedBox(width: 8),
-                Expanded(child: Text(s.rechargeRenewNote, style: TextStyle(fontSize: 13, color: _muted, height: 1.35))),
+                Expanded(child: Text(s.rechargePlanPrices(planPrices), style: TextStyle(fontSize: 13, color: _muted, height: 1.35))),
               ],
             ),
           ],
@@ -603,17 +591,17 @@ TextSpan _boldSpans(String text) {
   );
 }
 
-/// Cuadro para escribir «Otra cantidad». Devuelve el importe o null.
-class _CustomAmountDialog extends StatefulWidget {
-  const _CustomAmountDialog({this.initial});
+/// Cuadro para escribir la cantidad. Devuelve el importe o null.
+class _AmountDialog extends StatefulWidget {
+  const _AmountDialog({this.initial});
 
   final double? initial;
 
   @override
-  State<_CustomAmountDialog> createState() => _CustomAmountDialogState();
+  State<_AmountDialog> createState() => _AmountDialogState();
 }
 
-class _CustomAmountDialogState extends State<_CustomAmountDialog> {
+class _AmountDialogState extends State<_AmountDialog> {
   late final _controller = TextEditingController(text: widget.initial?.ceil().toString() ?? '');
 
   @override
@@ -636,7 +624,7 @@ class _CustomAmountDialogState extends State<_CustomAmountDialog> {
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
     return AlertDialog(
-      title: Text(s.otherAmount),
+      title: Text(s.rechargeHowMuch),
       content: FluxerTvTextFieldEscape(
         enabled: PlatformDetection.isTV,
         child: TextField(
