@@ -5883,8 +5883,13 @@ class _ContentRowsState extends State<_ContentRows>
               onVerticalNavigation: (isUp) => _onRowVerticalNavigation(rowIndex: rowIndex, rows: rows, isUp: isUp),
               onLeftEdge: _onRowLeftEdge,
               onTap: (_, item) => unawaited(item.open()),
-              itemBuilder: (context, item, index, isFocused) =>
-                  FluxerAdView(ad: item, focused: isFocused, focusColor: focusColor),
+              // El tamaño exacto del hueco: sin él, una imagen toma el alto y
+              // se estira de ancho, y se sale por los lados.
+              itemBuilder: (context, item, index, isFocused) => SizedBox(
+                width: width,
+                height: (height - padding.vertical).clamp(0.0, double.infinity),
+                child: FluxerAdView(ad: item, focused: isFocused, focusColor: focusColor),
+              ),
             );
           },
         ),
