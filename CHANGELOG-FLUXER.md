@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.8 — Anuncios a medida
+
+- Los anuncios pueden ocupar una fila, el recuadro de detalle o las dos cosas.
+- Una imagen sale entera y centrada, sin recortarse ni estirarse.
+
 ## 1.5.0-beta.7 — Anuncios en el inicio
 
 - El inicio puede llevar anuncios de Fluxer, del tamaño de una fila.
