@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.10 — Arreglos del inicio
+
+- Los lanzamientos recientes ya no salen repetidos al principio del inicio.
+- Con el tema Fluxer, el icono y el texto se leen bien en la opción
+  seleccionada.
+- Los anuncios se encogen enteros y centrados si no caben.
+- De Moonfin: la barra de navegación vuelve a su sitio al cambiar de usuario
+  y la ficha seleccionada ya no se corta por los lados.
+
 ## 1.5.0-beta.9 — Recomendaciones en Fire TV
 
 - En Fire TV, lo que estás viendo y los siguientes episodios salen en la
