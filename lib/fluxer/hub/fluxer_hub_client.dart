@@ -10,7 +10,6 @@ import '../fluxer_config.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
 import '../widgets/fluxer_row_title.dart';
-import 'fluxer_servers.dart';
 
 class FluxerHubClient {
   FluxerHubClient._();
@@ -89,16 +88,8 @@ class FluxerHubClient {
 
   Future<String?> _tokenOf(String? owner) async {
     if (owner == null) return _read(_lastKey);
-    final own = await _read(_keyFor(owner));
-    if (own != null) return own;
-    // Antes había un solo token para todos: pasa al usuario si es el único
-    // que entró con Fluxer; con varios no se sabe de quién es.
-    final legacy = await _read(_lastKey);
-    if (legacy != null && FluxerServers.users.length == 1 && FluxerServers.users.contains(owner)) {
-      await _write(_keyFor(owner), legacy);
-      return legacy;
-    }
-    return null;
+    // Solo el suyo: el último guardado puede ser de otra cuenta.
+    return _read(_keyFor(owner));
   }
 
   Future<bool> get isLinked async => (await token()) != null;
@@ -330,6 +321,44 @@ class FluxerHubClient {
       (options) => _dio.get<Map<String, dynamic>>('player-home', queryParameters: {'profile': profile}, options: options),
     );
     return response?.data;
+  }
+
+  /// Guarda el inicio entero (filas en orden con su estilo) y devuelve el
+  /// inicio que queda. Null sin conexión.
+  Future<Map<String, dynamic>?> savePlayerHome(
+    String profile,
+    List<Map<String, dynamic>> rows,
+    Map<String, dynamic> allStyle,
+  ) async {
+    final response = await _request(
+      (options) => _dio.put<Map<String, dynamic>>(
+        'player-home',
+        data: {'profile': profile, 'rows': rows, 'all_style': allStyle},
+        options: options,
+      ),
+    );
+    return response?.data;
+  }
+
+  /// Vuelve una fila (o, sin [row], el inicio entero) a lo de por defecto.
+  Future<Map<String, dynamic>?> restorePlayerHome(String profile, {String? row}) async {
+    final response = await _request(
+      (options) => _dio.post<Map<String, dynamic>>(
+        'player-home/restore',
+        data: {'profile': profile, 'row': ?row},
+        options: options,
+      ),
+    );
+    return response?.data;
+  }
+
+  /// Los títulos de una lista que puede abrir: [{tmdb_id, items: [{server_url, item_id}]}].
+  Future<List<Map<String, dynamic>>> playerList(String key) async {
+    final response = await _request(
+      (options) => _dio.get<Map<String, dynamic>>('player-home/lists/${Uri.encodeComponent(key)}', options: options),
+    );
+    final list = response?.data?['items'];
+    return list is List ? list.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList() : const [];
   }
 
   /// Guarda los ajustes de este perfil en este tipo de aparato.
