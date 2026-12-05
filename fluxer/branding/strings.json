@@ -455,5 +455,273 @@
   "unselectedStudiosFilter": {
     "es": "Estudios sin elegir",
     "en": "Unselected Studios"
+  },
+  "shufflePickBadge": {
+    "es": "AYÚDAME A ELEGIR",
+    "en": "HELP ME PICK"
+  },
+  "shufflePickProgress": {
+    "es": "Pregunta {current} de {total}",
+    "en": "Question {current} of {total}"
+  },
+  "shufflePickProgressShort": {
+    "es": "{current} de {total}",
+    "en": "{current} of {total}"
+  },
+  "shufflePickYourAnswers": {
+    "es": "TUS RESPUESTAS",
+    "en": "YOUR ANSWERS"
+  },
+  "shufflePickChange": {
+    "es": "Cambiar",
+    "en": "Change"
+  },
+  "shufflePickQuestionCaption": {
+    "es": "PREGUNTA {number}",
+    "en": "QUESTION {number}"
+  },
+  "shufflePickTypeTitle": {
+    "es": "¿Película o serie?",
+    "en": "Movie or a show?"
+  },
+  "shufflePickTypeSub": {
+    "es": "Elige una, o cualquiera de las dos.",
+    "en": "Pick one, or let it be either."
+  },
+  "shufflePickMovie": {
+    "es": "Una película",
+    "en": "A movie"
+  },
+  "shufflePickShow": {
+    "es": "Una serie",
+    "en": "A show"
+  },
+  "shufflePickEither": {
+    "es": "Me da igual",
+    "en": "Either"
+  },
+  "shufflePickAnythingGoes": {
+    "es": "Lo que sea",
+    "en": "Anything goes"
+  },
+  "shufflePickMovieOrShow": {
+    "es": "Película o serie",
+    "en": "Movie or show"
+  },
+  "shufflePickMovieCount": {
+    "es": "{count, plural, =1{1 película} other{{count} películas}}",
+    "en": "{count, plural, =1{1 movie} other{{count} movies}}"
+  },
+  "shufflePickShowCount": {
+    "es": "{count, plural, =1{1 serie} other{{count} series}}",
+    "en": "{count, plural, =1{1 show} other{{count} shows}}"
+  },
+  "shufflePickTitleCount": {
+    "es": "{count, plural, =1{1 título} other{{count} títulos}}",
+    "en": "{count, plural, =1{1 title} other{{count} titles}}"
+  },
+  "shufflePickLibraryTitle": {
+    "es": "¿De qué biblioteca?",
+    "en": "Which library?"
+  },
+  "shufflePickLibrarySubMovies": {
+    "es": "Solo salen las bibliotecas con películas.",
+    "en": "Only libraries with movies are listed."
+  },
+  "shufflePickLibrarySubShows": {
+    "es": "Solo salen las bibliotecas con series.",
+    "en": "Only libraries with shows are listed."
+  },
+  "shufflePickLibrarySubBoth": {
+    "es": "Solo salen las bibliotecas con películas o series.",
+    "en": "Only libraries with movies or shows are listed."
+  },
+  "shufflePickAllLibraries": {
+    "es": "Todas las bibliotecas",
+    "en": "All libraries"
+  },
+  "shufflePickGenreTitle": {
+    "es": "¿Algún género en mente?",
+    "en": "Any genre in mind?"
+  },
+  "shufflePickGenreSub": {
+    "es": "Elige uno, o déjalo abierto.",
+    "en": "Pick one, or leave it open."
+  },
+  "shufflePickAnyGenre": {
+    "es": "Cualquier género",
+    "en": "Any genre"
+  },
+  "shufflePickTimeTitle": {
+    "es": "¿Cuánto tiempo tienes?",
+    "en": "How much time do you have?"
+  },
+  "shufflePickTimeSub": {
+    "es": "Solo elegiremos películas que quepan.",
+    "en": "We'll only pick movies that fit."
+  },
+  "shufflePickTimeShort": {
+    "es": "Menos de 90 minutos",
+    "en": "Under 90 minutes"
+  },
+  "shufflePickTimeShortHint": {
+    "es": "Algo rápido",
+    "en": "Something quick"
+  },
+  "shufflePickTimeNormal": {
+    "es": "Unas 2 horas",
+    "en": "About 2 hours"
+  },
+  "shufflePickTimeNormalHint": {
+    "es": "Una noche de peli normal",
+    "en": "A normal movie night"
+  },
+  "shufflePickTimeLong": {
+    "es": "Una épica",
+    "en": "An epic"
+  },
+  "shufflePickTimeLongHint": {
+    "es": "Las largas también valen",
+    "en": "Long ones welcome"
+  },
+  "shufflePickDoesntMatter": {
+    "es": "Me da igual",
+    "en": "Doesn't matter"
+  },
+  "shufflePickAnyLength": {
+    "es": "Cualquier duración",
+    "en": "Any length"
+  },
+  "shufflePickSeenTitle": {
+    "es": "¿Ya vista?",
+    "en": "Seen it before?"
+  },
+  "shufflePickSeenSub": {
+    "es": "Solo nuevas, o volver a una de tus favoritas.",
+    "en": "Stick to new ones, or go back to an old favorite."
+  },
+  "shufflePickSomethingNew": {
+    "es": "Algo nuevo",
+    "en": "Something new"
+  },
+  "shufflePickSomethingNewHint": {
+    "es": "No la he visto",
+    "en": "Haven't watched it"
+  },
+  "shufflePickRewatch": {
+    "es": "Volver a ver",
+    "en": "A rewatch"
+  },
+  "shufflePickRewatchHint": {
+    "es": "Una vieja favorita",
+    "en": "An old favorite"
+  },
+  "shufflePickSeenOrNot": {
+    "es": "Vista o no",
+    "en": "Seen or not"
+  },
+  "shufflePickProgressTitle": {
+    "es": "¿Algo nuevo o seguir viendo?",
+    "en": "Something new or keep watching?"
+  },
+  "shufflePickProgressSub": {
+    "es": "Empieza una serie nueva o retoma una.",
+    "en": "Start a new show or pick one back up."
+  },
+  "shufflePickStartNew": {
+    "es": "Empezar algo nuevo",
+    "en": "Start something new"
+  },
+  "shufflePickStartNewHint": {
+    "es": "Series que no has empezado",
+    "en": "Shows you haven't started"
+  },
+  "shufflePickKeepWatching": {
+    "es": "Seguir viendo",
+    "en": "Keep watching"
+  },
+  "shufflePickKeepWatchingHint": {
+    "es": "Sigue donde lo dejaste",
+    "en": "Pick up where you left off"
+  },
+  "shufflePickNewOrStarted": {
+    "es": "Nueva o empezada",
+    "en": "New or started"
+  },
+  "shufflePickSurprise": {
+    "es": "Sorpréndeme",
+    "en": "Surprise me"
+  },
+  "shufflePickPicked": {
+    "es": "ELEGIDA PARA TI",
+    "en": "PICKED FOR YOU"
+  },
+  "shufflePickClosest": {
+    "es": "LO MÁS PARECIDO",
+    "en": "CLOSEST MATCH"
+  },
+  "shufflePickRelaxed": {
+    "es": "{count, plural, =1{Nada encajaba con todas tus respuestas, así que esta elección no tiene en cuenta tu respuesta de {answers}.} other{Nada encajaba con todas tus respuestas, así que esta elección no tiene en cuenta tus respuestas de {answers}.}}",
+    "en": "{count, plural, =1{Nothing matched every answer, so this pick ignores your {answers} answer.} other{Nothing matched every answer, so this pick ignores your {answers} answers.}}"
+  },
+  "shufflePickRelaxSeen": {
+    "es": "ya vista",
+    "en": "seen it"
+  },
+  "shufflePickRelaxProgress": {
+    "es": "nueva o empezada",
+    "en": "new or started"
+  },
+  "shufflePickRelaxTime": {
+    "es": "tiempo",
+    "en": "time"
+  },
+  "shufflePickRelaxGenre": {
+    "es": "género",
+    "en": "genre"
+  },
+  "shufflePickRelaxLibrary": {
+    "es": "biblioteca",
+    "en": "library"
+  },
+  "shufflePickAnd": {
+    "es": "{first} y {second}",
+    "en": "{first} and {second}"
+  },
+  "shufflePickMoreInfo": {
+    "es": "Más información",
+    "en": "More info"
+  },
+  "shufflePickNotThisOne": {
+    "es": "Esta no",
+    "en": "Not this one"
+  },
+  "shufflePickShuffleAgain": {
+    "es": "Otra al azar",
+    "en": "Shuffle again"
+  },
+  "shufflePickStartOver": {
+    "es": "Empezar de nuevo",
+    "en": "Start over"
+  },
+  "shufflePickCount": {
+    "es": "{total, plural, =1{Elección {current} de 1} other{Elección {current} de {total}}}",
+    "en": "{total, plural, =1{Pick {current} of 1 match} other{Pick {current} of {total} matches}}"
+  },
+  "shufflePickAlsoFits": {
+    "es": "TAMBIÉN ENCAJA",
+    "en": "ALSO FITS"
+  },
+  "shufflePickInProgress": {
+    "es": "Empezada",
+    "en": "In progress"
+  },
+  "shufflePickNothing": {
+    "es": "No hay nada entre lo que elegir",
+    "en": "Nothing to pick from"
+  },
+  "shufflePickLoadFailed": {
+    "es": "No se ha podido cargar del servidor.",
+    "en": "Couldn't load from the server."
   }
 }
