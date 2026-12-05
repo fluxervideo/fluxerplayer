@@ -17,6 +17,22 @@ class FluxerStrings {
   String _t(String es, String en) => _es ? es : en;
 
   String get platforms => _t('Plataformas', 'Platforms');
+
+  /// «Películas favoritas»… a partir del nombre en inglés de Moonfin.
+  String favoritesOf(String what) => _es
+      ? switch (what) {
+          'Movies' => 'Películas favoritas',
+          'Series' => 'Series favoritas',
+          'Episodes' => 'Episodios favoritos',
+          'People' => 'Personas favoritas',
+          'Music Videos' => 'Vídeos musicales favoritos',
+          'Albums' => 'Álbumes favoritos',
+          'Artists' => 'Artistas favoritos',
+          'Songs' => 'Canciones favoritas',
+          'Collections' => 'Colecciones favoritas',
+          _ => 'Favoritos: $what',
+        }
+      : 'Favorite $what';
   String get noPlatforms => _t('No hay plataformas ahora mismo.', 'No platforms right now.');
   String titlesCount(int n) => _t(n == 1 ? '1 título' : '$n títulos', n == 1 ? '1 title' : '$n titles');
   String get signInWithFluxer => _t('Entrar con Fluxer', 'Sign in with Fluxer');

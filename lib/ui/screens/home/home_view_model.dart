@@ -17,6 +17,7 @@ import '../../../data/models/aggregated_library.dart';
 import '../../../data/models/home_row.dart';
 import '../../../data/repositories/multi_server_repository.dart';
 import '../../../data/repositories/user_views_repository.dart';
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../data/utils/latest_media_row_normalizer.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/home_row_cache_store.dart';
@@ -2634,7 +2635,7 @@ class HomeViewModel extends ChangeNotifier {
     AppLocalizations l10n,
   ) {
     final filter = _favoriteFilterForSection(type);
-    return 'Favorite ${filter.displayName}';
+    return FluxerStrings.forLanguage(l10n.localeName).favoritesOf(filter.displayName); // FLUXER: traducido
   }
 
   Future<void> _loadResumeAndNextUpInBackground() {

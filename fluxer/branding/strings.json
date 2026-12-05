@@ -147,5 +147,313 @@
   "trailerCaptions": {
     "es": "Subtítulos de los tráileres",
     "en": "Trailer Captions"
+  },
+  "siloServerRowSubtitle": {
+    "es": "Desde tu servidor",
+    "en": "From your server"
+  },
+  "arrangeRows": {
+    "es": "Ordenar filas",
+    "en": "Arrange Rows"
+  },
+  "arrangeRowsSubtitle": {
+    "es": "Enciende y apaga filas y muévelas con izquierda y derecha",
+    "en": "Turn rows on and off and move them with Left and Right"
+  },
+  "collectionsRowShowEpisodes": {
+    "es": "Mostrar episodios sueltos",
+    "en": "Show Individual Episodes"
+  },
+  "continueWatchingAndNextUpHeader": {
+    "es": "Continuar viendo y A continuación",
+    "en": "Continue Watching and Next Up"
+  },
+  "continueWatchingDefaultAction": {
+    "es": "Acción por defecto",
+    "en": "Default Action"
+  },
+  "continueWatchingDefaultActionDescription": {
+    "es": "Qué pasa al elegir algo de Continuar viendo o A continuación",
+    "en": "What selecting a Continue Watching or Next Up item does"
+  },
+  "daysValue": {
+    "es": "{days} días",
+    "en": "{days} days"
+  },
+  "deselectAllStudios": {
+    "es": "Quitar todos",
+    "en": "Deselect All"
+  },
+  "displaySinceYouWatchedRows": {
+    "es": "Mostrar filas «Porque viste»",
+    "en": "Display Since You Watched Rows"
+  },
+  "displaySinceYouWatchedRowsSubtitle": {
+    "es": "Muestra y ajusta las filas «Porque viste» del inicio.",
+    "en": "Show and customize Since You Watched rows in Home Sections."
+  },
+  "displayStudiosRows": {
+    "es": "Mostrar fila de estudios",
+    "en": "Display Studio Row"
+  },
+  "displayStudiosRowsSubtitle": {
+    "es": "Muestra la fila de estudios en el inicio.",
+    "en": "Show Studio row in Home Sections."
+  },
+  "favoriteChannels": {
+    "es": "Canales favoritos",
+    "en": "Favorite Channels"
+  },
+  "goToDetailsScreen": {
+    "es": "Ir a la ficha",
+    "en": "Go to Details"
+  },
+  "hideWatchedInRecentRows": {
+    "es": "Ocultar lo visto",
+    "en": "Hide Watched"
+  },
+  "hideWatchedInRecentRowsDescription": {
+    "es": "Oculta lo ya visto en las filas de añadidos y estrenos recientes.",
+    "en": "Hide watched content from Recently Added and Recently Released home rows."
+  },
+  "holidayDiwali": {
+    "es": "Diwali",
+    "en": "Diwali"
+  },
+  "homeRowDetailsCarouselDescription": {
+    "es": "Los detalles de lo enfocado, en el panel bajo la fila",
+    "en": "Show the focused item's details in the panel under the row"
+  },
+  "homeRowDetailsClassicDescription": {
+    "es": "Los detalles de lo enfocado, arriba del inicio",
+    "en": "Show the focused item's details at the top of Home"
+  },
+  "homeRowDetailsModernDescription": {
+    "es": "La puntuación y la sinopsis de lo enfocado, bajo su tarjeta",
+    "en": "Show the focused item's ratings and overview under its card"
+  },
+  "homeRowDetailsOff": {
+    "es": "Sin detalles",
+    "en": "Details off"
+  },
+  "homeRowDetailsOn": {
+    "es": "Con detalles",
+    "en": "Details on"
+  },
+  "homeRowFollowAllRows": {
+    "es": "Como todas las filas",
+    "en": "Follow All rows"
+  },
+  "homeRowFollowAllRowsLine": {
+    "es": "Como todas las filas ({type})",
+    "en": "Follow All rows ({type})"
+  },
+  "homeRowFollowAllRowsNow": {
+    "es": "Ahora: {type}",
+    "en": "{type} right now"
+  },
+  "homeRowImageTypeDescription": {
+    "es": "Imagen de las tarjetas de esta fila",
+    "en": "Card image for this row"
+  },
+  "homeRowMergedNextUpNote": {
+    "es": "Va junto con Continuar viendo, que decide su aspecto.",
+    "en": "Merged with Continue Watching, which sets this row's look."
+  },
+  "homeRowMusicNote": {
+    "es": "Las filas de música llevan carátulas cuadradas y nunca muestran detalles, así que aquí no hay Carrusel, Tipo de imagen ni Detalles.",
+    "en": "Music rows keep square covers and never show details, so Carousel, Image Type and Details aren't offered here."
+  },
+  "homeRowMyMediaNote": {
+    "es": "Mi contenido lleva las tarjetas de sus bibliotecas y nunca muestra detalles, así que aquí no hay Carrusel, Tipo de imagen ni Detalles.",
+    "en": "My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren't offered here."
+  },
+  "homeRowOptions": {
+    "es": "Opciones",
+    "en": "Options"
+  },
+  "homeRowShowOnHome": {
+    "es": "Mostrar en el inicio",
+    "en": "Show on Home"
+  },
+  "homeRowTypeCarouselDescription": {
+    "es": "Panel de detalles bajo la fila",
+    "en": "Details panel under the row"
+  },
+  "homeRowTypeClassicDescription": {
+    "es": "Eliges la imagen; los detalles, arriba del inicio",
+    "en": "Pick an image type, details at the top of Home"
+  },
+  "homeRowTypeClassicPlainDescription": {
+    "es": "Las tarjetas mantienen su forma, sin detalles",
+    "en": "Cards keep their shape, no details"
+  },
+  "homeRowTypeModernDescription": {
+    "es": "Una línea de información bajo la tarjeta",
+    "en": "Short info line under the card"
+  },
+  "homeRowsAllRows": {
+    "es": "Todas las filas",
+    "en": "All rows"
+  },
+  "homeRowsAllRowsImageTypeDescription": {
+    "es": "Imagen de las tarjetas en las filas que van como todas",
+    "en": "Card image for rows set to Follow All rows"
+  },
+  "homeRowsAllRowsTypeDescription": {
+    "es": "Las filas que van como todas usan esto",
+    "en": "Rows set to Follow All rows use this"
+  },
+  "homeRowsGenresAndStudios": {
+    "es": "Géneros y estudios",
+    "en": "Genres and Studios"
+  },
+  "homeRowsStreamingServices": {
+    "es": "Plataformas de streaming",
+    "en": "Streaming Services"
+  },
+  "homeRowsStyleCarousel": {
+    "es": "Carrusel",
+    "en": "Carousel"
+  },
+  "mdblistWatchingNow": {
+    "es": "Viendo ahora en MDBList",
+    "en": "Watching on MDBList"
+  },
+  "mergeRecentRowsByType": {
+    "es": "Juntar filas recientes por tipo",
+    "en": "Merge Recent Rows by Type"
+  },
+  "mergedCalendarRow": {
+    "es": "Próximos estrenos",
+    "en": "Upcoming Releases"
+  },
+  "movieStudiosFilter": {
+    "es": "Estudios de cine",
+    "en": "Movie Studios"
+  },
+  "nextUpMaxDays": {
+    "es": "Días máximos en A continuación",
+    "en": "Max days in Next Up"
+  },
+  "nextUpMaxDaysDescription": {
+    "es": "Cuánto tiempo sigue una serie en A continuación desde la última vez que la viste",
+    "en": "How long a show stays in Next Up after you last watched it"
+  },
+  "playImmediately": {
+    "es": "Reproducir directamente",
+    "en": "Play immediately"
+  },
+  "playlistsRowShowEpisodes": {
+    "es": "Mostrar episodios sueltos",
+    "en": "Show Individual Episodes"
+  },
+  "radarrCalendarRow": {
+    "es": "Próximas películas (Radarr)",
+    "en": "Upcoming Movies (Radarr)"
+  },
+  "recentlyAddedAndReleased": {
+    "es": "Añadidos y estrenos recientes",
+    "en": "Recently Added and Released"
+  },
+  "recentlyReleasedSeriesType": {
+    "es": "Ordenar series en Estrenos recientes por",
+    "en": "Recently Released Series Sort By"
+  },
+  "recentlyReleasedSeriesTypeDescription": {
+    "es": "Ordena las filas de series estrenadas recientemente por serie, última temporada o fecha del último episodio",
+    "en": "Sort Recently Released Series home rows by series, latest season, or latest episode air date"
+  },
+  "seerrShortcutsRow": {
+    "es": "Explorar en Seerr",
+    "en": "Seerr Browse"
+  },
+  "selectStudiosToInclude": {
+    "es": "Elegir estudios",
+    "en": "Select Studios to Include"
+  },
+  "selectStudiosToIncludeDescription": {
+    "es": "Elige qué estudios salen en la fila del inicio.",
+    "en": "Select which studios should be included on the home row."
+  },
+  "selectedStudiosFilter": {
+    "es": "Estudios elegidos",
+    "en": "Selected Studios"
+  },
+  "settingsRewatchSection": {
+    "es": "Volver a ver",
+    "en": "Rewatch"
+  },
+  "sinceYouWatched": {
+    "es": "Porque viste",
+    "en": "Since You Watched"
+  },
+  "sinceYouWatchedIncludeWatched": {
+    "es": "Incluir lo ya visto",
+    "en": "Include Previously Watched"
+  },
+  "sinceYouWatchedIncludeWatchedSubtitle": {
+    "es": "Incluye en las recomendaciones lo que ya has visto",
+    "en": "Include watched items in recommendations"
+  },
+  "sinceYouWatchedItemRowTitle": {
+    "es": "Porque viste «{title}»",
+    "en": "Since you watched \"{title}\""
+  },
+  "sinceYouWatchedNumRows": {
+    "es": "Número de filas",
+    "en": "Number of Rows to Add"
+  },
+  "sinceYouWatchedNumRowsDescription": {
+    "es": "Cuántas filas «Porque viste» mostrar (1-5)",
+    "en": "Choose how many Since You Watched rows to display (1-5)"
+  },
+  "sinceYouWatchedRecentlyWatched": {
+    "es": "Visto recientemente",
+    "en": "Recently Watched"
+  },
+  "sinceYouWatchedRowNumber": {
+    "es": "Fila «Porque viste» {number}",
+    "en": "Since You Watched Row {number}"
+  },
+  "sinceYouWatchedRowTitle": {
+    "es": "Porque viste",
+    "en": "Since you watched"
+  },
+  "sinceYouWatchedSource": {
+    "es": "Origen de las recomendaciones",
+    "en": "Recommendation Source"
+  },
+  "sinceYouWatchedSourceDescription": {
+    "es": "De dónde salen las recomendaciones: el algoritmo propio de la app, las del servidor o las de TMDb (las de internet necesitan Seerr).",
+    "en": "Choose recommendation source (Moonfin Recommends custom local algorithm, Server Recommends from your media server, or TMDb's similarity metrics. Note: Online recommendations require Seerr integration)."
+  },
+  "sinceYouWatchedSourceItem": {
+    "es": "Título de origen",
+    "en": "Source Item"
+  },
+  "sinceYouWatchedSourceType": {
+    "es": "Tipo de origen",
+    "en": "Source Type"
+  },
+  "sonarrCalendarRow": {
+    "es": "Próximas series (Sonarr)",
+    "en": "Upcoming TV Shows (Sonarr)"
+  },
+  "studiosRowSorting": {
+    "es": "Orden de la fila de estudios",
+    "en": "Studio Row Sorting"
+  },
+  "studiosRowSortingDescription": {
+    "es": "La fila de estudios por nombre, añadidos recientemente y más.",
+    "en": "Studio row by name, recently added, and more."
+  },
+  "tvStudiosFilter": {
+    "es": "Estudios de televisión",
+    "en": "TV Studios"
+  },
+  "unselectedStudiosFilter": {
+    "es": "Estudios sin elegir",
+    "en": "Unselected Studios"
   }
 }

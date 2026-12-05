@@ -40,6 +40,7 @@ import '../../../util/signed_in_server_features.dart';
 import 'home_row_settings_screen.dart';
 import 'settings_app_bar.dart';
 import '../../../fluxer/home/fluxer_home_rows_tiles.dart'; // FLUXER:
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 
 const double _kHomeSectionTileRadius = 16;
@@ -3534,21 +3535,21 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
       HomeSectionType.audioAlbums => l10n.albums,
       HomeSectionType.audioPlaylists => l10n.audioPlaylists,
       HomeSectionType.favoriteMovies =>
-        'Favorite ${FavoriteTypeFilter.movie.displayName}',
+        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.movie.displayName) /* FLUXER: traducido */,
       HomeSectionType.favoriteSeries =>
-        'Favorite ${FavoriteTypeFilter.series.displayName}',
+        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.series.displayName) /* FLUXER: traducido */,
       HomeSectionType.favoriteEpisodes =>
-        'Favorite ${FavoriteTypeFilter.episode.displayName}',
+        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.episode.displayName) /* FLUXER: traducido */,
       HomeSectionType.favoritePeople =>
-        'Favorite ${FavoriteTypeFilter.person.displayName}',
+        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.person.displayName) /* FLUXER: traducido */,
       HomeSectionType.favoriteArtists =>
-        'Favorite ${FavoriteTypeFilter.musicArtist.displayName}',
+        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.musicArtist.displayName) /* FLUXER: traducido */,
       HomeSectionType.favoriteMusicVideos =>
-        'Favorite ${FavoriteTypeFilter.musicVideo.displayName}',
+        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.musicVideo.displayName) /* FLUXER: traducido */,
       HomeSectionType.favoriteAlbums =>
-        'Favorite ${FavoriteTypeFilter.musicAlbum.displayName}',
+        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.musicAlbum.displayName) /* FLUXER: traducido */,
       HomeSectionType.favoriteSongs =>
-        'Favorite ${FavoriteTypeFilter.audio.displayName}',
+        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.audio.displayName) /* FLUXER: traducido */,
       HomeSectionType.collections => l10n.collections,
       HomeSectionType.genres => l10n.genres,
       HomeSectionType.studios => l10n.studios,
