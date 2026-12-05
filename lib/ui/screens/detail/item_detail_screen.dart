@@ -8147,18 +8147,18 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
 
     var allButtons = <Widget>[
       ?primaryAction,
+      if (_fluxerSagaButton(item, prefs) case final saga?) // FLUXER: la saga, junto a Reproducir, en los estilos sin pestaña «Saga»
+        _DetailActionButton(
+          label: FluxerStrings.of(context).saga,
+          icon: Icons.collections_outlined,
+          onPressed: () => FluxerSagaPage.open(context, saga),
+        ),
       ?extrasButton,
       ?collectionsButton,
       for (final button in _orderedButtons(prefs)) ...[
         ?byButton[button],
         ?cancelByButton[button],
       ],
-      if (_fluxerSagaButton(item, prefs) case final saga?) // FLUXER: la saga, en los estilos sin pestaña «Saga»
-        _DetailActionButton(
-          label: FluxerStrings.of(context).saga,
-          icon: Icons.collections_outlined,
-          onPressed: () => FluxerSagaPage.open(context, saga),
-        ),
       if (fluxerCanReport(item)) // FLUXER: reportar un problema a FluxerHub
         _DetailActionButton(
           label: FluxerStrings.of(context).reportProblem,
@@ -8170,13 +8170,13 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     // follow it when the buttons before it come and go.
     final allIds = <Object>[
       if (primaryAction != null) 'primary',
+      if (_fluxerSagaButton(item, prefs) != null) 'fluxer-saga', // FLUXER: mismo orden que allButtons
       if (extrasButton != null) 'extras',
       if (collectionsButton != null) 'collections',
       for (final button in _orderedButtons(prefs)) ...[
         if (byButton[button] != null) button,
         if (cancelByButton[button] != null) ('cancel', button),
       ],
-      if (_fluxerSagaButton(item, prefs) != null) 'fluxer-saga', // FLUXER: mismo orden que allButtons
       if (fluxerCanReport(item)) 'fluxer-report', // FLUXER: mismo orden que allButtons
     ];
 
