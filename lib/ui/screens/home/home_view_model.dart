@@ -18,6 +18,7 @@ import '../../../data/models/home_row.dart';
 import '../../../data/repositories/multi_server_repository.dart';
 import '../../../data/repositories/user_views_repository.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 import '../../../data/utils/latest_media_row_normalizer.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/home_row_cache_store.dart';
@@ -446,14 +447,16 @@ class HomeViewModel extends ChangeNotifier {
           : activeConfigs;
       _otherServerRows = await _findOtherServerRows(configs);
       _otherSavedServers = otherSavedServerAddresses(_serverId);
-      final showFavoritesRows = _prefs.get(
+      // FLUXER: con las filas del Hub, el Hub decide cuáles salen.
+      final fluxerHubRows = FluxerHubRows.active;
+      final showFavoritesRows = fluxerHubRows || _prefs.get(
         UserPreferences.displayFavoritesRows,
       );
-      final showCollectionsRows = _prefs.get(
+      final showCollectionsRows = fluxerHubRows || _prefs.get(
         UserPreferences.displayCollectionsRows,
       );
-      final showGenresRows = _prefs.get(UserPreferences.displayGenresRows);
-      final showPlaylistsRows = _prefs.get(
+      final showGenresRows = fluxerHubRows || _prefs.get(UserPreferences.displayGenresRows);
+      final showPlaylistsRows = fluxerHubRows || _prefs.get(
         UserPreferences.displayPlaylistsRows,
       );
       final showAudioRows = _prefs.get(UserPreferences.displayAudioRows);
@@ -462,7 +465,7 @@ class HomeViewModel extends ChangeNotifier {
       final showSinceYouWatched = _prefs.get(UserPreferences.displaySinceYouWatchedRows);
       final sinceYouWatchedNum = _prefs.get(UserPreferences.sinceYouWatchedNumRows).value;
       final showRewatch = _prefs.get(UserPreferences.displayRewatchRow);
-      final showStudiosRows = _prefs.get(UserPreferences.displayStudiosRows);
+      final showStudiosRows = fluxerHubRows || _prefs.get(UserPreferences.displayStudiosRows); // FLUXER:
       final sync = GetIt.instance<PluginSyncService>();
       bool externalRowShown(HomeSectionType type) =>
           sync.externalRowAvailable(
