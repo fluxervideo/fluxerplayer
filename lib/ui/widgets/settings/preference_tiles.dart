@@ -131,11 +131,16 @@ Widget buildSettingsLeadingIconShell(
     width: _kSettingsIconShellSize,
     height: _kSettingsIconShellSize,
     decoration: BoxDecoration(
-      color: AppColorScheme.accent.withValues(alpha: focused ? 0.22 : 0.14),
+      // FLUXER: sobre un relleno oscuro el recuadro del icono va en blanco.
+      color: focused && _focusFillIsDark
+          ? Colors.white.withValues(alpha: 0.16)
+          : AppColorScheme.accent.withValues(alpha: focused ? 0.22 : 0.14),
       borderRadius: AppRadius.circular(14),
       border: Border.fromBorderSide(
         borderTokens.chipBorder.copyWith(
-          color: AppColorScheme.accent.withValues(alpha: focused ? 0.64 : 0.42),
+          color: focused && _focusFillIsDark
+              ? Colors.white.withValues(alpha: 0.55)
+              : AppColorScheme.accent.withValues(alpha: focused ? 0.64 : 0.42),
           width: 1,
         ),
       ),
@@ -167,7 +172,14 @@ EdgeInsets _settingsTileOuterPadding(BuildContext context) {
 /// The Apple and leanback styles use translucent or dark fills, so content
 /// must stay light there.
 bool get settingsTileInvertsOnFocus =>
-    !AppUiIdiomResolver.isApple && !AppUiIdiomResolver.appleTvStyle;
+    !AppUiIdiomResolver.isApple && !AppUiIdiomResolver.appleTvStyle &&
+    // FLUXER: con un relleno oscuro (tema Fluxer) el contenido sigue claro.
+    !_focusFillIsDark;
+
+// FLUXER
+bool get _focusFillIsDark =>
+    ThemeData.estimateBrightnessForColor(AppColorScheme.buttonFocused) ==
+    Brightness.dark;
 
 BoxDecoration _settingsTileDecoration(
   BuildContext context, {
