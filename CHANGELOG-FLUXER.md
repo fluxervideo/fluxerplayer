@@ -1,9 +1,11 @@
 # Novedades de FluxerPlayer
 
-## 1.5.0-beta.4 — Favoritos
+## 1.5.0-beta.5 — Favoritos y novedades juntas
 
 - Las filas de favoritos vuelven a salir aunque uno de los servidores no
   responda.
+- «Añadidos en…»: las bibliotecas que se llaman igual en varios servidores
+  salen en una sola fila.
 
 ## 1.5.0-beta.3 — Sagas más cómodas
 
