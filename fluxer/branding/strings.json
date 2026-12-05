@@ -723,5 +723,17 @@
   "shufflePickLoadFailed": {
     "es": "No se ha podido cargar del servidor.",
     "en": "Couldn't load from the server."
+  },
+  "playerQueue": {
+    "es": "Cola de reproducción",
+    "en": "Playback queue"
+  },
+  "playerPreviousQueueItem": {
+    "es": "Anterior de la cola",
+    "en": "Previous queue item"
+  },
+  "playerNextQueueItem": {
+    "es": "Siguiente de la cola",
+    "en": "Next queue item"
   }
 }

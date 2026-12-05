@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.7 — Anuncios en el inicio
+
+- El inicio puede llevar anuncios de Fluxer, del tamaño de una fila.
+- De Moonfin: cola de reproducción en las listas y nuevo aspecto de las
+  etiquetas de anime.
+
 ## 1.5.0-beta.6 — Favoritos en el inicio y más en castellano
 
 - Las filas de favoritos, géneros y listas de reproducción salen en el inicio
