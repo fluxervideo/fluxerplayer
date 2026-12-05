@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.4 — Favoritos
+
+- Las filas de favoritos vuelven a salir aunque uno de los servidores no
+  responda.
+
 ## 1.5.0-beta.3 — Sagas más cómodas
 
 - Al pulsar una saga en el inicio o en «Ver todo», la ficha se abre ya en esa
