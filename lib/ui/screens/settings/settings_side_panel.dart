@@ -143,6 +143,7 @@ import '../../../fluxer/update/fluxer_auto_update.dart'; // FLUXER:
 import '../../../fluxer/update/fluxer_beta_channel.dart'; // FLUXER:
 import '../../../data/services/app_update_service.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_link.dart'; // FLUXER:
+import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 
 part 'panel/settings_panel_infra.dart';
 part 'panel/settings_search_field.dart';
@@ -365,6 +366,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   @override
   void initState() {
     super.initState();
+    unawaited(FluxerHomeLayout.refresh(minAge: const Duration(minutes: 1))); // FLUXER: el inicio del Hub al abrir ajustes
     SettingsPanel.backHandlers.add(_handleBack);
     _searchController.addListener(_onSearchChanged);
     _pillFocus.addListener(_onPillFocusChanged);

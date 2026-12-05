@@ -26,11 +26,12 @@ class FluxerHomeLayout {
 
   static DateTime? _lastRefresh;
 
-  /// Al entrar en el inicio: lo último del Hub (como mucho cada 30 s).
-  static Future<void> refresh() async {
+  /// Al entrar en el inicio (como mucho cada 30 s) o al abrir los ajustes
+  /// (cada minuto): lo último del Hub.
+  static Future<void> refresh({Duration minAge = const Duration(seconds: 30)}) async {
     if (!FluxerServers.activeIsFluxer) return;
     final last = _lastRefresh;
-    if (last != null && DateTime.now().difference(last) < const Duration(seconds: 30)) return;
+    if (last != null && DateTime.now().difference(last) < minAge) return;
     _lastRefresh = DateTime.now();
     await FluxerHubHome.refresh();
   }
