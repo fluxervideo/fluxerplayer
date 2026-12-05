@@ -237,7 +237,7 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
           _SectionHeader(l10n.settingsContentsSection),
           adaptiveListSection(
             children: [
-              if (!fluxerHidesSettingsSection('home-sections')) // FLUXER: las filas las manda Emby
+              if (!fluxerHidesSettingsSection('home-sections')) // FLUXER: sin el inicio del Hub, no sale
               _TvSettingsListTile(
                 autofocus: true,
                 leading: const Icon(Icons.list),

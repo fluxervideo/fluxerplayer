@@ -17,7 +17,6 @@ import '../hub/fluxer_hub_home.dart';
 import '../hub/fluxer_servers.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/widgets/navigation_layout.dart';
-import '../home/fluxer_home_layout.dart';
 
 /// Código que enseña la app mientras espera.
 class FluxerLoginCode {
@@ -322,10 +321,7 @@ class FluxerLoginService {
     NavigationLayout.positionNotifier.value =
         NavigationLayout.sanitizeNavbarPosition(getIt<UserPreferences>().get(UserPreferences.navbarPosition));
 
-    // Las filas de inicio que manda Emby para esta cuenta.
-    unawaited(FluxerHomeLayout.refresh());
-
-    // Los valores por defecto y fijados del Hub.
+    // El inicio del Hub: filas y valores por defecto y fijados.
     unawaited(FluxerHubHome.refresh());
 
     // Y los servidores acompañantes (otra parte del contenido), ya.

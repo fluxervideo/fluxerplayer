@@ -464,7 +464,7 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                 ],
               ),
 
-              // FLUXER: las filas (y su orden) las manda Emby: fuera sus opciones.
+              // FLUXER: las filas las manda el Hub: fuera las que añaden filas.
               if (!fluxerHidesSettingsSection('row-options-rows')) ...[
               if (musicOnAnyServer) ...[
                 _SectionHeader(l10n.audio),

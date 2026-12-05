@@ -29,8 +29,8 @@ final Map<String, Object> _locked = {
   // sincronizar ajustes (fluxer_sync.dart): todo se queda en el aparato y no
   // se mezcla con el Moonfin oficial del mismo usuario.
   'pref_plugin_sync_enabled': true,
-  // Filas de inicio: sin unir las de «Lo último en…» por tipo (cambiaría lo
-  // que manda Emby). Las demás opciones de filas no salen en Ajustes.
+  // Filas de inicio: sin unir las de «Lo último en…» por tipo (cambiaría las
+  // filas que manda el Hub). Las opciones que añaden filas no salen en Ajustes.
   'pref_merge_recent_rows_by_type': false,
   // Valoraciones adicionales (MDBList) en la barra y las filas de inicio: apagadas y sin
   // opción, para no gastar el cupo diario (en la ficha sí, ver _defaults).

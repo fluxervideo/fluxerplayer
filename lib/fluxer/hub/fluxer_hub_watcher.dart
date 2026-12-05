@@ -10,7 +10,6 @@ import '../../auth/repositories/session_repository.dart';
 import '../../ui/navigation/app_router.dart';
 import '../fluxer_strings.dart';
 import '../server_message/fluxer_server_message.dart';
-import '../home/fluxer_home_layout.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
 import 'fluxer_hub_client.dart';
@@ -45,10 +44,8 @@ class FluxerHubWatcher {
     _running = true;
     try {
       if (GetIt.instance<SessionRepository>().activeUserId == null) return;
-      // Las filas de inicio que manda Emby (no necesita el Hub).
-      await FluxerHomeLayout.refresh();
       if (!await FluxerHubClient.instance.isLinked) return;
-      // Valores por defecto y fijados de los ajustes, al día.
+      // El inicio (filas y valores por defecto y fijados), al día.
       await FluxerHubHome.refresh();
       final me = await FluxerHubClient.instance.me();
       if (me == null) return;
