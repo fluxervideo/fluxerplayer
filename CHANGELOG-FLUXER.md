@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.9 — Recomendaciones en Fire TV
+
+- En Fire TV, lo que estás viendo y los siguientes episodios salen en la
+  fila «Recomendado por tus apps» del inicio.
+- De Moonfin: traducciones al día.
+
 ## 1.5.0-beta.8 — Anuncios a medida
 
 - Los anuncios pueden ocupar una fila, el recuadro de detalle o las dos cosas.
