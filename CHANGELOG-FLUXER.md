@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.3 — Sagas más cómodas
+
+- Al pulsar una saga en el inicio o en «Ver todo», la ficha se abre ya en esa
+  saga.
+- Arriba pone «Sagas de …» con el nombre de la película, y cada fila lleva el
+  nombre de su saga.
+- Con el mando o el teclado se pasa por todas las filas de sagas, no solo la
+  primera.
+- En el ordenador, la mano del ratón sale en todas las películas de las sagas.
+
 ## 1.5.0-beta.2 — Arreglos de la beta
 
 - Las filas del inicio vuelven a recibir los cambios de Fluxer (la beta.1 las
