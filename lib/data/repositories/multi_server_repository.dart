@@ -1362,6 +1362,10 @@ class MultiServerRepository {
     final foldsCopies = mergeByType && _mergesLibraries;
     final fields = foldsCopies ? '$_fields,ProviderIds' : _fields;
     final groupedItems = <String, List<List<AggregatedItem>>>{};
+    // FLUXER: las bibliotecas que se llaman igual en varios servidores, en
+    // una sola fila (en el orden en que salen).
+    final byName = hasMultiple && !mergeByType && FluxerServers.activeIsFluxer;
+    final sameName = <String, ({String name, String type, List<({String server, String serverId, String libraryId, List<AggregatedItem> items})> lists})>{};
 
     for (final session in sessions) {
       try {
@@ -1441,6 +1445,14 @@ class MultiServerRepository {
               groupedItems.putIfAbsent(collectionType, () => []).add(parsed);
               continue;
             }
+            if (byName) {
+              final group = sameName.putIfAbsent(
+                '$collectionType|${name.trim().toLowerCase()}',
+                () => (name: name, type: collectionType, lists: []),
+              );
+              group.lists.add((server: session.server.name, serverId: session.server.id, libraryId: id, items: parsed));
+              continue;
+            }
 
             final items = await withSeriesUserData(
               normalizeLatestMediaItems(
@@ -1484,6 +1496,7 @@ class MultiServerRepository {
       }
     }
 
+    if (byName) return _fluxerSameNameLatestRows(sameName, sessions, hideWatched);
     if (!mergeByType) return rows;
 
     for (final entry in groupedItems.entries) {
@@ -1529,6 +1542,47 @@ class MultiServerRepository {
       );
     }
 
+    return rows;
+  }
+
+  /// FLUXER: una fila «Añadidos en …» por nombre de biblioteca; si está en
+  /// varios servidores, lo más nuevo de todos junto, sin etiqueta de servidor.
+  Future<List<HomeRow>> _fluxerSameNameLatestRows(
+    Map<String, ({String name, String type, List<({String server, String serverId, String libraryId, List<AggregatedItem> items})> lists})> groups,
+    List<ServerUserSession> sessions,
+    bool hideWatched,
+  ) async {
+    final rows = <HomeRow>[];
+    for (final MapEntry(key: key, value: group) in groups.entries) {
+      final single = group.lists.length == 1;
+      final items = await withSeriesUserData(
+        normalizeLatestMediaItems(
+          single ? group.lists.first.items : mergeNewestFirst([for (final list in group.lists) list.items], latestAddedDate),
+          collectionType: group.type,
+          limit: _defaultLimit,
+          hideWatched: hideWatched,
+        ),
+        _itemsApiAmong(sessions),
+      );
+      if (items.isEmpty) continue;
+      final first = group.lists.first;
+      // La de un solo servidor, como Moonfin (con su id carga más al llegar
+      // al final); la juntada ya lo trae todo.
+      final rowId = single ? 'latest_${first.serverId}_${first.libraryId}' : 'latest_fluxer_$key';
+      final totalCount = single && items.length >= _defaultLimit ? _maxItems : items.length;
+      _rowTotals[single ? '${rowId}_${first.serverId}' : rowId] = totalCount;
+      final title = _l10n.latestLibraryName(group.name);
+      rows.add(
+        HomeRow(
+          id: rowId,
+          title: single ? fluxerTitleWithServer(title, first.server) : title,
+          items: items,
+          rowType: HomeRowType.latestMedia,
+          totalCount: totalCount,
+          isAudio: group.type == 'music',
+        ),
+      );
+    }
     return rows;
   }
 
