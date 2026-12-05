@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.2 — Arreglos de la beta
+
+- Las filas del inicio vuelven a recibir los cambios de Fluxer (la beta.1 las
+  dejaba fijas). Si las habías cambiado, vuelven a como vienen por defecto.
+- El botón «Saga» sale justo después de «Reproducir».
+- En el ordenador, flechas para mover con el ratón las filas de las sagas.
+- En las sagas ya no salen listas que no son sagas.
+
 ## 1.5.0-beta.1 — Tu inicio, a tu gusto
 
 - Las filas del inicio se guardan en tu cuenta: en Ajustes → Filas de inicio
