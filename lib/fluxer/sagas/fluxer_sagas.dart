@@ -93,6 +93,9 @@ class FluxerSaga {
 
   /// Las demás sagas de la película (de la más pequeña a la más grande).
   List<FluxerSaga> others = const [];
+
+  /// El título de la película de la ficha («Sagas de …»).
+  String? get movieTitle => parts.where((p) => p.current).firstOrNull?.title;
 }
 
 class FluxerSagaRequests {

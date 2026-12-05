@@ -1035,9 +1035,9 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        // FLUXER: «Saga Fantasía» en vez de «Saga».
+                        // FLUXER: «Sagas de Iron Man» en vez de «Saga».
                         _tab == _Tab.saga && _fluxerSaga != null
-                            ? FluxerStrings.of(context).sagaTitle(_fluxerSaga!.name)
+                            ? FluxerStrings.of(context).sagasOf(item.name)
                             : _tabLabel(_tab, l10n),
                         style: TextStyle(
                           color: _ink(),
@@ -1255,6 +1255,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_fluxerSaga case final saga?) ...[FluxerSagaTitle(saga: saga), const SizedBox(height: 10)],
               _posterGrid(
                 _fluxerSagaPosters(),
                 columns: 7,
@@ -2897,6 +2898,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (_fluxerSaga case final saga?) ...[FluxerSagaTitle(saga: saga), const SizedBox(height: 10)],
             _posterGrid(_fluxerSagaPosters(), columns: 3, gap: 10, phone: true),
             if (_fluxerSaga case final saga?) FluxerOtherSagas(saga: saga, cardWidth: 110),
           ],

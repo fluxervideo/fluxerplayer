@@ -72,6 +72,7 @@ class FluxerStrings {
   String sagaLine(String name, int position, int total) =>
       _t('$name · $position de $total', '$name · $position of $total');
   String sagaTitle(String name) => name;
+  String sagasOf(String title) => _t('Sagas de $title', '$title sagas');
   String get sagaNotAvailable => _t('No disponible', 'Not available');
   String get sagaNotYet => _t('No la tenemos todavía', "We don't have it yet");
   String sagaComingSoon(int? year) =>

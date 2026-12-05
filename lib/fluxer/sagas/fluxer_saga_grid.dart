@@ -36,6 +36,8 @@ class _FluxerSagaGridState extends State<FluxerSagaGrid> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            FluxerSagaTitle(saga: widget.saga),
+            const SizedBox(height: 10),
             Wrap(
               spacing: gap,
               runSpacing: 16,
@@ -87,19 +89,12 @@ class _FluxerOtherSagasState extends State<FluxerOtherSagas> {
   Widget build(BuildContext context) {
     final others = widget.saga.others;
     if (others.isEmpty) return const SizedBox.shrink();
-    final s = FluxerStrings.of(context);
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final saga in others) ...[
           const SizedBox(height: 28),
-          Text(
-            saga.position == null ? saga.name : s.sagaLine(saga.name, saga.position!, saga.total),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
+          FluxerSagaTitle(saga: saga),
           const SizedBox(height: 10),
           // Con ratón, flechas a los lados (la rueda solo mueve arriba y abajo).
           ScrollEdgeArrows(
@@ -126,6 +121,24 @@ class _FluxerOtherSagasState extends State<FluxerOtherSagas> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// El título de una saga sobre sus películas: «trilogía de Iron Man · 1 de 3».
+class FluxerSagaTitle extends StatelessWidget {
+  const FluxerSagaTitle({super.key, required this.saga});
+
+  final FluxerSaga saga;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    return Text(
+      saga.position == null ? saga.name : s.sagaLine(saga.name, saga.position!, saga.total),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
     );
   }
 }
@@ -169,8 +182,12 @@ class FluxerSagaPartCard extends StatelessWidget {
     final note = part.note(s);
     return SizedBox(
       width: width,
-      child: InkWell(
+      // Sin un Material encima, el InkWell no responde al ratón (ni pone la mano).
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
         borderRadius: BorderRadius.circular(12),
+        mouseCursor: SystemMouseCursors.click,
         onTap: () => _open(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,6 +234,7 @@ class FluxerSagaPartCard extends StatelessWidget {
               ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -235,7 +253,7 @@ class FluxerSagaPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(saga.name)),
+      appBar: AppBar(title: Text(saga.movieTitle == null ? saga.name : FluxerStrings.of(context).sagasOf(saga.movieTitle!))),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
