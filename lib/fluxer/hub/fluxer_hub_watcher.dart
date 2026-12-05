@@ -14,6 +14,7 @@ import '../home/fluxer_home_layout.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
 import 'fluxer_hub_client.dart';
+import 'fluxer_hub_home.dart';
 import 'fluxer_portal.dart';
 
 class FluxerHubWatcher {
@@ -33,6 +34,7 @@ class FluxerHubWatcher {
   static void start() {
     if (_timer != null) return;
     FluxerDirectPaths.install();
+    FluxerHubHome.restore();
     Timer(const Duration(seconds: 8), check);
     _timer = Timer.periodic(_interval, (_) => check());
   }
@@ -46,6 +48,8 @@ class FluxerHubWatcher {
       // Las filas de inicio que manda Emby (no necesita el Hub).
       await FluxerHomeLayout.refresh();
       if (!await FluxerHubClient.instance.isLinked) return;
+      // Valores por defecto y fijados de los ajustes, al día.
+      await FluxerHubHome.refresh();
       final me = await FluxerHubClient.instance.me();
       if (me == null) return;
       // Los servidores acompañantes (otra parte del contenido), al día.

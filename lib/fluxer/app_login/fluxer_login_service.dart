@@ -13,6 +13,7 @@ import '../../auth/store/authentication_store.dart';
 import '../fluxer_config.dart';
 import '../hub/fluxer_companions.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../hub/fluxer_hub_home.dart';
 import '../hub/fluxer_servers.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/widgets/navigation_layout.dart';
@@ -323,6 +324,9 @@ class FluxerLoginService {
 
     // Las filas de inicio que manda Emby para esta cuenta.
     unawaited(FluxerHomeLayout.refresh());
+
+    // Los valores por defecto y fijados del Hub.
+    unawaited(FluxerHubHome.refresh());
 
     // Y los servidores acompañantes (otra parte del contenido), ya.
     unawaited(_syncCompanions());

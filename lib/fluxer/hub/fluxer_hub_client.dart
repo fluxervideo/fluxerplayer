@@ -323,6 +323,15 @@ class FluxerHubClient {
     return settings is Map ? settings.cast<String, dynamic>() : <String, dynamic>{};
   }
 
+  /// El inicio y los valores por defecto del Hub para este tipo de aparato
+  /// (mobile, desktop, tv). Null sin conexión o sin vincular.
+  Future<Map<String, dynamic>?> playerHome(String profile) async {
+    final response = await _request(
+      (options) => _dio.get<Map<String, dynamic>>('player-home', queryParameters: {'profile': profile}, options: options),
+    );
+    return response?.data;
+  }
+
   /// Guarda los ajustes de este perfil en este tipo de aparato.
   Future<bool> savePlayerSettings(String profile, Map<String, dynamic> settings) async {
     final response = await _request(

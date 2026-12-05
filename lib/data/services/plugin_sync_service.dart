@@ -2420,6 +2420,9 @@ class PluginSyncService extends ChangeNotifier {
     });
   }
 
+  // FLUXER: los valores locales de unos ajustes del Hub (por defecto y fijados), sin guardarlos.
+  Map<Preference<dynamic>, Object> fluxerReadWire(Map<String, dynamic> wire) => _readLayout(wire);
+
   Future<void> _writeLayout(Map<String, dynamic> wire) async {
     for (final MapEntry(:key, :value) in _readLayout(wire).entries) {
       await _prefs.set(key, value);

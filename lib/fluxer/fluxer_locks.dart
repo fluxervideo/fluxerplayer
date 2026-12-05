@@ -7,6 +7,7 @@ import '../preference/preference_constants.dart';
 import '../preference/user_preferences.dart';
 import '../util/platform_detection.dart';
 import 'home/fluxer_home_layout.dart';
+import 'hub/fluxer_hub_home.dart';
 import 'hub/fluxer_media_bar.dart' show fluxerTrendingSource;
 import 'fluxer_strings.dart';
 import 'hub/fluxer_servers.dart';
@@ -148,16 +149,23 @@ void _forgetSyncedMoonfinTheme(PreferenceStore store) {
 }
 
 /// El valor por defecto de Fluxer para [key] (si el usuario no ha guardado
-/// nada); si no hay, null.
-Object? fluxerDefaultValue(String key) =>
-    (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key];
+/// nada); si no hay, null. Lo decide el Hub (FluxerHubHome) en cuanto ha
+/// mandado algo; hasta entonces, o si la opción no se puede mandar desde el
+/// Hub, lo de aquí.
+Object? fluxerDefaultValue(String key) {
+  if (FluxerHubHome.covers(key)) return FluxerHubHome.defaultFor(key);
+  return (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key];
+}
 
 /// El valor fijado para [key] si la sesión activa es de Fluxer; si no, null.
 Object? fluxerLockedValue(String key) {
   // Filas de inicio: las que manda Emby (fluxer_home_layout.dart).
   if (key == 'home_sections_config') return FluxerHomeLayout.lockedJson;
-  final value = (_mobileValues ? _lockedMobile[key] : null) ??
-      _locked[key];
+  // Fijadas: las del Hub en cuanto ha mandado algo (igual que los valores
+  // por defecto); las que no se pueden mandar desde el Hub, las de aquí.
+  final value = FluxerHubHome.covers(key)
+      ? FluxerHubHome.lockedFor(key)
+      : (_mobileValues ? _lockedMobile[key] : null) ?? _locked[key];
   if (value == null) return null;
   return FluxerServers.activeIsFluxer ? value : null;
 }
