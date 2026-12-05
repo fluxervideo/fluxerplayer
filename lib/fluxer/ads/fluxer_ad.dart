@@ -2,8 +2,8 @@
 // alto y el ancho de una fila normal: HTML, imagen o vídeo (sin sonido, en
 // bucle). En la tele, si el Hub da una imagen para la tele, sale esa en vez
 // del HTML. Al pulsarla puede abrir una web (no en la tele). De alto, una
-// fila, el detalle de una fila o las dos cosas. Una imagen sale entera y
-// centrada, sin recortar ni estirar.
+// fila, el detalle de una fila o las dos cosas. Imagen, vídeo o HTML salen
+// enteros y centrados: si no caben, se encogen sin recortarse ni estirarse.
 
 import 'dart:async';
 
@@ -145,10 +145,21 @@ class _AdHtml extends StatefulWidget {
 class _AdHtmlState extends State<_AdHtml> {
   WebViewController? _controller;
 
+  // Si el contenido no cabe, se encoge entero (sin cortarse) y siempre va
+  // centrado.
   static String _page(String html) => '<!DOCTYPE html><html><head>'
       '<meta name="viewport" content="width=device-width, initial-scale=1">'
-      '<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}</style>'
-      '</head><body>$html</body></html>';
+      '<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}'
+      '#fx{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}</style>'
+      '</head><body><div id="fx">$html</div><script>'
+      '(function(){var e=document.getElementById("fx");'
+      'function fit(){e.style.transform="none";e.style.width="100%";'
+      'var W=innerWidth,H=innerHeight,w=Math.max(e.scrollWidth,W),h=e.scrollHeight;'
+      'e.style.width=w+"px";var s=Math.min(1,W/w,H/h);'
+      'e.style.transform="translate("+(W-w*s)/2+"px,"+Math.max(0,(H-h*s)/2)+"px) scale("+s+")";}'
+      'addEventListener("resize",fit);addEventListener("load",fit);fit();'
+      'new MutationObserver(fit).observe(e,{subtree:true,childList:true});})();'
+      '</script></body></html>';
 
   @override
   void initState() {
@@ -239,5 +250,5 @@ class _AdVideoState extends State<_AdVideo> {
 
   @override
   Widget build(BuildContext context) =>
-      Video(controller: _video, controls: NoVideoControls, fit: BoxFit.cover, fill: Colors.transparent);
+      Video(controller: _video, controls: NoVideoControls, fit: BoxFit.contain, fill: Colors.transparent);
 }
