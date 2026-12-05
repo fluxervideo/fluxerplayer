@@ -539,6 +539,26 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         context.push(Destinations.item(item.id, serverId: item.serverId)),
   );
 
+  // FLUXER: las demás sagas, con las flechas enlazadas a la rejilla de arriba.
+  Widget _fluxerOtherSagas(FluxerSaga saga, {required int columns, required double cardWidth}) =>
+      FluxerOtherSagas(
+        saga: saga,
+        cardWidth: cardWidth,
+        nodeFor: (key) => _node(_Tab.saga, key),
+        onUpFromTop: () => _node(_Tab.saga, (saga.parts.length - 1) ~/ columns * columns).requestFocus(),
+        onDownFromBottom: _toActions,
+        onLeftEdge: _toSidebar,
+        onFocused: (node) => _remember(_Tab.saga, node, true),
+      );
+
+  // FLUXER: de la última fila de la saga, abajo, a las demás sagas.
+  VoidCallback? _fluxerSagaDown(VoidCallback? down, int column) {
+    final others = _fluxerSaga?.others ?? const <FluxerSaga>[];
+    if (_tab != _Tab.saga || down == null || others.isEmpty) return down;
+    final first = others.first;
+    return () => _node(_Tab.saga, FluxerOtherSagas.nodeKey(first, column.clamp(0, first.parts.length - 1))).requestFocus();
+  }
+
   // FLUXER: las películas de la saga; las que no puede ver abren su ventana.
   List<_Poster> _fluxerSagaPosters() {
     final saga = _fluxerSaga;
@@ -1263,7 +1283,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                 phone: false,
                 upFromTop: upFromTop,
               ),
-              if (_fluxerSaga case final saga?) FluxerOtherSagas(saga: saga, cardWidth: 150),
+              if (_fluxerSaga case final saga?) _fluxerOtherSagas(saga, columns: 7, cardWidth: 150),
             ],
           ),
         ),
@@ -2529,7 +2549,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       onLeft: keys.left,
       onRight: keys.right,
       onUp: keys.up,
-      onDown: keys.down,
+      onDown: _fluxerSagaDown(keys.down, index % columns), // FLUXER:
       autoScroll: true,
       builder: (context, focused) => AnimatedContainer(
         duration: _duration,
@@ -2900,7 +2920,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           children: [
             if (_fluxerSaga case final saga?) ...[FluxerSagaTitle(saga: saga), const SizedBox(height: 10)],
             _posterGrid(_fluxerSagaPosters(), columns: 3, gap: 10, phone: true),
-            if (_fluxerSaga case final saga?) FluxerOtherSagas(saga: saga, cardWidth: 110),
+            if (_fluxerSaga case final saga?) _fluxerOtherSagas(saga, columns: 3, cardWidth: 110),
           ],
         );
       case _Tab.items:

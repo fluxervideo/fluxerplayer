@@ -5,11 +5,13 @@
 // lo que les pasa, y abren su ventana (con «Pedir película» si falta).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../ui/navigation/destinations.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../ui/widgets/scroll_edge_arrows.dart';
+import '../../util/focus/dpad_keys.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_sagas.dart';
 
@@ -63,11 +65,36 @@ class _FluxerSagaGridState extends State<FluxerSagaGrid> {
 /// Las demás sagas de la película, debajo de la principal: una fila cada
 /// una, con desplazamiento lateral.
 class FluxerOtherSagas extends StatefulWidget {
-  const FluxerOtherSagas({super.key, required this.saga, this.cardWidth = 130, this.beforeOpen});
+  const FluxerOtherSagas({
+    super.key,
+    required this.saga,
+    this.cardWidth = 130,
+    this.beforeOpen,
+    this.nodeFor,
+    this.onUpFromTop,
+    this.onDownFromBottom,
+    this.onLeftEdge,
+    this.onFocused,
+  });
 
   final FluxerSaga saga;
   final double cardWidth;
   final VoidCallback? beforeOpen;
+
+  /// El foco de cada película ([key] de [FluxerOtherSagas.nodeKey]); si no,
+  /// los suyos.
+  final FocusNode Function(String key)? nodeFor;
+
+  /// Con las flechas, al salir por arriba, por abajo o por la izquierda
+  /// (sin ellos, el foco sigue solo).
+  final VoidCallback? onUpFromTop;
+  final VoidCallback? onDownFromBottom;
+  final VoidCallback? onLeftEdge;
+
+  /// Al ganar el foco una película.
+  final ValueChanged<FocusNode>? onFocused;
+
+  static String nodeKey(FluxerSaga saga, int index) => 'other-${saga.id}-$index';
 
   @override
   State<FluxerOtherSagas> createState() => _FluxerOtherSagasState();
@@ -77,12 +104,46 @@ class _FluxerOtherSagasState extends State<FluxerOtherSagas> {
   /// Una por saga, para las flechas del ordenador.
   final _scrolls = <int, ScrollController>{};
 
+  /// Los focos propios (sin [FluxerOtherSagas.nodeFor]).
+  final _nodes = <String, FocusNode>{};
+
   @override
   void dispose() {
     for (final controller in _scrolls.values) {
       controller.dispose();
     }
+    for (final node in _nodes.values) {
+      node.dispose();
+    }
     super.dispose();
+  }
+
+  FocusNode _node(FluxerSaga saga, int index) {
+    final key = FluxerOtherSagas.nodeKey(saga, index);
+    return widget.nodeFor?.call(key) ?? _nodes.putIfAbsent(key, FocusNode.new);
+  }
+
+  /// Flechas: por la fila, y arriba o abajo a la misma columna de la otra.
+  KeyEventResult _onKey(int row, int index, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final others = widget.saga.others;
+    void to(int r, int i) => _node(others[r], i.clamp(0, others[r].parts.length - 1)).requestFocus();
+    VoidCallback? action;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft:
+        action = index > 0 ? () => to(row, index - 1) : widget.onLeftEdge;
+      case LogicalKeyboardKey.arrowRight:
+        action = index < others[row].parts.length - 1 ? () => to(row, index + 1) : () {};
+      case LogicalKeyboardKey.arrowUp:
+        action = row > 0 ? () => to(row - 1, index) : widget.onUpFromTop;
+      case LogicalKeyboardKey.arrowDown:
+        action = row < others.length - 1 ? () => to(row + 1, index) : widget.onDownFromBottom;
+      default:
+        return KeyEventResult.ignored;
+    }
+    if (action == null) return KeyEventResult.ignored;
+    action();
+    return KeyEventResult.handled;
   }
 
   @override
@@ -92,7 +153,7 @@ class _FluxerOtherSagasState extends State<FluxerOtherSagas> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final saga in others) ...[
+        for (final (row, saga) in others.indexed) ...[
           const SizedBox(height: 28),
           FluxerSagaTitle(saga: saga),
           const SizedBox(height: 10),
@@ -107,13 +168,20 @@ class _FluxerOtherSagasState extends State<FluxerOtherSagas> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 12,
                 children: [
-                  for (final part in saga.parts)
-                    FluxerSagaPartCard(
-                      saga: saga,
-                      part: part,
-                      width: widget.cardWidth,
-                      beforeOpen: widget.beforeOpen,
-                      onChanged: () => setState(() {}),
+                  for (final (index, part) in saga.parts.indexed)
+                    Focus(
+                      canRequestFocus: false,
+                      skipTraversal: true,
+                      onKeyEvent: (_, event) => _onKey(row, index, event),
+                      child: FluxerSagaPartCard(
+                        saga: saga,
+                        part: part,
+                        width: widget.cardWidth,
+                        focusNode: _node(saga, index),
+                        onFocused: widget.onFocused,
+                        beforeOpen: widget.beforeOpen,
+                        onChanged: () => setState(() {}),
+                      ),
                     ),
                 ],
               ),
@@ -151,6 +219,8 @@ class FluxerSagaPartCard extends StatelessWidget {
     required this.saga,
     required this.part,
     required this.width,
+    this.focusNode,
+    this.onFocused,
     this.beforeOpen,
     this.onChanged,
   });
@@ -159,6 +229,10 @@ class FluxerSagaPartCard extends StatelessWidget {
   final FluxerSagaPart part;
   final double width;
   final VoidCallback? beforeOpen;
+
+  /// Con foco propio, se marca al tenerlo (mando y teclado) y se ve entera.
+  final FocusNode? focusNode;
+  final ValueChanged<FocusNode>? onFocused;
 
   /// Tras pedirla (cambia lo que pone debajo).
   final VoidCallback? onChanged;
@@ -185,14 +259,31 @@ class FluxerSagaPartCard extends StatelessWidget {
       // Sin un Material encima, el InkWell no responde al ratón (ni pone la mano).
       child: Material(
         type: MaterialType.transparency,
-        child: InkWell(
+        // OK del mando, también el «select» de las teles.
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: (_, event) {
+            if (!isActivateKey(event)) return KeyEventResult.ignored;
+            _open(context);
+            return KeyEventResult.handled;
+          },
+          child: InkWell(
         borderRadius: BorderRadius.circular(12),
         mouseCursor: SystemMouseCursors.click,
+        focusNode: focusNode,
+        onFocusChange: (focused) {
+          if (!focused || focusNode == null) return;
+          onFocused?.call(focusNode!);
+          Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200));
+        },
         onTap: () => _open(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Opacity(
+            _FocusFrame(
+              node: focusNode,
+              child: Opacity(
               opacity: note == null ? 1 : 0.6,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
@@ -218,6 +309,7 @@ class FluxerSagaPartCard extends StatelessWidget {
                 ),
               ),
             ),
+            ),
             const SizedBox(height: 6),
             Text(
               part.year == null ? part.title : '${part.title} (${part.year})',
@@ -235,7 +327,41 @@ class FluxerSagaPartCard extends StatelessWidget {
           ],
         ),
         ),
+        ),
       ),
+    );
+  }
+}
+
+/// El póster, más grande y con borde blanco mientras tiene el foco.
+class _FocusFrame extends StatelessWidget {
+  const _FocusFrame({required this.node, required this.child});
+
+  final FocusNode? node;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final node = this.node;
+    if (node == null) return child;
+    return ListenableBuilder(
+      listenable: node,
+      builder: (context, child) {
+        final focused = node.hasFocus;
+        return AnimatedScale(
+          scale: focused ? 1.06 : 1,
+          duration: const Duration(milliseconds: 150),
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: focused ? Border.all(color: Colors.white, width: 3) : null,
+            ),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }
