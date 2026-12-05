@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../ui/navigation/destinations.dart';
 import '../../ui/widgets/offline_aware_image.dart';
+import '../../ui/widgets/scroll_edge_arrows.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_sagas.dart';
 
@@ -71,6 +72,17 @@ class FluxerOtherSagas extends StatefulWidget {
 }
 
 class _FluxerOtherSagasState extends State<FluxerOtherSagas> {
+  /// Una por saga, para las flechas del ordenador.
+  final _scrolls = <int, ScrollController>{};
+
+  @override
+  void dispose() {
+    for (final controller in _scrolls.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final others = widget.saga.others;
@@ -89,22 +101,27 @@ class _FluxerOtherSagasState extends State<FluxerOtherSagas> {
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [
-                for (final part in saga.parts)
-                  FluxerSagaPartCard(
-                    saga: saga,
-                    part: part,
-                    width: widget.cardWidth,
-                    beforeOpen: widget.beforeOpen,
-                    onChanged: () => setState(() {}),
-                  ),
-              ],
+          // Con ratón, flechas a los lados (la rueda solo mueve arriba y abajo).
+          ScrollEdgeArrows(
+            controller: _scrolls.putIfAbsent(saga.id, ScrollController.new),
+            child: SingleChildScrollView(
+              controller: _scrolls[saga.id],
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
+                children: [
+                  for (final part in saga.parts)
+                    FluxerSagaPartCard(
+                      saga: saga,
+                      part: part,
+                      width: widget.cardWidth,
+                      beforeOpen: widget.beforeOpen,
+                      onChanged: () => setState(() {}),
+                    ),
+                ],
+              ),
             ),
           ),
         ],
