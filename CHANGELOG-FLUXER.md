@@ -5,7 +5,8 @@
 - Las filas del inicio se guardan en tu cuenta: en Ajustes → Filas de inicio
   puedes quitar, añadir, mover y cambiar el estilo de cada una, y con
   «Restaurar» vuelve a como venía.
-- Filas nuevas: Navidad y Halloween (en sus fechas) y Series turcas.
+- Las filas de Navidad y Halloween salen solo en sus fechas; Series turcas,
+  siempre.
 - Los ajustes vienen preparados para cada aparato: móvil, ordenador y TV.
 - Sagas: una película puede ser de varias sagas (Iron Man 2 → trilogía de
   Iron Man, Fase Uno, The Infinity Saga…) y en su pestaña salen todas, cada una
