@@ -19,24 +19,35 @@ class WatchNextPublisher(private val context: Context) {
 
     private val io = Executors.newSingleThreadExecutor()
 
+    // FLUXER: las mismas tarjetas, como recomendaciones clásicas de Fire TV.
+    private val fireTv = org.fluxer.FireTvRecommendations(context)
+
     fun publish(items: List<Map<String, Any?>>) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        io.execute { runCatching { updateWatchNext(items) } }
+        io.execute {
+            runCatching { updateWatchNext(items) }
+            fireTv.publishNow(items) // FLUXER
+        }
     }
 
     fun clear() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        io.execute { runCatching { deleteAll() } }
+        io.execute {
+            runCatching { deleteAll() }
+            fireTv.clearNow() // FLUXER
+        }
     }
 
     fun publishNow(items: List<Map<String, Any?>>) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         runCatching { updateWatchNext(items) }
+        fireTv.publishNow(items) // FLUXER
     }
 
     fun clearNow() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         runCatching { deleteAll() }
+        fireTv.clearNow() // FLUXER
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
