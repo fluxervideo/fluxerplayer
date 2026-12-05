@@ -59,7 +59,7 @@ class _FluxerSagaGridState extends State<FluxerSagaGrid> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Opacity(
-                        opacity: part.note(s) == null ? 1 : 0.45,
+                        opacity: part.note(s) == null ? 1 : 0.6,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: AspectRatio(
@@ -71,10 +71,14 @@ class _FluxerSagaGridState extends State<FluxerSagaGrid> {
                               ),
                               child: part.poster == null
                                   ? const SizedBox.shrink()
-                                  : OfflineAwareImage(
-                                      imageUrl: part.poster!,
-                                      fit: BoxFit.cover,
-                                      errorWidget: (_, _, _) => const SizedBox.shrink(),
+                                  : ColorFiltered(
+                                      // Las que no puede ver, en blanco y negro.
+                                      colorFilter: part.note(s) == null ? _noFilter : _grayscale,
+                                      child: OfflineAwareImage(
+                                        imageUrl: part.poster!,
+                                        fit: BoxFit.cover,
+                                        errorWidget: (_, _, _) => const SizedBox.shrink(),
+                                      ),
                                     ),
                             ),
                           ),
@@ -137,3 +141,12 @@ class FluxerSagaPage extends StatelessWidget {
     );
   }
 }
+
+const _noFilter = ColorFilter.mode(Colors.transparent, BlendMode.dst);
+
+const _grayscale = ColorFilter.matrix(<double>[
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0, 0, 0, 1, 0,
+]);
