@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.6 — Favoritos en el inicio y más en castellano
+
+- Las filas de favoritos, géneros y listas de reproducción salen en el inicio
+  cuando vienen en tu inicio de Fluxer.
+- En castellano: las opciones de las filas de inicio, los nombres de las filas
+  de favoritos y «Sorpréndeme».
+
 ## 1.5.0-beta.5 — Favoritos y novedades juntas
 
 - Las filas de favoritos vuelven a salir aunque uno de los servidores no
