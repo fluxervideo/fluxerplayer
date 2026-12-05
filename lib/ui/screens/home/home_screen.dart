@@ -3428,6 +3428,8 @@ class _ContentRowsState extends State<_ContentRows>
         totalHeight += (classicPadding - 10.0).clamp(0.0, 120.0);
       }
     }
+    // FLUXER: el alto de la publicidad lo dice el Hub.
+    if (FluxerAd.ofRow(row) case final ad?) totalHeight = ad.rowHeight(totalHeight, desktopScale);
     _staticRowHeightCache[rowIndex] = totalHeight;
     return totalHeight;
   }

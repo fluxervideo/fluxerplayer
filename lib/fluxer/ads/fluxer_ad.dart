@@ -1,7 +1,9 @@
 // FluxerPlayer: Publicidad del inicio. Es una fila del Hub (kind «ad») con el
 // alto y el ancho de una fila normal: HTML, imagen o vídeo (sin sonido, en
 // bucle). En la tele, si el Hub da una imagen para la tele, sale esa en vez
-// del HTML. Al pulsarla puede abrir una web (no en la tele).
+// del HTML. Al pulsarla puede abrir una web (no en la tele). De alto, una
+// fila, el detalle de una fila o las dos cosas. Una imagen sale entera y
+// centrada, sin recortar ni estirar.
 
 import 'dart:async';
 
@@ -13,11 +15,12 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../data/models/home_row.dart';
+import '../../ui/widgets/carousel_panel.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/platform_detection.dart';
 
 class FluxerAd {
-  const FluxerAd({required this.type, this.html, this.url, this.tvImage, this.actionUrl});
+  const FluxerAd({required this.type, this.html, this.url, this.tvImage, this.actionUrl, this.height = 'row'});
 
   /// html, image o video.
   final String type;
@@ -25,6 +28,9 @@ class FluxerAd {
   final String? url;
   final String? tvImage;
   final String? actionUrl;
+
+  /// row, detail o row_detail.
+  final String height;
 
   /// La clave con la que va en el elemento de la fila.
   static const rawKey = 'FluxerAd';
@@ -44,12 +50,20 @@ class FluxerAd {
       url: text('url'),
       tvImage: text('tv_image'),
       actionUrl: raw['action'] == 'url' ? text('action_url') : null,
+      height: text('height') ?? 'row',
     );
   }
 
   /// La publicidad de una fila del inicio, o null si no lo es.
   static FluxerAd? ofRow(HomeRow row) =>
       row.items.length == 1 ? fromRaw(row.items.first.rawData[rawKey]) : null;
+
+  /// El alto de la fila del anuncio, partiendo del de una fila normal.
+  double rowHeight(double row, double desktopScale) => switch (height) {
+        'detail' => carouselPanelHeight(desktopScale) + 16,
+        'row_detail' => row + carouselPanelGap(desktopScale) + carouselPanelHeight(desktopScale),
+        _ => row,
+      };
 
   /// En la tele no hay navegador: no se abre nada.
   bool get hasAction => actionUrl != null && !PlatformDetection.isTV;
@@ -112,7 +126,7 @@ class _AdImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OfflineAwareImage(
         imageUrl: url,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         errorWidget: (_, _, _) => const SizedBox.shrink(),
       );
 }
