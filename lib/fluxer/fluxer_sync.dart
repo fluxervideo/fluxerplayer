@@ -13,6 +13,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import '../data/services/synced_fields.dart';
 import '../preference/user_preferences.dart';
 import 'hub/fluxer_hub_client.dart';
+import 'hub/fluxer_hub_rows.dart';
 import 'hub/fluxer_servers.dart';
 import 'posters/fluxer_poster_info.dart';
 
@@ -93,8 +94,25 @@ Future<Map<String, dynamic>?> fluxerFetchFromHub(String profile, {required void 
 /// ¿Vienen del Hub? Lo que llegue del plugin de Moonfin no se aplica.
 bool fluxerIsFromHub(Map<String, dynamic> resolved) => resolved[_fromHubKey] == true;
 
-/// Lo propio de Fluxer de los ajustes del Hub.
+/// Lo propio de Fluxer de los ajustes del Hub. Con el inicio del Hub, las
+/// filas y su estilo salen de él (fluxer_hub_rows.dart): lo que traigan los
+/// ajustes guardados no se aplica, que se guardaría como cambio del cliente.
 void fluxerApplyFromHub(Map<String, dynamic> resolved) {
   final band = resolved[_bandKey];
   if (band is bool) unawaited(_prefs.set(FluxerPosterInfo.showPreference, band));
+  if (FluxerHubRows.active) {
+    for (final key in const [
+      'homeSections',
+      'homeRowOrder',
+      'homeRowTypes',
+      'homeRowsStyle',
+      'homeRowInfoOverlay',
+      'modernCardsOnMyMediaRow',
+      'homeRowImageTypes',
+      'homeRowsImageTypeOverride',
+      'homeRowsImageType',
+    ]) {
+      resolved.remove(key);
+    }
+  }
 }
