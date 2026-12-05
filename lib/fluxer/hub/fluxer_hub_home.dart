@@ -1,6 +1,7 @@
-// FluxerPlayer: los valores por defecto y fijados de los ajustes que manda el
-// Hub (api/app/player-home) para este tipo de aparato. Se guardan en el
-// aparato; sin Hub, valen los que lleva la app (fluxer_locks.dart).
+// FluxerPlayer: el inicio que manda el Hub (api/app/player-home) para este
+// tipo de aparato: las filas (fluxer_hub_rows.dart) y los valores por defecto
+// y fijados de los ajustes. Se guarda en el aparato; sin Hub, valen los que
+// lleva la app (fluxer_locks.dart).
 
 import 'dart:convert';
 
@@ -10,6 +11,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import '../../data/services/plugin_sync_service.dart';
 import '../../data/services/synced_fields.dart';
 import '../../preference/user_preferences.dart';
+import '../../ui/navigation/home_refresh_bus.dart';
 import '../../ui/widgets/navigation_layout.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_servers.dart';
@@ -20,6 +22,7 @@ class FluxerHubHome {
   /// {"profile": "tv", "data": <respuesta de player-home>}
   static final _pref = Preference<String>(key: 'fluxer_hub_home', defaultValue: '');
 
+  static Map<String, dynamic>? _data;
   static Map<String, Object>? _defaults;
   static Map<String, Object>? _locked;
   static Set<String>? _covered;
@@ -32,6 +35,9 @@ class FluxerHubHome {
   static bool covers(String key) => _defaults != null && (_covered ??= _coveredKeys()).contains(key);
 
   static Object? defaultFor(String key) => _defaults?[key];
+
+  /// Lo último que ha mandado el Hub (null si nada aún).
+  static Map<String, dynamic>? get data => _data;
 
   static Object? lockedFor(String key) => _locked?[key];
 
@@ -68,11 +74,7 @@ class FluxerHubHome {
       final raw = jsonEncode({'profile': profile, 'data': data});
       final prefs = _getIt<UserPreferences>();
       if (raw == prefs.get(_pref) && _defaults != null) return;
-      _apply(data);
-      await prefs.set(_pref, raw);
-      // La barra de navegación sigue a su aviso, no a la opción.
-      NavigationLayout.positionNotifier.value =
-          NavigationLayout.sanitizeNavbarPosition(prefs.get(UserPreferences.navbarPosition));
+      await _store(profile, data);
     } catch (_) {
       // Sin Hub se sigue con lo guardado.
     } finally {
@@ -80,7 +82,31 @@ class FluxerHubHome {
     }
   }
 
+  /// Lo que devuelve el Hub al guardar o restaurar el inicio. Sin [data]
+  /// (no ha ido bien), vuelve a avisar con lo de antes.
+  static Future<void> replace(Map<String, dynamic>? data) async {
+    final profile = _profile;
+    if (profile == null || !_getIt.isRegistered<UserPreferences>()) return;
+    final current = data ?? _data;
+    if (current == null) return;
+    await _store(profile, current);
+  }
+
+  static Future<void> _store(String profile, Map<String, dynamic> data) async {
+    _apply(data);
+    final prefs = _getIt<UserPreferences>();
+    // Guardarlo avisa a quien escucha los ajustes (el inicio, Ajustes).
+    await prefs.set(_pref, jsonEncode({'profile': profile, 'data': data}));
+    // La barra de navegación sigue a su aviso, no a la opción.
+    NavigationLayout.positionNotifier.value =
+        NavigationLayout.sanitizeNavbarPosition(prefs.get(UserPreferences.navbarPosition));
+    homeRefreshBus.requestNowOrAfterNavigation();
+  }
+
+  static String? get profile => _profile;
+
   static void _apply(Map<String, dynamic> data) {
+    _data = data;
     if (!_getIt.isRegistered<PluginSyncService>()) return;
     final sync = _getIt<PluginSyncService>();
     Map<String, Object> read(Object? wire) => wire is Map

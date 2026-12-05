@@ -2655,11 +2655,11 @@ class RowDataSource {
       // A row the server curates itself (Silo's home sections). The server
       // sends the whole row at once.
       case HomeSectionPluginSource.server:
-        // FLUXER: filas de las secciones de inicio de Emby (Home Screen Companion).
+        // FLUXER: filas propias del inicio (listas, plataformas, sagas).
         final fluxerRow = await FluxerHomeLayout.serverRowItems(_client, section, additionalData);
         if (fluxerRow != null) {
           final fluxerItems = _parseItems(fluxerRow, serverId);
-          // FLUXER: y la colección del mismo nombre de los servidores acompañantes.
+          // FLUXER: y lo mismo de los servidores acompañantes.
           for (final (companionId, companionRow) in await FluxerHomeLayout.companionRowItems(_client, serverId, fluxerRow, additionalData)) {
             fluxerItems.addAll(_parseItems(companionRow, companionId));
           }

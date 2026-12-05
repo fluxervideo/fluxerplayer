@@ -264,7 +264,7 @@ class _HomeShellState extends State<_HomeShell>
     _lastObservedPath = appRouter.routerDelegate.currentConfiguration.uri.path;
     homeRefreshBus.addListener(_onHomeRefreshRequested);
     userDataSync.addListener(_onUserDataChanged);
-    unawaited(FluxerHomeLayout.refresh()); // FLUXER: filas de inicio de Emby al entrar
+    unawaited(FluxerHomeLayout.refresh()); // FLUXER: filas de inicio del Hub al entrar
     if (homeRefreshBus.consumePending()) {
       _viewModel.refresh(preserveExisting: true);
     }

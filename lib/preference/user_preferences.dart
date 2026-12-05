@@ -1056,6 +1056,7 @@ class UserPreferences extends ChangeNotifier {
   }
 
   Future<void> set<T>(Preference<T> pref, T value) async {
+    if (pref.key == homeSectionsJson.key && fluxerInterceptsHomeSections(value as String)) return; // FLUXER: las filas, al Hub
     // Restoring a theme's layout writes homeRows back whole.
     if (pref.key == homeRows.key) {
       final rows = HomeRowsSettings.decode(value as String);
@@ -1155,6 +1156,7 @@ class UserPreferences extends ChangeNotifier {
   /// Stores [settings] and the old settings worked out from them, which
   /// older apps and other clients still read.
   Future<void> setHomeRows(HomeRowsSettings settings) async {
+    if (fluxerInterceptsHomeRows(settings)) return; // FLUXER: el estilo de las filas, al Hub
     await _store.set(getEffectivePreference(homeRows), settings.encode());
     await _writeLegacyHomeRows(settings);
     notifyListeners();

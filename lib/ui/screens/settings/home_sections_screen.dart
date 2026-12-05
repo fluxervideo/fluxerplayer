@@ -39,6 +39,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../util/signed_in_server_features.dart';
 import 'home_row_settings_screen.dart';
 import 'settings_app_bar.dart';
+import '../../../fluxer/home/fluxer_home_rows_tiles.dart'; // FLUXER:
+import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 
 const double _kHomeSectionTileRadius = 16;
 const EdgeInsets _kHomeSectionTileContentPadding = EdgeInsets.symmetric(
@@ -618,6 +620,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       UserPreferences.isTmdbSectionType(type);
 
   bool _isHiddenByRowVisibilityGates(HomeSectionConfig section) {
+    if (FluxerHubRows.active) return FluxerHubRows.hides(section); // FLUXER: solo las filas del Hub
     final showFavoritesRows = _prefs.get(UserPreferences.displayFavoritesRows);
     final showCollectionsRows = _prefs.get(
       UserPreferences.displayCollectionsRows,
@@ -1610,6 +1613,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
 
   void _toggleSection(int index, bool enabled) {
     final toggled = _sections[index];
+    if (!enabled && FluxerHubRows.cantRemove(toggled)) return fluxerShowRowLocked(context, move: false); // FLUXER: fijada
     final toggledStableId = toggled.stableId;
     final category = _getSectionCategory(toggled);
     // The rows the toggled one leaves: the Enabled list, or its disabled group.
@@ -1729,6 +1733,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     if (fromIndex < 0 || fromIndex >= _sections.length) return;
     if (toIndex < 0 || toIndex > _sections.length) return;
     if (fromIndex == toIndex) return;
+    if (FluxerHubRows.cantMove(_sections[fromIndex])) return fluxerShowRowLocked(context, move: true); // FLUXER: fijada
 
     final merge = _prefs.get(UserPreferences.mergeContinueWatchingNextUp);
     final resumeIdx = _sections.indexWhere(
@@ -2014,6 +2019,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     return CustomScrollView(
       slivers: [
         const SliverToBoxAdapter(child: HomeRowsAllTiles()),
+        if (FluxerHubRows.homeCustomized) const SliverToBoxAdapter(child: FluxerRestoreHomeTile()), // FLUXER:
         SliverToBoxAdapter(child: SettingsSectionHeader(l10n.enabled)),
         SliverReorderableList(
           itemCount: enabledIndices.length,
@@ -2061,6 +2067,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   /// [_enforceMergeAdjacency].
   void _reorderEnabled(List<int> enabledIndices, int oldIndex, int newIndex) {
     if (oldIndex == newIndex) return;
+    if (FluxerHubRows.cantMove(_sections[enabledIndices[oldIndex]])) return fluxerShowRowLocked(context, move: true); // FLUXER: fijada
     final targetId = _sections[enabledIndices[newIndex]].stableId;
     setState(() {
       final moved = _sections.removeAt(enabledIndices[oldIndex]);
@@ -2576,6 +2583,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       cacheExtent: 3000.0,
       slivers: [
         const SliverToBoxAdapter(child: HomeRowsAllTiles()),
+        if (FluxerHubRows.homeCustomized) const SliverToBoxAdapter(child: FluxerRestoreHomeTile()), // FLUXER:
         SliverToBoxAdapter(child: _buildArrangeToggle(l10n)),
         SliverToBoxAdapter(child: SettingsSectionHeader(l10n.enabled)),
         ReorderableAnimatedListImpl<HomeSectionConfig>(

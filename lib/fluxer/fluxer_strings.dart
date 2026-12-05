@@ -522,6 +522,21 @@ class FluxerStrings {
       );
   String get cancel => _t('Cancelar', 'Cancel');
   String get accept => _t('Aceptar', 'OK');
+  String get restore => _t('Restaurar', 'Restore');
+  String get rowStyleLocked => _t('El estilo de esta fila lo fija Fluxer.', 'Fluxer sets the style of this row.');
+  String get rowCantRemove => _t('Esta fila no se puede quitar.', 'This row can’t be removed.');
+  String get rowCantMove => _t('Esta fila no se puede mover.', 'This row can’t be moved.');
+  String get restoreRow => _t('Restaurar esta fila', 'Restore this row');
+  String get restoreRowSubtitle => _t('Vuelve a como viene por defecto.', 'Back to how it comes by default.');
+  String get restoreHome => _t('Restaurar el inicio', 'Restore Home');
+  String get restoreHomeSubtitle => _t(
+        'Las filas, su orden y su estilo, como vienen por defecto.',
+        'Rows, their order and style, as they come by default.',
+      );
+  String get restoreHomeConfirm => _t(
+        'Se quitan las filas que has añadido y vuelven las que quitaste, con el orden y el estilo de siempre.',
+        'Rows you added go away and the ones you removed come back, with the usual order and style.',
+      );
 
   // Pantalla de actualizar al abrir la app (update/fluxer_update_gate.dart).
   String get updateScreenTitle => _t('Hay una versión nueva', 'A new version is available');

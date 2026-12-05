@@ -20,6 +20,8 @@ import '../../widgets/settings/settings_section_header.dart';
 import '../home/home_view_model.dart';
 import 'live_preview/preview_row_options_home.dart';
 import 'settings_app_bar.dart';
+import '../../../fluxer/home/fluxer_home_rows_tiles.dart'; // FLUXER:
+import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 
 String homeRowKindLabel(HomeRowKind kind, AppLocalizations l10n) =>
     switch (kind) {
@@ -398,6 +400,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
     final noCarousel =
         skipsCarousel || homeRowsWideArtworkSections.contains(section.type);
     final merged = homeRowMergedNextUp(section);
+    final styleLocked = FluxerHubRows.cantStyle(section); // FLUXER: estilo fijado desde el Hub
     final typeKey = homeRowsPreviewKey(section, 'type');
     return withCleanSettingsTypography(
       context,
@@ -479,12 +482,13 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                   ),
                 // Greyed out and skipped by focus while merged, since Home
                 // doesn't use them.
+                if (styleLocked) const FluxerRowLockedNote(), // FLUXER:
                 ExcludeFocus(
-                  excluding: merged,
+                  excluding: merged || styleLocked, // FLUXER: o fijado
                   child: IgnorePointer(
-                    ignoring: merged,
+                    ignoring: merged || styleLocked, // FLUXER: o fijado
                     child: Opacity(
-                      opacity: merged ? 0.45 : 1.0,
+                      opacity: merged || styleLocked ? 0.45 : 1.0, // FLUXER: o fijado
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -592,6 +596,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                     ),
                   ),
                 ),
+                if (FluxerHubRows.isCustomized(section)) FluxerRestoreRowTile(section: section), // FLUXER:
               ],
             );
           },

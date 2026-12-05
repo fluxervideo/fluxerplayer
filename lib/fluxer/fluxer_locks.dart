@@ -3,11 +3,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart' show PreferenceStore;
 
+import '../preference/home_rows.dart';
 import '../preference/preference_constants.dart';
 import '../preference/user_preferences.dart';
 import '../util/platform_detection.dart';
-import 'home/fluxer_home_layout.dart';
 import 'hub/fluxer_hub_home.dart';
+import 'hub/fluxer_hub_rows.dart';
 import 'hub/fluxer_media_bar.dart' show fluxerTrendingSource;
 import 'fluxer_strings.dart';
 import 'hub/fluxer_servers.dart';
@@ -159,8 +160,8 @@ Object? fluxerDefaultValue(String key) {
 
 /// El valor fijado para [key] si la sesión activa es de Fluxer; si no, null.
 Object? fluxerLockedValue(String key) {
-  // Filas de inicio: las que manda Emby (fluxer_home_layout.dart).
-  if (key == 'home_sections_config') return FluxerHomeLayout.lockedJson;
+  // Filas de inicio y su estilo: las del Hub (fluxer_hub_rows.dart).
+  if (key == 'home_sections_config' || key == 'pref_home_rows') return FluxerHubRows.lockedValue(key);
   // Fijadas: las del Hub en cuanto ha mandado algo (igual que los valores
   // por defecto); las que no se pueden mandar desde el Hub, las de aquí.
   final value = FluxerHubHome.covers(key)
@@ -170,10 +171,19 @@ Object? fluxerLockedValue(String key) {
   return FluxerServers.activeIsFluxer ? value : null;
 }
 
-/// Secciones de Ajustes que no salen en cuentas de Fluxer (las manda el
-/// servidor). Buscador de ajustes: por el prefijo de su id.
-bool fluxerHidesSettingsSection(String slug) =>
-    FluxerServers.activeIsFluxer && const {'plugin-sync', 'settings-sync', 'home-sections', 'row-options-rows', 'external-sources'}.contains(slug);
+/// Secciones de Ajustes que no salen en FluxerPlayer. Buscador de ajustes:
+/// por el prefijo de su id. Las filas de inicio salen cuando las manda el Hub.
+bool fluxerHidesSettingsSection(String slug) {
+  if (!FluxerServers.activeIsFluxer) return false;
+  if (slug == 'home-sections') return !FluxerHubRows.active;
+  return const {'plugin-sync', 'settings-sync', 'row-options-rows', 'external-sources'}.contains(slug);
+}
+
+/// Guardar las filas de inicio o su estilo: con el inicio del Hub, va al Hub
+/// (true) y no se guarda en el aparato.
+bool fluxerInterceptsHomeSections(String json) => FluxerHubRows.interceptSections(json);
+
+bool fluxerInterceptsHomeRows(HomeRowsSettings settings) => FluxerHubRows.interceptStyles(settings);
 
 /// ¿Está fijada esta opción ahora mismo (cuenta de Fluxer)?
 bool fluxerIsLocked(String key) => fluxerLockedValue(key) != null;
