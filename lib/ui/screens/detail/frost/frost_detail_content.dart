@@ -575,9 +575,11 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     _fluxerSagaFor = item.id;
     _fluxerSaga = null;
     if (!FluxerSagas.appliesTo(item)) return;
+    final opening = FluxerSagas.takeOpening(item); // pulsada una saga: se abre en ella
     FluxerSagas.load(item).then((saga) {
       if (!mounted || _fluxerSagaFor != item.id) return;
-      setState(() => _fluxerSaga = saga);
+      setState(() => _fluxerSaga = saga == null || opening == null ? saga : FluxerSagas.focus(saga, opening));
+      if (saga != null && opening != null) _selectTab(_Tab.saga);
     });
   }
 

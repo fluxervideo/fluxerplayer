@@ -9,6 +9,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart' hide ImageType;
 
+import '../../data/models/aggregated_item.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../l10n/app_localizations.dart';
 import '../../preference/preference_constants.dart';
@@ -23,6 +24,7 @@ import '../../ui/widgets/skeleton/skeleton_library_grid.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../home/fluxer_home_layout.dart';
+import 'fluxer_sagas.dart';
 
 class FluxerSagasScreen extends StatefulWidget {
   const FluxerSagasScreen({super.key});
@@ -195,7 +197,12 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
               itemType: 'Movie',
               cardFocusExpansion: expansion,
               autofocus: index == 0,
-              onTap: () => context.push(Destinations.item(item['Id'] as String, serverId: factory.serverIdOf(client))),
+              onTap: () {
+                final serverId = factory.serverIdOf(client);
+                // La ficha de su película se abre enseñando esta saga.
+                FluxerSagas.noteOpening(AggregatedItem(id: item['Id'] as String, serverId: serverId, rawData: item));
+                context.push(Destinations.item(item['Id'] as String, serverId: serverId));
+              },
             );
           },
         );

@@ -1013,9 +1013,17 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
     _fluxerSagaFor = item.id;
     _fluxerSaga = null;
     if (!FluxerSagas.appliesTo(item)) return;
+    final opening = FluxerSagas.takeOpening(item); // pulsada una saga: se abre en ella
     FluxerSagas.load(item).then((saga) {
       if (!mounted || _fluxerSagaFor != item.id) return;
-      setState(() => _fluxerSaga = saga);
+      setState(() => _fluxerSaga = saga == null || opening == null ? saga : FluxerSagas.focus(saga, opening));
+      if (saga == null || opening == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final current = _vm.item;
+        if (!mounted || current == null) return;
+        final index = _tabsFor(current, AppLocalizations.of(context)).indexWhere((t) => t.id == 'fluxer_saga');
+        if (index >= 0 && index != _selectedTab) _selectTab(index);
+      });
     });
   }
 

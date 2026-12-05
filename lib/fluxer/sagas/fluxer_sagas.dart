@@ -138,6 +138,37 @@ class FluxerSagas {
   /// Olvida lo guardado (tras pedir una película).
   static void forget() => _cache.clear();
 
+  /// La saga pulsada en el inicio o en «Ver todo», por el id de TMDb de su
+  /// película de entrada: su ficha se abre enseñando esa saga.
+  static ({String tmdbId, int sagaId})? _opening;
+
+  /// Antes de abrir un ítem: si es una saga, apunta cuál.
+  static void noteOpening(AggregatedItem item) {
+    final sagaId = item.rawData['FluxerSagaId'];
+    final tmdbId = item.tmdbId;
+    _opening = item.rawData['FluxerSaga'] == true && sagaId is num && (tmdbId ?? '').isNotEmpty
+        ? (tmdbId: tmdbId!, sagaId: sagaId.toInt())
+        : null;
+  }
+
+  /// La saga pulsada para abrir [item] (una vez), o null.
+  static int? takeOpening(AggregatedItem item) {
+    final opening = _opening;
+    if (opening == null || opening.tmdbId != item.tmdbId) return null;
+    _opening = null;
+    return opening.sagaId;
+  }
+
+  /// [saga] con la de [sagaId] como principal y las demás debajo.
+  static FluxerSaga focus(FluxerSaga saga, int sagaId) {
+    if (saga.id == sagaId) return saga;
+    final all = [saga, ...saga.others];
+    final target = all.where((s) => s.id == sagaId).firstOrNull;
+    if (target == null) return saga;
+    target.others = [for (final s in all) if (!identical(s, target)) s];
+    return target;
+  }
+
   /// Las sagas del Hub, con cada película disponible pedida a su servidor
   /// (una tanda por servidor para todas). Una película que está en varias
   /// sagas es el mismo [FluxerSagaPart] en todas.

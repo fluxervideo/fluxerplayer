@@ -6254,9 +6254,16 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       _fluxerSagaFor = item.id;
       _fluxerSaga = null;
       if (FluxerSagas.appliesTo(item)) {
+        final opening = FluxerSagas.takeOpening(item); // pulsada una saga: se abre su página
         FluxerSagas.load(item).then((saga) {
           if (!mounted || _fluxerSagaFor != item.id || saga == null) return;
-          setState(() => _fluxerSaga = saga);
+          final shown = opening == null ? saga : FluxerSagas.focus(saga, opening);
+          setState(() => _fluxerSaga = shown);
+          if (opening != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) FluxerSagaPage.open(context, shown);
+            });
+          }
         });
       }
     }

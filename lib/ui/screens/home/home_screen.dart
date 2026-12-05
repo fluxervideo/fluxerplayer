@@ -119,6 +119,7 @@ import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
+import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 
@@ -7282,15 +7283,18 @@ class _ContentRowsState extends State<_ContentRows>
   void _openItem(AggregatedItem item) => openPickedCopy(
     context,
     item,
-    (copy) => context.push(
-      Destinations.itemOrPhoto(
-        copy.id,
-        serverId: copy.serverId,
-        type: copy.type,
-        channelId: copy.channelId,
-      ),
-      extra: copy,
-    ),
+    (copy) {
+      FluxerSagas.noteOpening(item); // FLUXER: una saga abre su ficha en la saga
+      context.push(
+        Destinations.itemOrPhoto(
+          copy.id,
+          serverId: copy.serverId,
+          type: copy.type,
+          channelId: copy.channelId,
+        ),
+        extra: copy,
+      );
+    },
   );
 
   static void _navigateToLibrary(BuildContext context, AggregatedItem item) {

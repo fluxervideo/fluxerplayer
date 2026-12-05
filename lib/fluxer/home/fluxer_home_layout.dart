@@ -237,6 +237,7 @@ class FluxerHomeLayout {
         ...item,
         'Name': saga['name'] ?? item['Name'],
         'FluxerSaga': true,
+        'FluxerSagaId': saga['id'],
         'FluxerSagaAvailable': saga['available'],
         'FluxerSagaTotal': saga['total'],
       };
