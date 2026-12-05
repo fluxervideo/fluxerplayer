@@ -1031,7 +1031,10 @@ class HomeViewModel extends ChangeNotifier {
         return row.id == 'sonarr_calendar';
       case HomeSectionType.seasonal:
         return row.id == 'seasonal';
+      // FLUXER: la barra de inicio no tiene filas; si se queda las de
+      // estrenos, salen duplicadas debajo de ella.
       case HomeSectionType.mediaBar:
+        return false;
       case HomeSectionType.recentlyReleased:
         return row.rowType == HomeRowType.recentlyReleased;
       case HomeSectionType.sinceYouWatched1:
@@ -2570,9 +2573,11 @@ class HomeViewModel extends ChangeNotifier {
           rowType: HomeRowType.liveTvOnNow,
           isLoading: true,
         );
+      // FLUXER: la barra de inicio no lleva marcador de fila.
+      case HomeSectionType.mediaBar:
+        return null;
       case HomeSectionType.liveTv:
       case HomeSectionType.activeRecordings:
-      case HomeSectionType.mediaBar:
       case HomeSectionType.recentlyReleased:
         return HomeRow(
           id: 'recentlyReleased',
