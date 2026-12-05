@@ -1,5 +1,18 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.1 — Tu inicio, a tu gusto
+
+- Las filas del inicio se guardan en tu cuenta: en Ajustes → Filas de inicio
+  puedes quitar, añadir, mover y cambiar el estilo de cada una, y con
+  «Restaurar» vuelve a como venía.
+- Filas nuevas: Navidad y Halloween (en sus fechas) y Series turcas.
+- Los ajustes vienen preparados para cada aparato: móvil, ordenador y TV.
+- Sagas: las películas que no tenemos salen en blanco y negro.
+- Recargar saldo: escribes la cantidad que quieras y ves lo que vale cada plan.
+- Con varias cuentas en el mismo aparato, cada una usa solo su propia sesión.
+- De Moonfin: cada fila del inicio puede tener su propio estilo, mando de
+  juegos en Android TV, ajuste del retraso del audio, traducciones y arreglos.
+
 ## 1.4.0 — Temas, tus ajustes en tu cuenta y sagas
 
 - Nuevo tema «Fluxer», con los colores de la web de Fluxer, y temas nuevos de
