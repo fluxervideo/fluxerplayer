@@ -1,9 +1,11 @@
 // FluxerPlayer: Publicidad del inicio. Es una fila del Hub (kind «ad») con el
 // alto y el ancho de una fila normal: HTML, imagen o vídeo (sin sonido, en
 // bucle). En la tele, si el Hub da una imagen para la tele, sale esa en vez
-// del HTML. Al pulsarla puede abrir una web (no en la tele). De alto, una
-// fila, el detalle de una fila o las dos cosas. Imagen, vídeo o HTML salen
-// enteros y centrados: si no caben, se encogen sin recortarse ni estirarse.
+// del HTML o de la general; con imagen, también puede haber una propia para
+// el ordenador y otra para el móvil. Al pulsarla puede abrir una web (no en
+// la tele). El alto elegido (una fila, el detalle de una fila o las dos
+// cosas) es el máximo. Imagen, vídeo o HTML salen enteros y centrados: si no
+// caben, se encogen sin recortarse ni estirarse.
 
 import 'dart:async';
 
@@ -25,10 +27,14 @@ class FluxerAd {
     this.html,
     this.url,
     this.tvImage,
+    this.desktopImage,
+    this.mobileImage,
     this.actionUrl,
     this.height = 'row',
     this.aspect,
     this.tvAspect,
+    this.desktopAspect,
+    this.mobileAspect,
   });
 
   /// html, image o video.
@@ -36,6 +42,10 @@ class FluxerAd {
   final String? html;
   final String? url;
   final String? tvImage;
+
+  /// Con imagen: la propia del ordenador y la del móvil (si no, la general).
+  final String? desktopImage;
+  final String? mobileImage;
   final String? actionUrl;
 
   /// row, detail o row_detail.
@@ -44,6 +54,8 @@ class FluxerAd {
   /// Ancho entre alto de la imagen (y de la de la tele), si el Hub lo sabe.
   final double? aspect;
   final double? tvAspect;
+  final double? desktopAspect;
+  final double? mobileAspect;
 
   /// La clave con la que va en el elemento de la fila.
   static const rawKey = 'FluxerAd';
@@ -62,10 +74,14 @@ class FluxerAd {
       html: text('html'),
       url: text('url'),
       tvImage: text('tv_image'),
+      desktopImage: text('desktop_image'),
+      mobileImage: text('mobile_image'),
       actionUrl: raw['action'] == 'url' ? text('action_url') : null,
       height: text('height') ?? 'row',
       aspect: _positive(raw['aspect']),
       tvAspect: _positive(raw['tv_aspect']),
+      desktopAspect: _positive(raw['desktop_aspect']),
+      mobileAspect: _positive(raw['mobile_aspect']),
     );
   }
 
@@ -78,11 +94,17 @@ class FluxerAd {
   static FluxerAd? ofRow(HomeRow row) =>
       row.items.length == 1 ? fromRaw(row.items.first.rawData[rawKey]) : null;
 
-  /// La forma de la imagen que se va a ver, si se sabe.
-  double? get _shownAspect {
-    if (PlatformDetection.isTV && tvImage != null) return tvAspect;
-    return type == 'image' ? aspect : null;
+  /// La imagen que toca en este aparato, con su forma si se sabe; null si
+  /// no hay imagen (HTML o vídeo).
+  (String, double?)? get shownImage {
+    if (PlatformDetection.isTV && tvImage != null) return (tvImage!, tvAspect);
+    if (type != 'image' || url == null) return null;
+    if (PlatformDetection.useMobileUi && mobileImage != null) return (mobileImage!, mobileAspect);
+    if (PlatformDetection.useDesktopUi && desktopImage != null) return (desktopImage!, desktopAspect);
+    return (url!, aspect);
   }
+
+  double? get _shownAspect => shownImage?.$2;
 
   /// El alto de la fila del anuncio, partiendo del de una fila normal. Lo
   /// elegido en el Hub es el máximo: si la imagen ocupa todo el [width] con
@@ -124,13 +146,12 @@ class FluxerAdView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget content;
-    final tvImage = PlatformDetection.isTV ? ad.tvImage : null;
-    if (tvImage != null) {
-      content = _AdImage(url: tvImage);
+    final image = ad.shownImage;
+    if (image != null) {
+      content = _AdImage(url: image.$1);
     } else {
       content = switch (ad.type) {
         'html' when ad.html != null => _AdHtml(html: ad.html!),
-        'image' when ad.url != null => _AdImage(url: ad.url!),
         'video' when ad.url != null => _AdVideo(url: ad.url!),
         _ => const SizedBox.shrink(),
       };
