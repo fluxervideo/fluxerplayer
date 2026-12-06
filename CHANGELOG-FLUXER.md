@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.15 — Icono transparente
+
+- En Android, el icono de la app ya no lleva fondo negro.
+
 ## 1.5.0-beta.14 — Pósteres enteros
 
 - La etiqueta de tipo y calidad va debajo del póster, que ya se ve entero.
