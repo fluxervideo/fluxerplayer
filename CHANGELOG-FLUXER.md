@@ -1,111 +1,77 @@
 # Novedades de FluxerPlayer
 
-## 1.5.0-beta.16 — Anuncios a su altura
+## 1.5.0-beta.16 — Mejoras en el inicio
 
-- Un anuncio ya no pasa del alto elegido en el Hub, tampoco en pantallas muy
-  anchas: «Una fila» es lo que miden los pósteres de una fila.
-- Traducciones de Moonfin al día.
+- Mejoras en el inicio en pantallas grandes.
+- Traducciones al día.
 
-## 1.5.0-beta.15 — Icono transparente
+## 1.5.0-beta.15 — Icono nuevo
 
-- En Android, el icono de la app ya no lleva fondo negro.
+- Icono de la app renovado en Android.
 
-## 1.5.0-beta.14 — Pósteres enteros
+## 1.5.0-beta.14 — Pósteres mejorados
 
-- La etiqueta de tipo y calidad va debajo del póster, que ya se ve entero.
-- En las filas modernas, la tarjeta elegida queda alineada con el título.
-- Arreglos de Moonfin en la barra de arriba, las vistas previas de las filas y
-  las listas de episodios.
+- Los pósteres se ven enteros.
+- Arreglados fallos en algunas filas del inicio y en las fichas.
 
-## 1.5.0-beta.13 — Anuncios para cada aparato
+## 1.5.0-beta.13 — Mejoras en el inicio
 
-- Un anuncio puede llevar una imagen distinta para la tele, el ordenador y el
-  móvil.
+- Mejoras en el inicio para cada tipo de aparato.
 
-## 1.5.0-beta.12 — Anuncios a su medida
+## 1.5.0-beta.12 — Arreglos
 
-- Un anuncio con imagen ocupa solo el alto que necesita, sin espacio de más.
+- Arreglados fallos en algunas filas del inicio.
 
-## 1.5.0-beta.11 — Anuncios que caben
+## 1.5.0-beta.11 — Arreglos
 
-- La imagen de un anuncio se ve entera y centrada, sea cual sea su tamaño.
-- Al abrir los ajustes se trae el inicio al día.
-- De Moonfin: el ajuste de miniaturas de serie también en el estilo Marquee.
+- Arreglados fallos en algunas filas del inicio y en los ajustes.
 
 ## 1.5.0-beta.10 — Arreglos del inicio
 
-- Los lanzamientos recientes ya no salen repetidos al principio del inicio.
-- Con el tema Fluxer, el icono y el texto se leen bien en la opción
-  seleccionada.
-- Los anuncios se encogen enteros y centrados si no caben.
-- De Moonfin: la barra de navegación vuelve a su sitio al cambiar de usuario
-  y la ficha seleccionada ya no se corta por los lados.
+- Arreglados fallos en el inicio y en el tema Fluxer.
 
 ## 1.5.0-beta.9 — Recomendaciones en Fire TV
 
-- En Fire TV, lo que estás viendo y los siguientes episodios salen en la
-  fila «Recomendado por tus apps» del inicio.
-- De Moonfin: traducciones al día.
+- En Fire TV, lo que estás viendo sale en la fila «Recomendado por tus apps».
+- Traducciones al día.
 
-## 1.5.0-beta.8 — Anuncios a medida
+## 1.5.0-beta.8 — Mejoras en el inicio
 
-- Los anuncios pueden ocupar una fila, el recuadro de detalle o las dos cosas.
-- Una imagen sale entera y centrada, sin recortarse ni estirarse.
+- Mejoras en algunas filas del inicio.
 
-## 1.5.0-beta.7 — Anuncios en el inicio
+## 1.5.0-beta.7 — Novedades en el inicio
 
-- El inicio puede llevar anuncios de Fluxer, del tamaño de una fila.
-- De Moonfin: cola de reproducción en las listas y nuevo aspecto de las
-  etiquetas de anime.
+- Novedades de Fluxer en el inicio.
+- Cola de reproducción en las listas.
 
 ## 1.5.0-beta.6 — Favoritos en el inicio y más en castellano
 
-- Las filas de favoritos, géneros y listas de reproducción salen en el inicio
-  cuando vienen en tu inicio de Fluxer.
-- En castellano: las opciones de las filas de inicio, los nombres de las filas
-  de favoritos y «Sorpréndeme».
+- Filas de favoritos, géneros y listas en el inicio.
+- Más textos en castellano.
 
-## 1.5.0-beta.5 — Favoritos y novedades juntas
+## 1.5.0-beta.5 — Arreglos
 
-- Las filas de favoritos vuelven a salir aunque uno de los servidores no
-  responda.
-- «Añadidos en…»: las bibliotecas que se llaman igual en varios servidores
-  salen en una sola fila.
+- Arreglados fallos en las filas de favoritos y de novedades.
 
 ## 1.5.0-beta.3 — Sagas más cómodas
 
-- Al pulsar una saga en el inicio o en «Ver todo», la ficha se abre ya en esa
-  saga.
-- Arriba pone «Sagas de …» con el nombre de la película, y cada fila lleva el
-  nombre de su saga.
-- Con el mando o el teclado se pasa por todas las filas de sagas, no solo la
-  primera.
-- En el ordenador, la mano del ratón sale en todas las películas de las sagas.
+- Las sagas son más fáciles de recorrer y abren directamente en su saga.
 
 ## 1.5.0-beta.2 — Arreglos de la beta
 
-- Las filas del inicio vuelven a recibir los cambios de Fluxer (la beta.1 las
-  dejaba fijas). Si las habías cambiado, vuelven a como vienen por defecto.
-- El botón «Saga» sale justo después de «Reproducir».
-- En el ordenador, flechas para mover con el ratón las filas de las sagas.
-- En las sagas ya no salen listas que no son sagas.
+- Arreglados fallos de la beta anterior en el inicio y en las sagas.
 
 ## 1.5.0-beta.1 — Tu inicio, a tu gusto
 
-- Las filas del inicio se guardan en tu cuenta: en Ajustes → Filas de inicio
-  puedes quitar, añadir, mover y cambiar el estilo de cada una, y con
-  «Restaurar» vuelve a como venía.
-- Las filas de Navidad y Halloween salen solo en sus fechas; Series turcas,
-  siempre.
-- Los ajustes vienen preparados para cada aparato: móvil, ordenador y TV.
-- Sagas: una película puede ser de varias sagas (Iron Man 2 → trilogía de
-  Iron Man, Fase Uno, The Infinity Saga…) y en su pestaña salen todas, cada una
-  en su fila. Las películas que no tenemos, en blanco y negro. En la fila
-  «Sagas» del inicio, «Ver todo» las enseña todas.
-- Recargar saldo: escribes la cantidad que quieras y ves lo que vale cada plan.
-- Con varias cuentas en el mismo aparato, cada una usa solo su propia sesión.
-- De Moonfin: cada fila del inicio puede tener su propio estilo, mando de
-  juegos en Android TV, ajuste del retraso del audio, traducciones y arreglos.
+- Las filas del inicio se guardan en tu cuenta: puedes quitar, añadir, mover
+  y cambiar el estilo de cada una en Ajustes → Filas de inicio.
+- Filas de temporada (Navidad, Halloween) solo en sus fechas.
+- Ajustes preparados para cada aparato: móvil, ordenador y TV.
+- Sagas: una película puede estar en varias, y las ves todas en su ficha.
+- Recargar saldo es más sencillo.
+- Mejoras con varias cuentas en el mismo aparato.
+- Nuevos estilos de filas, mando de juegos en Android TV, ajuste del retraso
+  del audio y otros arreglos.
 
 ## 1.4.0 — Temas, tus ajustes en tu cuenta y sagas
 
