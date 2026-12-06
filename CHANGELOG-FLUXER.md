@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.16 — Anuncios a su altura
+
+- Un anuncio ya no pasa del alto elegido en el Hub, tampoco en pantallas muy
+  anchas: «Una fila» es lo que miden los pósteres de una fila.
+- Traducciones de Moonfin al día.
+
 ## 1.5.0-beta.15 — Icono transparente
 
 - En Android, el icono de la app ya no lleva fondo negro.
