@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.21 — Mejoras en el inicio
+
+- Los estilos de la barra de inicio «Fluxer» y «FluxerPlayer» ahora se llaman «Cartelera» y «Portada».
+- Mejoras en los avisos de estrenos.
+- Mejoras en las fichas de las series.
+
 ## 1.5.0-beta.20 — Nuevo diseño para el inicio
 
 - Nuevo diseño para la barra de inicio: «Fluxer», en Ajustes.
