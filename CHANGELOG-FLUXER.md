@@ -1,8 +1,10 @@
 # Novedades de FluxerPlayer
 
-## 1.5.0-beta.17 — Arreglos
+## 1.5.0-beta.18 — Mejoras en el inicio
 
 - Mejoras en los pósteres del inicio.
+- El inicio se mueve mejor con el ratón.
+- Mejoras en las sagas.
 - Arreglados fallos en el móvil.
 
 ## 1.5.0-beta.16 — Mejoras en el inicio
