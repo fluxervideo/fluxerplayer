@@ -5674,7 +5674,7 @@ class _ContentRowsState extends State<_ContentRows>
           height: rowHeight,
           itemExtent: squarePosterSide,
           itemSpacing: _rowItemSpacing(squarePosterSide, cardExpansion),
-          leadingPadding: _modernSpacing(row) ? _kHomeRowLabelInset : 0,
+          leadingPadding: 0, // FLUXER: la tarjeta enfocada no se va a la izquierda del título
           clipBehavior: cardExpansion ? Clip.none : Clip.hardEdge,
           padding: const EdgeInsets.fromLTRB(_kHomeRowLabelInset, 5, 20, 5),
           onIndexChanged: (_, _) {
@@ -5990,7 +5990,7 @@ class _ContentRowsState extends State<_ContentRows>
         height: rowHeight,
         itemExtent: width,
         itemSpacing: _rowItemSpacing(side, false),
-        leadingPadding: _modernSpacing(row) ? _kHomeRowLabelInset : 0,
+        leadingPadding: 0, // FLUXER: la tarjeta enfocada no se va a la izquierda del título
         clipBehavior: Clip.hardEdge,
         padding: const EdgeInsets.fromLTRB(_kHomeRowLabelInset, 5, 20, 5),
         onIndexChanged: (_, _) => _onHomeRowTileFocused(null),
@@ -6086,7 +6086,7 @@ class _ContentRowsState extends State<_ContentRows>
           height: rowHeight,
           itemExtent: squarePosterSide,
           itemSpacing: _rowItemSpacing(squarePosterSide, cardExpansion),
-          leadingPadding: _modernSpacing(row) ? _kHomeRowLabelInset : 0,
+          leadingPadding: 0, // FLUXER: la tarjeta enfocada no se va a la izquierda del título
           clipBehavior: cardExpansion ? Clip.none : Clip.hardEdge,
           padding: EdgeInsets.fromLTRB(
             _kHomeRowLabelInset,
@@ -6328,7 +6328,7 @@ class _ContentRowsState extends State<_ContentRows>
               : lockedRowHeight,
           itemExtent: firstCardWidth,
           itemSpacing: itemSpacing,
-          leadingPadding: isRowsV2 ? _kHomeRowLabelInset : 0,
+          leadingPadding: 0, // FLUXER: la tarjeta enfocada no se va a la izquierda del título
           glide: glide,
           clipBehavior: (isRowsV2 || cardExpansion) ? Clip.none : Clip.hardEdge,
           padding: EdgeInsets.fromLTRB(
