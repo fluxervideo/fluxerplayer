@@ -1068,6 +1068,9 @@ class _ContentRowsState extends State<_ContentRows>
   static const _focusHandoffCurve = Curves.easeOutSine;
   static const _mediaBarFadeDuration = Duration(milliseconds: 220);
   static const double _activeRowRecalcDistance = 48.0;
+
+  /// FLUXER: último movimiento de la rueda o del touchpad.
+  DateTime? _fluxerPointerScrollTime;
   static const double _rowsCacheExtent = 600.0;
   // Where the rows rested when the running d-pad moves began, and the cache
   // extent those moves have shrunk the rows to. See [_onScroll].
@@ -4280,19 +4283,36 @@ class _ContentRowsState extends State<_ContentRows>
         !PlatformDetection.useMobileUi &&
         widget.prefs.get(UserPreferences.fullScreenRows);
 
+    // FLUXER: con la rueda o el touchpad, la barra de arriba se queda (y no
+    // se activa ninguna fila) mientras se vea más de un cuarto de ella; al
+    // subir vuelve en ese mismo punto. Con el mando o el teclado, como antes.
+    final fluxerPointerScroll = isDesktop &&
+        (_scrollController.glideTarget != null ||
+            (_fluxerPointerScrollTime != null &&
+                DateTime.now().difference(_fluxerPointerScrollTime!) <
+                    const Duration(milliseconds: 400)));
+    final fluxerBarCounts = fluxerPointerScroll &&
+        _isMediaBarIncluded() &&
+        !_isBannerMode();
+    final fluxerHoldBar =
+        fluxerBarCounts && offset < _mediaBarExtent() * 0.75;
+
     final shouldUpdateActiveRow = isDesktop &&
         _rowTopOffsets.isNotEmpty &&
         _scrollController.hasClients &&
         (_activeFocusedRowIndex == null ||
             (offset - _lastActiveRowOffsetUpdate).abs() >=
                 _activeRowRecalcDistance ||
-            offset <= 0);
+            offset <= 0 ||
+            (fluxerBarCounts && fluxerHoldBar != (_activeFocusedRowIndex == null)));
     if (shouldUpdateActiveRow) {
       _lastActiveRowOffsetUpdate = offset;
       double minDiff = double.infinity;
       int? closestRowIndex;
 
-      if (_isMediaBarIncluded()) {
+      if (fluxerHoldBar) {
+        minDiff = -1; // FLUXER: la barra manda; ninguna fila gana.
+      } else if (_isMediaBarIncluded() && !fluxerBarCounts) {
         final mediaBarDiff = offset.abs();
         if (mediaBarDiff < minDiff) {
           minDiff = mediaBarDiff;
@@ -5253,9 +5273,12 @@ class _ContentRowsState extends State<_ContentRows>
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => _markUserGesture(),
+      // FLUXER: el touchpad cuenta como la rueda para la barra de arriba.
+      onPointerPanZoomUpdate: (_) => _fluxerPointerScrollTime = DateTime.now(),
       onPointerSignal: (pointerSignal) {
         if (pointerSignal is PointerScrollEvent) {
           _lastMouseWheelTime = DateTime.now();
+          _fluxerPointerScrollTime = DateTime.now(); // FLUXER
           // A wheel tick is the user taking over, so the delayed realign on
           // return must not fight it.
           _returnScrollRowId = null;
