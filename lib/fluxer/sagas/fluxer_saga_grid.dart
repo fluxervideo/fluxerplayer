@@ -16,9 +16,23 @@ import '../fluxer_strings.dart';
 import 'fluxer_sagas.dart';
 
 class FluxerSagaGrid extends StatefulWidget {
-  const FluxerSagaGrid({super.key, required this.saga, this.beforeOpen});
+  const FluxerSagaGrid({
+    super.key,
+    required this.saga,
+    this.beforeOpen,
+    this.firstFocusNode,
+    this.onUpFromTop,
+    this.onLeftEdge,
+  });
 
   final FluxerSaga saga;
+
+  /// El foco de la primera película (para bajar a ella desde la pestaña).
+  final FocusNode? firstFocusNode;
+
+  /// Con las flechas, al salir por arriba o por la izquierda.
+  final VoidCallback? onUpFromTop;
+  final VoidCallback? onLeftEdge;
 
   /// Antes de abrir una película (la página de la saga se cierra).
   final VoidCallback? beforeOpen;
@@ -28,6 +42,50 @@ class FluxerSagaGrid extends StatefulWidget {
 }
 
 class _FluxerSagaGridState extends State<FluxerSagaGrid> {
+  final _nodes = <String, FocusNode>{};
+
+  @override
+  void dispose() {
+    for (final node in _nodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  FocusNode _named(String key) => _nodes.putIfAbsent(key, FocusNode.new);
+
+  FocusNode _node(int index) => (index == 0 ? widget.firstFocusNode : null) ?? _named('part-$index');
+
+  /// Flechas: por la rejilla y, desde la última fila, a las demás sagas.
+  KeyEventResult _onKey(int index, int columns, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final count = widget.saga.parts.length;
+    final column = index % columns;
+    final others = widget.saga.others;
+    VoidCallback? action;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft:
+        action = column > 0 ? _node(index - 1).requestFocus : widget.onLeftEdge;
+      case LogicalKeyboardKey.arrowRight:
+        action = column < columns - 1 && index < count - 1 ? _node(index + 1).requestFocus : () {};
+      case LogicalKeyboardKey.arrowUp:
+        action = index >= columns ? _node(index - columns).requestFocus : widget.onUpFromTop;
+      case LogicalKeyboardKey.arrowDown:
+        if (index ~/ columns < (count - 1) ~/ columns) {
+          action = _node((index + columns).clamp(0, count - 1)).requestFocus;
+        } else if (others.isNotEmpty && others.first.parts.isNotEmpty) {
+          action = _named(
+            FluxerOtherSagas.nodeKey(others.first, column.clamp(0, others.first.parts.length - 1)),
+          ).requestFocus;
+        }
+      default:
+        return KeyEventResult.ignored;
+    }
+    if (action == null) return KeyEventResult.ignored;
+    action();
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -44,17 +102,32 @@ class _FluxerSagaGridState extends State<FluxerSagaGrid> {
               spacing: gap,
               runSpacing: 16,
               children: [
-                for (final part in widget.saga.parts)
-                  FluxerSagaPartCard(
-                    saga: widget.saga,
-                    part: part,
-                    width: width,
-                    beforeOpen: widget.beforeOpen,
-                    onChanged: () => setState(() {}),
+                for (final (index, part) in widget.saga.parts.indexed)
+                  Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    onKeyEvent: (_, event) => _onKey(index, columns, event),
+                    child: FluxerSagaPartCard(
+                      saga: widget.saga,
+                      part: part,
+                      width: width,
+                      focusNode: _node(index),
+                      beforeOpen: widget.beforeOpen,
+                      onChanged: () => setState(() {}),
+                    ),
                   ),
               ],
             ),
-            FluxerOtherSagas(saga: widget.saga, cardWidth: width, beforeOpen: widget.beforeOpen),
+            FluxerOtherSagas(
+              saga: widget.saga,
+              cardWidth: width,
+              beforeOpen: widget.beforeOpen,
+              nodeFor: _named,
+              onUpFromTop: widget.saga.parts.isEmpty
+                  ? widget.onUpFromTop
+                  : () => _node((widget.saga.parts.length - 1) ~/ columns * columns).requestFocus(),
+              onLeftEdge: widget.onLeftEdge,
+            ),
           ],
         );
       },

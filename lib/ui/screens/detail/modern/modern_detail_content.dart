@@ -249,6 +249,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
   final FocusNode _detailsTabFocusNode = FocusNode(debugLabel: 'detailsTabContent');
   final FocusNode _castFirstFocusNode = FocusNode(debugLabel: 'castFirst');
   final FocusNode _crewFirstFocusNode = FocusNode(debugLabel: 'crewFirst');
+  final FocusNode _fluxerSagaFirstFocusNode = FocusNode(debugLabel: 'fluxerSagaFirst'); // FLUXER:
   final FocusNode _studiosFirstFocusNode = FocusNode(debugLabel: 'studiosFirst');
   final FocusNode _chaptersFirstFocusNode = FocusNode(debugLabel: 'chaptersFirst');
   final FocusNode _similarFirstFocusNode = FocusNode(debugLabel: 'similarFirst');
@@ -715,6 +716,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
     _detailsTabFocusNode.dispose();
     _castFirstFocusNode.dispose();
     _crewFirstFocusNode.dispose();
+    _fluxerSagaFirstFocusNode.dispose(); // FLUXER:
     _studiosFirstFocusNode.dispose();
     _chaptersFirstFocusNode.dispose();
     _similarFirstFocusNode.dispose();
@@ -879,6 +881,9 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
           switch (tab.id) {
             case 'cast':
               _castFirstFocusNode.requestFocus();
+              break;
+            case 'fluxer_saga': // FLUXER: a la primera película de la saga
+              _fluxerSagaFirstFocusNode.requestFocus();
               break;
             case 'crew':
               _crewFirstFocusNode.requestFocus();
@@ -1324,7 +1329,16 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
         return [
           // FLUXER: pestaña «Saga» la primera.
           if (_fluxerSaga case final saga?)
-            _ModernTab('fluxer_saga', FluxerStrings.of(context).saga, (_, _) => FluxerSagaGrid(saga: saga)),
+            _ModernTab('fluxer_saga', FluxerStrings.of(context).saga, (_, _) => FluxerSagaGrid(
+              saga: saga,
+              firstFocusNode: _fluxerSagaFirstFocusNode,
+              onUpFromTop: _focusSelectedTab,
+              onLeftEdge: () {
+                if (widget.prefs.get(UserPreferences.navbarPosition) == NavbarPosition.left) {
+                  NavigationLayout.focusNavbarNotifier.value?.call();
+                }
+              },
+            )),
           if (hasCast) cast,
           if (hasCrew) crew,
           if (hasStudios) studios,
