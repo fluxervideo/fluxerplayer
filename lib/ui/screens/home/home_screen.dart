@@ -3428,8 +3428,15 @@ class _ContentRowsState extends State<_ContentRows>
         totalHeight += (classicPadding - 10.0).clamp(0.0, 120.0);
       }
     }
-    // FLUXER: el alto de la publicidad lo dice el Hub.
-    if (FluxerAd.ofRow(row) case final ad?) totalHeight = ad.rowHeight(totalHeight, desktopScale);
+    // FLUXER: el alto de la publicidad lo dice el Hub (como máximo).
+    if (FluxerAd.ofRow(row) case final ad?) {
+      totalHeight = ad.rowHeight(
+        totalHeight,
+        desktopScale,
+        width: _fluxerAdWidth ?? (MediaQuery.sizeOf(context).width - _fluxerAdPadding.horizontal),
+        padding: _fluxerAdPadding.vertical,
+      );
+    }
     _staticRowHeightCache[rowIndex] = totalHeight;
     return totalHeight;
   }
@@ -5852,6 +5859,11 @@ class _ContentRowsState extends State<_ContentRows>
   /// a card to start one.
   // FLUXER: la publicidad ocupa lo que una fila normal; con el mando se pasa
   // por ella como por las demás.
+  static const _fluxerAdPadding = EdgeInsets.fromLTRB(_kHomeRowLabelInset, 8, 20, 8);
+
+  /// El ancho del anuncio en el último repintado.
+  double? _fluxerAdWidth;
+
   Widget _fluxerBuildAdRow(
     HomeRow row,
     FluxerAd ad,
@@ -5860,7 +5872,7 @@ class _ContentRowsState extends State<_ContentRows>
     required List<HomeRow> rows,
   }) {
     final height = _staticRowHeight(rowIndex);
-    const padding = EdgeInsets.fromLTRB(_kHomeRowLabelInset, 8, 20, 8);
+    const padding = _fluxerAdPadding;
     return RepaintBoundary(
       child: SizedBox(
         key: _rowContainerKey(rowIndex),
@@ -5868,6 +5880,14 @@ class _ContentRowsState extends State<_ContentRows>
         child: LayoutBuilder(
           builder: (context, constraints) {
             final width = (constraints.maxWidth - padding.horizontal).clamp(0.0, double.infinity);
+            // Con otro ancho cambia el alto que necesita la imagen.
+            if (_fluxerAdWidth == null || (width - _fluxerAdWidth!).abs() > 1) {
+              _fluxerAdWidth = width;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                setState(_invalidateStaticRowHeightCache);
+              });
+            }
             return LockedFocusRow<FluxerAd>(
               key: _rowKey(rowIndex),
               items: [ad],

@@ -20,7 +20,16 @@ import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/platform_detection.dart';
 
 class FluxerAd {
-  const FluxerAd({required this.type, this.html, this.url, this.tvImage, this.actionUrl, this.height = 'row'});
+  const FluxerAd({
+    required this.type,
+    this.html,
+    this.url,
+    this.tvImage,
+    this.actionUrl,
+    this.height = 'row',
+    this.aspect,
+    this.tvAspect,
+  });
 
   /// html, image o video.
   final String type;
@@ -31,6 +40,10 @@ class FluxerAd {
 
   /// row, detail o row_detail.
   final String height;
+
+  /// Ancho entre alto de la imagen (y de la de la tele), si el Hub lo sabe.
+  final double? aspect;
+  final double? tvAspect;
 
   /// La clave con la que va en el elemento de la fila.
   static const rawKey = 'FluxerAd';
@@ -51,19 +64,40 @@ class FluxerAd {
       tvImage: text('tv_image'),
       actionUrl: raw['action'] == 'url' ? text('action_url') : null,
       height: text('height') ?? 'row',
+      aspect: _positive(raw['aspect']),
+      tvAspect: _positive(raw['tv_aspect']),
     );
+  }
+
+  static double? _positive(Object? value) {
+    final number = value is num ? value.toDouble() : double.tryParse('$value');
+    return number != null && number > 0 ? number : null;
   }
 
   /// La publicidad de una fila del inicio, o null si no lo es.
   static FluxerAd? ofRow(HomeRow row) =>
       row.items.length == 1 ? fromRaw(row.items.first.rawData[rawKey]) : null;
 
-  /// El alto de la fila del anuncio, partiendo del de una fila normal.
-  double rowHeight(double row, double desktopScale) => switch (height) {
-        'detail' => carouselPanelHeight(desktopScale) + 16,
-        'row_detail' => row + carouselPanelGap(desktopScale) + carouselPanelHeight(desktopScale),
-        _ => row,
-      };
+  /// La forma de la imagen que se va a ver, si se sabe.
+  double? get _shownAspect {
+    if (PlatformDetection.isTV && tvImage != null) return tvAspect;
+    return type == 'image' ? aspect : null;
+  }
+
+  /// El alto de la fila del anuncio, partiendo del de una fila normal. Lo
+  /// elegido en el Hub es el máximo: si la imagen ocupa todo el [width] con
+  /// menos alto, la fila se queda en ese alto (más [padding]).
+  double rowHeight(double row, double desktopScale, {double? width, double padding = 16}) {
+    final max = switch (height) {
+      'detail' => carouselPanelHeight(desktopScale) + 16,
+      'row_detail' => row + carouselPanelGap(desktopScale) + carouselPanelHeight(desktopScale),
+      _ => row,
+    };
+    final shape = _shownAspect;
+    if (shape == null || width == null || width <= 0) return max;
+    final fitted = width / shape + padding;
+    return fitted < max ? fitted : max;
+  }
 
   /// En la tele no hay navegador: no se abre nada.
   bool get hasAction => actionUrl != null && !PlatformDetection.isTV;
