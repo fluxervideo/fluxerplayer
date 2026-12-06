@@ -2899,6 +2899,20 @@ class _ContentRowsState extends State<_ContentRows>
         : maxImageHeight;
   }
 
+  /// FLUXER: alto de la banda bajo los pósteres de la fila (0 si no lleva).
+  double _fluxerBandExtent(HomeRow row, PosterSize posterSize, UserPreferences prefs) {
+    if (!_fluxerStripInRow(row)) return 0.0;
+    final platformScale = homeRowPlatformScale(_desktopUiScaleFactor());
+    if (isHomeRowModern(row, prefs)) {
+      return FluxerPosterBand.heightFor(modernImageHeight(posterSize, platformScale) * 2 / 3);
+    }
+    final rowImageType = isSeerrFilterRow(row) ? ImageType.thumb : homeRowImageTypeForRow(row, prefs);
+    final hasPoster = row.items.any((i) => aspectRatioForRowItem(i, row, rowImageType) < 1);
+    return hasPoster
+        ? FluxerPosterBand.heightFor(posterSize.portraitHeight.toDouble() * platformScale * 2 / 3)
+        : 0.0;
+  }
+
   bool _isBookshelfMode() {
     final mode = UserPreferences.normalizeMediaBarMode(
       widget.prefs.get(UserPreferences.mediaBarMode),
@@ -3391,6 +3405,7 @@ class _ContentRowsState extends State<_ContentRows>
         }
         maxCardHeight += _classicRowPadding(row, prefs);
       }
+      maxCardHeight += _fluxerBandExtent(row, posterSize, prefs); // FLUXER
       final headroom = _focusHeadroom(
         maxImageHeight,
         prefs.get(UserPreferences.cardFocusExpansion),
@@ -4538,6 +4553,7 @@ class _ContentRowsState extends State<_ContentRows>
           : maxImageHeight +
                 (_classicCardMetadataFor(row) * metadataScale) +
                 _classicRowPadding(row, prefs);
+      final maxCardHeightWithBand = maxCardHeight + _fluxerBandExtent(row, posterSize, prefs); // FLUXER
       final headroom = _focusHeadroom(
         maxImageHeight,
         prefs.get(UserPreferences.cardFocusExpansion),
@@ -4548,7 +4564,7 @@ class _ContentRowsState extends State<_ContentRows>
           ? (row.id == 'mdblist_watching_now' ? 26.0 : 18.0) * metadataScale
           : 0.0;
       return _libraryRowExtent(
-        maxCardHeight + headroom,
+        maxCardHeightWithBand + headroom,
         metadataScale: metadataScale,
       ) + subtitleHeight;
     }
@@ -6244,6 +6260,7 @@ class _ContentRowsState extends State<_ContentRows>
           (classicCardCaptionHeight * metadataScale);
     }
 
+    maxCardHeight += _fluxerBandExtent(row, posterSize, prefs); // FLUXER
     final rowPadding = 5.0 * metadataScale;
     final topPadding =
         rowPadding + _focusHeadroom(maxImageHeight, cardExpansion);

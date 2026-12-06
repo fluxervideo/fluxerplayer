@@ -633,6 +633,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       !_vm.isPlaylistBrowse &&
       _gridBaseAspectRatio() < 1;
 
+  /// FLUXER: alto de la banda bajo un póster de [width] de ancho (0 si no va).
+  double _fluxerBandExtent(double width) => _fluxerBand ? FluxerPosterBand.heightFor(width) : 0.0;
+
   double _gridBaseAspectRatio() {
     if (_vm.isMusicBrowse || _vm.isPlaylistBrowse) return 1.0;
     if (_vm.isFilterBrowse) return _selectedImageAspectRatio();
@@ -1580,9 +1583,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             crossAxisCount;
         final ar = _gridBaseAspectRatio();
         final desktopTextScale = MediaQuery.textScalerOf(context).scale(1.0);
-        final textHeight = _showCardTitles
+        final textHeight = (_showCardTitles
             ? (_hasSubtitles ? 50.0 : 26.0) * desktopTextScale
-            : 0.0;
+            : 0.0) + _fluxerBandExtent(cellWidth); // FLUXER: banda bajo el póster
         final imageHeight = cellWidth / ar;
         final cellHeight = imageHeight + textHeight;
         final childAspectRatio = cellWidth / cellHeight;
@@ -1982,9 +1985,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     final ar = _gridBaseAspectRatio();
     final watchedBehavior = _prefs.get(UserPreferences.watchedIndicatorBehavior);
     final desktopTextScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final textHeight = _showCardTitles
+    final textHeight = (_showCardTitles
         ? (_hasSubtitles ? 42.0 : 24.0) * desktopTextScale
-        : 0.0;
+        : 0.0) + _fluxerBandExtent(cardWidth); // FLUXER: banda bajo el póster
     final rowCardHeight = cardWidth / ar + textHeight;
     final rowContainerHeight = rowCardHeight + _kGroupedRowFocusPadding;
 
@@ -2072,7 +2075,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             ? MediaCard.focusGap(cellWidth)
             : 12.0;
         final targetImageHeight = cellWidth / ar;
-        final targetCellHeight = targetImageHeight + textHeight;
+        final targetCellHeight = targetImageHeight + textHeight + _fluxerBandExtent(cellWidth); // FLUXER
 
         final availableHeight =
             constraints.maxHeight - vertPadding - bottomPadding;
@@ -2089,7 +2092,12 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
           actualImageHeight = targetImageHeight;
         } else {
           actualCellHeight = (availableHeight - (rowCount - 1) * spacing) / rowCount;
-          actualImageHeight = (actualCellHeight - textHeight).clamp(40.0, 1000.0);
+          // FLUXER: la banda depende del ancho, que sale del alto del póster.
+          var imageHeight = actualCellHeight - textHeight - _fluxerBandExtent(cellWidth);
+          for (var i = 0; i < 3; i++) {
+            imageHeight = actualCellHeight - textHeight - _fluxerBandExtent(imageHeight * ar);
+          }
+          actualImageHeight = imageHeight.clamp(40.0, 1000.0);
         }
         final actualCellWidth = actualImageHeight * ar;
         final childAspectRatio = actualCellHeight / actualCellWidth;
