@@ -106,7 +106,8 @@ class FluxerAd {
 
   double? get _shownAspect => shownImage?.$2;
 
-  /// El alto de la fila del anuncio, partiendo del de una fila normal. Lo
+  /// El alto de la fila del anuncio, partiendo de [row], lo que miden los
+  /// pósteres de una fila normal (con el margen del anuncio). Lo
   /// elegido en el Hub es el máximo: si la imagen ocupa todo el [width] con
   /// menos alto, la fila se queda en ese alto (más [padding]).
   double rowHeight(double row, double desktopScale, {double? width, double padding = 16}) {

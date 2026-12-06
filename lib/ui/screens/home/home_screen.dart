@@ -3443,10 +3443,15 @@ class _ContentRowsState extends State<_ContentRows>
         totalHeight += (classicPadding - 10.0).clamp(0.0, 120.0);
       }
     }
-    // FLUXER: el alto de la publicidad lo dice el Hub (como máximo).
+    // FLUXER: el alto de la publicidad lo dice el Hub (como máximo). «Una
+    // fila» es lo que miden sus pósteres, sin el hueco de detalles y márgenes
+    // de una fila moderna (en pantallas anchas la imagen llegaba a ese hueco).
     if (FluxerAd.ofRow(row) case final ad?) {
+      final posterHeight = isRowsV2
+          ? modernImageHeight(posterSize, platformScale)
+          : posterSize.portraitHeight.toDouble() * platformScale;
       totalHeight = ad.rowHeight(
-        totalHeight,
+        posterHeight + _fluxerAdPadding.vertical,
         desktopScale,
         width: _fluxerAdWidth ?? (MediaQuery.sizeOf(context).width - _fluxerAdPadding.horizontal),
         padding: _fluxerAdPadding.vertical,
