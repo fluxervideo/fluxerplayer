@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.13 — Anuncios para cada aparato
+
+- Un anuncio puede llevar una imagen distinta para la tele, el ordenador y el
+  móvil.
+
 ## 1.5.0-beta.12 — Anuncios a su medida
 
 - Un anuncio con imagen ocupa solo el alto que necesita, sin espacio de más.
