@@ -322,6 +322,7 @@ class _MediaBarSettingsScreenState extends State<MediaBarSettingsScreen> {
                   title: l10n.mediaBarMode,
                   description: l10n.mediaBarModeDescription,
                   icon: Icons.featured_play_list,
+                  fluxerBadges: {UserPreferences.mediaBarModeFluxer: FluxerStrings.of(context).onlyFluxerPlayer}, // FLUXER:
                   options: {
                     UserPreferences.mediaBarModeFluxer: FluxerStrings.of(context).mediaBarFluxer, // FLUXER:
                     UserPreferences.mediaBarModeMoonfin: FluxerStrings.of(context).mediaBarMoonfin, // FLUXER:

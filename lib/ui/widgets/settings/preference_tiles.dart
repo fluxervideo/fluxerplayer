@@ -643,6 +643,7 @@ Future<T?> showSettingsPicker<T>(
   required T current,
   required String Function(T value) labelOf,
   String? Function(T value)? subtitleOf,
+  String? Function(T value)? fluxerBadgeOf, // FLUXER:
   Widget Function(T value)? leadingOf,
   void Function(T value, int index)? onTry,
 }) {
@@ -664,6 +665,7 @@ Future<T?> showSettingsPicker<T>(
             child: SettingsPickerOption(
               label: labelOf(v),
               subtitle: subtitleOf?.call(v),
+              fluxerBadge: fluxerBadgeOf?.call(v), // FLUXER:
               leading: leadingOf?.call(v),
               selected: v == current,
               autofocus: i == autofocusIndex,
@@ -715,6 +717,7 @@ class SettingsPickerDialog extends StatelessWidget {
 class SettingsPickerOption extends StatelessWidget {
   final String label;
   final String? subtitle;
+  final String? fluxerBadge; // FLUXER: «Exclusivo de FluxerPlayer», destacado
   final Widget? leading;
   final bool selected;
   final bool autofocus;
@@ -724,6 +727,7 @@ class SettingsPickerOption extends StatelessWidget {
     super.key,
     required this.label,
     this.subtitle,
+    this.fluxerBadge,
     this.leading,
     required this.selected,
     this.autofocus = false,
@@ -771,7 +775,24 @@ class SettingsPickerOption extends StatelessWidget {
                 color: ink,
               ),
             ),
-            subtitle: subtitle == null
+            subtitle: fluxerBadge != null // FLUXER:
+                ? Row(
+                    spacing: 4,
+                    children: [
+                      Icon(Icons.star_rounded, size: 16, color: invert ? ink : AppColorScheme.accent),
+                      Flexible(
+                        child: Text(
+                          fluxerBadge!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: invert ? ink : AppColorScheme.accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : subtitle == null
                 ? null
                 : Text(
                     subtitle!,
@@ -1067,9 +1088,11 @@ class StringPickerPreferenceTile extends StatefulWidget {
   final String? description;
   final IconData? icon;
   final Map<String, String> options;
+  final Map<String, String> fluxerBadges; // FLUXER:
   final VoidCallback? onChanged;
 
   const StringPickerPreferenceTile({
+    this.fluxerBadges = const {},
     super.key,
     required this.preference,
     required this.title,
@@ -1185,6 +1208,7 @@ class _StringPickerPreferenceTileState
       values: widget.options.keys.toList(),
       current: current,
       labelOf: (v) => widget.options[v]!,
+      fluxerBadgeOf: (v) => widget.fluxerBadges[v], // FLUXER:
       onTry: preview == null
           ? null
           : (value, index) => preview.tryValue(key, value, index: index),

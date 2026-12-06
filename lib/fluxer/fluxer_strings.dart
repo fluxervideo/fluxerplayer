@@ -89,7 +89,8 @@ class FluxerStrings {
   String get featured => _t('Destacados', 'Featured');
   String get mediaBarFluxer => _t('Cartelera', 'Billboard');
   String get mediaBarMoonfin => _t('Portada', 'Cover');
-  String get mediaBarFluxerHint => _t('Fondo grande y una franja con los pósteres', 'Large backdrop and a strip of posters');
+  String get onlyFluxerPlayer => _t('Exclusivo de FluxerPlayer', 'Only on FluxerPlayer');
+  String get mediaBarFluxerHint => _t('Exclusivo de FluxerPlayer. Fondo grande y una franja con los pósteres', 'Only on FluxerPlayer. Large backdrop and a strip of posters');
   // El nombre de la saga es el de Wikidata, tal cual («trilogía de Iron Man»).
   String sagaLine(String name, int position, int total) =>
       _t('$name · $position de $total', '$name · $position of $total');
