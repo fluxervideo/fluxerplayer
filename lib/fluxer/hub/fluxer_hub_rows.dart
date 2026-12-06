@@ -13,6 +13,7 @@ import 'package:server_core/server_core.dart';
 import '../../preference/home_rows.dart';
 import '../../preference/home_section_config.dart';
 import '../../preference/preference_constants.dart';
+import '../home/fluxer_detail_style.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_hub_home.dart';
 import 'fluxer_servers.dart';
@@ -72,6 +73,10 @@ class FluxerHubRows {
   static bool cantRemove(HomeSectionConfig section) => active && (_rowOf(section)?.lockRemove ?? false);
 
   static bool cantMove(HomeSectionConfig section) => active && (_rowOf(section)?.lockMove ?? false);
+
+  /// El estilo de la página de detalles que fija la fila, o null.
+  static DetailScreenStyle? detailStyle(HomeSectionConfig? section) =>
+      section == null || !active ? null : FluxerDetailStyle.parse(_rowOf(section)?.detailStyle);
 
   static bool cantStyle(HomeSectionConfig section) => active && (_rowOf(section)?.lockStyle ?? false);
 
@@ -175,13 +180,14 @@ class FluxerHubRows {
 }
 
 class _Row {
-  _Row(this.key, this.lockRemove, this.lockMove, this.lockStyle, this.customized);
+  _Row(this.key, this.lockRemove, this.lockMove, this.lockStyle, this.customized, this.detailStyle);
 
   final String key;
   final bool lockRemove;
   final bool lockMove;
   final bool lockStyle;
   final bool customized;
+  final String? detailStyle;
 }
 
 /// El inicio del Hub traducido para una dirección de servidor.
@@ -213,6 +219,7 @@ class _Built {
         locks['move'] == true,
         locks['style'] == true,
         row['customized'] == true,
+        row['detail_style'] as String?,
       );
       if (enabled) {
         final style = HomeRowEntry.fromJson(row['style']);

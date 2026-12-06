@@ -119,7 +119,9 @@ import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../fluxer/ads/fluxer_ad.dart'; // FLUXER:
+import '../../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
+import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
@@ -6443,7 +6445,7 @@ class _ContentRowsState extends State<_ContentRows>
           } else if (item.serverId == 'seerr') {
             _navigateToSeerrItem(context, item);
           } else {
-            _openItem(item);
+            _openItem(item, row: row);
           }
         },
         itemBuilder: (ctx, item, idx, isFocused) {
@@ -6566,7 +6568,7 @@ class _ContentRowsState extends State<_ContentRows>
                     } else if (item.serverId == 'seerr') {
                       _navigateToSeerrItem(context, item);
                     } else {
-                      _openItem(item);
+                      _openItem(item, row: row);
                     }
                   }
 
@@ -7402,17 +7404,21 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   /// Opens [item]'s details, first asking which server when several hold it.
-  void _openItem(AggregatedItem item) => openPickedCopy(
+  void _openItem(AggregatedItem item, {HomeRow? row}) => openPickedCopy(
     context,
     item,
     (copy) {
       FluxerSagas.noteOpening(item); // FLUXER: una saga abre su ficha en la saga
       context.push(
-        Destinations.itemOrPhoto(
-          copy.id,
-          serverId: copy.serverId,
-          type: copy.type,
-          channelId: copy.channelId,
+        // FLUXER: con el estilo de ficha que fija la fila en el Hub, si lo hay.
+        FluxerDetailStyle.withStyle(
+          Destinations.itemOrPhoto(
+            copy.id,
+            serverId: copy.serverId,
+            type: copy.type,
+            channelId: copy.channelId,
+          ),
+          row == null ? null : FluxerHubRows.detailStyle(homeRowSection(row, widget.prefs)),
         ),
         extra: copy,
       );

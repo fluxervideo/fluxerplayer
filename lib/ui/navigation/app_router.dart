@@ -92,6 +92,7 @@ import '../screens/watch_party/watch_together_route.dart';
 import '../../fluxer/fluxer_routes.dart'; // FLUXER:
 import '../../fluxer/theme/fluxer_theme_picker.dart'; // FLUXER: elegir tema
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
+import '../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
 
 const _authRoutes = {
   fluxerLoginPath, // FLUXER:
@@ -176,8 +177,12 @@ Page<void> _detailPage(
   GoRouterState state,
   Widget Function({bool quickLook}) screen,
 ) {
+  // FLUXER: con el estilo que fija la fila del inicio, si lo hay.
   final quickLook =
-      GetIt.instance<UserPreferences>().effectiveDetailScreenStyle ==
+      FluxerDetailStyle.effective(
+            GetIt.instance<UserPreferences>(),
+            state.uri.queryParameters[FluxerDetailStyle.queryKey],
+          ) ==
           DetailScreenStyle.quickLook &&
       state.uri.queryParameters['full'] != 'true';
   if (!quickLook) {
@@ -558,6 +563,7 @@ final appRouter = GoRouter(
           contextSeasonId: contextSeasonId,
           quickLook: quickLook,
           libraryId: libraryId,
+          fluxerDetailStyle: state.uri.queryParameters[FluxerDetailStyle.queryKey], // FLUXER:
           // Autoplay starts from the full item, so it waits for it.
           cardItem: autoPlay || state.extra is! AggregatedItem
               ? null

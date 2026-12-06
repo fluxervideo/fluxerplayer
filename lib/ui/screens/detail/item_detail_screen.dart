@@ -168,6 +168,7 @@ import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_report_dialog.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_saga_grid.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
+import '../../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
 
 const _textShadows = [Shadow(blurRadius: 4, color: Colors.black54)];
 
@@ -342,6 +343,9 @@ class ItemDetailScreen extends StatefulWidget {
   /// item loads. A link or a reload has none and loads by id alone.
   final AggregatedItem? cardItem;
 
+  /// FLUXER: el estilo que fija la fila del inicio desde la que se abrió.
+  final String? fluxerDetailStyle;
+
   const ItemDetailScreen({
     super.key,
     required this.itemId,
@@ -352,6 +356,7 @@ class ItemDetailScreen extends StatefulWidget {
     this.quickLook = false,
     this.libraryId,
     this.cardItem,
+    this.fluxerDetailStyle,
   });
 
   @override
@@ -639,7 +644,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
   /// Quick Look's full page is Modern.
   DetailScreenStyle get _style {
     if (widget.quickLook) return DetailScreenStyle.quickLook;
-    final style = _prefs.effectiveDetailScreenStyle;
+    final style = FluxerDetailStyle.effective(_prefs, widget.fluxerDetailStyle); // FLUXER:
     return style == DetailScreenStyle.quickLook
         ? DetailScreenStyle.modern
         : style;
@@ -6249,7 +6254,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   String? _fluxerSagaFor;
 
   FluxerSaga? _fluxerSagaButton(AggregatedItem item, UserPreferences prefs) {
-    final style = prefs.get(UserPreferences.detailScreenStyle);
+    final style = context.findAncestorStateOfType<_ItemDetailScreenState>()?._style ?? prefs.get(UserPreferences.detailScreenStyle);
     if (style == DetailScreenStyle.modern || style == DetailScreenStyle.frost) return null;
     if (_fluxerSagaFor != item.id) {
       _fluxerSagaFor = item.id;
