@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.20 — Nuevo diseño para el inicio
+
+- Nuevo diseño para la barra de inicio: «Fluxer», en Ajustes.
+- Las fichas se abren con más suavidad.
+- Traducciones al día.
+
 ## 1.5.0-beta.19 — Arreglos
 
 - Arreglados fallos con el mando.
