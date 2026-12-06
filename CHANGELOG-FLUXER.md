@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.14 — Pósteres enteros
+
+- La etiqueta de tipo y calidad va debajo del póster, que ya se ve entero.
+- En las filas modernas, la tarjeta elegida queda alineada con el título.
+- Arreglos de Moonfin en la barra de arriba, las vistas previas de las filas y
+  las listas de episodios.
+
 ## 1.5.0-beta.13 — Anuncios para cada aparato
 
 - Un anuncio puede llevar una imagen distinta para la tele, el ordenador y el
