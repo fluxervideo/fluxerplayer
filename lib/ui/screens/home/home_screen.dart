@@ -5479,7 +5479,10 @@ class _ContentRowsState extends State<_ContentRows>
                       );
                     }
 
-                    final contentHeight = _rowContentHeight(row, posterSize, prefs);
+                    // FLUXER: la publicidad mide lo suyo, no lo de una fila.
+                    final contentHeight = FluxerAd.ofRow(row) != null
+                        ? _staticRowHeight(rowIndex)
+                        : _rowContentHeight(row, posterSize, prefs);
                     final targetExtent = rowExtents[rowIndex];
                     final isRowsV2 = isHomeRowModern(row, prefs);
                     final extraTopPadding = isRowsV2
