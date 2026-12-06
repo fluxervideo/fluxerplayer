@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.19 — Arreglos
+
+- Arreglados fallos con el mando.
+- Traducciones al día.
+
 ## 1.5.0-beta.18 — Mejoras en el inicio
 
 - Mejoras en los pósteres del inicio.
