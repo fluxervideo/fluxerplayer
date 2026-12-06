@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.12 — Anuncios a su medida
+
+- Un anuncio con imagen ocupa solo el alto que necesita, sin espacio de más.
+
 ## 1.5.0-beta.11 — Anuncios que caben
 
 - La imagen de un anuncio se ve entera y centrada, sea cual sea su tamaño.
