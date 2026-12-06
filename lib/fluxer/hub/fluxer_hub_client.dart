@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../auth/repositories/session_repository.dart';
+import '../fluxer_build_info.dart';
 import '../fluxer_config.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
@@ -26,7 +27,8 @@ class FluxerHubClient {
       baseUrl: '$fluxerHubUrl/api/app/',
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 15),
-      headers: const {'Accept': 'application/json'},
+      // La versión, para las filas del inicio solo para la beta.
+      headers: const {'Accept': 'application/json', 'X-Fluxer-Version': fluxerVersion},
     ),
   );
 
