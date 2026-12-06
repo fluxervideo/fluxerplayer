@@ -104,7 +104,11 @@ class StripBarView extends StatelessWidget {
     return AnimatedOpacity(
       opacity: tabsVisible || hasPlayer ? 1 : 0,
       duration: const Duration(milliseconds: 200),
-      child: Column(
+      // FLUXER: oculta, la barra invisible no se queda con los toques (tapaba
+      // el botón de volver arriba).
+      child: IgnorePointer(
+        ignoring: !tabsVisible && !hasPlayer,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -128,6 +132,7 @@ class StripBarView extends StatelessWidget {
             ),
           surface,
         ],
+        ),
       ),
     );
   }
