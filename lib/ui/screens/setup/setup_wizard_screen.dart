@@ -549,7 +549,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         FluxerStrings.of(context).mediaBarFluxerHint,
       ),
       UserPreferences.mediaBarModeMoonfin: (
-        l10n.mediaBarModeMoonfin,
+        FluxerStrings.of(context).mediaBarMoonfin, // FLUXER:
         l10n.setupMediaBarMoonfinHint,
       ),
       UserPreferences.mediaBarModeMakd: (

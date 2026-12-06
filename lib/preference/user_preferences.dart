@@ -1572,8 +1572,16 @@ class UserPreferences extends ChangeNotifier {
     }
   }
 
+  // FLUXER: los nombres que se ven también valen. Se guardan siempre los de
+  // antes (fluxer y moonfin), que son los que entienden las demás versiones.
+  static const _fluxerMediaBarNames = {
+    'cartelera': mediaBarModeFluxer,
+    'portada': mediaBarModeMoonfin,
+  };
+
   static String normalizeMediaBarMode(String? mode) {
-    final normalized = (mode ?? '').trim().toLowerCase();
+    final name = (mode ?? '').trim().toLowerCase();
+    final normalized = _fluxerMediaBarNames[name] ?? name; // FLUXER:
     if (mediaBarModeValues.contains(normalized)) {
       return normalized;
     }

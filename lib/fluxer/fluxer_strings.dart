@@ -87,7 +87,8 @@ class FluxerStrings {
 
   // Barra de inicio de estilo Fluxer.
   String get featured => _t('Destacados', 'Featured');
-  String get mediaBarFluxer => 'Fluxer';
+  String get mediaBarFluxer => _t('Cartelera', 'Billboard');
+  String get mediaBarMoonfin => _t('Portada', 'Cover');
   String get mediaBarFluxerHint => _t('Fondo grande y una franja con los pósteres', 'Large backdrop and a strip of posters');
   // El nombre de la saga es el de Wikidata, tal cual («trilogía de Iron Man»).
   String sagaLine(String name, int position, int total) =>
