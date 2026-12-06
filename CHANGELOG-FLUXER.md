@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0-beta.11 — Anuncios que caben
+
+- La imagen de un anuncio se ve entera y centrada, sea cual sea su tamaño.
+- Al abrir los ajustes se trae el inicio al día.
+- De Moonfin: el ajuste de miniaturas de serie también en el estilo Marquee.
+
 ## 1.5.0-beta.10 — Arreglos del inicio
 
 - Los lanzamientos recientes ya no salen repetidos al principio del inicio.
