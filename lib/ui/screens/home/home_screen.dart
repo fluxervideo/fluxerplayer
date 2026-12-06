@@ -125,6 +125,7 @@ import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
+import '../../../fluxer/media_bar/fluxer_media_bar_widget.dart'; // FLUXER:
 
 Color get _homeBackground => AppColorScheme.background;
 
@@ -2746,6 +2747,11 @@ class _ContentRowsState extends State<_ContentRows>
       return screenHeight * 0.65;
     }
 
+    // FLUXER: en el móvil de pie, que quepan los datos y los pósteres.
+    if (_isFluxerMode() && PlatformDetection.useMobileUi && screenWidth <= screenHeight) {
+      return math.max(screenHeight * 0.72, 460.0);
+    }
+
     if (!PlatformDetection.useMobileUi) {
       return screenHeight;
     }
@@ -2929,6 +2935,10 @@ class _ContentRowsState extends State<_ContentRows>
     );
     return mode == UserPreferences.mediaBarModeBanner;
   }
+
+  bool _isFluxerMode() => // FLUXER:
+      UserPreferences.normalizeMediaBarMode(widget.prefs.get(UserPreferences.mediaBarMode)) ==
+      UserPreferences.mediaBarModeFluxer;
 
   bool _isAyaMode() {
     final mode = UserPreferences.normalizeMediaBarMode(
@@ -5387,6 +5397,22 @@ class _ContentRowsState extends State<_ContentRows>
                                                       autoPlay: true,
                                                     ),
                                                   ),
+                                                )
+                                              : _isFluxerMode() // FLUXER:
+                                              ? FluxerMediaBar(
+                                                  viewModel: widget.mediaBarViewModel,
+                                                  prefs: prefs,
+                                                  height: mediaBarHeight,
+                                                  externallyPaused:
+                                                      barPaused ||
+                                                      !mediaBarVisible ||
+                                                      _activePreviewKey != null,
+                                                  focusNode: _mediaBarFocusNode,
+                                                  onNavigateDown: _moveFocusFromMediaBarToRows,
+                                                  onNavigateUp: _navigateFromMediaBarToNavbar,
+                                                  onNavigateLeft: navbarIsLeft
+                                                      ? _navigateFromMediaBarToNavbar
+                                                      : null,
                                                 )
                                               : MediaBar(
                                                   viewModel: widget.mediaBarViewModel,

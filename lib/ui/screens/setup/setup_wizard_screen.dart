@@ -26,6 +26,7 @@ import '../../widgets/settings/preference_tiles.dart';
 import 'moonbase_install_dialog.dart';
 import 'setup_wizard_gate.dart';
 import 'setup_wizard_previews.dart';
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 
 /// The first thing a new user sees after signing in.
 ///
@@ -542,6 +543,11 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
 
   List<_SetupOption> _mediaBarOptions(AppLocalizations l10n) {
     final modes = {
+      // FLUXER:
+      UserPreferences.mediaBarModeFluxer: (
+        FluxerStrings.of(context).mediaBarFluxer,
+        FluxerStrings.of(context).mediaBarFluxerHint,
+      ),
       UserPreferences.mediaBarModeMoonfin: (
         l10n.mediaBarModeMoonfin,
         l10n.setupMediaBarMoonfinHint,

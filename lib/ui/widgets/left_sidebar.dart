@@ -1071,6 +1071,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     // the one kept from before would be stale.
     final featured =
         mediaBarMode == UserPreferences.mediaBarModeOff ||
+            mediaBarMode == UserPreferences.mediaBarModeFluxer || // FLUXER:
             mediaBarMode == UserPreferences.mediaBarModeBanner
         ? null
         : MediaBar.featuredSlide.value;

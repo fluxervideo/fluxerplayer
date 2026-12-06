@@ -35,6 +35,7 @@ class UserPreferences extends ChangeNotifier {
   static const mediaBarModeGallery = 'gallery';
   static const mediaBarModeBanner = 'banner';
   static const mediaBarModeAya = 'aya';
+  static const mediaBarModeFluxer = 'fluxer'; // FLUXER:
   static const mediaBarModeOff = 'off';
   static const mediaBarModeValues = <String>{
     mediaBarModeMoonfin,
@@ -43,6 +44,7 @@ class UserPreferences extends ChangeNotifier {
     mediaBarModeGallery,
     mediaBarModeBanner,
     mediaBarModeAya,
+    mediaBarModeFluxer, // FLUXER:
     mediaBarModeOff,
   };
 

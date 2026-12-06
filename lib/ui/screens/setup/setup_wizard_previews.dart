@@ -67,6 +67,7 @@ import '../detail/frost/frost_detail_content.dart' show frostStageSize;
 import '../detail/marquee/marquee_bulbs.dart';
 import '../detail/marquee/marquee_theme.dart';
 import '../home/home_backdrop.dart';
+import '../../../fluxer/media_bar/fluxer_media_bar_view.dart'; // FLUXER:
 
 /// The artwork behind every preview, shared with the home screen.
 ///
@@ -504,6 +505,14 @@ Widget _mediaBarModePreview(
     child: _galleryBar(context, items),
   ),
   UserPreferences.mediaBarModeBanner => _bannerBar(context, items),
+  // FLUXER:
+  UserPreferences.mediaBarModeFluxer => Align(
+    alignment: Alignment.topCenter,
+    child: SizedBox(
+      height: _designSize().height * (_phone ? 0.72 : 1) - rowPeek,
+      child: FluxerMediaBarView(items: items, index: 0, focused: true),
+    ),
+  ),
   UserPreferences.mediaBarModeAya => Padding(
     padding: EdgeInsets.only(bottom: rowPeek),
     child: _ayaBar(context, items),
