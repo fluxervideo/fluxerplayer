@@ -2904,13 +2904,10 @@ class _ContentRowsState extends State<_ContentRows>
     if (!_fluxerStripInRow(row)) return 0.0;
     final platformScale = homeRowPlatformScale(_desktopUiScaleFactor());
     if (isHomeRowModern(row, prefs)) {
-      return FluxerPosterBand.heightFor(modernImageHeight(posterSize, platformScale) * 2 / 3);
+      return FluxerPosterBand.heightForImage(modernImageHeight(posterSize, platformScale));
     }
-    final rowImageType = isSeerrFilterRow(row) ? ImageType.thumb : homeRowImageTypeForRow(row, prefs);
-    final hasPoster = row.items.any((i) => aspectRatioForRowItem(i, row, rowImageType) < 1);
-    return hasPoster
-        ? FluxerPosterBand.heightFor(posterSize.portraitHeight.toDouble() * platformScale * 2 / 3)
-        : 0.0;
+    // Las tarjetas apaisadas también la llevan: se reserva la de la imagen más alta.
+    return FluxerPosterBand.heightForImage(_rowImageHeight(row, posterSize, prefs));
   }
 
   bool _isBookshelfMode() {

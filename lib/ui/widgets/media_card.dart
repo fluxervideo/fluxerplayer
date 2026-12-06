@@ -837,14 +837,15 @@ class _CardImage extends StatelessWidget {
     final bannerInset = seerrStyle == SeerrBadgeStyle.banner
         ? kSeerrStatusBannerHeight
         : 0.0;
-    // FLUXER: banda de tipo y calidad al pie (solo pósteres verticales).
-    final fluxerBandId = aspectRatio < 1 && !isCircular ? fluxerInfoItemId : null;
+    // FLUXER: banda de tipo y calidad al pie, también en la tarjeta que se
+    // agranda apaisada (se estira a lo ancho con el mismo alto).
+    final fluxerBandId = !isCircular ? fluxerInfoItemId : null;
 
     // FLUXER: la banda va debajo del póster, que se ve entero: la tarjeta
     // crece lo que mide la banda (las filas reservan ese alto).
     return LayoutBuilder(builder: (context, box) {
       final bandH = fluxerBandId != null && box.maxWidth.isFinite
-          ? FluxerPosterBand.heightFor(box.maxWidth)
+          ? FluxerPosterBand.heightForImage(box.maxWidth / aspectRatio)
           : 0.0;
       return AspectRatio(
       aspectRatio: bandH > 0

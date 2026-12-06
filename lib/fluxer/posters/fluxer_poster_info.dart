@@ -168,6 +168,11 @@ class FluxerPosterBand extends StatefulWidget {
   /// Alto de la banda para un póster de [width] de ancho.
   static double heightFor(double width) => (width * 0.13).clamp(16.0, 26.0);
 
+  /// Alto de la banda bajo una imagen de [imageHeight] de alto: el de un
+  /// póster vertical de ese alto, también si la tarjeta es apaisada (la que
+  /// se agranda), para que no cambie al agrandarse.
+  static double heightForImage(double imageHeight) => heightFor(imageHeight * 2 / 3);
+
   @override
   State<FluxerPosterBand> createState() => _FluxerPosterBandState();
 }
@@ -239,7 +244,7 @@ class FluxerPosterBandView extends StatelessWidget {
     };
     return LayoutBuilder(
       builder: (context, c) {
-        final h = FluxerPosterBand.heightFor(c.maxWidth);
+        final h = c.hasBoundedHeight ? c.maxHeight : FluxerPosterBand.heightFor(c.maxWidth);
         return Container(
           height: h,
           width: double.infinity,
