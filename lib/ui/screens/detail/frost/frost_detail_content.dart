@@ -46,6 +46,7 @@ import '../../../../util/original_title.dart';
 import '../../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../../fluxer/sagas/fluxer_saga_grid.dart'; // FLUXER:
 import '../../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
+import '../detail_hold.dart';
 
 enum _Tab {
   overview,
@@ -956,6 +957,8 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       imageUrl: url,
       fit: BoxFit.cover,
       alignment: alignment,
+      sourceAspectRatio: 16 / 9,
+      priority: ImageFetchPriority.high,
       errorWidget: (_, _, _) => const SizedBox.shrink(),
     );
   }
@@ -1170,9 +1173,11 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           navbarTop: navbarIsTop,
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.15,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [window, toolbar, tabBar],
+            child: DetailHold(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [window, toolbar, tabBar],
+              ),
             ),
           ),
         ),
