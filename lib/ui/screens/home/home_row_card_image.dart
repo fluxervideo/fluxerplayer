@@ -104,6 +104,10 @@ String? resolvePrimaryImageUrl(
   int? maxHeight,
   int? maxWidth,
 }) {
+  // FLUXER: la portada de la saga, elegida en el Hub.
+  final sagaPoster = item.rawData['FluxerSagaPoster'];
+  if (sagaPoster is String) return sagaPoster;
+
   String? primary(String? id, String? tag) {
     if (id == null || tag == null) return null;
     return imageApi.getPrimaryImageUrl(

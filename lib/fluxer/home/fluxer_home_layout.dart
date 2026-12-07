@@ -248,6 +248,7 @@ class FluxerHomeLayout {
         'Name': saga['name'] ?? item['Name'],
         'FluxerSaga': true,
         'FluxerSagaId': saga['id'],
+        if (saga['poster_url'] case final String poster when poster.isNotEmpty) 'FluxerSagaPoster': poster,
         'FluxerSagaAvailable': saga['available'],
         'FluxerSagaTotal': saga['total'],
       };

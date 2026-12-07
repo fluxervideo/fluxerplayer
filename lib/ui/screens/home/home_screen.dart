@@ -4727,7 +4727,9 @@ class _ContentRowsState extends State<_ContentRows>
     final key =
         '${item.serverId}|${item.id}|${item.rawData['MediaType']}'
         '|${imageType.index}|${height.round()}'
-        '|$useSeriesThumbs|${requestScale.toStringAsFixed(2)}|$isMyMediaRow';
+        '|$useSeriesThumbs|${requestScale.toStringAsFixed(2)}|$isMyMediaRow'
+        // FLUXER: una saga y su película tienen el mismo id y otra imagen.
+        '|${item.rawData['FluxerSagaPoster']}';
     final cached = _rowImageUrlCache[key];
     if (cached != null || _rowImageUrlCache.containsKey(key)) {
       return cached;

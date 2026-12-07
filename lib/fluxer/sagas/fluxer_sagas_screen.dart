@@ -77,6 +77,7 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
   double get _targetWidth => _scale * _posterSize.portraitHeight * _aspectRatio;
 
   String? _image(MediaServerClient client, Map<String, dynamic> item, int maxWidth) {
+    if (item['FluxerSagaPoster'] case final String poster) return poster;
     final tags = (item['ImageTags'] as Map?) ?? const {};
     final primary = tags['Primary'] as String?;
     if (primary == null) return null;
