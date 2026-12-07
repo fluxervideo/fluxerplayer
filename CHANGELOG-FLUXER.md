@@ -1,7 +1,8 @@
 # Novedades de FluxerPlayer
 
-## 1.6.0-beta.4 — Sakura, a tu gusto
+## 1.6.0-beta.5 — Sagas y Sakura, a tu gusto
 
+- Al entrar en una saga, ahora se ve su portada de fondo.
 - En el efecto «Sakura» puedes elegir el tamaño de los pétalos.
 
 ## 1.6.0-beta.3 — Mejoras en las sagas

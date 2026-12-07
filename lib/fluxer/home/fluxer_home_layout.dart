@@ -221,6 +221,17 @@ class FluxerHomeLayout {
     return list;
   }
 
+  /// La portada de la saga [id] elegida en el Hub, o null.
+  static Future<String?> sagaPoster(int id) async {
+    try {
+      final sagas = _sagasCache?.$2 ?? await _sagas().timeout(const Duration(seconds: 4));
+      final poster = sagas.where((s) => s['id'] == id).firstOrNull?['poster_url'];
+      return poster is String && poster.isNotEmpty ? poster : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Cada saga es la película por la que se entra, con el nombre de la saga
   /// (al abrirla, su pestaña «Saga»). Solo las del servidor de [client], de
   /// las [homeSagasLimit] más populares.

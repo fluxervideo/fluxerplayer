@@ -17,6 +17,7 @@ import '../../preference/user_preferences.dart';
 import '../../ui/navigation/destinations.dart';
 import '../fluxer_strings.dart';
 import '../home/fluxer_detail_style.dart';
+import '../home/fluxer_home_layout.dart';
 import '../hub/fluxer_hub_home.dart';
 import 'fluxer_saga_list_view.dart';
 import 'fluxer_sagas.dart';
@@ -81,11 +82,16 @@ class _FluxerSagaListState extends State<FluxerSagaList> {
   }
 
   Future<void> _load({bool fresh = false}) async {
-    final saga = await FluxerSagas.loadByTmdb(widget.tmdbId, fresh: fresh);
+    final (loaded, poster) = await (
+      FluxerSagas.loadByTmdb(widget.tmdbId, fresh: fresh),
+      FluxerHomeLayout.sagaPoster(widget.sagaId),
+    ).wait;
     if (!mounted) return;
+    final saga = loaded == null ? null : FluxerSagas.focus(loaded, widget.sagaId);
+    if (saga != null && saga.id == widget.sagaId) saga.posterUrl = poster;
     setState(() {
       _loading = false;
-      if (saga != null) _saga = FluxerSagas.focus(saga, widget.sagaId);
+      if (saga != null) _saga = saga;
     });
   }
 

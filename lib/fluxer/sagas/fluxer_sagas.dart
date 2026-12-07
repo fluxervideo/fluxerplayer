@@ -106,6 +106,9 @@ class FluxerSaga {
   int get requestsLeft => _requests.left;
   set requestsLeft(int value) => _requests.left = value;
 
+  /// La portada elegida en el Hub, si tiene.
+  String? posterUrl;
+
   /// Las demás sagas de la película (de la más pequeña a la más grande).
   List<FluxerSaga> others = const [];
 

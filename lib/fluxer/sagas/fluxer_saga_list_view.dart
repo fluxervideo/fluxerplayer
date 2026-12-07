@@ -1,6 +1,7 @@
 // FluxerPlayer: lo que se ve en «SagaList» (fluxer_saga_list.dart). En la tele
 // y el ordenador, a la izquierda la saga y la película elegida sobre su fondo,
-// y a la derecha la lista; en el móvil, la saga arriba y la lista debajo.
+// y a la derecha la lista; en el móvil, la saga arriba y la lista debajo. Si la
+// saga tiene portada se entra con ella de fondo, sin ninguna película elegida.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -56,12 +57,15 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
 
   /// La elegida: las películas y, detrás, las demás sagas.
   late int _index = FluxerSagaListView.nextIndex(_parts);
+  /// En la portada: aún no hay ninguna elegida.
+  late bool _onCover = _cover != null;
   String? _backdrop;
   Timer? _backdropWait;
   bool _placed = false;
   double _rowHeight = 0;
   double _headerHeight = 0;
 
+  String? get _cover => _parts.isEmpty ? null : widget.saga.posterUrl;
   List<FluxerSagaPart> get _parts => widget.saga.parts;
   List<FluxerSaga> get _others => widget.saga.others;
   int get _count => _parts.length + _others.length;
@@ -82,6 +86,8 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   @override
   void didUpdateWidget(FluxerSagaListView old) {
     super.didUpdateWidget(old);
+    if (_cover == null) _onCover = false;
+    if (_onCover) _index = FluxerSagaListView.nextIndex(_parts);
     _index = _index.clamp(0, math.max(0, _count - 1));
   }
 
@@ -98,8 +104,12 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
 
   void _select(int index, {bool scroll = true}) {
     if (index < 0 || index >= _count) return;
-    if (index != _index) {
-      setState(() => _index = index);
+    if (index != _index || _onCover) {
+      if (_onCover) _listNode.requestFocus();
+      setState(() {
+        _index = index;
+        _onCover = false;
+      });
       // Pasando rápido no se carga el fondo de cada una.
       _backdropWait?.cancel();
       final url = _part?.backdropUrl;
@@ -110,6 +120,18 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
       }
     }
     if (scroll) _reveal();
+  }
+
+  void _showCover() {
+    _backdropWait?.cancel();
+    setState(() {
+      _onCover = true;
+      _index = FluxerSagaListView.nextIndex(_parts);
+    });
+    _reveal();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _buttonNode.requestFocus();
+    });
   }
 
   /// La elegida, en el centro de la lista.
@@ -141,13 +163,21 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
     final key = event.logicalKey;
     if (!event.isActionable) return KeyEventResult.ignored;
     if (key.isDownKey) {
-      _select(_index + 1);
+      _select(_onCover ? _index : _index + 1);
     } else if (key.isUpKey) {
-      _select(_index - 1);
+      if (_index == 0 && !_onCover && _cover != null) {
+        _showCover();
+      } else if (!_onCover) {
+        _select(_index - 1);
+      }
     } else if (key.isLeftKey) {
       _buttonNode.requestFocus();
     } else if (key.pageDirection != 0) {
-      _select((_index + key.pageDirection * 5).clamp(0, _count - 1));
+      if (!_onCover) {
+        _select((_index + key.pageDirection * 5).clamp(0, _count - 1));
+      } else if (key.pageDirection > 0) {
+        _select(_index);
+      }
     } else if (!key.isRightKey) {
       return KeyEventResult.ignored;
     }
@@ -157,7 +187,12 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   KeyEventResult _onButtonKey(FocusNode node, KeyEvent event) {
     final key = event.logicalKey;
     if (!event.isActionable || !key.isDirectional) return KeyEventResult.ignored;
-    if (key.isRightKey) _listNode.requestFocus();
+    if (_onCover && (key.isRightKey || key.isDownKey)) {
+      // De la portada, a la que le toca.
+      _select(_index);
+    } else if (key.isRightKey) {
+      _listNode.requestFocus();
+    }
     return KeyEventResult.handled;
   }
 
@@ -184,13 +219,13 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _reveal(jump: true);
-        _listNode.requestFocus();
+        (_onCover ? _buttonNode : _listNode).requestFocus();
       });
     }
     return Stack(
       fit: StackFit.expand,
       children: [
-        Positioned.fill(right: panelWidth - slant, child: _backdropImage()),
+        Positioned.fill(right: panelWidth - slant, child: _backdropImage(cover: _onCover)),
         Positioned(
           left: 0,
           top: 0,
@@ -263,7 +298,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
         _summary(16 * s),
         SizedBox(height: 16 * s),
         Expanded(
-          child: LayoutBuilder(
+          child: _onCover ? _coverSide(s) : LayoutBuilder(
             builder: (context, room) {
               final text = 16.5 * s;
               final line = MediaQuery.textScalerOf(context).scale(text) * 1.4;
@@ -323,8 +358,21 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
     );
   }
 
-  Widget _backdropImage() {
+  /// En la portada, solo el botón de la película que le toca.
+  Widget _coverSide(double s) => Align(
+        alignment: Alignment.bottomLeft,
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: _onButtonKey,
+          child: _button(s, focusNode: _buttonNode, withTitle: true),
+        ),
+      );
+
+  /// El fondo de la elegida o la portada de la saga.
+  Widget _backdropImage({bool cover = false, bool tall = false}) {
     final url = _backdrop;
+    cover = cover && _cover != null;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -332,7 +380,17 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
           duration: const Duration(milliseconds: 450),
           layoutBuilder: (current, previous) =>
               Stack(fit: StackFit.expand, children: [...previous, ?current]),
-          child: url == null
+          child: cover
+              ? BoundedNetworkImage(
+                  key: const ValueKey('cover'),
+                  // Es vertical: de TMDb, algo más grande que la de las tarjetas.
+                  imageUrl: _cover!.replaceFirst('image.tmdb.org/t/p/w500/', 'image.tmdb.org/t/p/w780/'),
+                  alignment: const Alignment(0, -0.4),
+                  minWidth: 500,
+                  maxWidth: 1280,
+                  errorBuilder: (_, _, _) => ColoredBox(color: _bg),
+                )
+              : url == null
               ? ColoredBox(key: const ValueKey(''), color: _bg)
               : BoundedNetworkImage(
                   key: ValueKey(url),
@@ -348,12 +406,12 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                _bg.withValues(alpha: 0.82),
-                _bg.withValues(alpha: 0.5),
-                _bg.withValues(alpha: 0.5),
-                _bg.withValues(alpha: 0.96),
+                _bg.withValues(alpha: cover ? (tall ? 0.3 : 0.75) : 0.82),
+                _bg.withValues(alpha: cover ? 0.1 : 0.5),
+                _bg.withValues(alpha: cover ? (tall ? 0.45 : 0.1) : 0.5),
+                _bg.withValues(alpha: cover ? (tall ? 0.96 : 0.6) : 0.96),
               ],
-              stops: const [0, 0.4, 0.5, 0.95],
+              stops: cover && !tall ? const [0.1, 0.5, 0.75, 1] : (cover ? const [0, 0.25, 0.5, 0.9] : const [0, 0.4, 0.5, 0.95]),
             ),
           ),
         ),
@@ -372,7 +430,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
         SliverToBoxAdapter(
           child: Stack(
             children: [
-              Positioned.fill(child: _backdropImage()),
+              Positioned.fill(child: _backdropImage(cover: true, tall: true)),
               Padding(
                 padding: EdgeInsets.fromLTRB(side, top + 4, side, 18),
                 child: Column(
@@ -387,7 +445,12 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
                         icon: const Icon(Icons.arrow_back),
                       ),
                     ),
-                    SizedBox(height: math.min(96, box.maxHeight * 0.1)),
+                    // Con portada, sitio para verla.
+                    SizedBox(
+                      height: _cover == null
+                          ? math.min(96, box.maxHeight * 0.1)
+                          : (box.maxHeight * 0.32).clamp(96.0, 340.0),
+                    ),
                     _title(eyebrow: 13, name: 29),
                     const SizedBox(height: 12),
                     _progress(5),
@@ -526,7 +589,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
     final row = _ListRow(
       key: ValueKey(i),
       scale: s,
-      selected: wide && i == _index,
+      selected: wide && !_onCover && i == _index,
       focused: wide && _listNode.hasFocus,
       onTap: () {
         if (wide) _select(i, scroll: false);

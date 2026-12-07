@@ -82,6 +82,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+    testWidgets('con portada cabe en $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app(sample()..posterUrl = '/no-existe.jpg'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('con el mando: baja, abre, y a la izquierda reproduce', (tester) async {
@@ -108,5 +116,43 @@ void main() {
     }
     await press(LogicalKeyboardKey.enter);
     expect(opened, ['open 3', 'open 5', 'play 5', 'saga 1']);
+  });
+
+  testWidgets('con portada: se entra por ella, baja a la que toca y se vuelve subiendo', (tester) async {
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(app(saga([part(1, played: true), part(2), part(3)])..posterUrl = '/no-existe.jpg'));
+    await tester.pumpAndSettle();
+    opened.clear();
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    int? selected() => [
+          for (var i = 0; i < 3; i++)
+            if (tester.widgetList<Semantics>(find.byType(Semantics)).any((w) =>
+                w.properties.selected == true && w.properties.label == 'Película número ${i + 1} de la saga'))
+              i + 1,
+        ].firstOrNull;
+
+    expect(selected(), isNull);
+    await press(LogicalKeyboardKey.enter); // en la portada: el botón de la que le toca
+    await press(LogicalKeyboardKey.arrowUp);
+    expect(selected(), isNull);
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(selected(), 2);
+    await press(LogicalKeyboardKey.enter);
+    await press(LogicalKeyboardKey.arrowUp);
+    expect(selected(), 1);
+    await press(LogicalKeyboardKey.arrowUp);
+    expect(selected(), isNull);
+    await press(LogicalKeyboardKey.enter);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(selected(), 2);
+    expect(opened, ['play 2', 'open 2', 'play 2']);
+    semantics.dispose();
   });
 }
