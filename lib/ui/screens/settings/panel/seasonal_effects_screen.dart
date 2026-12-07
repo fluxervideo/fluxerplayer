@@ -17,6 +17,7 @@ class _SeasonalEffectsScreen extends StatelessWidget {
                 preference: UserPreferences.seasonalSurprise,
                 title: l10n.settingsSeasonalSurprise,
                 icon: Icons.auto_awesome,
+                fluxerBadges: {UserPreferences.seasonalSakura: FluxerStrings.of(context).onlyFluxerPlayer}, // FLUXER:
                 options: {
                   UserPreferences.seasonalNone: l10n.none,
                   UserPreferences.seasonalSnow: l10n.snow,
