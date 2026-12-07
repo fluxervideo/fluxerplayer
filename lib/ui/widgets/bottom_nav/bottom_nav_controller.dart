@@ -110,7 +110,7 @@ class BottomNavController extends ChangeNotifier {
 
   BottomNavTabGates get gates => BottomNavTabGates.fromPreferences(
         _prefs,
-        seerrAvailable: _pluginSync?.seerrAvailable ?? false,
+        seerrAvailable: _pluginSync?.seerrEntryAvailable ?? false,
         calendarAvailable: _pluginSync?.calendarAvailable ?? false,
       );
 
@@ -202,7 +202,7 @@ class BottomNavController extends ChangeNotifier {
         _librarySourceSignature(),
         _prefs.get(UserPreferences.navbarColor),
         _prefs.get(UserPreferences.navbarOpacity),
-        _pluginSync?.seerrAvailable ?? false,
+        _pluginSync?.seerrEntryAvailable ?? false,
         _pluginSync?.calendarAvailable ?? false,
         FluxerTopics.available, // FLUXER:
       ].join('|');
