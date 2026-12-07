@@ -133,7 +133,7 @@ void main() {
         SeasonalEffect.sakura,
         SeasonalDensity.normal,
         random: math.Random(7),
-        sakuraScale: 3,
+        sakuraScale: 6,
       )..resize(_width, _height);
       var total = 0;
       var frames = 0;

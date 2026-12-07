@@ -33,6 +33,11 @@ class FluxerStrings {
           _ => 'Favoritos: $what',
         }
       : 'Favorite $what';
+  String get topics => _t('Temáticas', 'Themes');
+  String get noTopics => _t('No hay temáticas ahora mismo.', 'No themes right now.');
+  String get topicsLoadFailed => _t('No se han podido cargar las temáticas.', 'The themes could not be loaded.');
+  String get topicTitlesFailed => _t('No se han podido cargar los títulos.', 'The titles could not be loaded.');
+  String get noTopicTitles => _t('No hay títulos ahora mismo.', 'No titles right now.');
   String get noPlatforms => _t('No hay plataformas ahora mismo.', 'No platforms right now.');
   String titlesCount(int n) => _t(n == 1 ? '1 título' : '$n títulos', n == 1 ? '1 title' : '$n titles');
   String get signInWithFluxer => _t('Entrar con Fluxer', 'Sign in with Fluxer');
@@ -92,9 +97,14 @@ class FluxerStrings {
   String get sakuraLarge => _t('Grande', 'Large');
   String get sakuraSuper => _t('Súper grande', 'Extra large');
   String get sakuraUltra => _t('Ultra grande', 'Ultra large');
+  String get sakuraGiant => _t('Gigante', 'Giant');
 
   // Barra de inicio de estilo Fluxer.
   String get featured => _t('Destacados', 'Featured');
+  String get watchNow => _t('Ver ahora', 'Watch now');
+  String get moreInfo => _t('Más info', 'More info');
+  String get mediaBarSlider => 'Kayrousel';
+  String get mediaBarSliderHint => _t('Exclusivo de FluxerPlayer. Imagen con botones y los destacados debajo, sin llenar la pantalla', 'Only on FluxerPlayer. Artwork with buttons and the featured titles below, without filling the screen');
   String get mediaBarFluxer => _t('Cartelera', 'Billboard');
   String get mediaBarMoonfin => _t('Portada', 'Cover');
   String get onlyFluxerPlayer => _t('Exclusivo de FluxerPlayer', 'Only on FluxerPlayer');
@@ -134,8 +144,6 @@ class FluxerStrings {
   String get sagaLoadFailed => _t('No se ha podido abrir la saga.', 'Could not open the saga.');
   String sagaMovies(int n) => _t(n == 1 ? '1 película' : '$n películas', n == 1 ? '1 movie' : '$n movies');
   String sagaWatched(int n) => _t(n == 1 ? '1 vista' : '$n vistas', '$n watched');
-  String get sagaOthers => _t('También en estas sagas', 'Also in these sagas');
-  String get sagaOpen => _t('Ver saga', 'View saga');
   String get sagaPlay => _t('Reproducir', 'Play');
   String get sagaResume => _t('Continuar', 'Resume');
   String get sagaMoreInfo => _t('Más información', 'More info');

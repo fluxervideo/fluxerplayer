@@ -363,6 +363,18 @@ class FluxerHubClient {
     return list is List ? list.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList() : const [];
   }
 
+  /// Los grupos y subgrupos de «Temáticas». Null si no se han podido leer.
+  Future<List<Map<String, dynamic>>?> topics() => _topicList('topics', 'topics');
+
+  /// Los títulos de un subgrupo de «Temáticas», como los de una lista.
+  Future<List<Map<String, dynamic>>?> topicTitles(String path) => _topicList('topics/$path', 'items');
+
+  Future<List<Map<String, dynamic>>?> _topicList(String path, String key) async {
+    final response = await _request((options) => _dio.get<Map<String, dynamic>>(path, options: options));
+    final list = response?.data?[key];
+    return list is List ? list.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList() : null;
+  }
+
   /// Guarda los ajustes de este perfil en este tipo de aparato.
   Future<bool> savePlayerSettings(String profile, Map<String, dynamic> settings) async {
     final response = await _request(

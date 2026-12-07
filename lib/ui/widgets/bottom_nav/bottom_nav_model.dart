@@ -1,6 +1,7 @@
 import '../../../preference/bottom_nav_tabs.dart';
 import '../../navigation/destinations.dart';
 import '../../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 
 enum BottomNavItemKind { home, tab, you }
 
@@ -83,6 +84,7 @@ bool bottomNavTabMatchesRoute(BottomNavTab tab, String route) {
     BottomNavTab.discover => under('/seerr'),
     BottomNavTab.calendar => under(Destinations.calendar),
     BottomNavTab.fluxerPlatforms => route == FluxerPlatformsScreen.route, // FLUXER:
+    BottomNavTab.fluxerTopics => route == FluxerTopicsScreen.route, // FLUXER:
   };
 }
 

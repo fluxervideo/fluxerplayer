@@ -63,6 +63,7 @@ class _SeasonalEffectsScreen extends StatelessWidget {
                     FluxerSakura.large: FluxerStrings.of(context).sakuraLarge,
                     FluxerSakura.superLarge: FluxerStrings.of(context).sakuraSuper,
                     FluxerSakura.ultraLarge: FluxerStrings.of(context).sakuraUltra,
+                    FluxerSakura.giant: FluxerStrings.of(context).sakuraGiant,
                   },
                 ),
               if (PlatformDetection.isTV || PlatformDetection.isDesktop)

@@ -127,8 +127,6 @@ class _FluxerSagaListState extends State<FluxerSagaList> {
               onBack: _back,
               onOpen: _open,
               onPlay: (part) => _open(part, play: part.available),
-              onOpenSaga: (other) =>
-                  _push(FluxerSagaList.location(other.id, widget.tmdbId, detailStyle: widget.detailStyle)),
             )
           : Center(
               child: _loading

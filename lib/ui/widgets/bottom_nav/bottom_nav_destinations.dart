@@ -20,6 +20,7 @@ import 'bottom_nav_model.dart';
 import 'bottom_nav_tab.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 
 String bottomNavTabLabel(AppLocalizations l10n, BottomNavTab tab) =>
     switch (tab) {
@@ -33,6 +34,7 @@ String bottomNavTabLabel(AppLocalizations l10n, BottomNavTab tab) =>
           : seerrBrand(l10n.seerr),
       BottomNavTab.calendar => l10n.calendar,
       BottomNavTab.fluxerPlatforms => FluxerStrings.forLanguage(l10n.localeName).platforms, // FLUXER:
+      BottomNavTab.fluxerTopics => FluxerStrings.forLanguage(l10n.localeName).topics, // FLUXER:
     };
 
 /// [silo]: the active server is Silo, which calls approving another
@@ -109,6 +111,8 @@ Widget bottomNavTabIconWidget(
       adaptive(Icons.calendar_month_rounded, Icons.calendar_month_outlined),
     BottomNavTab.fluxerPlatforms => // FLUXER:
       adaptive(Icons.subscriptions_rounded, Icons.subscriptions_outlined),
+    BottomNavTab.fluxerTopics => // FLUXER:
+      adaptive(Icons.category_rounded, Icons.category_outlined),
   };
 }
 
@@ -164,6 +168,7 @@ void openBottomNavTab(BuildContext context, BottomNavTab tab) {
     BottomNavTab.discover => Destinations.seerrDiscover,
     BottomNavTab.calendar => Destinations.calendar,
     BottomNavTab.fluxerPlatforms => FluxerPlatformsScreen.route, // FLUXER:
+    BottomNavTab.fluxerTopics => FluxerTopicsScreen.route, // FLUXER:
     BottomNavTab.libraries => null,
   };
   if (route == null) return;

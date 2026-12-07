@@ -1,5 +1,6 @@
 import 'user_preferences.dart';
 import '../fluxer/hub/fluxer_servers.dart'; // FLUXER:
+import '../fluxer/topics/fluxer_topics.dart'; // FLUXER:
 
 /// Destinations that can be pinned between Home and You on the mobile bottom
 /// navbar. The names are the wire format of [UserPreferences.bottomNavbarTabs],
@@ -13,6 +14,7 @@ enum BottomNavTab {
   discover,
   calendar,
   fluxerPlatforms, // FLUXER: «Plataformas», solo en cuentas de Fluxer
+  fluxerTopics, // FLUXER: «Temáticas», si el Hub tiene
 }
 
 const int kMaxPinnedBottomNavTabs = 4; // FLUXER: 4 en vez de 3
@@ -23,6 +25,7 @@ const List<BottomNavTab> _autoOrder = [
   BottomNavTab.fluxerPlatforms, // FLUXER:
   BottomNavTab.libraries,
   BottomNavTab.favorites,
+  BottomNavTab.fluxerTopics, // FLUXER:
   BottomNavTab.liveTv,
   BottomNavTab.discover,
   BottomNavTab.genres,
@@ -69,6 +72,7 @@ class BottomNavTabGates {
   final bool showCalendar;
   final bool calendarAvailable;
   final bool fluxerPlatforms; // FLUXER:
+  final bool fluxerTopics; // FLUXER:
 
   const BottomNavTabGates({
     this.kidsMode = false,
@@ -81,6 +85,7 @@ class BottomNavTabGates {
     this.showCalendar = true,
     this.calendarAvailable = false,
     this.fluxerPlatforms = false, // FLUXER:
+    this.fluxerTopics = false, // FLUXER:
   });
 
   factory BottomNavTabGates.fromPreferences(
@@ -99,6 +104,7 @@ class BottomNavTabGates {
       showCalendar: prefs.get(UserPreferences.showCalendarButton),
       calendarAvailable: calendarAvailable,
       fluxerPlatforms: FluxerServers.activeIsFluxer, // FLUXER:
+      fluxerTopics: FluxerTopics.available, // FLUXER:
     );
   }
 
@@ -113,6 +119,7 @@ class BottomNavTabGates {
         BottomNavTab.discover => !kidsMode && showSeerr && seerrAvailable,
         BottomNavTab.calendar => !kidsMode && showCalendar && calendarAvailable,
         BottomNavTab.fluxerPlatforms => fluxerPlatforms, // FLUXER:
+        BottomNavTab.fluxerTopics => fluxerTopics, // FLUXER:
       };
 
   /// The tabs the bar shows between Home and You. Automatic pins follow the

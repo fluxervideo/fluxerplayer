@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
 import '../../../auth/repositories/server_repository.dart';
 import '../../../auth/repositories/session_repository.dart';
 import '../../../auth/repositories/user_repository.dart';
@@ -203,6 +204,7 @@ class BottomNavController extends ChangeNotifier {
         _prefs.get(UserPreferences.navbarOpacity),
         _pluginSync?.seerrAvailable ?? false,
         _pluginSync?.calendarAvailable ?? false,
+        FluxerTopics.available, // FLUXER:
       ].join('|');
 
   void _onPrefsChanged() {

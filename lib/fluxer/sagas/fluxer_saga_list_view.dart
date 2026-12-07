@@ -23,14 +23,12 @@ class FluxerSagaListView extends StatefulWidget {
     required this.onBack,
     required this.onOpen,
     required this.onPlay,
-    required this.onOpenSaga,
   });
 
   final FluxerSaga saga;
   final VoidCallback onBack;
   final ValueChanged<FluxerSagaPart> onOpen;
   final ValueChanged<FluxerSagaPart> onPlay;
-  final ValueChanged<FluxerSaga> onOpenSaga;
 
   /// Por cuál seguir: la que tiene a medias, o la primera sin ver detrás de
   /// la última vista.
@@ -55,7 +53,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   final _buttonNode = FocusNode(debugLabel: 'sagaListButton');
   final _scroll = ScrollController();
 
-  /// La elegida: las películas y, detrás, las demás sagas.
+  /// La película elegida.
   late int _index = FluxerSagaListView.nextIndex(_parts);
   /// En la portada: aún no hay ninguna elegida.
   late bool _onCover = _cover != null;
@@ -63,14 +61,11 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   Timer? _backdropWait;
   bool _placed = false;
   double _rowHeight = 0;
-  double _headerHeight = 0;
 
   String? get _cover => _parts.isEmpty ? null : widget.saga.posterUrl;
   List<FluxerSagaPart> get _parts => widget.saga.parts;
-  List<FluxerSaga> get _others => widget.saga.others;
-  int get _count => _parts.length + _others.length;
+  int get _count => _parts.length;
   FluxerSagaPart? get _part => _index < _parts.length ? _parts[_index] : null;
-  FluxerSaga? get _other => _index >= _parts.length && _index < _count ? _others[_index - _parts.length] : null;
 
   FluxerStrings get _s => FluxerStrings.of(context);
   Color get _bg => AppColorScheme.background;
@@ -138,7 +133,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   void _reveal({bool jump = false}) {
     if (!_scroll.hasClients) return;
     final position = _scroll.position;
-    final top = _index * _rowHeight + (_index >= _parts.length ? _headerHeight : 0);
+    final top = _index * _rowHeight;
     final target = (top - (position.viewportDimension - _rowHeight) / 2).clamp(0.0, position.maxScrollExtent);
     if (jump) {
       _scroll.jumpTo(target);
@@ -148,11 +143,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   }
 
   void _activate(int index) {
-    if (index < _parts.length) {
-      widget.onOpen(_parts[index]);
-    } else if (index < _count) {
-      widget.onOpenSaga(_others[index - _parts.length]);
-    }
+    if (index < _count) widget.onOpen(_parts[index]);
   }
 
   KeyEventResult _onListKey(FocusNode node, KeyEvent event) {
@@ -213,7 +204,6 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
     final panelWidth = math.min(box.maxWidth * 0.47, 640 * s);
     final slant = 56 * s;
     _rowHeight = 112 * s;
-    _headerHeight = 56 * s;
     if (!_placed) {
       _placed = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -274,7 +264,6 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   /// La saga arriba y la elegida abajo.
   Widget _side(double s) {
     final part = _part;
-    final other = _other;
     final overview = part == null ? null : (part.item?.overview ?? part.overview);
     final note = part?.note(_s);
     return Column(
@@ -314,16 +303,14 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        part?.title ?? other?.name ?? '',
+                        part?.title ?? '',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 27 * s, fontWeight: FontWeight.w700, color: _ink(), height: 1.2),
                       ),
                       SizedBox(height: 6 * s),
                       Text(
-                        part != null
-                            ? [_meta(part), ?note].where((t) => t.isNotEmpty).join('  ·  ')
-                            : _s.sagaMovies(other?.total ?? 0),
+                        part == null ? '' : [_meta(part), ?note].where((t) => t.isNotEmpty).join('  ·  '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 16 * s, color: _ink(0.8), fontWeight: FontWeight.w600),
@@ -548,16 +535,14 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   /// Lo que se puede hacer con la elegida (o con [part]).
   Widget _button(double s, {FluxerSagaPart? part, FocusNode? focusNode, bool withTitle = false}) {
     final shown = part ?? _part;
-    final other = part == null ? _other : null;
     final (icon, label) = switch (shown) {
-      null => (Icons.movie_filter_outlined, _s.sagaOpen),
       FluxerSagaPart(available: true) => (Icons.play_arrow_rounded, shown.progress > 0 ? _s.sagaResume : _s.sagaPlay),
       FluxerSagaPart(status: FluxerSagaStatus.missing) => (Icons.add_rounded, _s.sagaRequest),
       _ => (Icons.info_outline_rounded, _s.sagaMoreInfo),
     };
     return FilledButton.icon(
       focusNode: focusNode,
-      onPressed: () => shown != null ? widget.onPlay(shown) : (other != null ? widget.onOpenSaga(other) : null),
+      onPressed: shown == null ? null : () => widget.onPlay(shown),
       style: ButtonStyle(
         backgroundColor: WidgetStatePropertyAll(_accent),
         foregroundColor: WidgetStatePropertyAll(AppColorScheme.onAccent),
@@ -583,39 +568,20 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
     );
   }
 
-  /// Una línea de la lista: una película u otra saga.
-  Widget _entry(int i, double s, {required bool wide}) {
-    final isPart = i < _parts.length;
-    final row = _ListRow(
-      key: ValueKey(i),
-      scale: s,
-      selected: wide && !_onCover && i == _index,
-      focused: wide && _listNode.hasFocus,
-      onTap: () {
-        if (wide) _select(i, scroll: false);
-        _activate(i);
-      },
-      onHover: wide ? () => _select(i, scroll: false) : null,
-      label: isPart ? _parts[i].title : _others[i - _parts.length].name,
-      child: isPart ? _partRow(i, s) : _otherRow(_others[i - _parts.length], s),
-    );
-    if (i != _parts.length) return row;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          height: 56 * s,
-          alignment: Alignment.bottomLeft,
-          padding: EdgeInsets.only(left: 12 * s, bottom: 8 * s),
-          child: Text(
-            _s.sagaOthers,
-            style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w700, color: _ink(0.7)),
-          ),
-        ),
-        row,
-      ],
-    );
-  }
+  /// Una línea de la lista.
+  Widget _entry(int i, double s, {required bool wide}) => _ListRow(
+        key: ValueKey(i),
+        scale: s,
+        selected: wide && !_onCover && i == _index,
+        focused: wide && _listNode.hasFocus,
+        onTap: () {
+          if (wide) _select(i, scroll: false);
+          _activate(i);
+        },
+        onHover: wide ? () => _select(i, scroll: false) : null,
+        label: _parts[i].title,
+        child: _partRow(i, s),
+      );
 
   Widget _partRow(int i, double s) {
     final part = _parts[i];
@@ -667,32 +633,6 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
       ],
     );
   }
-
-  Widget _otherRow(FluxerSaga saga, double s) => Row(
-        children: [
-          SizedBox(width: 56 * s, child: Icon(Icons.movie_filter_outlined, size: 26 * s, color: _ink(0.6))),
-          _poster(saga.parts.map((p) => p.poster).nonNulls.firstOrNull, s),
-          SizedBox(width: 16 * s),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  saga.name.isEmpty ? '' : saga.name[0].toUpperCase() + saga.name.substring(1),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 18 * s, fontWeight: FontWeight.w700, height: 1.2, color: _ink()),
-                ),
-                SizedBox(height: 4 * s),
-                Text(_s.sagaMovies(saga.total), style: TextStyle(fontSize: 14.5 * s, color: _ink(0.65))),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right_rounded, size: 26 * s, color: _ink(0.6)),
-          SizedBox(width: 12 * s),
-        ],
-      );
 
   /// El número en la línea que une las películas: con una marca si está vista.
   Widget _number(int i, double s) {

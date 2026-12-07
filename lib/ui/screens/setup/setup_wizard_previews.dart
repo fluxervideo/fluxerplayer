@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math; // FLUXER:
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -68,6 +69,7 @@ import '../detail/marquee/marquee_bulbs.dart';
 import '../detail/marquee/marquee_theme.dart';
 import '../home/home_backdrop.dart';
 import '../../../fluxer/media_bar/fluxer_media_bar_view.dart'; // FLUXER:
+import '../../../fluxer/media_bar/fluxer_slider_view.dart'; // FLUXER:
 
 /// The artwork behind every preview, shared with the home screen.
 ///
@@ -506,6 +508,17 @@ Widget _mediaBarModePreview(
   ),
   UserPreferences.mediaBarModeBanner => _bannerBar(context, items),
   // FLUXER:
+  UserPreferences.mediaBarModeFluxerSlider => Align(
+    alignment: Alignment.topCenter,
+    child: SizedBox(
+      height: rowPeek > 0
+          ? _designSize().height - rowPeek
+          : _phone
+          ? math.max(_designSize().height * 0.74, 520.0)
+          : _designSize().height * 0.78,
+      child: FluxerSliderView(items: items, index: 0, focused: true),
+    ),
+  ),
   UserPreferences.mediaBarModeFluxer => Align(
     alignment: Alignment.topCenter,
     child: SizedBox(
@@ -2903,7 +2916,12 @@ double _rowPeekCover(BuildContext context, String mode) {
       ? makd
       : previewValue(context, UserPreferences.mediaBarRowPeek) &&
             UserPreferences.mediaBarModeAllowsRowPeek(mode);
-  if (!peeks || previewValue(context, UserPreferences.fullScreenRows)) {
+  // FLUXER: con este estilo la primera fila asoma siempre.
+  final fluxerSlider =
+      !_phone &&
+      UserPreferences.normalizeMediaBarMode(mode) ==
+          UserPreferences.mediaBarModeFluxerSlider;
+  if (!(peeks || fluxerSlider) || previewValue(context, UserPreferences.fullScreenRows)) {
     return 0;
   }
   if (!_tv && makd) return MakdMetrics(_designSize()).classicPeek;
@@ -2918,7 +2936,8 @@ double _rowPeekCover(BuildContext context, String mode) {
           ImageType.poster;
   // The title band's padding and line of text, then the cards' top padding.
   final header = (modern ? 7.0 : 24.0) + 19.0 + 5.0;
-  return header + (firstRowPosters ? poster : thumb) / 2;
+  final cover = header + (firstRowPosters ? poster : thumb) / 2;
+  return fluxerSlider ? math.min(cover, _designSize().height * 0.3) : cover; // FLUXER:
 }
 
 /// The image type a Classic sample row draws, the one picked for that row or

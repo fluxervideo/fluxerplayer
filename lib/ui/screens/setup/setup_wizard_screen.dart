@@ -544,6 +544,10 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   List<_SetupOption> _mediaBarOptions(AppLocalizations l10n) {
     final modes = {
       // FLUXER:
+      UserPreferences.mediaBarModeFluxerSlider: (
+        FluxerStrings.of(context).mediaBarSlider,
+        FluxerStrings.of(context).mediaBarSliderHint,
+      ),
       UserPreferences.mediaBarModeFluxer: (
         FluxerStrings.of(context).mediaBarFluxer,
         FluxerStrings.of(context).mediaBarFluxerHint,

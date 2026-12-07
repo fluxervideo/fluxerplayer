@@ -1,4 +1,5 @@
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_sagas_screen.dart'; // FLUXER:
 import 'package:flutter/material.dart';
@@ -450,6 +451,11 @@ final appRouter = GoRouter(
     GoRoute(
       path: FluxerPlatformsScreen.route,
       builder: (context, state) => const FluxerPlatformsScreen(),
+    ),
+    // FLUXER: «Temáticas» del menú.
+    GoRoute(
+      path: FluxerTopicsScreen.route,
+      builder: (context, state) => const FluxerTopicsScreen(),
     ),
     // FLUXER: «Ver todo» de la fila «Sagas».
     GoRoute(

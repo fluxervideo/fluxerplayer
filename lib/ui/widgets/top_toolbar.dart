@@ -33,6 +33,8 @@ import '../navigation/destinations.dart';
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
+import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../navigation/home_refresh_bus.dart';
 import '../navigation/route_lifecycle_observer.dart';
 import 'downloads_nav_slot.dart';
@@ -1553,6 +1555,24 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                     onPressed: () {
                       if (_isActive(FluxerPlatformsScreen.route)) return;
                       context.navigateTopLevel(FluxerPlatformsScreen.route);
+                    },
+                  ),
+                ),
+              ],
+              if (FluxerTopics.available) ...[ // FLUXER: «Temáticas»
+                _gap(),
+                _orderButton(
+                  order: (order++).toDouble(),
+                  child: ExpandableIconButton(
+                    key: const ValueKey('toolbar_fluxer_topics'),
+                    selected: _isActive(FluxerTopicsScreen.route),
+                    forceExpanded: alwaysExpanded,
+                    icon: Icons.category_rounded,
+                    label: FluxerStrings.of(context).topics,
+                    baseColor: nextNavColor(),
+                    onPressed: () {
+                      if (_isActive(FluxerTopicsScreen.route)) return;
+                      context.navigateTopLevel(FluxerTopicsScreen.route);
                     },
                   ),
                 ),

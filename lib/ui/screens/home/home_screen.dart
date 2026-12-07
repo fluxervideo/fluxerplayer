@@ -2750,6 +2750,14 @@ class _ContentRowsState extends State<_ContentRows>
       return screenHeight * 0.65;
     }
 
+    // FLUXER: no llena la pantalla.
+    if (_isFluxerSliderMode()) {
+      if (!PlatformDetection.useMobileUi) return screenHeight * 0.78;
+      return screenWidth > screenHeight
+          ? math.max(screenHeight * 0.9, 330.0)
+          : math.max(screenHeight * 0.74, 520.0);
+    }
+
     // FLUXER: en el móvil de pie, que quepan los datos y los pósteres.
     if (_isFluxerMode() && PlatformDetection.useMobileUi && screenWidth <= screenHeight) {
       return math.max(screenHeight * 0.72, 460.0);
@@ -2801,7 +2809,9 @@ class _ContentRowsState extends State<_ContentRows>
         ? makd
         : prefs.get(UserPreferences.mediaBarRowPeek) &&
               UserPreferences.mediaBarModeAllowsRowPeek(mode);
-    if (!peeks ||
+    // FLUXER: con este estilo la primera fila asoma siempre.
+    final fluxerSlider = !PlatformDetection.useMobileUi && _isFluxerSliderMode();
+    if (!(peeks || fluxerSlider) ||
         expandedHomeRows(prefs) ||
         !_isMediaBarIncluded() ||
         rows.isEmpty) {
@@ -2844,6 +2854,12 @@ class _ContentRowsState extends State<_ContentRows>
         ) +
         imageHeight / 2;
     _rowPeek = extraTopPadding + _rowPeekCover;
+    // FLUXER: sin dejar la barra en nada con los pósteres grandes.
+    if (fluxerSlider) {
+      final most = MediaQuery.sizeOf(context).height * 0.3;
+      _rowPeekCover = math.min(_rowPeekCover, most);
+      _rowPeek = math.min(_rowPeek, most);
+    }
   }
 
   /// How far the first row's cards sit below the top of its title band, or
@@ -2942,6 +2958,10 @@ class _ContentRowsState extends State<_ContentRows>
   bool _isFluxerMode() => // FLUXER:
       UserPreferences.normalizeMediaBarMode(widget.prefs.get(UserPreferences.mediaBarMode)) ==
       UserPreferences.mediaBarModeFluxer;
+
+  bool _isFluxerSliderMode() => // FLUXER:
+      UserPreferences.normalizeMediaBarMode(widget.prefs.get(UserPreferences.mediaBarMode)) ==
+      UserPreferences.mediaBarModeFluxerSlider;
 
   bool _isAyaMode() {
     final mode = UserPreferences.normalizeMediaBarMode(
@@ -5403,8 +5423,10 @@ class _ContentRowsState extends State<_ContentRows>
                                                     ),
                                                   ),
                                                 )
-                                              : _isFluxerMode() // FLUXER:
+                                              : _isFluxerMode() || _isFluxerSliderMode() // FLUXER:
                                               ? FluxerMediaBar(
+                                                  key: ValueKey(_isFluxerSliderMode()),
+                                                  slider: _isFluxerSliderMode(),
                                                   viewModel: widget.mediaBarViewModel,
                                                   prefs: prefs,
                                                   height: mediaBarHeight,

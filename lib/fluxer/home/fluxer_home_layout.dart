@@ -118,7 +118,7 @@ class FluxerHomeLayout {
 
   /// Los ítems de [ids] en el servidor de [client], en ese orden; los que no
   /// puede ver, fuera.
-  static Future<List<Map<String, dynamic>>> _itemsInOrder(MediaServerClient client, List<String> ids) async {
+  static Future<List<Map<String, dynamic>>> itemsInOrder(MediaServerClient client, List<String> ids) async {
     if (ids.isEmpty) return const [];
     final response = await client.itemsApi.getItems(
       ids: ids,
@@ -156,7 +156,7 @@ class FluxerHomeLayout {
       final first = ((title['items'] as List?) ?? const []).whereType<Map>().firstOrNull;
       if (first != null && _sameServer(first['server_url'], client)) ids.add(first['item_id'].toString());
     }
-    final items = await _itemsInOrder(client, ids);
+    final items = await itemsInOrder(client, ids);
     return {'Items': items, 'TotalRecordCount': items.length};
   }
 
@@ -243,7 +243,7 @@ class FluxerHomeLayout {
         if (_sameServer((saga['item'] as Map?)?['server_url'], client)) saga,
     ];
     if (mine.isEmpty) return _empty;
-    final found = await _itemsInOrder(client, [for (final saga in mine) (saga['item'] as Map)['item_id'].toString()]);
+    final found = await itemsInOrder(client, [for (final saga in mine) (saga['item'] as Map)['item_id'].toString()]);
     final byId = {for (final it in found) it['Id'].toString(): it};
     final items = <Map<String, dynamic>>[];
     for (final saga in mine) {
@@ -280,7 +280,7 @@ class FluxerHomeLayout {
       final client = FluxerSagas.clientFor(url);
       if (client == null) continue;
       try {
-        for (final it in await _itemsInOrder(client, ids)) {
+        for (final it in await itemsInOrder(client, ids)) {
           found['$url|${it['Id']}'] = (client, it);
         }
       } catch (_) {

@@ -8,6 +8,7 @@ void main() {
     expect(mode('fluxer'), UserPreferences.mediaBarModeFluxer);
     expect(mode('portada'), UserPreferences.mediaBarModeMoonfin);
     expect(mode('moonfin'), UserPreferences.mediaBarModeMoonfin);
+    expect(mode('Kayrousel'), UserPreferences.mediaBarModeFluxerSlider);
     expect(mode('off'), UserPreferences.mediaBarModeOff);
   });
 }

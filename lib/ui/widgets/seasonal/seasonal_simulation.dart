@@ -344,7 +344,7 @@ class SeasonalSimulation {
   // FLUXER:
   /// How far past an edge this effect's particles may go. Sakura's large petals need more
   /// room to leave the screen whole.
-  double get reach => effect == SeasonalEffect.sakura ? 112 : margin;
+  double get reach => effect == SeasonalEffect.sakura ? math.max(112, 37 * sakuraScale) : margin;
 
   int get count => _count;
 

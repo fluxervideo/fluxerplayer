@@ -36,6 +36,7 @@ class UserPreferences extends ChangeNotifier {
   static const mediaBarModeBanner = 'banner';
   static const mediaBarModeAya = 'aya';
   static const mediaBarModeFluxer = 'fluxer'; // FLUXER:
+  static const mediaBarModeFluxerSlider = 'kayrousel'; // FLUXER:
   static const mediaBarModeOff = 'off';
   static const mediaBarModeValues = <String>{
     mediaBarModeMoonfin,
@@ -45,6 +46,7 @@ class UserPreferences extends ChangeNotifier {
     mediaBarModeBanner,
     mediaBarModeAya,
     mediaBarModeFluxer, // FLUXER:
+    mediaBarModeFluxerSlider, // FLUXER:
     mediaBarModeOff,
   };
 
@@ -772,6 +774,7 @@ class UserPreferences extends ChangeNotifier {
     'poster_size_all_genres',
     'poster_size_seerr',
     'fluxer_platforms_poster_size', // FLUXER: Plataformas
+    'fluxer_topics_poster_size', // FLUXER: Temáticas
     'fluxer_poster_band', // FLUXER: banda de tipo y calidad
     'pref_home_rows_fullscreen',
     'pref_show_seerr_button',
@@ -1637,7 +1640,9 @@ class UserPreferences extends ChangeNotifier {
   /// let it peek over the bar.
   static bool mediaBarModeAllowsRowPeek(String? mode) {
     final normalized = normalizeMediaBarMode(mode);
-    return normalized != mediaBarModeOff && normalized != mediaBarModeBanner;
+    return normalized != mediaBarModeOff &&
+        normalized != mediaBarModeFluxerSlider && // FLUXER: asoma siempre
+        normalized != mediaBarModeBanner;
   }
 
   /// Item types the media bar can show.

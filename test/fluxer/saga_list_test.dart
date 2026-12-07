@@ -59,7 +59,6 @@ void main() {
               onBack: () {},
               onOpen: (p) => opened.add('open ${p.tmdbId}'),
               onPlay: (p) => opened.add('play ${p.tmdbId}'),
-              onOpenSaga: (o) => opened.add('saga ${o.id}'),
           ),
         ),
       );
@@ -115,7 +114,8 @@ void main() {
       await press(LogicalKeyboardKey.arrowDown);
     }
     await press(LogicalKeyboardKey.enter);
-    expect(opened, ['open 3', 'open 5', 'play 5', 'saga 1']);
+    // La última es una película: las demás sagas no salen.
+    expect(opened, ['open 3', 'open 5', 'play 5', 'open 11']);
   });
 
   testWidgets('con portada: se entra por ella, baja a la que toca y se vuelve subiendo', (tester) async {

@@ -8,6 +8,7 @@ abstract final class FluxerSakura {
   static const large = 'large';
   static const superLarge = 'super';
   static const ultraLarge = 'ultra';
+  static const giant = 'giant';
 
   static final sizePreference = Preference<String>(key: 'fluxer_sakura_size', defaultValue: normal);
 
@@ -16,6 +17,7 @@ abstract final class FluxerSakura {
         large => 1.5,
         superLarge => 2.2,
         ultraLarge => 3.0,
+        giant => 6.0,
         _ => 1.0,
       };
 }

@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.6.0-beta.6 — Temáticas
+
+- Nueva sección «Temáticas» en el menú: películas y series agrupadas por temas.
+- Nuevo diseño para la barra de inicio, «Kayrousel», exclusivo de FluxerPlayer.
+- En el efecto «Sakura» puedes elegir pétalos gigantes.
+
 ## 1.6.0-beta.5 — Sagas y Sakura, a tu gusto
 
 - Al entrar en una saga, ahora se ve su portada de fondo.

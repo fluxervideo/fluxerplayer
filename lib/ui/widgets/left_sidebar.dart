@@ -66,6 +66,8 @@ import '../../data/services/server_messages_service.dart';
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
+import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
@@ -879,6 +881,14 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           current: _isActive(FluxerPlatformsScreen.route),
           onSelect: () => goTop(FluxerPlatformsScreen.route),
         ),
+      if (FluxerTopics.available) // FLUXER: «Temáticas»
+        NavEntry(
+          id: 'fluxer-topics',
+          label: FluxerStrings.of(context).topics,
+          icon: Icons.category_rounded,
+          current: _isActive(FluxerTopicsScreen.route),
+          onSelect: () => goTop(FluxerTopicsScreen.route),
+        ),
       if (_prefs.get(UserPreferences.showShuffleButton))
         NavEntry(
           id: 'shuffle',
@@ -1072,6 +1082,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     final featured =
         mediaBarMode == UserPreferences.mediaBarModeOff ||
             mediaBarMode == UserPreferences.mediaBarModeFluxer || // FLUXER:
+            mediaBarMode == UserPreferences.mediaBarModeFluxerSlider || // FLUXER:
             mediaBarMode == UserPreferences.mediaBarModeBanner
         ? null
         : MediaBar.featuredSlide.value;
@@ -1597,6 +1608,23 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                       }
                       _markNavigationAwayFromSidebar();
                       context.navigateTopLevel(FluxerPlatformsScreen.route);
+                    },
+                  ),
+                if (FluxerTopics.available) // FLUXER: «Temáticas»
+                  _SidebarItem(
+                    key: const ValueKey('sidebar-fluxer-topics'),
+                    icon: Icons.category_rounded,
+                    label: FluxerStrings.of(context).topics,
+                    baseColor: nextMainSidebarColor(),
+                    showLabel: _showLabels,
+                    onPressed: () {
+                      _onNavigate();
+                      if (_isActive(FluxerTopicsScreen.route)) {
+                        _exitSidebarToContent();
+                        return;
+                      }
+                      _markNavigationAwayFromSidebar();
+                      context.navigateTopLevel(FluxerTopicsScreen.route);
                     },
                   ),
                 if (showShuffle)

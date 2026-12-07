@@ -1,6 +1,6 @@
-// FluxerPlayer: la barra de inicio de estilo «Fluxer» funcionando: mando,
-// ratón, dedo y paso solo a la siguiente. Lo que se ve, en
-// fluxer_media_bar_view.dart.
+// FluxerPlayer: las barras de inicio propias funcionando: mando, ratón, dedo y
+// paso solo a la siguiente. Lo que se ve, en fluxer_media_bar_view.dart y
+// fluxer_slider_view.dart.
 
 import 'dart:async';
 
@@ -22,6 +22,7 @@ import '../../util/focus/dpad_keys.dart';
 import '../../util/device_performance.dart';
 import '../../util/platform_detection.dart';
 import 'fluxer_media_bar_view.dart';
+import 'fluxer_slider_view.dart';
 
 class FluxerMediaBar extends StatefulWidget {
   const FluxerMediaBar({
@@ -29,6 +30,7 @@ class FluxerMediaBar extends StatefulWidget {
     required this.viewModel,
     required this.prefs,
     required this.height,
+    this.slider = false,
     this.externallyPaused = false,
     this.focusNode,
     this.onNavigateDown,
@@ -39,6 +41,9 @@ class FluxerMediaBar extends StatefulWidget {
   final MediaBarViewModel viewModel;
   final UserPreferences prefs;
   final double height;
+
+  /// El estilo con botones y puntos ([FluxerSliderView]).
+  final bool slider;
   final bool externallyPaused;
   final FocusNode? focusNode;
   final Future<void> Function()? onNavigateDown;
@@ -61,6 +66,7 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
   bool _focused = false;
   DateTime? _selectDown;
   double _drag = 0;
+  FluxerSliderSpot _spot = FluxerSliderSpot.posters;
 
   /// El fondo de antes y el de ahora (uno se funde sobre el otro).
   List<String> _backdrops = const [];
@@ -137,7 +143,8 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
     final interval = widget.prefs.get(UserPreferences.mediaBarIntervalMs);
     _lastAuto = auto;
     _lastInterval = interval;
-    if (widget.externallyPaused || !auto) return;
+    // En los botones no cambia sola: se abriría otra.
+    if (widget.externallyPaused || !auto || _spot != FluxerSliderSpot.posters) return;
     _advance = Timer.periodic(Duration(milliseconds: interval), (_) => _step(1));
   }
 
@@ -162,6 +169,41 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
     _startAdvance();
   }
 
+  void _select(int index) {
+    final delta = index - _index;
+    if (delta != 0) _move(delta);
+  }
+
+  void _setSpot(FluxerSliderSpot spot) {
+    if (_spot == spot) return;
+    setState(() => _spot = spot);
+    _startAdvance();
+  }
+
+  /// Arriba, de los pósteres a los botones; abajo, al revés. False: no era
+  /// para los botones.
+  bool _onButtonsKey(KeyEvent event) {
+    final key = event.logicalKey;
+    final external = _index < _items.length && _items[_index].isExternal;
+    if (_spot == FluxerSliderSpot.posters) {
+      if (!key.isUpKey || event is! KeyDownEvent) return false;
+      _setSpot(external ? FluxerSliderSpot.info : FluxerSliderSpot.play);
+      return true;
+    }
+    if (key.isUpKey) return false;
+    if (event is! KeyDownEvent) return true;
+    if (key.isDownKey) {
+      _setSpot(FluxerSliderSpot.posters);
+    } else if (key.isRightKey) {
+      _setSpot(FluxerSliderSpot.info);
+    } else if (_spot == FluxerSliderSpot.info && !external) {
+      _setSpot(FluxerSliderSpot.play);
+    } else {
+      widget.onNavigateLeft?.call();
+    }
+    return true;
+  }
+
   void _open(MediaBarSlideItem item, {bool play = false}) => context.push(
         item.isExternal
             ? Destinations.seerrMedia(
@@ -182,13 +224,15 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
         _selectDown = null;
         if (down != null && _index < _items.length) {
           // Mantener OK: reproducir.
-          _open(_items[_index], play: DateTime.now().difference(down) >= _longPress);
+          final held = _spot != FluxerSliderSpot.info && DateTime.now().difference(down) >= _longPress;
+          _open(_items[_index], play: held || _spot == FluxerSliderSpot.play);
         }
       }
       return KeyEventResult.handled;
     }
     final arrow = key.isLeftKey || key.isRightKey || key.isUpKey || key.isDownKey;
     if (!arrow || event is KeyUpEvent) return KeyEventResult.ignored;
+    if (widget.slider && _onButtonsKey(event)) return KeyEventResult.handled;
     if (key.isRightKey) {
       _move(1);
     } else if (key.isLeftKey) {
@@ -256,7 +300,9 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
         autofocus: widget.focusNode == null && PlatformDetection.useLeanbackUi,
         onFocusChange: (focused) {
           _selectDown = null;
-          if (mounted) setState(() => _focused = focused);
+          if (!mounted) return;
+          setState(() => _focused = focused);
+          if (!focused) _setSpot(FluxerSliderSpot.posters);
         },
         onKeyEvent: (_, event) => _onKey(event),
         child: GestureDetector(
@@ -269,7 +315,20 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
             final speed = details.primaryVelocity ?? 0;
             if (speed.abs() > 300 && _drag.abs() > 15 && speed.sign == _drag.sign) _move(speed < 0 ? 1 : -1);
           },
-          child: FluxerMediaBarView(
+          child: widget.slider
+              ? FluxerSliderView(
+                  items: items,
+                  index: _index.clamp(0, items.length - 1),
+                  backdrops: _backdrops,
+                  focused: _focused,
+                  spot: _spot,
+                  leftInset: sidebar ? 56 : MediaQuery.paddingOf(context).left,
+                  bottomInset: mobileChromeInsets(context, widget.prefs, widget.height).bottom,
+                  onOpen: _open,
+                  onPlay: (item) => _open(item, play: true),
+                  onSelect: _select,
+                )
+              : FluxerMediaBarView(
             items: items,
             index: _index.clamp(0, items.length - 1),
             lastMove: _lastMove,
