@@ -1,5 +1,17 @@
 # Novedades de FluxerPlayer
 
+## 1.5.0 — Tu inicio, a tu gusto
+
+- Las filas del inicio se guardan en tu cuenta: quita, añade, mueve y cambia
+  el estilo de cada una en Ajustes → Filas de inicio.
+- Nuevo diseño para la barra de inicio, «Cartelera», exclusivo de FluxerPlayer.
+- Filas de favoritos, géneros y listas, y de temporada (Navidad, Halloween).
+- Sagas más cómodas: una película puede estar en varias.
+- Pósteres mejorados y fichas más suaves.
+- En Fire TV, lo que estás viendo sale en «Recomendado por tus apps».
+- Recargar saldo es más sencillo.
+- Icono renovado en Android, más textos en castellano y muchos arreglos.
+
 ## 1.5.0-beta.21 — Mejoras en el inicio
 
 - Los estilos de la barra de inicio «Fluxer» y «FluxerPlayer» ahora se llaman «Cartelera» y «Portada».
