@@ -8,7 +8,8 @@ class _SeasonalEffectsScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: buildSettingsAppBar(context, Text(l10n.seasonalEffects)),
-      body: ListView(
+      // FLUXER: el tamaño de los pétalos solo sale con Sakura.
+      body: ListenableBuilder(listenable: GetIt.instance<UserPreferences>(), builder: (context, _) => ListView(
         children: [
           _SectionHeader(l10n.seasonalEffects),
           adaptiveListSection(
@@ -49,6 +50,21 @@ class _SeasonalEffectsScreen extends StatelessWidget {
                       l10n.seasonalDensityHeavy,
                 },
               ),
+              if (GetIt.instance<UserPreferences>().get(UserPreferences.seasonalSurprise) ==
+                  UserPreferences.seasonalSakura) // FLUXER:
+                StringPickerPreferenceTile(
+                  key: ValueKey(FluxerSakura.sizePreference.key),
+                  preference: FluxerSakura.sizePreference,
+                  title: FluxerStrings.of(context).sakuraSize,
+                  icon: Icons.local_florist_outlined,
+                  options: {
+                    FluxerSakura.small: FluxerStrings.of(context).sakuraSmall,
+                    FluxerSakura.normal: FluxerStrings.of(context).sakuraNormal,
+                    FluxerSakura.large: FluxerStrings.of(context).sakuraLarge,
+                    FluxerSakura.superLarge: FluxerStrings.of(context).sakuraSuper,
+                    FluxerSakura.ultraLarge: FluxerStrings.of(context).sakuraUltra,
+                  },
+                ),
               if (PlatformDetection.isTV || PlatformDetection.isDesktop)
                 SwitchPreferenceTile(
                   preference: UserPreferences.seasonalFollower,
@@ -61,7 +77,7 @@ class _SeasonalEffectsScreen extends StatelessWidget {
             ],
           ),
         ],
-      ),
+      )),
     );
   }
 }

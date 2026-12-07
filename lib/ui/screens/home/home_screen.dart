@@ -124,6 +124,7 @@ import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
+import '../../../fluxer/seasonal/fluxer_sakura.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../fluxer/media_bar/fluxer_media_bar_widget.dart'; // FLUXER:
@@ -748,6 +749,7 @@ class _HomeShellState extends State<_HomeShell>
                           followFocus:
                               PlatformDetection.isTV && seasonalFollower,
                           effect: seasonalEffect,
+                          sakuraScale: FluxerSakura.scaleOf(_userPrefs.get(FluxerSakura.sizePreference)), // FLUXER:
                           density: _userPrefs.get(
                             UserPreferences.seasonalDensity,
                           ),

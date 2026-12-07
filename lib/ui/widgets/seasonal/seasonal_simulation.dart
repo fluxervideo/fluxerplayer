@@ -99,7 +99,7 @@ enum SeasonalParticleKind { fall, rocket, spark, flash, firefly, flyer }
 /// Every random number is drawn when a particle spawns, and its position after that is a
 /// closed-form function of its age. That keeps the motion the same at any frame rate.
 class SeasonalSimulation {
-  SeasonalSimulation(this.effect, this.density, {math.Random? random})
+  SeasonalSimulation(this.effect, this.density, {math.Random? random, this.sakuraScale = 1})
     : _random = random ?? math.Random(),
       _fallCap = _fallCapFor(effect, density),
       _flyerCap = _flyerCapFor(effect, density),
@@ -277,6 +277,7 @@ class SeasonalSimulation {
   ];
 
   final SeasonalEffect effect;
+  final double sakuraScale; // FLUXER: tamaño de los pétalos
   final SeasonalDensity density;
   final int capacity;
   final int _fallCap;
@@ -734,7 +735,8 @@ class SeasonalSimulation {
           sprite = SeasonalSprite.sakura +
               r.nextInt(SeasonalSprite.sakuraShapes) * SeasonalSprite.flipFrames;
           // A few come close. The rest stay small.
-          size = shape < 0.08 ? _lerp(34, 50, depth) : _lerp(10, 21, depth);
+          size = sakuraScale *
+              (shape < 0.08 ? _lerp(34, 50, depth) : _lerp(10, 21, depth));
           spin = (r.nextDouble() - 0.5) * 0.9;
           alpha = _lerp(0.75, 1.0, depth);
           flipRate = _lerp(0.8, 2.0, r.nextDouble());

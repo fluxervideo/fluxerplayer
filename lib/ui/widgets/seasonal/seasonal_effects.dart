@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -33,6 +34,7 @@ class SeasonalEffectsHost extends StatelessWidget {
     required this.density,
     this.reducedFrameRate = false,
     this.followFocus = false,
+    this.sakuraScale = 1, // FLUXER:
   });
 
   /// The stored seasonal surprise value. Legacy and unknown values are handled here.
@@ -47,6 +49,7 @@ class SeasonalEffectsHost extends StatelessWidget {
   /// Lets the effect's followers, like Halloween's planchette, follow focus. Home turns
   /// them on for TV.
   final bool followFocus;
+  final double sakuraScale; // FLUXER:
 
   @override
   Widget build(BuildContext context) {
@@ -60,11 +63,12 @@ class SeasonalEffectsHost extends StatelessWidget {
         UserPreferences.normalizeSeasonalDensity(density)]!;
 
     Widget layer() => SeasonalEffectsLayer(
-      key: ValueKey((resolved, resolvedDensity, reducedFrameRate, followFocus)),
+      key: ValueKey((resolved, resolvedDensity, reducedFrameRate, followFocus, sakuraScale)),
       effect: resolved,
       density: resolvedDensity,
       reducedFrameRate: reducedFrameRate,
       followFocus: followFocus,
+      sakuraScale: sakuraScale, // FLUXER:
     );
 
     final getIt = GetIt.instance;
@@ -228,12 +232,14 @@ class SeasonalEffectsLayer extends StatefulWidget {
     required this.density,
     this.reducedFrameRate = false,
     this.followFocus = false,
+    this.sakuraScale = 1, // FLUXER:
   });
 
   final SeasonalEffect effect;
   final SeasonalDensity density;
   final bool reducedFrameRate;
   final bool followFocus;
+  final double sakuraScale; // FLUXER:
 
   @override
   State<SeasonalEffectsLayer> createState() => _SeasonalEffectsLayerState();
@@ -246,6 +252,7 @@ class _SeasonalEffectsLayerState extends State<SeasonalEffectsLayer>
   late final SeasonalSimulation _sim = SeasonalSimulation(
     widget.effect,
     widget.density,
+    sakuraScale: widget.sakuraScale, // FLUXER:
   );
   late final Float32List _transforms = Float32List(_sim.outputCapacity * 4);
   late final Float32List _rects = Float32List(_sim.outputCapacity * 4);
@@ -294,7 +301,11 @@ class _SeasonalEffectsLayerState extends State<SeasonalEffectsLayer>
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     if (pixelRatio != _atlasPixelRatio) {
       _atlas?.dispose();
-      _atlas = SeasonalSpriteAtlas.build(pixelRatio);
+      // FLUXER: con los pétalos grandes, dibujados a más resolución.
+      final sharp = widget.effect == SeasonalEffect.sakura && widget.sakuraScale > 1
+          ? math.max(pixelRatio, math.min(pixelRatio * widget.sakuraScale, 5.0))
+          : pixelRatio;
+      _atlas = SeasonalSpriteAtlas.build(sharp);
       for (final follower in _followers) {
         follower.rasterize(pixelRatio);
       }

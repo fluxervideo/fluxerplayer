@@ -128,6 +128,22 @@ void main() {
   });
 
   group('population', () {
+    test('sakura petals stay on screen at their largest', () {
+      final sim = SeasonalSimulation(
+        SeasonalEffect.sakura,
+        SeasonalDensity.normal,
+        random: math.Random(7),
+        sakuraScale: 3,
+      )..resize(_width, _height);
+      var total = 0;
+      var frames = 0;
+      _run(sim, 30, 1 / 60, () {
+        total += sim.count;
+        frames++;
+      });
+      expect(total / frames, closeTo(sim.targetCount, sim.targetCount * 0.15));
+    });
+
     test('sakura keeps a few out of focus petals among the small ones', () {
       final sim = _sim(SeasonalEffect.sakura, SeasonalDensity.normal);
       final blurred = sim.debugParticles

@@ -85,6 +85,14 @@ class FluxerStrings {
   // Sagas de películas.
   String get saga => _t('Saga', 'Saga');
 
+  // Efecto «Sakura».
+  String get sakuraSize => _t('Tamaño de los pétalos', 'Petal size');
+  String get sakuraSmall => _t('Pequeño', 'Small');
+  String get sakuraNormal => _t('Normal', 'Normal');
+  String get sakuraLarge => _t('Grande', 'Large');
+  String get sakuraSuper => _t('Súper grande', 'Extra large');
+  String get sakuraUltra => _t('Ultra grande', 'Ultra large');
+
   // Barra de inicio de estilo Fluxer.
   String get featured => _t('Destacados', 'Featured');
   String get mediaBarFluxer => _t('Cartelera', 'Billboard');

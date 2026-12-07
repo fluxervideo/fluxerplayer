@@ -103,6 +103,7 @@ class SettingsPreviewController extends ChangeNotifier {
     'pref_home_backdrop_style': SettingsPreviewScene.home,
     'seasonal_surprise': SettingsPreviewScene.home,
     'seasonal_density': SettingsPreviewScene.home,
+    'fluxer_sakura_size': SettingsPreviewScene.home, // FLUXER:
     'pref_display_audio_rows': SettingsPreviewScene.home,
     'pref_audio_rows_sort_by': SettingsPreviewScene.home,
     'pref_audio_rows_sort_order': SettingsPreviewScene.home,

@@ -49,6 +49,7 @@ import '../../../widgets/playback/skip_segment_overlay.dart';
 import '../../../widgets/playback/trickplay.dart';
 import '../../../widgets/player_volume_control.dart';
 import '../../../widgets/seasonal/seasonal_effects.dart';
+import '../../../../fluxer/seasonal/fluxer_sakura.dart'; // FLUXER:
 import '../../../widgets/settings/settings_preview_scope.dart';
 import '../../../widgets/sliding_pill_tabs.dart';
 import '../../../widgets/video_mini_player.dart';
@@ -378,7 +379,7 @@ class _SettingsLivePreviewState extends State<SettingsLivePreview> {
             previewValue(context, UserPreferences.bottomNavbarStyle),
           ),
         ),
-        'seasonal_surprise' || 'seasonal_density' =>
+        'seasonal_surprise' || 'seasonal_density' || 'fluxer_sakura_size' /* FLUXER */ =>
           const SettingsSeasonalPreview(),
         // Drawn on its own rather than over the media bar's items, so the
         // rows still show when the bar has nothing to give.
@@ -1941,6 +1942,7 @@ class _SettingsSeasonalPreviewState extends State<SettingsSeasonalPreview> {
               child: SeasonalEffectsHost(
                 effect: previewValue(context, UserPreferences.seasonalSurprise),
                 density: previewValue(context, UserPreferences.seasonalDensity),
+                sakuraScale: FluxerSakura.scaleOf(previewValue(context, FluxerSakura.sizePreference)), // FLUXER:
                 reducedFrameRate:
                     prefs.resolveDevicePerformanceTier() ==
                     DevicePerformanceTier.reduced,
