@@ -24,6 +24,7 @@ import '../../ui/widgets/skeleton/skeleton_library_grid.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../home/fluxer_home_layout.dart';
+import 'fluxer_saga_list.dart';
 import 'fluxer_sagas.dart';
 
 class FluxerSagasScreen extends StatefulWidget {
@@ -199,9 +200,11 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
               autofocus: index == 0,
               onTap: () {
                 final serverId = factory.serverIdOf(client);
-                // La ficha de su película se abre enseñando esta saga.
-                FluxerSagas.noteOpening(AggregatedItem(id: item['Id'] as String, serverId: serverId, rawData: item));
-                context.push(Destinations.item(item['Id'] as String, serverId: serverId));
+                final saga = AggregatedItem(id: item['Id'] as String, serverId: serverId, rawData: item);
+                final page = FluxerSagaList.locationOf(saga);
+                // Sin SagaList, la ficha de su película se abre enseñando esta saga.
+                if (page == null) FluxerSagas.noteOpening(saga);
+                context.push(page ?? Destinations.item(saga.id, serverId: serverId));
               },
             );
           },

@@ -1,4 +1,5 @@
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_sagas_screen.dart'; // FLUXER:
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -454,6 +455,16 @@ final appRouter = GoRouter(
     GoRoute(
       path: FluxerSagasScreen.route,
       builder: (context, state) => const FluxerSagasScreen(),
+    ),
+    // FLUXER: la página de una saga (SagaList).
+    GoRoute(
+      path: FluxerSagaList.route,
+      builder: (context, state) => FluxerSagaList(
+        key: ValueKey(state.uri.toString()),
+        sagaId: int.tryParse(state.pathParameters['sagaId'] ?? '') ?? 0,
+        tmdbId: state.pathParameters['tmdbId'] ?? '',
+        detailStyle: FluxerDetailStyle.parse(state.uri.queryParameters[FluxerDetailStyle.queryKey]),
+      ),
     ),
     GoRoute(
       path: Destinations.folderBrowse,

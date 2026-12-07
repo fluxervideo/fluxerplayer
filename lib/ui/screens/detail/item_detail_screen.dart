@@ -168,6 +168,7 @@ import 'play_item_on_screen.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_report_dialog.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_saga_grid.dart'; // FLUXER:
+import '../../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
 
@@ -8146,7 +8147,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         _DetailActionButton(
           label: FluxerStrings.of(context).saga,
           icon: Icons.collections_outlined,
-          onPressed: () => FluxerSagaPage.open(context, saga),
+          onPressed: () => FluxerSagaList.enabled
+              ? context.push(FluxerSagaList.location(saga.id, item.tmdbId!))
+              : FluxerSagaPage.open(context, saga),
         ),
       ?extrasButton,
       ?collectionsButton,

@@ -71,6 +71,18 @@ class _DetailsScreenSettingsScreenState
                         l10n.detailScreenStyleMarquee,
                     },
                   ),
+                  if (!FluxerSagaList.fixedByHub) // FLUXER: página de las sagas
+                  StringPickerPreferenceTile(
+                    preference: FluxerSagaList.stylePreference,
+                    title: FluxerStrings.of(context).sagaStyle,
+                    description: FluxerStrings.of(context).sagaStyleHint,
+                    icon: Icons.movie_filter_outlined,
+                    options: {
+                      FluxerSagaList.styleName: 'SagaList',
+                      FluxerSagaList.detailName: FluxerStrings.of(context).sagaStyleDetail,
+                    },
+                    fluxerBadges: {FluxerSagaList.styleName: FluxerStrings.of(context).onlyFluxerPlayer},
+                  ),
                   if (FluxerFeatures.personalRatingSettings) // FLUXER:
                   EnumPreferenceTile<PersonalRatingStyle>(
                     preference: UserPreferences.personalRatingStyle,

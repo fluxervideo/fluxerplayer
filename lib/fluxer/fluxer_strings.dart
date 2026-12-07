@@ -120,6 +120,17 @@ class FluxerStrings {
       _t('Ya has hecho las peticiones de hoy. Mañana podrás pedir más.', "You've used today's requests. You can ask for more tomorrow.");
   String get sagaRequestFailed => _t('No se ha podido pedir. Inténtalo de nuevo.', 'Could not request it. Please try again.');
   String get sagasRow => _t('Sagas', 'Sagas');
+  String get sagaStyle => _t('Estilo de las sagas', 'Saga style');
+  String get sagaStyleHint => _t('Cómo se abre una saga', 'How a saga opens');
+  String get sagaStyleDetail => _t('Como las demás fichas', 'Like other detail pages');
+  String get sagaLoadFailed => _t('No se ha podido abrir la saga.', 'Could not open the saga.');
+  String sagaMovies(int n) => _t(n == 1 ? '1 película' : '$n películas', n == 1 ? '1 movie' : '$n movies');
+  String sagaWatched(int n) => _t(n == 1 ? '1 vista' : '$n vistas', '$n watched');
+  String get sagaOthers => _t('También en estas sagas', 'Also in these sagas');
+  String get sagaOpen => _t('Ver saga', 'View saga');
+  String get sagaPlay => _t('Reproducir', 'Play');
+  String get sagaResume => _t('Continuar', 'Resume');
+  String get sagaMoreInfo => _t('Más información', 'More info');
   String get noSagas => _t('No hay sagas ahora mismo.', 'No sagas right now.');
   String sagaMoviesCount(int available, int total) =>
       _t('$available de $total películas', '$available of $total movies');

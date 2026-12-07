@@ -33,6 +33,7 @@ class FluxerSagaPart {
     required this.current,
     this.item,
     this.imageUrl,
+    this.backdropUrl,
   });
 
   final int tmdbId;
@@ -51,6 +52,20 @@ class FluxerSagaPart {
 
   /// Póster de su servidor (solo las disponibles).
   String? imageUrl;
+
+  /// Fondo de su servidor (solo las disponibles).
+  String? backdropUrl;
+
+  bool get watched => available && item!.isPlayed;
+
+  /// Cuánto lleva vista (0 a 1), si la tiene a medias.
+  double get progress {
+    if (!available || item!.isPlayed) return 0;
+    final percent = item!.playedPercentage ?? 0;
+    if (percent > 0) return (percent / 100).clamp(0.0, 1.0);
+    final total = item!.runTimeTicks ?? 0;
+    return total <= 0 ? 0 : ((item!.playbackPositionTicks ?? 0) / total).clamp(0.0, 1.0);
+  }
 
   bool get available => status == FluxerSagaStatus.available && item != null;
 
@@ -107,7 +122,7 @@ class FluxerSagaRequests {
 class FluxerSagas {
   FluxerSagas._();
 
-  static const _fields = 'PrimaryImageAspectRatio,ProviderIds,PremiereDate,ProductionYear,BasicSyncInfo';
+  static const _fields = 'PrimaryImageAspectRatio,ProviderIds,PremiereDate,ProductionYear,BasicSyncInfo,Overview,CommunityRating,UserData';
 
   /// Solo películas de una cuenta de Fluxer con id de TMDb.
   static bool appliesTo(AggregatedItem? item) =>
@@ -119,7 +134,11 @@ class FluxerSagas {
   /// null si no es de ninguna (o no se ha podido leer).
   static Future<FluxerSaga?> load(AggregatedItem item, {bool fresh = false}) async {
     if (!appliesTo(item)) return null;
-    final tmdbId = item.tmdbId!;
+    return loadByTmdb(item.tmdbId!, fresh: fresh);
+  }
+
+  /// Lo mismo, por el id de TMDb de la película.
+  static Future<FluxerSaga?> loadByTmdb(String tmdbId, {bool fresh = false}) async {
     final cached = _cache[tmdbId];
     if (!fresh && cached != null && DateTime.now().difference(cached.$1) < const Duration(minutes: 2)) {
       return cached.$2;
@@ -250,6 +269,9 @@ class FluxerSagas {
         part.imageUrl = item.primaryImageTag == null
             ? null
             : client.imageApi.getPrimaryImageUrl(item.id, maxHeight: 360, tag: item.primaryImageTag);
+        part.backdropUrl = item.backdropImageTags.isEmpty
+            ? null
+            : client.imageApi.getBackdropImageUrl(item.id, maxWidth: 1280, tag: item.backdropImageTags.first);
         break;
       }
       // El Hub la daba por buena pero su servidor no la devuelve: no se puede abrir.

@@ -122,6 +122,7 @@ import '../../../fluxer/ads/fluxer_ad.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
+import '../../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
@@ -7430,7 +7431,17 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   /// Opens [item]'s details, first asking which server when several hold it.
-  void _openItem(AggregatedItem item, {HomeRow? row}) => openPickedCopy(
+  void _openItem(AggregatedItem item, {HomeRow? row}) {
+    // FLUXER: una saga abre su página; sus películas, con el estilo de la fila.
+    final saga = FluxerSagaList.locationOf(
+      item,
+      detailStyle: row == null ? null : FluxerHubRows.detailStyle(homeRowSection(row, widget.prefs)),
+    );
+    if (saga != null) {
+      context.push(saga);
+      return;
+    }
+    openPickedCopy(
     context,
     item,
     (copy) {
@@ -7450,6 +7461,7 @@ class _ContentRowsState extends State<_ContentRows>
       );
     },
   );
+  }
 
   static void _navigateToLibrary(BuildContext context, AggregatedItem item) {
     // Game libraries route to the EmulatorJS browser, everything else by its

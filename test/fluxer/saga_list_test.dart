@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:moonfin/data/models/aggregated_item.dart';
+import 'package:moonfin/fluxer/sagas/fluxer_saga_list_view.dart';
+import 'package:moonfin/fluxer/sagas/fluxer_sagas.dart';
+
+FluxerSagaPart part(int id, {bool played = false, double percent = 0, FluxerSagaStatus status = FluxerSagaStatus.available}) =>
+    FluxerSagaPart(
+      tmdbId: id,
+      title: 'Película número $id de la saga',
+      year: 2000 + id,
+      overview: 'Un resumen de la película. ' * 12,
+      posterUrl: null,
+      status: status,
+      package: null,
+      current: false,
+      item: status != FluxerSagaStatus.available
+          ? null
+          : AggregatedItem(id: '$id', serverId: 's', rawData: {
+              'Id': '$id',
+              'Type': 'Movie',
+              'Overview': 'Un resumen de la película. ' * 12,
+              'RunTimeTicks': 78000000000,
+              'CommunityRating': 7.4,
+              'UserData': {'Played': played, 'PlayedPercentage': percent},
+            }),
+    );
+
+FluxerSaga saga(List<FluxerSagaPart> parts) => FluxerSaga(
+      id: 1,
+      name: 'trilogía de las películas de prueba',
+      overview: null,
+      position: 1,
+      total: parts.length,
+      parts: parts,
+      requests: FluxerSagaRequests(3),
+    );
+
+void main() {
+  test('sigue por la que está a medias, o por la siguiente sin ver', () {
+    expect(FluxerSagaListView.nextIndex([part(1), part(2)]), 0);
+    expect(FluxerSagaListView.nextIndex([part(1, played: true), part(2), part(3)]), 1);
+    expect(FluxerSagaListView.nextIndex([part(1, played: true), part(2, status: FluxerSagaStatus.missing), part(3)]), 2);
+    expect(FluxerSagaListView.nextIndex([part(1), part(2), part(3, percent: 20)]), 2);
+    expect(FluxerSagaListView.nextIndex([part(1), part(2, played: true)]), 0);
+    expect(FluxerSagaListView.nextIndex([part(1, played: true), part(2, played: true)]), 0);
+    expect(FluxerSagaListView.nextIndex([]), 0);
+  });
+
+  final opened = <String>[];
+  Widget app(FluxerSaga s) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData.dark(),
+        locale: const Locale('es'),
+        home: Scaffold(
+          body: FluxerSagaListView(
+              saga: s,
+              onBack: () {},
+              onOpen: (p) => opened.add('open ${p.tmdbId}'),
+              onPlay: (p) => opened.add('play ${p.tmdbId}'),
+              onOpenSaga: (o) => opened.add('saga ${o.id}'),
+          ),
+        ),
+      );
+
+  FluxerSaga sample() => saga([
+        part(1, played: true),
+        part(2, played: true),
+        part(3, percent: 40),
+        part(4, status: FluxerSagaStatus.missing),
+        for (var i = 5; i < 12; i++) part(i),
+      ])
+        ..others = [saga([part(20), part(21)])];
+
+  for (final size in const [Size(960, 540), Size(1280, 720), Size(1920, 1080), Size(2560, 1080), Size(840, 460), Size(844, 390), Size(390, 844), Size(360, 640), Size(820, 1180)]) {
+    testWidgets('cabe en $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app(sample()));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('con el mando: baja, abre, y a la izquierda reproduce', (tester) async {
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(sample()));
+    await tester.pumpAndSettle();
+    opened.clear();
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    await press(LogicalKeyboardKey.enter);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.select);
+    await press(LogicalKeyboardKey.arrowLeft);
+    await press(LogicalKeyboardKey.enter);
+    await press(LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 20; i++) {
+      await press(LogicalKeyboardKey.arrowDown);
+    }
+    await press(LogicalKeyboardKey.enter);
+    expect(opened, ['open 3', 'open 5', 'play 5', 'saga 1']);
+  });
+}
