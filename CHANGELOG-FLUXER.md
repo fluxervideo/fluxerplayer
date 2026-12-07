@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.6.0-beta.1 — Nueva página para las sagas
+
+- Las sagas tienen su propia página, «SagaList»: las películas en orden y lo que llevas visto. Se puede cambiar en Ajustes.
+- Arreglos en las fichas.
+
 ## 1.5.0 — Tu inicio, a tu gusto
 
 - Las filas del inicio se guardan en tu cuenta: quita, añade, mueve y cambia
