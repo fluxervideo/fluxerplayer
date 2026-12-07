@@ -57,10 +57,10 @@ void main() {
             _run(sim, 60, 1 / 60, () {
               expect(sim.count, lessThanOrEqualTo(sim.capacity));
               for (final p in sim.debugParticles) {
-                expect(p.y, greaterThanOrEqualTo(-SeasonalSimulation.margin));
-                expect(p.y, lessThanOrEqualTo(_height + SeasonalSimulation.margin));
-                expect(p.x, greaterThanOrEqualTo(-SeasonalSimulation.margin));
-                expect(p.x, lessThanOrEqualTo(_width + SeasonalSimulation.margin));
+                expect(p.y, greaterThanOrEqualTo(-sim.reach));
+                expect(p.y, lessThanOrEqualTo(_height + sim.reach));
+                expect(p.x, greaterThanOrEqualTo(-sim.reach));
+                expect(p.x, lessThanOrEqualTo(_width + sim.reach));
               }
             });
           }
@@ -128,12 +128,21 @@ void main() {
   });
 
   group('population', () {
+    test('sakura keeps a few out of focus petals among the small ones', () {
+      final sim = _sim(SeasonalEffect.sakura, SeasonalDensity.normal);
+      final blurred = sim.debugParticles
+          .where((p) => p.sprite == SeasonalSprite.sakuraBlur)
+          .length;
+      expect(blurred, inInclusiveRange(1, 3));
+    });
+
     for (final effect in [
       SeasonalEffect.snow,
       SeasonalEffect.leaves,
       SeasonalEffect.confetti,
       SeasonalEffect.christmas,
       SeasonalEffect.petals,
+      SeasonalEffect.sakura,
       SeasonalEffect.halloween,
       SeasonalEffect.valentines,
       SeasonalEffect.easter,

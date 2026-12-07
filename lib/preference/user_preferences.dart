@@ -62,6 +62,7 @@ class UserPreferences extends ChangeNotifier {
   static const seasonalPride = 'pride';
   static const seasonalLunar = 'lunar';
   static const seasonalDiwali = 'diwali';
+  static const seasonalSakura = 'sakura'; // FLUXER
   static const seasonalSurpriseValues = <String>{
     seasonalNone,
     seasonalSnow,
@@ -77,6 +78,7 @@ class UserPreferences extends ChangeNotifier {
     seasonalPride,
     seasonalLunar,
     seasonalDiwali,
+    seasonalSakura, // FLUXER
   };
 
   // The original Android TV client and older Smart-TV builds sync these names.

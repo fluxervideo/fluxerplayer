@@ -24,6 +24,7 @@ class _SeasonalEffectsScreen extends StatelessWidget {
                   UserPreferences.seasonalFireworks: l10n.fireworks,
                   UserPreferences.seasonalConfetti: l10n.confetti,
                   UserPreferences.seasonalPetals: l10n.seasonalPetals,
+                  UserPreferences.seasonalSakura: 'Sakura', // FLUXER
                   UserPreferences.seasonalFireflies: l10n.seasonalFireflies,
                   UserPreferences.seasonalLeaves: l10n.fallingLeaves,
                   UserPreferences.seasonalHalloween: l10n.seasonalHalloween,

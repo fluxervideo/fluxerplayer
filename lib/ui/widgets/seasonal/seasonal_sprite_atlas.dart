@@ -116,8 +116,12 @@ class SeasonalSpriteAtlas {
         _lantern(canvas);
       case SeasonalSprite.egg:
         _egg(canvas);
+      case SeasonalSprite.sakuraBlur:
+        _sakuraBlur(canvas);
       default:
-        if (sprite >= SeasonalSprite.bat) {
+        if (sprite >= SeasonalSprite.sakura) {
+          _sakura(canvas, sprite - SeasonalSprite.sakura);
+        } else if (sprite >= SeasonalSprite.bat) {
           _bat(canvas, sprite - SeasonalSprite.bat);
         } else {
           _flipFrame(canvas, sprite);
@@ -201,6 +205,83 @@ class SeasonalSpriteAtlas {
         );
         canvas.restore();
     }
+  }
+
+  // FLUXER: Sakura.
+  /// A petal's outline, [open] from edge on at 0 to face on at 1. It curls as it turns, so
+  /// edge on it's a crescent.
+  static Path _sakuraPath(int shape, double open) {
+    final (width, height, lean, curl) = switch (shape) {
+      0 => (10.5, 13.5, 0.0, 5.0),
+      1 => (8.5, 14.0, 2.5, -6.0),
+      _ => (6.0, 14.5, -2.0, 7.0),
+    };
+    const steps = 24;
+    final left = <Offset>[];
+    final right = <Offset>[];
+    for (var i = 0; i <= steps; i++) {
+      // Squared, so the points bunch up around the rounded end.
+      final t = (i / steps) * (i / steps);
+      // Round at the top and tapering to a point. The peak of the curve is about 0.55.
+      final half = width * math.sqrt(t) * math.pow(1 - t, 0.75) / 0.55;
+      final bow = math.sin(math.pi * t);
+      final center = 16 + lean * bow + curl * (1 - open) * (bow - 0.5);
+      final y = 16 + height * (2 * t - 1);
+      left.add(Offset(center - half * (0.32 + 0.68 * open), y));
+      right.add(Offset(center + half * (0.32 + 0.68 * open), y));
+    }
+    return Path()..addPolygon([...left, ...right.reversed], true);
+  }
+
+  static void _sakura(Canvas canvas, int index) {
+    final open =
+        (index % SeasonalSprite.flipFrames) / (SeasonalSprite.flipFrames - 1);
+    final path = _sakuraPath(index ~/ SeasonalSprite.flipFrames, open);
+    final bounds = path.getBounds();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          bounds.topCenter,
+          bounds.bottomCenter,
+          const [Color(0xFFFFE4EC), Color(0xFFFFBBD0), Color(0xFFF58BB0)],
+          const [0, 0.5, 1],
+        ),
+    );
+    // Light on one side and shadow on the other give it a cupped look.
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          bounds.topLeft,
+          bounds.centerRight,
+          const [
+            Color(0xB3FFFFFF),
+            Color(0x1AFFFFFF),
+            Color(0x00D4588C),
+            Color(0x66D4588C),
+          ],
+          const [0, 0.4, 0.55, 1],
+        ),
+    );
+  }
+
+  static void _sakuraBlur(Canvas canvas) {
+    canvas.save();
+    canvas.translate(16, 16);
+    canvas.scale(0.85);
+    canvas.translate(-16, -16);
+    canvas.drawPath(
+      _sakuraPath(0, 1),
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(8, 4),
+          const Offset(24, 28),
+          const [Color(0xFFF7C3D3), Color(0xFFE0608F)],
+        )
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
+    );
+    canvas.restore();
   }
 
   /// A painted egg. The band and dots come out a darker shade of its color.

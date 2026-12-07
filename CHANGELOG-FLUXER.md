@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.6.0-beta.2 — Efecto Sakura
+
+- Nuevo efecto para el inicio, «Sakura»: pétalos de cerezo cayendo. Se elige en Ajustes → Efectos estacionales.
+
 ## 1.6.0-beta.1 — Nueva página para las sagas
 
 - Las sagas tienen su propia página, «SagaList»: las películas en orden y lo que llevas visto. Se puede cambiar en Ajustes.

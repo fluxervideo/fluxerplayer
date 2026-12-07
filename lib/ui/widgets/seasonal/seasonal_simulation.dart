@@ -17,6 +17,7 @@ enum SeasonalEffect {
   pride,
   lunar,
   diwali,
+  sakura, // FLUXER
 }
 
 /// How busy an effect is. The names match the synced preference values.
@@ -68,7 +69,15 @@ abstract final class SeasonalSprite {
   /// White with a darker band, so it takes the particle's color like the confetti.
   static const egg = lantern + 1;
 
-  static const count = egg + 1;
+  // FLUXER:
+  /// Sakura petals turning over, one run of [flipFrames] for each shape.
+  static const sakuraShapes = 3;
+  static const sakura = egg + 1;
+
+  /// An out of focus petal, close to the viewer.
+  static const sakuraBlur = sakura + sakuraShapes * flipFrames;
+
+  static const count = sakuraBlur + 1;
 }
 
 /// Where each sprite sits in the atlas image.
@@ -199,6 +208,15 @@ class SeasonalSimulation {
     0xFFF48FB1,
   ];
 
+  /// Multiplied over the pink artwork, so these stay pale.
+  static const _sakuraColors = <int>[
+    0xFFFFFFFF,
+    0xFFFFF1EA,
+    0xFFFFE6EF,
+    0xFFFFD6E6,
+    0xFFFFC6DA,
+  ];
+
   static const _baubleColors = <int>[
     0xFFD32F2F,
     0xFF2E7D32,
@@ -322,6 +340,11 @@ class SeasonalSimulation {
   int get outputCapacity =>
       capacity + (effect == SeasonalEffect.fireworks ? _maxRockets * _trail : 0);
 
+  // FLUXER:
+  /// How far past an edge this effect's particles may go. Sakura's large petals need more
+  /// room to leave the screen whole.
+  double get reach => effect == SeasonalEffect.sakura ? 112 : margin;
+
   int get count => _count;
 
   double get time => _time;
@@ -407,7 +430,10 @@ class SeasonalSimulation {
             if (turn < 0) {
               final light = effect == SeasonalEffect.petals ||
                   effect == SeasonalEffect.easter;
-              color = _shade(color, light ? 0.86 : 0.72);
+              color = _shade(
+                color,
+                effect == SeasonalEffect.sakura ? 0.94 : (light ? 0.86 : 0.72),
+              );
             }
           }
           if (sprite == SeasonalSprite.star) {
@@ -521,7 +547,7 @@ class SeasonalSimulation {
     } else {
       final (slow, fast) = _fallRange;
       meanLife =
-          (1 + (margin + 10) / _height) * math.log(fast / slow) / (fast - slow);
+          (1 + (reach + 10) / _height) * math.log(fast / slow) / (fast - slow);
     }
     _spawnRate = targetCount / meanLife;
     // Start full, with each particle at a random point along its life.
@@ -560,6 +586,7 @@ class SeasonalSimulation {
     SeasonalEffect.leaves || SeasonalEffect.halloween => (0.035, 0.07),
     SeasonalEffect.confetti || SeasonalEffect.pride => (0.07, 0.13),
     SeasonalEffect.petals ||
+    SeasonalEffect.sakura ||
     SeasonalEffect.valentines ||
     SeasonalEffect.easter => (0.04, 0.075),
     SeasonalEffect.lunar || SeasonalEffect.diwali => (0.03, 0.06),
@@ -692,6 +719,26 @@ class SeasonalSimulation {
           color = _petalColors[(tint * _petalColors.length).floor()];
           flipRate = _lerp(1.5, 3.5, r.nextDouble());
         }
+      case SeasonalEffect.sakura: // FLUXER
+        amp = _lerp(14, 46, depth);
+        freq = _lerp(0.6, 1.3, wobble);
+        driftScale = 0.05;
+        color = _sakuraColors[(tint * _sakuraColors.length).floor()];
+        // Spaced out evenly, so there are usually a few about but never a crowd.
+        if (_nextId % 18 == 0) {
+          sprite = SeasonalSprite.sakuraBlur;
+          size = math.min(220, math.min(_width, _height) * _lerp(0.2, 0.3, wobble));
+          spin = (r.nextDouble() - 0.5) * 0.2;
+          alpha = _lerp(0.25, 0.4, depth);
+        } else {
+          sprite = SeasonalSprite.sakura +
+              r.nextInt(SeasonalSprite.sakuraShapes) * SeasonalSprite.flipFrames;
+          // A few come close. The rest stay small.
+          size = shape < 0.08 ? _lerp(34, 50, depth) : _lerp(10, 21, depth);
+          spin = (r.nextDouble() - 0.5) * 0.9;
+          alpha = _lerp(0.75, 1.0, depth);
+          flipRate = _lerp(0.8, 2.0, r.nextDouble());
+        }
       case SeasonalEffect.valentines:
         sprite = SeasonalSprite.heart;
         size = _lerp(12, 24, depth);
@@ -763,7 +810,7 @@ class SeasonalSimulation {
     _alpha[j] = alpha;
     _color[j] = color;
     _x0[j] = r.nextDouble() * _width;
-    _y0[j] = rising ? _height + size : -size;
+    _y0[j] = rising ? _height + size : -math.min(size, reach);
     _vx[j] = drift * driftScale * _width;
     _vy[j] = _lerp(slow, fast, depth) * _height * (rising ? -1 : 1);
     _amp[j] = amp;
@@ -776,8 +823,8 @@ class SeasonalSimulation {
     _flip0[j] = r.nextDouble() * 2 * math.pi;
     _flipRate[j] = flipRate;
     _life[j] = rising
-        ? (_y0[j] + margin) / -_vy[j]
-        : (_height + margin - _y0[j]) / _vy[j];
+        ? (_y0[j] + reach) / -_vy[j]
+        : (_height + reach - _y0[j]) / _vy[j];
     _age[j] = age;
   }
 
@@ -946,6 +993,7 @@ class SeasonalSimulation {
             effect == SeasonalEffect.halloween) {
           rot += 0.6 * math.cos(swing);
         } else if (effect == SeasonalEffect.petals ||
+            effect == SeasonalEffect.sakura ||
             effect == SeasonalEffect.valentines ||
             effect == SeasonalEffect.easter) {
           rot += 0.4 * math.cos(swing);
@@ -1000,10 +1048,10 @@ class SeasonalSimulation {
   }
 
   bool _offscreen(int i) =>
-      _x[i] < -margin ||
-      _x[i] > _width + margin ||
-      _y[i] < -margin ||
-      _y[i] > _height + margin;
+      _x[i] < -reach ||
+      _x[i] > _width + reach ||
+      _y[i] < -reach ||
+      _y[i] > _height + reach;
 
   void _removeAt(int i) {
     final last = --_count;
