@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 1.6.0 — Sagas, temáticas y salvapantallas
+
+- Las sagas tienen su propia página: las películas en orden y lo que llevas visto.
+- Nueva sección «Temáticas» en el menú: películas y series agrupadas por temas.
+- Nuevo diseño para la barra de inicio, «Kayrousel», exclusivo de FluxerPlayer.
+- Nuevos salvapantallas: reloj digital y vídeos con sonido (hogueras y más).
+- Efecto «Sakura»: pétalos de cerezo en el inicio, del tamaño que quieras.
+- «Tu año en Fluxer», desde tu cuenta.
+- Menos títulos repetidos y mejoras al reproducir.
+
 ## 1.6.0-beta.8 — Mejoras en el salvapantallas
 
 - Al pulsar cualquier botón, el salvapantallas se cierra sin mover nada más.
