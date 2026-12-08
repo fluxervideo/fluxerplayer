@@ -9,6 +9,7 @@ import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../fluxer/hub/fluxer_twins.dart'; // FLUXER:
 import '../../preference/home_section_config.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
@@ -60,10 +61,16 @@ class MediaBarRepository {
   Future<List<MediaBarSlideItem>> fluxerTrendingItems() async {
     final maxItems = int.tryParse(_prefs.get(UserPreferences.mediaBarItemCount)) ?? 10;
     final items = await fluxerTrendingMediaBarItems(_client, fields: _fields, maxItems: maxItems);
-    return items.map(_toSlideItem).toList();
+    return FluxerTwins.onSlides(items.map(_toSlideItem).toList());
   }
 
+  // FLUXER: cada título, en la copia que se va a reproducir.
   Future<MediaBarState> loadItems() async {
+    final state = await _fluxerLoadItems();
+    return state is MediaBarReady ? MediaBarReady(await FluxerTwins.onSlides(state.items)) : state;
+  }
+
+  Future<MediaBarState> _fluxerLoadItems() async {
     if (!GetIt.instance.isRegistered<MediaBarRepository>() ||
         GetIt.instance<MediaBarRepository>() != this) {
       return const MediaBarDisabled();

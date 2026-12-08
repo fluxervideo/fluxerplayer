@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../auth/repositories/session_repository.dart';
 import '../../auth/store/authentication_store.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../data/utils/merged_copies.dart';
-import '../../fluxer/hub/fluxer_companions.dart'; // FLUXER:
-import '../../fluxer/hub/fluxer_direct_paths.dart'; // FLUXER:
+import '../../fluxer/hub/fluxer_same_file.dart'; // FLUXER:
 import '../../l10n/app_localizations.dart';
 import '../../util/media_source_summary.dart';
 import '../theme/app_theme_controller.dart';
@@ -28,6 +28,12 @@ String mergedServerName(String serverId) =>
         ?.name ??
     serverId;
 
+/// Which account is signed in, to tell whether it changed while a picker was
+/// open. Null while it is changing, or in tests without a session.
+int? _accountGeneration() => GetIt.instance.isRegistered<SessionRepository>()
+    ? GetIt.instance<SessionRepository>().accountSelectionGeneration
+    : null;
+
 /// Opens [item], first asking which copy when several servers hold it. [open]
 /// gets the picked copy, or [item] itself when it has no others.
 Future<void> openPickedCopy(
@@ -35,27 +41,57 @@ Future<void> openPickedCopy(
   AggregatedItem item,
   void Function(AggregatedItem copy) open,
 ) async {
-  var copies = copiesOf(item);
+  final copies = copiesOf(item);
   if (copies.length < 2) {
     open(item);
     return;
   }
-  if (_picking) return;
+  final homeId = GetIt.instance.isRegistered<SessionRepository>()
+      ? GetIt.instance<SessionRepository>().activeServerId
+      : null;
+  final picked = await pickCopy(
+    context,
+    copies,
+    current: copies.where((copy) => copy.serverId == homeId).firstOrNull,
+  );
+  if (picked == null || !context.mounted) return;
+  // So the detail page of whichever copy opens can switch to the others.
+  rememberOpenedCopies(copies);
+  open(picked);
+}
+
+/// Asks which of [copies] to open, showing each server's name, its video,
+/// audio and size, and how far it was watched there. [current] is marked, as
+/// the one already open or the one to pick by default. Null when the dialog
+/// is dismissed, while another picker is still loading, or when the account
+/// changed meanwhile, since the copies belong to the old one.
+Future<AggregatedItem?> pickCopy(
+  BuildContext context,
+  List<AggregatedItem> copies, {
+  AggregatedItem? current,
+}) async {
+  if (_picking) return null;
   _picking = true;
+  final generation = _accountGeneration();
   try {
     var details = await Future.wait(copies.map(_detailsOf));
-    if (!context.mounted) return;
+    if (!context.mounted) return null;
     // FLUXER: fuera las copias que son el mismo archivo que otra.
-    final keep = _fluxerWithoutSameFile(copies, details);
+    final keep = FluxerSameFile.keptIndexes(copies, details);
     if (keep.length < copies.length) {
       copies = [for (final i in keep) copies[i]];
       details = [for (final i in keep) details[i]];
       if (copies.length == 1) {
-        open(copies.first);
-        return;
+        return _accountGeneration() == generation ? copies.first : null;
       }
     }
     final l10n = AppLocalizations.of(context);
+    final selected = current == null
+        ? -1
+        : copies.indexWhere(
+            (copy) =>
+                copy.serverId == current.serverId && copy.id == current.id,
+          );
     final picked = await TrackSelectorDialog.show(
       context,
       title: l10n.selectServer,
@@ -63,49 +99,13 @@ Future<void> openPickedCopy(
         for (final (index, copy) in copies.indexed)
           _optionFor(copy, details[index], l10n),
       ],
+      selectedIndex: selected < 0 ? null : selected,
     );
-    if (picked == null || !context.mounted) return;
-    open(copies[picked]);
+    if (picked == null || _accountGeneration() != generation) return null;
+    return copies[picked];
   } finally {
     _picking = false;
   }
-}
-
-// FLUXER: hasta que un servidor deja de ver por red las carpetas de un
-// acompañante, el mismo archivo sale dos veces: en el acompañante y en el
-// principal (en una carpeta que la app ya lee directa). Se quita la del
-// principal solo si el acompañante tiene un archivo con el mismo nombre.
-// Devuelve los índices de las copias que se quedan.
-List<int> _fluxerWithoutSameFile(
-  List<AggregatedItem> copies,
-  List<Map<String, dynamic>?> details,
-) {
-  String? pathOf(int i) => ((details[i]?['MediaSources'] as List?)
-          ?.whereType<Map>()
-          .firstOrNull?['Path'] ??
-      details[i]?['Path']) as String?;
-  String fileName(String path) => path.split(RegExp(r'[/\\]')).last.toLowerCase();
-
-  final companionFiles = <String>{
-    for (var i = 0; i < copies.length; i++)
-      if (FluxerCompanions.isCompanionServer(copies[i].serverId) && pathOf(i) != null)
-        fileName(pathOf(i)!),
-  };
-  if (companionFiles.isEmpty) return [for (var i = 0; i < copies.length; i++) i];
-
-  final factory = GetIt.instance<MediaServerClientFactory>();
-  return [
-    for (var i = 0; i < copies.length; i++)
-      if (!(() {
-        final path = pathOf(i);
-        if (path == null || FluxerCompanions.isCompanionServer(copies[i].serverId)) return false;
-        final baseUrl = factory.getClientIfExists(copies[i].serverId)?.baseUrl;
-        return baseUrl != null &&
-            FluxerDirectPaths.urlFor(baseUrl, path) != null &&
-            companionFiles.contains(fileName(path));
-      })())
-        i,
-  ];
 }
 
 Future<Map<String, dynamic>?> _detailsOf(AggregatedItem copy) async {
@@ -166,7 +166,9 @@ List<Widget> mergedServerCountOverlays(
   BuildContext context,
   AggregatedItem item,
 ) {
-  final count = serverCountOf(item);
+  if (serverCountOf(item) < 2) return const [];
+  // FLUXER: el mismo archivo en dos servidores cuenta una vez.
+  final count = FluxerSameFile.drop(copiesOf(item)).map((copy) => copy.serverId).toSet().length;
   if (count < 2) return const [];
   return [
     Positioned(

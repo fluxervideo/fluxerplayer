@@ -53,6 +53,18 @@ class FluxerDirectPaths {
     return null;
   }
 
+  static bool get hasAny => (_prefs?.get(_pref) ?? '').isNotEmpty;
+
+  /// ¿Está [path] en alguna de las carpetas?
+  static bool isListed(String path) {
+    try {
+      final data = jsonDecode(_prefs?.get(_pref) ?? '') as Map<String, dynamic>;
+      return (data['paths'] as List).any((p) => path.startsWith((p as Map)['prefix'] as String));
+    } catch (_) {
+      return false;
+    }
+  }
+
   static String? _host(String? url) {
     final host = url == null ? null : Uri.tryParse(url)?.host.toLowerCase();
     return host == null || host.isEmpty ? null : host;

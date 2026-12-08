@@ -118,6 +118,13 @@ void withholdExternalPgsSubtitles(Map<String, dynamic> profile) {
   );
 }
 
+// FLUXER: lo que se reproduce en lugar de lo pedido, y sus pistas.
+typedef FluxerSwap = ({
+  List<dynamic> items,
+  int? audioStreamIndex,
+  int? subtitleStreamIndex,
+});
+
 class PlaybackManager implements AudioOwnable {
   static const _mediaReadyPollInterval = Duration(milliseconds: 100);
   static const _defaultMediaReadyTimeout = Duration(seconds: 60);
@@ -125,6 +132,15 @@ class PlaybackManager implements AudioOwnable {
 
   PlayerBackend? _backend;
   MediaStreamResolver? _resolver;
+
+  // FLUXER: cambia lo que se va a reproducir por su copia en otro servidor.
+  Future<FluxerSwap?> Function(
+    List<dynamic> items,
+    int startIndex, {
+    String? mediaSourceId,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+  })? fluxerSwapItems;
   PlayerService? _service;
   Future<void> Function(dynamic item)? _resolverConfigurator;
   bool Function(List<dynamic> items)? _externalPlaybackDecider;
@@ -3127,6 +3143,28 @@ class PlaybackManager implements AudioOwnable {
       ),
     );
     await _stopAndReportCurrent(finished: stopCurrentAsFinished);
+    // FLUXER: la copia del servidor acompañante, si es el mismo archivo.
+    final fluxerSwap = fluxerSwapItems;
+    if (fluxerSwap != null && autoPlay) {
+      final token = _playbackSessionToken;
+      final requests = _replacementRequests;
+      final swapped = await fluxerSwap(
+        items,
+        startIndex,
+        mediaSourceId: mediaSourceId,
+        audioStreamIndex: audioStreamIndex,
+        subtitleStreamIndex: subtitleStreamIndex,
+      );
+      if (token != _playbackSessionToken || requests != _replacementRequests) return;
+      if (swapped != null) {
+        items = swapped.items;
+        mediaSourceId = null;
+        audioSelectionExplicit = audioSelectionExplicit && swapped.audioStreamIndex != null;
+        subtitleSelectionExplicit = subtitleSelectionExplicit && swapped.subtitleStreamIndex != null;
+        audioStreamIndex = swapped.audioStreamIndex;
+        subtitleStreamIndex = swapped.subtitleStreamIndex;
+      }
+    }
     _secondarySubtitleStreamIndex = null;
     _secondarySubtitleDelaySeconds = 0;
     _resetBackendSelectionLock();

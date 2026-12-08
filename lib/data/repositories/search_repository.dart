@@ -12,7 +12,7 @@ class SearchRepository {
       'Type,UserData,ProductionYear,SeriesName,ParentIndexNumber,IndexNumber,'
       'AlbumArtist,Album,ImageTags,BackdropImageTags,ParentBackdropItemId,'
       'ParentBackdropImageTags,SeriesId,SeriesPrimaryImageTag,OfficialRating,'
-      'ProviderIds';
+      'ProviderIds,Path'; // FLUXER: Path
 
   SearchRepository(this._client);
 

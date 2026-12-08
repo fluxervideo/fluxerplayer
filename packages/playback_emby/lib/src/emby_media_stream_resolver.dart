@@ -129,7 +129,7 @@ class EmbyMediaStreamResolver implements MediaStreamResolver {
     );
 
     // FLUXER: lectura directa.
-    final directUrl = _directPathUrl(source, enableDirectPlay: enableDirectPlay);
+    final directUrl = _directPathUrl(source);
     if (directUrl != null) {
       url = directUrl;
       playMethod = StreamPlayMethod.directPlay;
@@ -233,11 +233,12 @@ class EmbyMediaStreamResolver implements MediaStreamResolver {
     );
   }
 
-  // FLUXER: lectura directa.
-  String? _directPathUrl(PlaybackMediaSource source, {required bool enableDirectPlay}) {
+  // FLUXER: lectura directa. También al reintentar sin direct play: aquí no
+  // se transcodifica.
+  String? _directPathUrl(PlaybackMediaSource source) {
     final map = directPathUrl;
     final path = source.path;
-    if (map == null || !enableDirectPlay || path == null) return null;
+    if (map == null || path == null) return null;
     if (source.protocol?.toLowerCase() != 'file' || source.isRemote) return null;
     if (source.liveStreamId != null && source.liveStreamId!.isNotEmpty) return null;
     return map(_client.baseUrl, path);

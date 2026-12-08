@@ -114,10 +114,10 @@ void main() {
     expect(result.requestHeaders, isEmpty);
   });
 
-  test('a forced transcode or a remote source keeps the server', () async {
+  test('a remote source keeps the server, a retry without direct play does not', () async {
     final transcode = await EmbyMediaStreamResolver(_Client(_PlaybackApi())).resolve(_item, enableDirectPlay: false);
-    expect(transcode.streamUrl, startsWith('https://emby.test/'));
-    expect(transcode.requestHeaders, isEmpty);
+    expect(transcode.streamUrl, startsWith('https://otro.test/'));
+    expect(transcode.requestHeaders, {'X-Emby-Token': 'token'});
 
     final remote = await EmbyMediaStreamResolver(_Client(_PlaybackApi(protocol: 'Http'))).resolve(_item);
     expect(remote.requestHeaders, isEmpty);

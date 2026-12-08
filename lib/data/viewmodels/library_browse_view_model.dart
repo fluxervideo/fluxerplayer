@@ -105,7 +105,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   // A merged browse folds copies on the provider ids, orders the servers' pages
   // by the dates the sort reads and searches the original titles.
   static const _mergedBrowseFields =
-      '$_browseFields,ProviderIds,DateCreated,DateLastMediaAdded';
+      '$_browseFields,ProviderIds,DateCreated,DateLastMediaAdded,Path'; // FLUXER: Path
   // Cap image tags to one per type (server returns all by default)
   static const _imageTypes = 'Primary,Backdrop,Thumb,Banner';
   static const _imageTypeLimit = 1;
@@ -1589,7 +1589,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
           startIndex: start,
           limit: _lightPageSize,
           recursive: recursive,
-          fields: 'ProviderIds,OriginalTitle',
+          fields: 'ProviderIds,OriginalTitle,Path', // FLUXER: Path
           imageTypeLimit: 0,
           filters: filters,
           seriesStatus: seriesStatus,
@@ -1634,6 +1634,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     'ProviderIds',
     'OriginalTitle',
     'OfficialRating',
+    'Path', // FLUXER:
   ];
 
   /// Every title the first server of a merged browse holds, which is the

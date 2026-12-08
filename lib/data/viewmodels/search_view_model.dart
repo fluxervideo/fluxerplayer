@@ -19,6 +19,7 @@ import '../services/plugin_sync_service.dart';
 import '../services/seerr/seerr_api_models.dart';
 import '../utils/blocked_ratings.dart';
 import '../utils/merged_copies.dart';
+import '../../fluxer/hub/fluxer_same_file.dart'; // FLUXER:
 
 class SearchResultGroup {
   final String title;
@@ -444,7 +445,8 @@ class SearchViewModel extends ChangeNotifier {
           items.where((item) => group.itemTypes.contains(item.type)).toList(),
       ]);
       // With merged libraries a title several servers hold is one result.
-      final shown = foldsCopies ? foldCopies(matched) : matched;
+      final distinct = FluxerSameFile.drop(matched); // FLUXER: el mismo archivo, una vez
+      final shown = foldsCopies ? foldCopies(distinct) : distinct;
       grouped.add(group.copyWith(items: shown.take(_resultLimit).toList()));
     }
 
