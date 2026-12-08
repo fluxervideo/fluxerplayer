@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.6.0-beta.8 — Mejoras en el salvapantallas
+
+- Al pulsar cualquier botón, el salvapantallas se cierra sin mover nada más.
+
 ## 1.6.0-beta.7 — Salvapantallas nuevos
 
 - Nuevos salvapantallas: reloj digital y vídeos con sonido (hogueras y más). Se eligen y se prueban en Ajustes → Salvapantallas.
