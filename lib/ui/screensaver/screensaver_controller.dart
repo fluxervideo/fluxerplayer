@@ -3,6 +3,7 @@ import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show KeyEventResult; // FLUXER:
 import 'package:playback_core/playback_core.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -159,7 +160,34 @@ class ScreensaverController {
     return true;
   }
 
+  // FLUXER: la pulsación que cierra el salvapantallas es solo para cerrarlo:
+  // ni al repetirse ni al soltarla llega a la app.
+  KeyEvent? _swallowed;
+
+  KeyEventResult fluxerEarlyKeyEvent(KeyEvent event) {
+    final last = _swallowed;
+    return last != null &&
+            (identical(last, event) ||
+                (last.runtimeType == event.runtimeType &&
+                    last.logicalKey == event.logicalKey &&
+                    last.timeStamp == event.timeStamp))
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
   bool handleKeyEvent(KeyEvent event) {
+    final handled = _handleKeyEvent(event);
+    _swallowed = handled ? event : null;
+    return handled;
+  }
+
+  bool _handleKeyEvent(KeyEvent event) {
+    if (event is KeyDownEvent) {
+      _consumedKeys.remove(event.logicalKey);
+    } else if (_consumedKeys.contains(event.logicalKey)) {
+      if (event is KeyUpEvent) _consumedKeys.remove(event.logicalKey);
+      return true;
+    }
     if (!visible.value) {
       if (event is KeyDownEvent) {
         notifyInteraction();
@@ -171,7 +199,7 @@ class ScreensaverController {
       dismiss();
       return true;
     }
-    return _consumedKeys.remove(event.logicalKey);
+    return false;
   }
 
   void _onPlayingChanged(bool playing) {

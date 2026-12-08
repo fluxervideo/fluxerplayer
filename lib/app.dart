@@ -564,6 +564,9 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     globalShortcutFocusNode = _focusNode;
     _hardwareKeyHandler = _onHardwareKeyEvent;
     HardwareKeyboard.instance.addHandler(_hardwareKeyHandler);
+    if (PlatformDetection.isTV) { // FLUXER:
+      FocusManager.instance.addEarlyKeyEventHandler(_screensaverController.fluxerEarlyKeyEvent);
+    }
     _screensaverController.visible.addListener(_onScreensaverVisibleChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _screensaverController.refreshWakeLock();
@@ -850,6 +853,10 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     }
     if (PlatformDetection.isTV &&
         _screensaverController.handleKeyEvent(event)) {
+      // FLUXER: Android manda después un «atrás» aparte, que no cuenta.
+      if (event is KeyDownEvent && PlatformDetection.isAndroid && event.logicalKey == LogicalKeyboardKey.goBack) {
+        DialogBackSuppressor.markDismissed();
+      }
       return true;
     }
     if (event is! KeyDownEvent) {
@@ -1081,6 +1088,9 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     WidgetsBinding.instance.removeObserver(this);
     FocusManager.instance.removeListener(_rememberFocus);
     HardwareKeyboard.instance.removeHandler(_hardwareKeyHandler);
+    if (PlatformDetection.isTV) { // FLUXER:
+      FocusManager.instance.removeEarlyKeyEventHandler(_screensaverController.fluxerEarlyKeyEvent);
+    }
     _screensaverController.visible.removeListener(_onScreensaverVisibleChanged);
     _focusNode.dispose();
     super.dispose();
