@@ -18,6 +18,10 @@ import '../../widgets/settings/settings_preview_scope.dart';
 import '../../widgets/settings/settings_section_header.dart';
 import 'settings_app_bar.dart';
 import '../../../fluxer/fluxer_features.dart'; // FLUXER:
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../fluxer/screensaver/fluxer_screensaver.dart'; // FLUXER:
+import '../../../fluxer/screensaver/fluxer_video_settings.dart'; // FLUXER:
+import '../../../fluxer/widgets/fluxer_tile.dart'; // FLUXER:
 
 class ScreensaverSettingsScreen extends StatefulWidget {
   const ScreensaverSettingsScreen({super.key});
@@ -194,6 +198,8 @@ class _ScreensaverSettingsScreenState extends State<ScreensaverSettingsScreen> {
   Widget _buildContent(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final enabled = _prefs.get(UserPreferences.screensaverEnabled);
+    final fluxerStyle = FluxerScreensaver.chosen(_prefs.get); // FLUXER:
+    final moonfin = fluxerStyle == FluxerScreensaver.moonfin; // FLUXER:
     final backdrop = _prefs.get(UserPreferences.screensaverBackdrop);
     final component = _prefs.get(UserPreferences.screensaverComponent);
     final movement = _prefs.get(UserPreferences.screensaverMovement);
@@ -216,6 +222,21 @@ class _ScreensaverSettingsScreenState extends State<ScreensaverSettingsScreen> {
                   onChanged: () => setState(() {}),
                 ),
                 if (enabled) ...[
+                  EnumPreferenceTile<FluxerScreensaver>( // FLUXER:
+                    preference: FluxerScreensaver.preference,
+                    values: FluxerScreensaver.available,
+                    title: FluxerStrings.of(context).screensaverStyle,
+                    icon: Icons.slideshow,
+                    labelOf: (value) => value.label(FluxerStrings.of(context)),
+                    onChanged: () => setState(() {}),
+                  ),
+                  if (PlatformDetection.isTV) // FLUXER:
+                    FluxerTile(
+                      leading: const Icon(Icons.play_arrow),
+                      title: Text(FluxerStrings.of(context).screensaverTry),
+                      subtitle: Text(FluxerStrings.of(context).screensaverTrySubtitle),
+                      onTap: () => GetIt.instance<ScreensaverController>().showNow(),
+                    ),
                   EnumPreferenceTile<ScreensaverTimeout>(
                     preference: UserPreferences.screensaverTimeout,
                     title: l10n.timeout,
@@ -256,8 +277,11 @@ class _ScreensaverSettingsScreenState extends State<ScreensaverSettingsScreen> {
               ],
             ),
 
+            // FLUXER: lo propio de los vídeos.
+            if (enabled && fluxerStyle == FluxerScreensaver.videos) const FluxerVideoSettings(),
+
             // 2. Visual Components
-            if (enabled) ...[
+            if (enabled && moonfin) ...[ // FLUXER:
               SettingsSectionHeader(l10n.screensaverVisualComponents),
               adaptiveListSection(
                 children: [
@@ -361,7 +385,7 @@ class _ScreensaverSettingsScreenState extends State<ScreensaverSettingsScreen> {
             ],
 
             // 3. Library Content
-            if (enabled && backdrop == ScreensaverBackdrop.library) ...[
+            if (enabled && moonfin && backdrop == ScreensaverBackdrop.library) ...[
               SettingsSectionHeader(l10n.screensaverLibraryContent),
               adaptiveListSection(
                 children: [

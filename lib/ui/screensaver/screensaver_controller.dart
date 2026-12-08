@@ -138,6 +138,13 @@ class ScreensaverController {
     }
   }
 
+  // FLUXER: «Probar salvapantallas», sin esperar.
+  void showNow() {
+    if (!PlatformDetection.isTV) return;
+    _idleTimer?.cancel();
+    visible.value = true;
+  }
+
   void dismiss() {
     if (visible.value) {
       visible.value = false;

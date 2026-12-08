@@ -49,6 +49,7 @@ import '../../../widgets/playback/skip_segment_overlay.dart';
 import '../../../widgets/playback/trickplay.dart';
 import '../../../widgets/player_volume_control.dart';
 import '../../../widgets/seasonal/seasonal_effects.dart';
+import '../../../../fluxer/screensaver/fluxer_screensaver.dart'; // FLUXER:
 import '../../../../fluxer/seasonal/fluxer_sakura.dart'; // FLUXER:
 import '../../../widgets/settings/settings_preview_scope.dart';
 import '../../../widgets/sliding_pill_tabs.dart';
@@ -1798,6 +1799,12 @@ class SettingsScreensaverPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // FLUXER: el salvapantallas elegido.
+    final fluxer = FluxerScreensaver.current(
+      <T>(Preference<T> pref) => previewValue(context, pref),
+      preview: true,
+    );
+    if (fluxer != null) return fluxer;
     final backdrop = previewValue(context, UserPreferences.screensaverBackdrop);
     final component = previewValue(
       context,

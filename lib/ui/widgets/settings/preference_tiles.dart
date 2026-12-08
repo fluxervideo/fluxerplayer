@@ -6,6 +6,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 
 import '../../../preference/user_preferences.dart';
+import '../../theme/focus_foreground.dart'; // FLUXER:
 import '../../../util/idiom/app_ui_idiom.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/focus/dpad_keys.dart';
@@ -181,6 +182,16 @@ bool get _focusFillIsDark =>
     ThemeData.estimateBrightnessForColor(AppColorScheme.buttonFocused) ==
     Brightness.dark;
 
+// FLUXER: si el relleno se confunde con el color de acento, la fila enfocada
+// usa un tono más oscuro para que se vea lo que va en ese color.
+Color _focusFill() {
+  final fill = AppColorScheme.buttonFocused;
+  if (!_focusFillIsDark || contrastRatio(fill, AppColorScheme.accent) >= 3) {
+    return fill;
+  }
+  return Color.lerp(AppColorScheme.surface, fill, 0.3)!;
+}
+
 BoxDecoration _settingsTileDecoration(
   BuildContext context, {
   required bool focused,
@@ -214,7 +225,7 @@ BoxDecoration _settingsTileDecoration(
 
   return BoxDecoration(
     color: focused
-        ? AppColorScheme.buttonFocused
+        ? _focusFill() // FLUXER:
         : colorScheme.surfaceContainerLow.withValues(alpha: 0.82),
     borderRadius: AppRadius.circular(_kSettingsTileRadius),
     border: Border.fromBorderSide(
@@ -247,6 +258,10 @@ Widget buildSettingsSelectionBubble(
   final theme = Theme.of(context);
   final colorScheme = theme.colorScheme;
   final invert = focused && settingsTileInvertsOnFocus;
+  // FLUXER: sobre un relleno oscuro la etiqueta va en claro.
+  final tint = focused && _focusFillIsDark
+      ? AppColorScheme.onSurface
+      : colorScheme.primary;
   // ListTile hands its trailing whatever width it asks for and leaves the
   // title the rest, so an uncapped long label crushes the title to a sliver.
   final maxBubbleWidth = (MediaQuery.sizeOf(context).width * 0.42).clamp(
@@ -259,12 +274,12 @@ Widget buildSettingsSelectionBubble(
     decoration: BoxDecoration(
       color: invert
           ? AppColors.black.withValues(alpha: 0.12)
-          : colorScheme.primary.withValues(alpha: 0.1),
+          : tint.withValues(alpha: 0.1),
       borderRadius: AppRadius.circular(12),
       border: Border.all(
         color: invert
             ? AppColors.black.withValues(alpha: 0.35)
-            : colorScheme.primary.withValues(alpha: 0.35),
+            : tint.withValues(alpha: 0.35),
         width: 1,
       ),
     ),
@@ -276,7 +291,7 @@ Widget buildSettingsSelectionBubble(
       style: theme.textTheme.labelMedium?.copyWith(
         color: invert
             ? AppColors.black.withValues(alpha: 0.87)
-            : colorScheme.primary,
+            : tint,
         fontWeight: FontWeight.w600,
         fontSize: 11,
       ),

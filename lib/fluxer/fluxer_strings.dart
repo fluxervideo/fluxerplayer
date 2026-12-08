@@ -459,6 +459,21 @@ class FluxerStrings {
         'Access granted, but $name could not be reached. Please try again.',
       );
 
+  // Tu año en Fluxer (Mi cuenta Fluxer).
+  String get yearInFluxer => _t('Tu año en Fluxer', 'Your year in Fluxer');
+  String get yearInFluxerSubtitle => _t('Cuánto has visto, tus favoritas y más', 'How much you watched, your favorites and more');
+  String get yearInFluxerFailed =>
+      _t('No se ha podido abrir. Inténtalo en un momento.', 'Could not open it. Please try again shortly.');
+
+  // Salvapantallas.
+  String get screensaverStyle => _t('Elegir salvapantallas', 'Choose screensaver');
+  String get screensaverTry => _t('Probar salvapantallas', 'Try screensaver');
+  String get screensaverTrySubtitle => _t('Pulsa cualquier botón para salir', 'Press any button to exit');
+  String get screensaverDigitalClock => _t('Reloj digital', 'Digital clock');
+  String get screensaverVideos => _t('Vídeos', 'Videos');
+  String get screensaverCategory => _t('Categoría', 'Category');
+  String get screensaverVideo => _t('Vídeo', 'Video');
+
   // Test de velocidad (Mi cuenta Fluxer).
   String get speedTest => _t('Test de velocidad', 'Speed test');
   String get speedTestSection => _t('Conexión', 'Connection');

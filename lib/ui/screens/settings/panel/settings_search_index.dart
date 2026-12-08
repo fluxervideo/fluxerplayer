@@ -1082,6 +1082,11 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         l10n.inAppScreensaver,
         subtitle: l10n.enableBuiltInScreensaver,
       ),
+      screensaver.leaf( // FLUXER:
+        'pref_screensaver_fluxer_style',
+        FluxerStrings.forLanguage(l10n.localeName).screensaverStyle,
+        keywords: ['clock', 'reloj', 'video', 'vídeos', 'fireplace', 'hoguera'],
+      ),
       screensaver.leaf('pref_screensaver_timeout', l10n.timeout, keywords: [
         'screensaver delay',
       ]),

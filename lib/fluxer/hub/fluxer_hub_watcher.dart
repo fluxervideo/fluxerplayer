@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../ui/navigation/app_router.dart';
 import '../fluxer_strings.dart';
+import '../screensaver/fluxer_screensaver_videos.dart';
 import '../server_message/fluxer_server_message.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
@@ -47,6 +48,7 @@ class FluxerHubWatcher {
       if (!await FluxerHubClient.instance.isLinked) return;
       // El inicio (filas y valores por defecto y fijados), al día.
       await FluxerHubHome.refresh();
+      await FluxerScreensaverVideos.refresh();
       final me = await FluxerHubClient.instance.me();
       if (me == null) return;
       // Los servidores acompañantes (otra parte del contenido), al día.

@@ -775,6 +775,9 @@ class UserPreferences extends ChangeNotifier {
     'poster_size_seerr',
     'fluxer_platforms_poster_size', // FLUXER: Plataformas
     'fluxer_topics_poster_size', // FLUXER: Temáticas
+    'pref_screensaver_fluxer_category', // FLUXER: vídeos del salvapantallas
+    'pref_screensaver_fluxer_video', // FLUXER: vídeos del salvapantallas
+    'pref_screensaver_fluxer_style', // FLUXER: salvapantallas elegido
     'fluxer_poster_band', // FLUXER: banda de tipo y calidad
     'pref_home_rows_fullscreen',
     'pref_show_seerr_button',

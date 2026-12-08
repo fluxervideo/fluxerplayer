@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/services/log_service.dart';
 import '../../preference/user_preferences.dart';
@@ -36,6 +37,7 @@ class _FluxerAccountScreenState extends State<FluxerAccountScreen> {
   bool _linked = false;
   Map<String, dynamic>? _me;
   bool _sendingDiagnostic = false;
+  bool _openingYear = false;
 
   @override
   void initState() {
@@ -59,7 +61,7 @@ class _FluxerAccountScreenState extends State<FluxerAccountScreen> {
 
   Map<String, dynamic>? _map(String key) => (_me?[key] as Map?)?.cast<String, dynamic>();
 
-  /// QR para abrir [url] en el móvil (el enlace de invitación en la tele).
+  /// QR para abrir [url] en el móvil (desde la tele).
   Future<void> _open(String url, String title) async {
     final s = FluxerStrings.of(context);
     await showDialog<void>(
@@ -84,6 +86,23 @@ class _FluxerAccountScreenState extends State<FluxerAccountScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _openYear() async {
+    final s = FluxerStrings.of(context);
+    setState(() => _openingYear = true);
+    final url = await _client.yearInFluxer();
+    if (!mounted) return;
+    setState(() => _openingYear = false);
+
+    if (url != null && PlatformDetection.isTV) return _open(url, s.yearInFluxer);
+    var opened = false;
+    try {
+      opened = url != null && await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!opened && mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(s.yearInFluxerFailed)));
+    }
   }
 
   Future<void> _sendDiagnostic() async {
@@ -168,9 +187,20 @@ class _FluxerAccountScreenState extends State<FluxerAccountScreen> {
   List<Widget> _optionTiles(FluxerStrings s, {bool autofocus = false}) {
     final referral = _map('referral');
     return [
-      _header(s.paymentsSection),
+      // Sin `enabled`: en la tele perdería el foco mientras se prepara.
       FluxerTile(
         autofocus: autofocus,
+        leading: _openingYear
+            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.auto_awesome),
+        title: Text(s.yearInFluxer),
+        subtitle: Text(s.yearInFluxerSubtitle),
+        onTap: () {
+          if (!_openingYear) _openYear();
+        },
+      ),
+      _header(s.paymentsSection),
+      FluxerTile(
         leading: const Icon(Icons.account_balance_wallet_outlined),
         title: Text(s.recharge),
         subtitle: Text(s.rechargeSubtitle),

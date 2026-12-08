@@ -251,6 +251,22 @@ class FluxerHubClient {
     }
   }
 
+  /// Dirección de «Tu año en Fluxer», o null si no se ha podido preparar.
+  Future<String?> yearInFluxer() async {
+    try {
+      final response = await _request(
+        (options) => _dio.get<Map<String, dynamic>>(
+          'wrapped',
+          // La primera vez el Hub tarda en juntarlo.
+          options: options.copyWith(receiveTimeout: const Duration(seconds: 60)),
+        ),
+      );
+      return response?.data?['share_url'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Cambia la foto de perfil de Fluxer (la del portal); el Hub la pone en
   /// todas sus cuentas de Emby antes de contestar. False si esa cuenta no
   /// tiene la app vinculada; [FluxerHubMessage] si el Hub no la acepta.
@@ -362,6 +378,9 @@ class FluxerHubClient {
     final list = response?.data?['items'];
     return list is List ? list.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList() : const [];
   }
+
+  /// Los vídeos del salvapantallas, por categorías. Null si no se han podido leer.
+  Future<List<Map<String, dynamic>>?> screensaverVideos() => _topicList('screensaver-videos', 'categories');
 
   /// Los grupos y subgrupos de «Temáticas». Null si no se han podido leer.
   Future<List<Map<String, dynamic>>?> topics() => _topicList('topics', 'topics');
