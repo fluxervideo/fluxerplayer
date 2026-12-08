@@ -976,7 +976,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
         }
       }
     } else if (folderView) {
-      collapseBoxSets = false;
+      collapseBoxSets = groupCollections && isMixedContentLibrary;
     } else {
       switch (_collectionType) {
         case 'movies':
@@ -1007,7 +1007,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
           recursive = true;
           break;
         default:
-          collapseBoxSets = false;
+          collapseBoxSets = groupCollections && isMixedContentLibrary;
           break;
       }
     }
