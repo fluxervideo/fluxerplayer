@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.6.0-beta.7 — Salvapantallas nuevos
+
+- Nuevos salvapantallas: reloj digital y vídeos con sonido (hogueras y más). Se eligen y se prueban en Ajustes → Salvapantallas.
+- «Tu año en Fluxer», desde tu cuenta.
+- Menos títulos repetidos y mejoras al reproducir.
+
 ## 1.6.0-beta.6 — Temáticas
 
 - Nueva sección «Temáticas» en el menú: películas y series agrupadas por temas.
