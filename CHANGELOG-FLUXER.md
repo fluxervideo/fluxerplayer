@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.5 — Actualizar con un botón claro
+
+- El botón de la barra lateral dice ahora «Actualizar a la beta X».
+- La app avisa a Fluxer si una actualización falla, para poder arreglarlo antes.
+
 ## 1.7.0-beta.4 — Prueba de actualizaciones
 
 - Sin cambios: sirve para comprobar que la actualización llega bien.
