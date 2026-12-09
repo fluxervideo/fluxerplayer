@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.3 — Mejoras en las actualizaciones
+
+- En Android, la actualización en segundo plano solo se usa si el móvil lo permite; si no, se actualiza como antes.
+- Al pulsar para reiniciar, la actualización empieza al momento.
+
 ## 1.7.0-beta.2 — Actualizar al cerrar
 
 - En Windows, si hay una versión nueva ya descargada, se instala al cerrar la app.
