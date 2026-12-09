@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../di/providers.dart';
+import '../../fluxer/fluxer_features.dart';
+import '../../fluxer/fluxer_strings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../util/platform_detection.dart';
 import '../navigation/app_router.dart';
@@ -94,9 +96,14 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner>
     if (_entrance.status == AnimationStatus.dismissed) {
       _entrance.forward();
     }
-    _autoDismissTimer ??= Timer(_autoDismissDuration, _dismiss);
-
     final isServerUnavailable = isOnline && !serverReachable;
+    // FLUXER: el usuario no elige servidores: «Conectando con los servidores
+    // de Fluxer…» hasta que contesten (la app reintenta sola y recarga el
+    // inicio al volver), sin «Cambiar de servidor» ni descargas.
+    final fluxer = FluxerFeatures.fluxerOnly;
+    final fs = FluxerStrings.of(context);
+    if (!(fluxer && isServerUnavailable)) _autoDismissTimer ??= Timer(_autoDismissDuration, _dismiss);
+
     final tint = isServerUnavailable
         ? AppColorScheme.statusRequested
         : AppColorScheme.statusPending;
@@ -107,25 +114,29 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner>
           ? Icons.cloud_off_rounded
           : Icons.wifi_off_rounded,
       tint: tint,
-      title: isServerUnavailable
+      title: fluxer
+          ? (isServerUnavailable ? fs.connectingToFluxer : fs.noInternet)
+          : isServerUnavailable
           ? l10n.serverUnreachableBannerTitle
           : l10n.offlineBannerTitle,
       // TV can't download, so the downloads subtitle only shows on
       // platforms that can.
-      subtitle: isTv
+      subtitle: isTv || fluxer
           ? null
           : isServerUnavailable
           ? l10n.serverUnreachableBannerSubtitle
           : l10n.offlineBannerSubtitle,
       trailing: [
-        if (isTv)
+        if (isTv && fluxer && isServerUnavailable)
+          const SizedBox.shrink()
+        else if (isTv)
           BannerCountdownBar(
             key: ValueKey(_epoch),
             duration: _autoDismissDuration,
             color: tint,
           )
         else ...[
-          if (isServerUnavailable) ...[
+          if (isServerUnavailable && !fluxer) ...[
             BannerActionCapsule(
               label: l10n.offlineSwitchServer,
               tint: tint,

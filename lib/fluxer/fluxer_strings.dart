@@ -225,6 +225,8 @@ class FluxerStrings {
   String get reportOtherTitle => _t('Cuéntanos qué pasa', 'Tell us what happens');
   String get reportOtherHint => _t('Escribe aquí el problema', 'Describe the problem here');
   String sidebarUpdateTitle(String version) => _t('Versión $version disponible', 'Version $version available');
+  String get connectingToFluxer => _t('Conectando con los servidores de Fluxer…', 'Connecting to Fluxer servers…');
+  String get noInternet => _t('Sin conexión a internet', 'No internet connection');
   String get profileMenu => _t('Menú de perfil', 'Profile menu');
   String get restartToUpdate => _t('Reiniciar para actualizar', 'Restart to update');
   String get sidebarUpdateAction => _t('Pulsa para actualizar', 'Press to update');
