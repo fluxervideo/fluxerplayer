@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.7 — Actualizar en más móviles
+
+- En los móviles que no dejan instalar desde la app, se abre directamente el instalador de Android.
+
 ## 1.7.0-beta.6 — Actualizar sin quedarse esperando
 
 - Al pulsar para actualizar, una ventana muestra la descarga y la instalación.
