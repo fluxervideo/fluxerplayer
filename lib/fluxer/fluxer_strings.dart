@@ -615,7 +615,14 @@ class FluxerStrings {
         'FluxerPlayer $version is available. Update to get the latest improvements.',
       );
   String get updateNow => _t('Actualizar', 'Update');
-  String get updateRestart => _t('Reiniciar para actualizar', 'Restart to update');
+  /// «Actualizar a la beta 4» o «Actualizar a la versión 1.7.0».
+  String updateToRelease(String version) {
+    final beta = RegExp(r'-beta\.(\d+)$').firstMatch(version)?.group(1);
+    return beta != null
+        ? _t('Actualizar a la beta $beta', 'Update to beta $beta')
+        : _t('Actualizar a la versión $version', 'Update to version $version');
+  }
+  String get updateInstallSubtitle => _t('Instalar la versión nueva', 'Install the new version');
   String updateInBackground(String version) => _t(
         'La versión $version se está descargando. Cuando esté lista verás el botón para reiniciar.',
         'Version $version is downloading. A restart button will appear when it is ready.',

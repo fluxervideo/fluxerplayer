@@ -195,8 +195,8 @@ class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
           return _TvSettingsListTile(
             autofocus: true,
             leading: Icon(Icons.system_update_alt, color: AppColorScheme.accent),
-            title: Text(s.updateToVersion(known.version.replaceFirst(RegExp('^[vV]'), ''))),
-            subtitle: Text(FluxerBackgroundUpdate.ready.value?.version == known.version ? s.updateRestart : s.updateToVersionSubtitle),
+            title: Text(s.updateToRelease(known.version.replaceFirst(RegExp('^[vV]'), ''))),
+            subtitle: Text(FluxerBackgroundUpdate.ready.value?.version == known.version ? s.updateInstallSubtitle : s.updateToVersionSubtitle),
             onTap: () => fluxerStartUpdate(context, known),
           );
         }

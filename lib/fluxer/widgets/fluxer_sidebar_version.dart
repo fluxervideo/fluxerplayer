@@ -13,7 +13,6 @@ import '../../data/services/app_update_service.dart';
 import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/app_beta.dart';
 import '../fluxer_strings.dart';
-import '../update/fluxer_background_update.dart';
 import '../update/fluxer_update_gate.dart';
 
 class FluxerSidebarVersion extends StatelessWidget {
@@ -129,7 +128,7 @@ class _UpdateButtonState extends State<_UpdateButton> {
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
                             Text(
-                              FluxerBackgroundUpdate.ready.value?.version == widget.update.version ? s.updateRestart : s.sidebarUpdateAction,
+                              s.updateToRelease(version),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.9)),
