@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.10 — Más ayuda a distancia
+
+- Mientras el equipo de Fluxer te ayuda a distancia, la app te lo indica en el menú.
+- El equipo de Fluxer también puede cambiar el tema, abrir otra de tus cuentas o darte entrada en la app sin que escribas nada.
+
 ## 1.7.0-beta.9 — Ayuda a distancia
 
 - Si nos pides ayuda, el equipo de Fluxer puede revisar y ajustar la app a distancia, como si estuviera delante.
