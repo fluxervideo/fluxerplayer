@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.11 — Actualizar sin pantallas
+
+- En Android, al abrir la app con una versión nueva, se descarga y se instala directamente.
+- Si sale una versión mientras usas la app, se descarga sola y en el menú aparece «Reiniciar para actualizar»; si no lo pulsas, se instala al volver a abrir, sin descargarla otra vez.
+- El equipo de Fluxer puede abrir cualquier opción del menú cuando te ayuda a distancia.
+
 ## 1.7.0-beta.10 — Más ayuda a distancia
 
 - Mientras el equipo de Fluxer te ayuda a distancia, la app te lo indica en el menú.
