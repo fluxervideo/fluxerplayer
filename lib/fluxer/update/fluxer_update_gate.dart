@@ -1,8 +1,8 @@
 // FluxerPlayer: busca versión nueva al abrir, cada 30 minutos y al abrir la
-// barra lateral o el menú de perfil (fluxerCheckForUpdate). En Android y
-// Windows se descarga en segundo plano (fluxer_background_update.dart) y, ya
-// lista, sale el botón para reiniciar. En lo demás, al abrir sale una pantalla
-// completa con «Actualizar» o «Cancelar».
+// barra lateral o el menú de perfil (fluxerCheckForUpdate). En Windows (y en
+// Android si deja actualizarse sin preguntar) se descarga en segundo plano
+// (fluxer_background_update.dart) y, ya lista, sale el botón para reiniciar.
+// En lo demás, al abrir sale una pantalla completa con «Actualizar» o «Cancelar».
 
 import 'dart:async';
 

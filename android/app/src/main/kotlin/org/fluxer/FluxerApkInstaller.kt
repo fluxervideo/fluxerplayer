@@ -36,7 +36,44 @@ object FluxerApkInstaller {
     const val EXTRA_NAME = "org.fluxer.apk_name"
     private const val PREFS = "fluxer_update"
     private const val KEY_NOTICE = "notice_after_update"
+    private const val KEY_SILENT_FAILED = "silent_failed"
+    private const val KEY_SILENT_TRY = "silent_try"
     private const val SESSION_TIMEOUT_MS = 30_000L
+
+    /**
+     * ¿Android dejará actualizarla sin preguntar? Desde Android 12, solo si la
+     * propia app figura como su instaladora y apunta a una versión reciente de
+     * Android. Si ya se intentó y Android preguntó igualmente, no.
+     */
+    fun canUpdateSilently(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_SILENT_FAILED, false)) return false
+        return try {
+            val pm = context.packageManager
+            val source = pm.getInstallSourceInfo(context.packageName)
+            if (source.installingPackageName != context.packageName) return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val owner = source.updateOwnerPackageName
+                if (owner != null && owner != context.packageName) return false
+            }
+            context.applicationInfo.targetSdkVersion >= Build.VERSION.SDK_INT - 2
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Se esperaba sin preguntar y no ha sido así: la próxima vez, como siempre. */
+    fun silentFailed(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_SILENT_TRY, false)) {
+            prefs.edit().putBoolean(KEY_SILENT_FAILED, true).remove(KEY_SILENT_TRY).apply()
+        }
+    }
+
+    private fun setSilentTry(context: Context, value: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SILENT_TRY, value).apply()
+    }
 
     /** Marca que la próxima sustitución de la app viene de una actualización suya. */
     fun setUpdateNotice(context: Context, pending: Boolean) {
@@ -58,7 +95,42 @@ object FluxerApkInstaller {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    private fun installWithSession(context: Context, file: File, onSession: (PackageInstaller.Session) -> Unit, claim: () -> Boolean) {
+    private const val KEY_READY_ID = "ready_session"
+    private const val KEY_READY_NAME = "ready_name"
+
+    /**
+     * Copia el APK [file] a una sesión del instalador sin confirmarla, ya en
+     * segundo plano: al pulsar «Reiniciar» solo falta confirmarla, sin esperas.
+     */
+    fun prepareSession(context: Context, file: File) {
+        val installer = context.packageManager.packageInstaller
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val oldId = prefs.getInt(KEY_READY_ID, -1)
+        if (oldId != -1) {
+            if (prefs.getString(KEY_READY_NAME, null) == file.name && installer.getSessionInfo(oldId) != null) return
+            try { installer.abandonSession(oldId) } catch (_: Exception) {}
+            prefs.edit().remove(KEY_READY_ID).remove(KEY_READY_NAME).apply()
+        }
+        val sessionId = createAndWrite(context, file) {}
+        prefs.edit().putInt(KEY_READY_ID, sessionId).putString(KEY_READY_NAME, file.name).apply()
+    }
+
+    /** La sesión ya preparada con el APK [name], si sigue ahí. */
+    private fun takePrepared(context: Context, name: String): Int? {
+        val installer = context.packageManager.packageInstaller
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val id = prefs.getInt(KEY_READY_ID, -1)
+        val readyName = prefs.getString(KEY_READY_NAME, null)
+        prefs.edit().remove(KEY_READY_ID).remove(KEY_READY_NAME).apply()
+        if (id == -1) return null
+        if (readyName != name || installer.getSessionInfo(id) == null) {
+            try { installer.abandonSession(id) } catch (_: Exception) {}
+            return null
+        }
+        return id
+    }
+
+    private fun createAndWrite(context: Context, file: File, onSession: (PackageInstaller.Session) -> Unit): Int {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
@@ -76,9 +148,21 @@ object FluxerApkInstaller {
                     session.fsync(out)
                 }
             }
+            session.close()
+            return sessionId
+        } catch (e: Exception) {
+            try { session.abandon() } catch (_: Exception) {}
+            throw e
+        }
+    }
+
+    private fun commit(context: Context, sessionId: Int, name: String, claim: () -> Boolean) {
+        setSilentTry(context, canUpdateSilently(context))
+        val session = context.packageManager.packageInstaller.openSession(sessionId)
+        try {
             val intent = Intent(context, FluxerInstallResultReceiver::class.java)
                 .setPackage(context.packageName)
-                .putExtra(EXTRA_NAME, file.name)
+                .putExtra(EXTRA_NAME, name)
             var flags = PendingIntent.FLAG_UPDATE_CURRENT
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags = flags or PendingIntent.FLAG_MUTABLE
             val pending = PendingIntent.getBroadcast(context, sessionId, intent, flags)
@@ -93,11 +177,44 @@ object FluxerApkInstaller {
         }
     }
 
+    private fun installWithSession(context: Context, file: File, onSession: (PackageInstaller.Session) -> Unit, claim: () -> Boolean) {
+        val prepared = try { takePrepared(context, file.name) } catch (_: Exception) { null }
+        if (prepared != null) {
+            try {
+                commit(context, prepared, file.name, claim)
+                return
+            } catch (_: Exception) {
+                // Si no se ha podido, se copia otra vez.
+            }
+        }
+        commit(context, createAndWrite(context, file, onSession), file.name, claim)
+    }
+
     fun register(activity: Activity, messenger: BinaryMessenger) {
         // Con la app ya abierta sobra el aviso de «toca para abrir».
         (activity.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(FluxerUpdatedReceiver.NOTIFICATION_ID)
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
+                "canUpdateSilently" -> result.success(canUpdateSilently(activity))
+                "prepare" -> {
+                    val name = call.argument<String>("name")
+                    val file = if (name.isNullOrBlank() || name.contains('/')) null else File(File(activity.cacheDir, DIR), name)
+                    if (file == null || !file.exists()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    val context = activity.applicationContext
+                    val main = Handler(Looper.getMainLooper())
+                    Thread {
+                        val ok = try {
+                            prepareSession(context, file)
+                            true
+                        } catch (e: Exception) {
+                            false
+                        }
+                        main.post { result.success(ok) }
+                    }.start()
+                }
                 "install" -> {
                     val name = call.argument<String>("name")
                     if (name.isNullOrBlank() || name.contains('/')) {
@@ -125,6 +242,7 @@ object FluxerApkInstaller {
                     main.postDelayed({
                         if (!done.compareAndSet(false, true)) return@postDelayed
                         setUpdateNotice(activity, false)
+                        silentFailed(activity)
                         try { session?.abandon() } catch (_: Exception) {}
                         openInstaller()
                     }, SESSION_TIMEOUT_MS)
@@ -140,6 +258,7 @@ object FluxerApkInstaller {
                             if (sessionError == null) {
                                 result.success(true)
                             } else if (claimed || done.compareAndSet(false, true)) {
+                                silentFailed(activity)
                                 openInstaller()
                             }
                         }
@@ -157,6 +276,7 @@ class FluxerInstallResultReceiver : BroadcastReceiver() {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 // Android pide confirmarlo: su ventana de «¿Actualizar?».
+                FluxerApkInstaller.silentFailed(context)
                 val confirm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 } else {
@@ -177,6 +297,7 @@ class FluxerInstallResultReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_FAILURE_ABORTED -> FluxerApkInstaller.setUpdateNotice(context, false)
             else -> {
                 FluxerApkInstaller.setUpdateNotice(context, false)
+                FluxerApkInstaller.silentFailed(context)
                 fallback(context, intent)
             }
         }

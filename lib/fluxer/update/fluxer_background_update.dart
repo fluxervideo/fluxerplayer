@@ -1,5 +1,6 @@
-// FluxerPlayer: la versión nueva se descarga en segundo plano (Android y
-// Windows); el botón de actualizar solo reinicia con ella ya puesta.
+// FluxerPlayer: la versión nueva se descarga en segundo plano (Windows, y
+// Android si deja actualizarse sin preguntar); el botón de actualizar solo
+// reinicia con ella ya puesta.
 
 import 'dart:async';
 import 'dart:io';
@@ -33,6 +34,7 @@ class FluxerBackgroundUpdate {
   static const _channel = MethodChannel('fluxer/apk_installer');
   static bool _busy = false;
   static bool _installing = false;
+  static bool _androidSilent = false;
 
   static bool get _windows =>
       !kIsWeb && Platform.isWindows && AppDistribution.channel == DistributionChannel.windows;
@@ -40,7 +42,7 @@ class FluxerBackgroundUpdate {
   static bool supports(DesktopUpdateInfo update) {
     final path = update.downloadUri.path.toLowerCase();
     return update.downloadUri.isScheme('https') &&
-        ((fluxerAndroidInAppUpdate && path.endsWith('.apk')) || (_windows && path.endsWith('.exe')));
+        ((fluxerAndroidInAppUpdate && _androidSilent && path.endsWith('.apk')) || (_windows && path.endsWith('.exe')));
   }
 
   /// «FluxerPlayer-1.2.0-beta.1.apk».
@@ -78,8 +80,14 @@ class FluxerBackgroundUpdate {
         if (await file.exists()) await file.delete();
         await part.rename(file.path);
       }
-      ready.value = update;
       await _clean(keep: file.path);
+      // Android: el APK ya copiado al instalador, para no esperar al pulsar.
+      if (Platform.isAndroid) {
+        try {
+          await _channel.invokeMethod<bool>('prepare', {'name': fileName(update)});
+        } catch (_) {}
+      }
+      ready.value = update;
       return FluxerUpdateDownload.ready;
     } catch (e) {
       debugPrint('FluxerPlayer: no se ha podido descargar la actualización: $e');
@@ -132,8 +140,16 @@ class FluxerBackgroundUpdate {
     }
   }
 
-  /// Al abrir: fuera lo descargado de versiones que ya no son nuevas.
+  /// Al abrir: mira si Android deja actualizarse sin preguntar (si no, todo
+  /// como antes) y quita lo descargado de versiones que ya no son nuevas.
   static Future<void> cleanOld() async {
+    if (fluxerAndroidInAppUpdate) {
+      try {
+        _androidSilent = await _channel.invokeMethod<bool>('canUpdateSilently') ?? false;
+      } catch (_) {
+        _androidSilent = false;
+      }
+    }
     try {
       await _clean();
     } catch (_) {}
