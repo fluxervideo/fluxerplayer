@@ -624,8 +624,8 @@ class FluxerStrings {
   }
   String get updateInstallSubtitle => _t('Instalar la versión nueva', 'Install the new version');
   String updateInBackground(String version) => _t(
-        'La versión $version se está descargando. Cuando esté lista verás el botón para reiniciar.',
-        'Version $version is downloading. A restart button will appear when it is ready.',
+        'La versión $version se está descargando. Cuando esté lista verás el botón para actualizar.',
+        'Version $version is downloading. An update button will appear when it is ready.',
       );
   String get betaUpdates => _t('Recibir versiones beta', 'Get beta versions');
   String get betaUpdatesSubtitle => _t(
