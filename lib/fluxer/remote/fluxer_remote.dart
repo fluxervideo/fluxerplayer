@@ -23,7 +23,23 @@ import 'package:server_core/server_core.dart' show DeviceInfo;
 import '../../auth/repositories/server_repository.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../auth/store/authentication_store.dart';
+import '../../data/models/aggregated_library.dart';
+import '../../data/repositories/multi_server_repository.dart';
+import '../../data/repositories/user_views_repository.dart';
+import '../../data/services/library_scope_service.dart';
 import '../../data/services/log_service.dart';
+import '../../l10n/current_app_localizations.dart';
+import '../../ui/widgets/settings/settings_panel.dart';
+import '../../ui/widgets/shuffle_overlay.dart';
+import '../../ui/widgets/user_menu_dialog.dart';
+import '../../util/game_library.dart';
+import '../../util/live_tv_library.dart';
+import '../fluxer_routes.dart';
+import '../fluxer_strings.dart';
+import '../hub/fluxer_account_screen.dart';
+import '../platforms/fluxer_platforms_screen.dart';
+import '../topics/fluxer_topics.dart';
+import '../topics/fluxer_topics_screen.dart';
 import '../../data/services/plugin_sync_service.dart';
 import '../../data/services/synced_fields.dart';
 import '../../preference/user_preferences.dart';
@@ -76,6 +92,7 @@ class FluxerRemote {
   String? _helloFor;
   String? _lastRoute;
   List<Map<String, dynamic>>? _savedThemes;
+  List<AggregatedLibrary> _libraries = const [];
 
   /// Ajustes del aparato que no se sincronizan, pero que se pueden ver y
   /// cambiar: clave en el Hub → preferencia.
@@ -153,7 +170,9 @@ class FluxerRemote {
         case 'set':
           error = await _set(command['key']?.toString(), command['value']);
         case 'nav':
-          error = _navigate(command['to']?.toString(), command['item']?.toString());
+          error = command['to'] == 'menu'
+              ? await _menuOpen(command['item']?.toString())
+              : _navigate(command['to']?.toString(), command['item']?.toString());
         case 'action':
           final name = command['name']?.toString();
           error = await _action(name);
@@ -243,6 +262,7 @@ class FluxerRemote {
       if (full) 'settings': _settings(),
       if (lists) 'themes': await _themes(),
       if (lists) 'accounts': _accounts(),
+      if (lists) 'menu': await _menu(),
       if (system) 'system': await _system(),
       'result': ?result,
     });
@@ -447,6 +467,84 @@ class FluxerRemote {
     final screensaver = _getIt<ScreensaverController>();
     screensaver.dismissIfVisible();
     screensaver.notifyInteraction();
+  }
+
+  // --- Menú -----------------------------------------------------------
+
+  /// Lo mismo que el menú de la app (y el de perfil), para un botón por
+  /// opción en el Hub: {id, label, group: menu | profile}.
+  Future<List<Map<String, dynamic>>> _menu() async {
+    final l10n = currentAppLocalizations();
+    final f = FluxerStrings.forLanguage(l10n.localeName);
+    final prefs = _getIt.isRegistered<UserPreferences>() ? _getIt<UserPreferences>() : null;
+    bool on(Preference<bool> p) => prefs?.get(p) ?? true;
+    final kids = prefs?.get(UserPreferences.kidsModeEnabled) ?? false;
+    _libraries = await _loadLibraries();
+    final liveTv = !kids && on(UserPreferences.showLiveTvButton) && _libraries.any(isLiveTvLibrary);
+    Map<String, dynamic> e(String id, String label, [String group = 'menu']) => {'id': id, 'label': label, 'group': group};
+    return [
+      e('home', l10n.home),
+      e('search', l10n.search),
+      if (FluxerServers.activeIsFluxer) e('platforms', f.platforms),
+      if (FluxerTopics.available) e('topics', f.topics),
+      if (on(UserPreferences.showShuffleButton)) e('shuffle', l10n.shufflePickSurprise),
+      if (on(UserPreferences.showGenresButton)) e('genres', l10n.genres),
+      if (on(UserPreferences.showFavoritesButton)) e('favorites', l10n.favorites),
+      if (liveTv) e('livetv', l10n.liveTv),
+      if (!kids && on(UserPreferences.showLibrariesInToolbar))
+        for (final lib in librariesForNav(_libraries, liveTv, hideLiveTv: kids)) e('lib:${lib.serverId}:${lib.id}', lib.name),
+      e('settings', l10n.settings),
+      e('profile', f.profileMenu, 'profile'),
+      e('account', f.fluxerAccount, 'profile'),
+      e('add_user', l10n.addUser, 'profile'),
+    ];
+  }
+
+  Future<List<AggregatedLibrary>> _loadLibraries() async {
+    try {
+      final prefs = _getIt<UserPreferences>();
+      if (prefs.get(UserPreferences.enableMultiServerLibraries)) {
+        final libs = await _getIt<MultiServerRepository>().getAggregatedLibraries();
+        return await _getIt<LibraryScopeService>().withoutHiddenLibraries(libs);
+      }
+      return await _getIt<UserViewsRepository>().getUserViews();
+    } catch (_) {
+      return _libraries;
+    }
+  }
+
+  /// Abre una opción del menú como si la pulsara el usuario.
+  Future<String?> _menuOpen(String? id) async {
+    if (id == null || id.isEmpty || id.length > 200) return 'invalid';
+    _wake();
+    final router = appRouter;
+    final context = router.routerDelegate.navigatorKey.currentContext;
+    switch (id) {
+      case 'home' || 'search' || 'favorites' || 'settings':
+        return _navigate(id, null);
+      case 'platforms':
+        router.go(FluxerPlatformsScreen.route);
+      case 'topics':
+        router.go(FluxerTopicsScreen.route);
+      case 'genres':
+        router.go(Destinations.allGenres);
+      case 'livetv':
+        router.go(Destinations.liveTvGuide);
+      case 'add_user':
+        router.go('$fluxerLoginPath?add=1');
+      case 'shuffle' || 'profile' || 'account':
+        if (context == null || !context.mounted) return 'failed';
+        if (id == 'shuffle') unawaited(showShuffleOverlay(context));
+        if (id == 'profile') showUserMenu(context);
+        if (id == 'account') unawaited(SettingsPanel.open(context, const FluxerAccountScreen()));
+      default:
+        if (!id.startsWith('lib:')) return 'unknown';
+        if (_libraries.isEmpty) _libraries = await _loadLibraries();
+        final lib = _libraries.where((l) => 'lib:${l.serverId}:${l.id}' == id).firstOrNull;
+        if (lib == null) return 'unknown';
+        router.go(libraryRoute(lib.id, lib.collectionType, lib.name, serverId: lib.serverId));
+    }
+    return null;
   }
 
   // --- Captura, temas y cuentas ----------------------------------------
