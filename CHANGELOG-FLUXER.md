@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.1 — Actualizaciones en segundo plano
+
+- Las versiones nuevas se descargan solas mientras usas la app. Cuando están listas, un botón la reinicia ya actualizada.
+- En Windows, esta vez puede pedir permiso para quitar la versión anterior.
+- Otras mejoras y arreglos.
+
 ## 1.6.0 — Sagas, temáticas y salvapantallas
 
 - Las sagas tienen su propia página: las películas en orden y lo que llevas visto.
