@@ -1,5 +1,6 @@
-// FluxerPlayer: control remoto desde el Hub. Las órdenes llegan por la sesión
-// del servidor (un SendString con el argumento «FluxerRemote»); mientras
+// FluxerPlayer: control remoto desde el Hub. Las órdenes llegan por la
+// conexión directa con el Hub (fluxer_direct.dart) o, si no la hay, por la
+// sesión del servidor (un SendString con el argumento «FluxerRemote»); mientras
 // alguien mira este aparato en el Hub, la app le manda su estado: pantalla,
 // ajustes y datos del aparato. Cambiar algo desde aquí es como cambiarlo en
 // la app.
@@ -55,6 +56,7 @@ import '../fluxer_locks.dart';
 import '../home/fluxer_home_layout.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_servers.dart';
+import 'fluxer_direct.dart';
 import '../theme/fluxer_my_theme.dart';
 import '../theme/fluxer_saved_themes.dart';
 import '../update/fluxer_beta_channel.dart';
@@ -67,7 +69,7 @@ class FluxerRemote {
 
   /// Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha
   /// dicho (hello).
-  static const protocol = 2;
+  static const protocol = 3;
 
   /// El argumento del SendString que lleva la orden.
   static const argument = 'FluxerRemote';
@@ -127,15 +129,21 @@ class FluxerRemote {
     final deviceId = _deviceId;
     final owner = FluxerHubClient.activeOwner;
     if (deviceId == null || _helloFor == owner && owner != null) return;
-    final ok = owner != null &&
-        await FluxerHubClient.instance.remote('hello', {
-          'device_id': deviceId,
-          'protocol': protocol,
-          'app_version': fluxerVersion,
-          'platform': _platform,
-        });
+    final res = owner == null
+        ? null
+        : await FluxerHubClient.instance.remoteJson('hello', {
+            'device_id': deviceId,
+            'protocol': protocol,
+            'app_version': fluxerVersion,
+            'platform': _platform,
+          });
+    final ok = res != null;
     if (ok) {
       _helloFor = owner;
+      final direct = res['direct'];
+      if (direct is Map) {
+        FluxerDirect.instance.start(config: Map<String, dynamic>.from(direct), deviceId: deviceId, owner: owner);
+      }
     } else if (attempt < 3) {
       // Al entrar puede que el token del Hub aún no esté.
       Timer(Duration(seconds: 30 * (attempt + 1)), () => unawaited(hello(attempt: attempt + 1)));

@@ -500,6 +500,12 @@ class SocketHandler {
 
   void retryNow() => _wsClient?.retryNow();
 
+  /// FLUXER: una orden que llega por otro camino (la conexión directa con el
+  /// Hub), para que la atiendan los mismos que atienden las del servidor.
+  void inject(ServerWebSocketMessage message) {
+    if (!_eventController.isClosed) _eventController.add(message);
+  }
+
   void disconnect() {
     _forwardSub?.cancel();
     _forwardSub = null;

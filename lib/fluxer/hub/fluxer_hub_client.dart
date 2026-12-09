@@ -228,6 +228,23 @@ class FluxerHubClient {
     }
   }
 
+  /// Como [remote], pero con la respuesta del Hub (null si falla).
+  Future<Map<String, dynamic>?> remoteJson(String path, Map<String, dynamic> body) async {
+    try {
+      final response = await _request(
+        (options) => _dio.post<dynamic>(
+          'remote/$path',
+          options: options.copyWith(sendTimeout: const Duration(seconds: 30)),
+          data: body,
+        ),
+      );
+      final data = response?.data;
+      return data is Map ? Map<String, dynamic>.from(data) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static int? _id(Response<dynamic>? response) {
     if (response == null) return null;
     final data = response.data;

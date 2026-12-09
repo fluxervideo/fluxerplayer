@@ -1497,8 +1497,13 @@ class SessionRepository {
     return Duration(microseconds: ticks ~/ 10);
   }
 
-  Future<void> _handlePlayMessage(PlayMessage message) async {
-    final serverId = _activeServerId;
+  /// FLUXER: un «reproducir» que llega por la conexión directa con el Hub;
+  /// [serverId] es el servidor del título, si no es el activo.
+  Future<void> handleHubPlay(PlayMessage message, {String? serverId}) =>
+      _handlePlayMessage(message, override: serverId);
+
+  Future<void> _handlePlayMessage(PlayMessage message, {String? override}) async {
+    final serverId = override ?? _activeServerId;
     if (serverId == null || message.itemIds.isEmpty) {
       return;
     }
