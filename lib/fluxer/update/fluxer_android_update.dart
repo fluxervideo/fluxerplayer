@@ -25,8 +25,10 @@ bool get fluxerAndroidInAppUpdate =>
     Platform.isAndroid &&
     AppDistribution.channel == DistributionChannel.apk;
 
-/// Descarga el APK de [update] y abre el instalador de Android.
-Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo update) async {
+/// Descarga el APK de [update] (si no está ya descargado en segundo plano) y
+/// lo instala. Con [visible], siempre con el instalador de Android, el que
+/// funciona en todos los aparatos.
+Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo update, {bool visible = false}) async {
   final s = FluxerStrings.of(context);
   final progress = ValueNotifier<double?>(null);
   final error = ValueNotifier<String?>(null);
@@ -75,24 +77,26 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
 
   try {
     final dir = Directory('${(await getTemporaryDirectory()).path}/fluxer_update');
-    if (await dir.exists()) await dir.delete(recursive: true);
-    await dir.create(recursive: true);
     final fileName = FluxerBackgroundUpdate.fileName(update);
     final path = '${dir.path}/$fileName';
-
-    await Dio().downloadUri(
-      update.downloadUri,
-      path,
-      cancelToken: cancel,
-      onReceiveProgress: (received, total) {
-        if (total > 0) progress.value = received / total;
-      },
-    );
-    if (cancel.isCancelled) return;
+    // Ya descargada en segundo plano: no se descarga otra vez.
+    if (FluxerBackgroundUpdate.ready.value?.version != update.version || !await File(path).exists()) {
+      if (await dir.exists()) await dir.delete(recursive: true);
+      await dir.create(recursive: true);
+      await Dio().downloadUri(
+        update.downloadUri,
+        path,
+        cancelToken: cancel,
+        onReceiveProgress: (received, total) {
+          if (total > 0) progress.value = received / total;
+        },
+      );
+      if (cancel.isCancelled) return;
+    }
 
     installing.value = true;
-    FluxerEvents.log('app.update.install_started', version: update.version, message: 'Android, descarga con diálogo');
-    await _channel.invokeMethod<Object?>('install', {'name': fileName});
+    FluxerEvents.log('app.update.install_started', version: update.version, message: visible ? 'Android, instalador de Android (Ajustes)' : 'Android, descarga con diálogo');
+    await _channel.invokeMethod<Object?>('install', {'name': fileName, 'visible': visible});
     FluxerEvents.flushLater();
     if (dialogOpen && context.mounted) Navigator.of(context, rootNavigator: true).pop();
   } catch (e) {

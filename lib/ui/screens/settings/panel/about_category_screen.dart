@@ -206,7 +206,7 @@ class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
                 return Text(FluxerBackgroundUpdate.ready.value?.version == known.version ? s.updateInstallSubtitle : s.updateToVersionSubtitle);
               },
             ),
-            onTap: () => fluxerStartUpdate(context, known),
+            onTap: () => fluxerStartUpdate(context, known, visible: true), // FLUXER: el instalador de Android, el que funciona en todos
           );
         }
         return _TvSettingsListTile(

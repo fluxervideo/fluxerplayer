@@ -24,7 +24,9 @@ Future<void> checkAndShowUpdateResult(BuildContext context) async {
   if (!context.mounted) return;
 
   final update = result.update;
-  if (update != null && FluxerBackgroundUpdate.supports(update)) { // FLUXER: en segundo plano
+  // FLUXER: en Windows, en segundo plano. En Android, «Buscar actualizaciones»
+  // usa siempre el instalador de Android (el que funciona en todos).
+  if (update != null && FluxerBackgroundUpdate.supports(update) && !fluxerAndroidInAppUpdate) {
     unawaited(fluxerOfferUpdate(update));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(FluxerStrings.of(context).updateInBackground(update.version.replaceFirst(RegExp('^[vV]'), '')))),
@@ -82,7 +84,7 @@ Future<void> showAppUpdateDialog(
 
   if (choice == null || !context.mounted) return;
 
-  if (choice == 'download' && fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) return fluxerDownloadAndInstallApk(context, update); // FLUXER: descargar e instalar el APK
+  if (choice == 'download' && fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) return fluxerDownloadAndInstallApk(context, update, visible: true); // FLUXER: descargar e instalar el APK, con el instalador de Android
 
   if (choice == 'download' &&
       Platform.isWindows &&
@@ -100,7 +102,11 @@ Future<void> showAppUpdateDialog(
 // que dice qué pasa (fluxer_install_dialog.dart); si no se ha podido
 // descargar así, o sin ella, la descarga de siempre (en Windows, el
 // instalador sin ventanas).
-Future<void> fluxerStartUpdate(BuildContext context, DesktopUpdateInfo update) async {
+// Con [visible] (Ajustes), en Android siempre el instalador de Android.
+Future<void> fluxerStartUpdate(BuildContext context, DesktopUpdateInfo update, {bool visible = false}) async {
+  if (visible && fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) {
+    return fluxerDownloadAndInstallApk(context, update, visible: true);
+  }
   if (FluxerBackgroundUpdate.supports(update)) {
     if (await fluxerInstallWithDialog(context, update)) return;
     if (!context.mounted) return;

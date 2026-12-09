@@ -321,16 +321,9 @@ object FluxerApkInstaller {
                         result.error("missing", "No está el APK descargado", null)
                         return@setMethodCallHandler
                     }
-                    // Ya hay una en marcha (se ha pulsado otra vez): no se empieza otra.
-                    val now = System.currentTimeMillis()
-                    val since = installingSince.get()
-                    if (since != 0L && now - since < BUSY_MS) {
-                        result.success("busy")
-                        return@setMethodCallHandler
-                    }
-                    installingSince.set(now)
-                    if (sessionBroken(activity)) {
-                        // En este aparato la instalación desde la app no funciona.
+                    // «visible» (Ajustes) o un aparato donde la instalación desde la
+                    // app no funciona: el instalador de Android, que va en todos.
+                    if (call.argument<Boolean>("visible") == true || sessionBroken(activity)) {
                         installingSince.set(0)
                         try {
                             activity.startActivity(viewIntent(activity, name))
@@ -340,6 +333,14 @@ object FluxerApkInstaller {
                         }
                         return@setMethodCallHandler
                     }
+                    // Ya hay una en marcha (se ha pulsado otra vez): no se empieza otra.
+                    val now = System.currentTimeMillis()
+                    val since = installingSince.get()
+                    if (since != 0L && now - since < BUSY_MS) {
+                        result.success("busy")
+                        return@setMethodCallHandler
+                    }
+                    installingSince.set(now)
                     // Copiar el APK a la sesión tarda: fuera del hilo principal.
                     // Si tarda demasiado, el instalador de Android de siempre.
                     val done = AtomicBoolean(false)
