@@ -20,6 +20,7 @@ import '../../ui/screensaver/screensaver_controller.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../ui/widgets/floating_notification.dart';
 import '../../fluxer/server_message/fluxer_server_message.dart'; // FLUXER:
+import '../../fluxer/remote/fluxer_remote.dart'; // FLUXER:
 
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -1325,6 +1326,7 @@ class SessionRepository {
         'SupportedCommands': _supportedRemoteCommands,
       });
     } catch (_) {}
+    unawaited(FluxerRemote.instance.hello()); // FLUXER: control remoto desde el Hub
   }
 
   Future<void> _handleRemoteCommand(ServerWebSocketMessage event) async {
@@ -1865,6 +1867,11 @@ class SessionRepository {
           RemoteSearchSession(message.arguments['MoonfinInputId']),
         );
       case 'sendstring':
+        final fluxerRemote = message.arguments[FluxerRemote.argument]; // FLUXER: control remoto desde el Hub
+        if (fluxerRemote != null) {
+          await FluxerRemote.instance.handle(fluxerRemote);
+          return;
+        }
         final search = _remoteSearch;
         if (search != null &&
             !search.opening &&

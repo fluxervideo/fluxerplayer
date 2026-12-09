@@ -211,6 +211,23 @@ class FluxerHubClient {
     }
   }
 
+  /// Control remoto desde el Hub (fluxer_remote.dart): [path] es `hello`,
+  /// `state` o `logs`. True si el Hub lo ha recibido.
+  Future<bool> remote(String path, Map<String, dynamic> body) async {
+    try {
+      final response = await _request(
+        (options) => _dio.post<dynamic>(
+          'remote/$path',
+          options: options.copyWith(sendTimeout: const Duration(seconds: 30)),
+          data: body,
+        ),
+      );
+      return response != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static int? _id(Response<dynamic>? response) {
     if (response == null) return null;
     final data = response.data;

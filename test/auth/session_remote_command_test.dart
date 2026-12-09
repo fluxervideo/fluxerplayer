@@ -740,6 +740,12 @@ void main() {
       search.close();
     });
 
+    test('an order from the Fluxer hub never opens Search', () async {
+      await sendGeneral('SendString', args: {'String': '', 'FluxerRemote': '{"op":"nav","to":"nowhere"}'});
+      expect(manager.calls, isEmpty);
+      expect(currentPath(), Destinations.startup);
+    });
+
     test(
       'a phone edit after its search ended does not reopen Search',
       () async {

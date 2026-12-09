@@ -2460,6 +2460,22 @@ class PluginSyncService extends ChangeNotifier {
     return true;
   }
 
+  // FLUXER: control remoto desde el Hub (fluxer_remote.dart).
+  dynamic fluxerEncodeSynced(SyncedField field) => _encodeSyncedField(field);
+
+  /// El valor local de [wire] para [field], leído como en una sincronización,
+  /// sin guardarlo. Null si no vale.
+  Object? fluxerDecodeSynced(SyncedField field, Object? wire) {
+    final values = <Preference<dynamic>, Object>{};
+    _layoutValues = values;
+    try {
+      _applySyncedField({field.serverKey: wire}, field);
+    } finally {
+      _layoutValues = null;
+    }
+    return values[field.pref];
+  }
+
   /// Serializes one table-driven field for the outgoing profile.
   dynamic _encodeSyncedField(SyncedField field) {
     switch (field.codec) {
