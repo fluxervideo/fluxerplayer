@@ -14,6 +14,7 @@ import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/app_beta.dart';
 import '../fluxer_strings.dart';
 import '../remote/fluxer_remote.dart';
+import '../update/fluxer_android_update.dart';
 import '../update/fluxer_background_update.dart';
 import '../update/fluxer_update_gate.dart';
 
@@ -141,7 +142,10 @@ class _UpdateButtonState extends State<_UpdateButton> {
   bool _focused = false;
   bool _hovered = false;
 
-  void _open() => unawaited(fluxerStartUpdate(context, widget.update));
+  // Android: instala lo descargado directamente, sin ventanas.
+  void _open() => unawaited(fluxerAndroidInAppUpdate
+      ? FluxerBackgroundUpdate.installNow(widget.update)
+      : fluxerStartUpdate(context, widget.update));
 
   @override
   Widget build(BuildContext context) {
@@ -189,11 +193,15 @@ class _UpdateButtonState extends State<_UpdateButton> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              s.sidebarUpdateTitle(version),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
+                            // Ya descargada: «Reiniciar para actualizar».
+                            ValueListenableBuilder<DesktopUpdateInfo?>(
+                              valueListenable: FluxerBackgroundUpdate.ready,
+                              builder: (context, ready, _) => Text(
+                                ready?.version == widget.update.version ? s.restartToUpdate : s.sidebarUpdateTitle(version),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
                             ),
                             // Mientras se descarga, cuánto lleva.
                             AnimatedBuilder(

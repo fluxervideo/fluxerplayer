@@ -2,6 +2,7 @@
 // barra lateral o el menú de perfil (fluxerCheckForUpdate). En Windows (y en
 // Android si deja actualizarse sin preguntar) se descarga en segundo plano
 // (fluxer_background_update.dart) y, ya lista, sale el botón para reiniciar.
+// En Android, al abrir se descarga y se instala directamente (sin pantallas).
 // En lo demás, al abrir sale una pantalla completa con «Actualizar» o «Cancelar».
 
 import 'dart:async';
@@ -17,6 +18,7 @@ import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_events.dart';
+import 'fluxer_android_update.dart';
 import 'fluxer_background_update.dart';
 import 'fluxer_beta_channel.dart';
 
@@ -126,6 +128,13 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
       unawaited(FluxerEvents.start());
       final update = await _checkNow();
       if (!mounted || update == null) return;
+      // Android: al abrir, se descarga y se instala directamente, sin pantallas.
+      if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) {
+        fluxerKnownUpdate.value = update;
+        if (_reportedFound.add(update.version)) FluxerEvents.log('app.update.found', version: update.version);
+        unawaited(FluxerBackgroundUpdate.installNow(update));
+        return;
+      }
       unawaited(fluxerOfferUpdate(update));
       if (!FluxerBackgroundUpdate.supports(update)) setState(() => _update = update);
     } catch (_) {}

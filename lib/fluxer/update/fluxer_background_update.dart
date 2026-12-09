@@ -60,7 +60,7 @@ class FluxerBackgroundUpdate {
   static bool supports(DesktopUpdateInfo update) {
     final path = update.downloadUri.path.toLowerCase();
     return update.downloadUri.isScheme('https') &&
-        ((fluxerAndroidInAppUpdate && _androidSilent && path.endsWith('.apk')) || (_windows && path.endsWith('.exe')));
+        ((fluxerAndroidInAppUpdate && path.endsWith('.apk')) || (_windows && path.endsWith('.exe')));
   }
 
   /// «FluxerPlayer-1.2.0-beta.1.apk».
@@ -215,6 +215,29 @@ class FluxerBackgroundUpdate {
     } catch (e) {
       FluxerEvents.log('app.update.install_failed', version: update.version, message: e, detail: 'Instalador de Android, tras esperar');
       return false;
+    }
+  }
+
+  /// Android, al abrir con versión nueva o al pulsar «Reiniciar para
+  /// actualizar»: la descarga si aún no está (lo ya descargado no se vuelve a
+  /// bajar) y la instala directamente (sin preguntar si Android lo deja; si
+  /// no, con el instalador de Android, que funciona en todos). Sin pantallas
+  /// de la app. Si no se puede, queda el botón de la barra y del menú.
+  static Future<void> installNow(DesktopUpdateInfo update) async {
+    if (!Platform.isAndroid) return;
+    if (await prepare(update, force: true) != FluxerUpdateDownload.ready) return;
+    if (_androidSilent) {
+      final started = await install();
+      if (started == FluxerInstallStart.committed || started == FluxerInstallStart.installer || started == FluxerInstallStart.busy) return;
+    }
+    final ready = FluxerBackgroundUpdate.ready.value;
+    if (ready == null) return;
+    try {
+      FluxerEvents.log('app.update.install_started', version: ready.version, message: 'Al abrir, instalador de Android');
+      await _channel.invokeMethod<Object?>('openInstaller', {'name': fileName(ready)});
+      _installing = false;
+    } catch (e) {
+      FluxerEvents.log('app.update.install_failed', version: ready.version, message: e, detail: 'Al abrir, instalador de Android');
     }
   }
 
