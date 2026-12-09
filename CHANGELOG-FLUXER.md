@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.9 — Ayuda a distancia
+
+- Si nos pides ayuda, el equipo de Fluxer puede revisar y ajustar la app a distancia, como si estuviera delante.
+
 ## 1.7.0-beta.8 — Actualizar desde Ajustes
 
 - En Android, actualizar desde Ajustes usa siempre el instalador de Android, que funciona en todos los aparatos.
