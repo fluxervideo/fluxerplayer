@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.12 — Asistencia remota
+
+- Implantación de asistencia remota.
+- Si la app tarda en conectar al abrirse, indica que está conectando con los servidores de Fluxer.
+
 ## 1.7.0-beta.11 — Actualizar sin pantallas
 
 - En Android, al abrir la app con una versión nueva, se descarga y se instala directamente.
