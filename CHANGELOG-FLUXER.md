@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.8 — Actualizar desde Ajustes
+
+- En Android, actualizar desde Ajustes usa siempre el instalador de Android, que funciona en todos los aparatos.
+- Si la versión nueva ya se ha descargado, no se vuelve a descargar.
+
 ## 1.7.0-beta.7 — Actualizar en más móviles
 
 - En los móviles que no dejan instalar desde la app, se abre directamente el instalador de Android.
