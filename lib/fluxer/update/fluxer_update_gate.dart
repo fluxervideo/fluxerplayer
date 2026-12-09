@@ -46,13 +46,15 @@ Future<void> fluxerCheckForUpdate() async {
 
 Timer? _later;
 
-/// Descarga [update] en segundo plano y, al acabar, la ofrece.
 final _reportedFound = <String>{};
 
+/// Ofrece [update] y, si se puede, la descarga en segundo plano.
 Future<void> fluxerOfferUpdate(DesktopUpdateInfo update) async {
   _later?.cancel();
   if (_reportedFound.add(update.version)) FluxerEvents.log('app.update.found', version: update.version);
   if (FluxerBackgroundUpdate.supports(update)) {
+    // El botón sale ya: mientras se descarga dice cuánto lleva.
+    fluxerKnownUpdate.value = update;
     final beta = FluxerBetaChannel.enabled;
     switch (await FluxerBackgroundUpdate.prepare(update)) {
       case FluxerUpdateDownload.busy:

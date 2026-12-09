@@ -623,6 +623,18 @@ class FluxerStrings {
         : _t('Actualizar a la versión $version', 'Update to version $version');
   }
   String get updateInstallSubtitle => _t('Instalar la versión nueva', 'Install the new version');
+  String updateDownloadingPercent(int percent) => _t('Descargando… $percent %', 'Downloading… $percent %');
+  String get updateInstallingNow => _t(
+        'Instalando… La app se cerrará y se volverá a abrir sola.',
+        'Installing… The app will close and open again by itself.',
+      );
+  String get updateSlow => _t(
+        'Está tardando más de lo normal. Puedes esperar o usar el instalador de Android.',
+        'This is taking longer than usual. You can wait or use the Android installer.',
+      );
+  String get updateUseAndroidInstaller => _t('Usar el instalador de Android', 'Use the Android installer');
+  String get updateKeepInBackground => _t('Seguir en segundo plano', 'Continue in the background');
+  String get close => _t('Cerrar', 'Close');
   String updateInBackground(String version) => _t(
         'La versión $version se está descargando. Cuando esté lista verás el botón para actualizar.',
         'Version $version is downloading. An update button will appear when it is ready.',

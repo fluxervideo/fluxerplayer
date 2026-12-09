@@ -196,7 +196,16 @@ class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
             autofocus: true,
             leading: Icon(Icons.system_update_alt, color: AppColorScheme.accent),
             title: Text(s.updateToRelease(known.version.replaceFirst(RegExp('^[vV]'), ''))),
-            subtitle: Text(FluxerBackgroundUpdate.ready.value?.version == known.version ? s.updateInstallSubtitle : s.updateToVersionSubtitle),
+            subtitle: AnimatedBuilder(
+              animation: Listenable.merge([FluxerBackgroundUpdate.downloading, FluxerBackgroundUpdate.progress, FluxerBackgroundUpdate.ready]),
+              builder: (context, _) {
+                final progress = FluxerBackgroundUpdate.progress.value;
+                if (FluxerBackgroundUpdate.downloading.value == known.version && progress != null) {
+                  return Text(s.updateDownloadingPercent((progress * 100).round()));
+                }
+                return Text(FluxerBackgroundUpdate.ready.value?.version == known.version ? s.updateInstallSubtitle : s.updateToVersionSubtitle);
+              },
+            ),
             onTap: () => fluxerStartUpdate(context, known),
           );
         }

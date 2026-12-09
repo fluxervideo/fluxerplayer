@@ -13,6 +13,7 @@ import 'track_selector_dialog.dart';
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_android_update.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_background_update.dart'; // FLUXER:
+import '../../fluxer/update/fluxer_install_dialog.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_events.dart'; // FLUXER:
 
@@ -95,11 +96,13 @@ Future<void> showAppUpdateDialog(
   await launchUrl(uri, mode: LaunchMode.externalApplication);
 }
 
-// FLUXER: el botón de actualizar: si ya está descargada, reinicia con ella; si
-// no, la descarga e instala (en Windows, el instalador sin ventanas).
+// FLUXER: el botón de actualizar: con la descarga en segundo plano, la ventana
+// que dice qué pasa (fluxer_install_dialog.dart); si no se ha podido
+// descargar así, o sin ella, la descarga de siempre (en Windows, el
+// instalador sin ventanas).
 Future<void> fluxerStartUpdate(BuildContext context, DesktopUpdateInfo update) async {
-  if (FluxerBackgroundUpdate.ready.value?.version == update.version) {
-    if (await FluxerBackgroundUpdate.install()) return;
+  if (FluxerBackgroundUpdate.supports(update)) {
+    if (await fluxerInstallWithDialog(context, update)) return;
     if (!context.mounted) return;
   }
   if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) return fluxerDownloadAndInstallApk(context, update);

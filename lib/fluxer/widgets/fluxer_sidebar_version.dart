@@ -13,6 +13,7 @@ import '../../data/services/app_update_service.dart';
 import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/app_beta.dart';
 import '../fluxer_strings.dart';
+import '../update/fluxer_background_update.dart';
 import '../update/fluxer_update_gate.dart';
 
 class FluxerSidebarVersion extends StatelessWidget {
@@ -127,11 +128,19 @@ class _UpdateButtonState extends State<_UpdateButton> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
-                            Text(
-                              s.updateToRelease(version),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.9)),
+                            // Mientras se descarga, cuánto lleva.
+                            AnimatedBuilder(
+                              animation: Listenable.merge([FluxerBackgroundUpdate.downloading, FluxerBackgroundUpdate.progress]),
+                              builder: (context, _) {
+                                final progress = FluxerBackgroundUpdate.progress.value;
+                                final downloading = FluxerBackgroundUpdate.downloading.value == widget.update.version;
+                                return Text(
+                                  downloading && progress != null ? s.updateDownloadingPercent((progress * 100).round()) : s.updateToRelease(version),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.9)),
+                                );
+                              },
                             ),
                           ],
                         ),

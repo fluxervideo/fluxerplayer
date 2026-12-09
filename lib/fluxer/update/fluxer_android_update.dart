@@ -91,7 +91,7 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
 
     installing.value = true;
     FluxerEvents.log('app.update.install_started', version: update.version, message: 'Android, descarga con diálogo');
-    await _channel.invokeMethod<bool>('install', {'name': _fileName});
+    await _channel.invokeMethod<Object?>('install', {'name': _fileName});
     FluxerEvents.flushLater();
     if (dialogOpen && context.mounted) Navigator.of(context, rootNavigator: true).pop();
   } catch (e) {

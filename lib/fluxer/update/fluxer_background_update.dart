@@ -26,16 +26,33 @@ import 'fluxer_beta_channel.dart';
 /// descarga en marcha. [manual]: no se ha podido; se descarga al pulsar.
 enum FluxerUpdateDownload { ready, waiting, busy, manual }
 
+/// Cómo ha empezado la instalación. [committed]: en marcha (Android avisa
+/// por [FluxerBackgroundUpdate.installStatus]); [installer]: se ha abierto el
+/// instalador de Android; [busy]: ya había una en marcha.
+enum FluxerInstallStart { committed, installer, busy, failed }
+
+/// Lo que dice Android de la instalación en marcha. [confirm]: ha abierto su
+/// ventana para confirmar; [installer]: ha abierto su instalador.
+enum FluxerInstallStatus { confirm, installer, success, failed }
+
 class FluxerBackgroundUpdate {
   FluxerBackgroundUpdate._();
 
   /// La versión descargada y comprobada, lista para instalar.
   static final ready = ValueNotifier<DesktopUpdateInfo?>(null);
 
+  /// La versión que se está descargando y cuánto lleva (0–1; null sin saberlo).
+  static final downloading = ValueNotifier<String?>(null);
+  static final progress = ValueNotifier<double?>(null);
+
+  static final _status = StreamController<(FluxerInstallStatus, String?)>.broadcast();
+  static Stream<(FluxerInstallStatus, String?)> get installStatus => _status.stream;
+
   static const _channel = MethodChannel('fluxer/apk_installer');
-  static bool _busy = false;
+  static Future<FluxerUpdateDownload>? _current;
   static bool _installing = false;
   static bool _androidSilent = false;
+  static bool _listening = false;
 
   static bool get _windows =>
       !kIsWeb && Platform.isWindows && AppDistribution.channel == DistributionChannel.windows;
@@ -60,20 +77,37 @@ class FluxerBackgroundUpdate {
   static Future<File> _file(DesktopUpdateInfo update) async =>
       File('${(await _dir()).path}${Platform.pathSeparator}${fileName(update)}');
 
-  static Future<FluxerUpdateDownload> prepare(DesktopUpdateInfo update) async {
-    if (ready.value?.version == update.version) return FluxerUpdateDownload.ready;
-    if (_busy) return FluxerUpdateDownload.busy;
-    _busy = true;
+  /// Descarga [update]. Con [force] (lo ha pedido el usuario) se descarga
+  /// aunque se esté reproduciendo o solo haya datos móviles, y si ya hay una
+  /// descarga en marcha se espera a que acabe.
+  static Future<FluxerUpdateDownload> prepare(DesktopUpdateInfo update, {bool force = false}) {
+    if (ready.value?.version == update.version) return Future.value(FluxerUpdateDownload.ready);
+    final current = _current;
+    if (current != null) return force ? current : Future.value(FluxerUpdateDownload.busy);
+    final next = _prepare(update, force: force);
+    _current = next;
+    return next.whenComplete(() => _current = null);
+  }
+
+  static Future<FluxerUpdateDownload> _prepare(DesktopUpdateInfo update, {required bool force}) async {
     try {
       final file = await _file(update);
       if (!(await file.exists() && await isValid(file, update))) {
-        if (await _onlyMobileData()) return FluxerUpdateDownload.manual;
-        if (_playing) return FluxerUpdateDownload.waiting;
+        if (!force && await _onlyMobileData()) return FluxerUpdateDownload.manual;
+        if (!force && _playing) return FluxerUpdateDownload.waiting;
         await file.parent.create(recursive: true);
         final part = File('${file.path}.part');
+        progress.value = null;
+        downloading.value = update.version;
         await Dio(
           BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 60)),
-        ).downloadUri(update.downloadUri, part.path);
+        ).downloadUri(
+          update.downloadUri,
+          part.path,
+          onReceiveProgress: (received, total) {
+            if (total > 0) progress.value = received / total;
+          },
+        );
         if (!await isValid(part, update)) {
           await part.delete();
           FluxerEvents.log('app.update.download_failed', version: update.version, message: 'El archivo no coincide (tamaño o SHA-256)');
@@ -97,22 +131,48 @@ class FluxerBackgroundUpdate {
       FluxerEvents.log('app.update.download_failed', version: update.version, message: e);
       return FluxerUpdateDownload.manual;
     } finally {
-      _busy = false;
+      downloading.value = null;
+      progress.value = null;
     }
   }
 
-  /// Instala lo descargado, sin ventanas. False si no se ha podido.
-  static Future<bool> install() async {
+  /// Escucha lo que dice Android de la instalación (FluxerApkInstaller.kt).
+  static void _listen() {
+    if (_listening || !Platform.isAndroid) return;
+    _listening = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'installStatus') return null;
+      final args = call.arguments;
+      final status = args is Map ? '${args['status']}' : '';
+      final message = args is Map ? args['message']?.toString() : null;
+      final value = switch (status) {
+        'confirm' => FluxerInstallStatus.confirm,
+        'installer' => FluxerInstallStatus.installer,
+        'success' => FluxerInstallStatus.success,
+        _ => FluxerInstallStatus.failed,
+      };
+      if (value != FluxerInstallStatus.success) _installing = false;
+      _status.add((value, message));
+      return null;
+    });
+  }
+
+  /// Instala lo descargado.
+  static Future<FluxerInstallStart> install() async {
     final update = ready.value;
-    if (update == null) return false;
-    if (_installing) return true;
+    if (update == null) return FluxerInstallStart.failed;
+    if (_installing) return FluxerInstallStart.busy;
     _installing = true;
+    var keepBusy = false;
     try {
+      // Ya se comprobó al descargar: aquí basta con el tamaño (el SHA-256
+      // tarda segundos en un móvil).
       final file = await _file(update);
-      if (!await file.exists() || !await isValid(file, update)) {
+      final size = update.fluxerSize;
+      if (!await file.exists() || (size != null && await file.length() != size)) {
         FluxerEvents.log('app.update.install_failed', version: update.version, message: await file.exists() ? 'El archivo descargado no coincide' : 'Falta el archivo descargado', detail: 'Botón, ya descargada');
         ready.value = null;
-        return false;
+        return FluxerInstallStart.failed;
       }
       FluxerEvents.log('app.update.install_started', version: update.version, message: 'Botón, ya descargada${Platform.isAndroid ? (_androidSilent ? ', sin preguntar' : '') : ''}');
       if (Platform.isWindows) {
@@ -120,16 +180,42 @@ class FluxerBackgroundUpdate {
         await Process.start(file.path, fluxerSilentInstallArgs, mode: ProcessStartMode.detached);
         exit(0);
       }
-      await _channel.invokeMethod<bool>('install', {'name': fileName(update)});
+      _listen();
+      final result = await _channel.invokeMethod<Object?>('install', {'name': fileName(update)});
       FluxerEvents.flushLater();
-      return true;
+      switch (result) {
+        case 'installer':
+          return FluxerInstallStart.installer;
+        case 'busy':
+          return FluxerInstallStart.busy;
+        default:
+          // Hasta que Android diga algo (installStatus) no se empieza otra.
+          keepBusy = true;
+          return FluxerInstallStart.committed;
+      }
     } catch (e) {
       debugPrint('FluxerPlayer: no se ha podido instalar la actualización: $e');
       FluxerEvents.log('app.update.install_failed', version: update.version, message: e, detail: 'Botón, ya descargada');
       ready.value = null;
-      return false;
+      return FluxerInstallStart.failed;
     } finally {
+      if (!keepBusy) _installing = false;
+    }
+  }
+
+  /// El instalador de Android de siempre con lo descargado (si la instalación
+  /// sin preguntar no avanza).
+  static Future<bool> openAndroidInstaller() async {
+    final update = ready.value;
+    if (update == null || !Platform.isAndroid) return false;
+    try {
+      FluxerEvents.log('app.update.install_started', version: update.version, message: 'Instalador de Android, tras esperar');
+      await _channel.invokeMethod<Object?>('openInstaller', {'name': fileName(update)});
       _installing = false;
+      return true;
+    } catch (e) {
+      FluxerEvents.log('app.update.install_failed', version: update.version, message: e, detail: 'Instalador de Android, tras esperar');
+      return false;
     }
   }
 
