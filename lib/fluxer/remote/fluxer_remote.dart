@@ -73,7 +73,7 @@ class FluxerRemote {
   static const argument = 'FluxerRemote';
 
   /// Solo cuando el Hub lo pide y mientras mira este aparato: el aviso en la
-  /// app de que un administrador la está revisando. Sin él no hay capturas.
+  /// app de que un administrador la está revisando.
   static final ValueNotifier<bool> notice = ValueNotifier(false);
 
   /// La app entera (rutas, diálogos y menús), para la captura de pantalla.
@@ -223,7 +223,7 @@ class FluxerRemote {
 
   void _stop() {
     _watchUntil = null;
-    // Nadie mira ya: fuera el aviso (y con él, las capturas).
+    // Nadie mira ya: fuera el aviso.
     notice.value = false;
     _beat?.cancel();
     _beat = null;
@@ -550,9 +550,8 @@ class FluxerRemote {
   // --- Captura, temas y cuentas ----------------------------------------
 
   /// Una foto de la pantalla de la app (no del sistema: no hace falta ningún
-  /// permiso), solo con el aviso puesto. El vídeo puede salir en negro.
+  /// permiso). El vídeo puede salir en negro.
   Future<String?> _screenshot() async {
-    if (!notice.value) return 'notice_off';
     final deviceId = _deviceId;
     final boundary = captureKey.currentContext?.findRenderObject();
     if (deviceId == null || boundary is! RenderRepaintBoundary || !boundary.hasSize) return 'failed';
