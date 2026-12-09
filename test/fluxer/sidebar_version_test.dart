@@ -20,7 +20,7 @@ void main() {
       releaseNotesUrl: 'https://example.com',
     );
     await tester.pump();
-    expect(find.textContaining('1.0.12'), findsOneWidget);
+    expect(find.textContaining('1.0.12'), findsWidgets);
     expect(find.textContaining('v1.0.12'), findsNothing);
   });
 

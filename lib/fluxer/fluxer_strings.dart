@@ -232,6 +232,18 @@ class FluxerStrings {
   String get sidebarUpdateAction => _t('Pulsa para actualizar', 'Press to update');
   String get remoteNoticeTitle => _t('Asistencia de Fluxer', 'Fluxer support');
   String get remoteNoticeText => _t('Un administrador está revisando la app', 'An administrator is checking the app');
+  String get assistRequestTitle => _t('Asistencia remota', 'Remote assistance');
+  String get assistRequestText => _t(
+        'Un administrador de Fluxer pide permiso para revisar tu FluxerPlayer a distancia. Si estás de acuerdo, dile este número:',
+        'A Fluxer administrator is asking for permission to check your FluxerPlayer remotely. If you agree, tell them this number:',
+      );
+  String get assistDeny => _t('Denegar', 'Deny');
+  String get assistConnectedText => _t(
+        'Un administrador de Fluxer está conectado para ayudarte. Si quieres desconectarlo, pulsa «Cerrar conexión de supervisión».',
+        'A Fluxer administrator is connected to help you. To disconnect them, press "Close supervision connection".',
+      );
+  String get assistClose => _t('Cerrar conexión de supervisión', 'Close supervision connection');
+  String get assistKeep => _t('Seguir', 'Keep');
   String basedOnMoonfin(String moonfin) => _t('Basada en Moonfin $moonfin', 'Based on Moonfin $moonfin');
   String updateToVersion(String version) => _t('Actualizar a la versión $version', 'Update to version $version');
   String get updateToVersionSubtitle => _t('Descargar e instalar la versión nueva', 'Download and install the new version');

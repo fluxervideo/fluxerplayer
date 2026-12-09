@@ -13,6 +13,7 @@ import '../../data/services/app_update_service.dart';
 import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/app_beta.dart';
 import '../fluxer_strings.dart';
+import '../remote/fluxer_assist_dialogs.dart';
 import '../remote/fluxer_remote.dart';
 import '../update/fluxer_android_update.dart';
 import '../update/fluxer_background_update.dart';
@@ -72,8 +73,8 @@ class FluxerSidebarVersion extends StatelessWidget {
   }
 }
 
-/// Solo mientras el Hub lo ha pedido: un administrador está revisando la
-/// app a distancia. Informativo, sin foco.
+/// Mientras dure el permiso de asistencia: un administrador está revisando
+/// la app a distancia. Al pulsarlo, el usuario puede cortarlo.
 class FluxerRemoteNotice extends StatelessWidget {
   const FluxerRemoteNotice({super.key, required this.expanded});
 
@@ -86,7 +87,7 @@ class FluxerRemoteNotice extends StatelessWidget {
     const icon = Icon(Icons.support_agent_rounded, size: 20, color: Colors.white);
     return Tooltip(
       message: s.remoteNoticeText,
-      child: Container(
+      child: _tappable(Container(
         margin: EdgeInsets.symmetric(horizontal: expanded ? 10 : 6, vertical: 4),
         padding: EdgeInsets.symmetric(horizontal: expanded ? 12 : 8, vertical: 10),
         decoration: BoxDecoration(
@@ -123,9 +124,22 @@ class FluxerRemoteNotice extends StatelessWidget {
                 ],
               )
             : const Center(child: icon),
-      ),
+      )),
     );
   }
+
+  Widget _tappable(Widget child) => Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () async {
+            if (await FluxerAssistDialogs.confirmClose()) {
+              await FluxerRemote.instance.endGrant('closed');
+            }
+          },
+          child: child,
+        ),
+      );
 }
 
 class _UpdateButton extends StatefulWidget {

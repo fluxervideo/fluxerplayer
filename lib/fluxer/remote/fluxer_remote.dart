@@ -56,6 +56,7 @@ import '../fluxer_locks.dart';
 import '../home/fluxer_home_layout.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_servers.dart';
+import 'fluxer_assist_dialogs.dart';
 import 'fluxer_direct.dart';
 import '../theme/fluxer_my_theme.dart';
 import '../theme/fluxer_saved_themes.dart';
@@ -74,8 +75,8 @@ class FluxerRemote {
   /// El argumento del SendString que lleva la orden.
   static const argument = 'FluxerRemote';
 
-  /// Solo cuando el Hub lo pide y mientras mira este aparato: el aviso en la
-  /// app de que un administrador la está revisando.
+  /// El aviso en la app de que un administrador la está revisando: mientras
+  /// dure el permiso de asistencia (o lo pida una versión anterior del Hub).
   static final ValueNotifier<bool> notice = ValueNotifier(false);
 
   /// La app entera (rutas, diálogos y menús), para la captura de pantalla.
@@ -187,7 +188,17 @@ class FluxerRemote {
           withSystem = name == 'system';
           withLists = withSystem;
         case 'notice':
-          notice.value = command['on'] == true && _watched;
+          notice.value = command['on'] == true;
+        case 'grant_request':
+          final code = command['code']?.toString() ?? '';
+          if (!RegExp(r'^\d{4}$').hasMatch(code)) {
+            error = 'failed';
+          } else {
+            FluxerAssistDialogs.showRequest(code, onDeny: () => unawaited(endGrant('denied')));
+          }
+        case 'grant':
+          FluxerAssistDialogs.closeRequest();
+          notice.value = command['on'] == true;
         case 'screenshot':
           error = await _screenshot();
         case 'theme':
@@ -213,6 +224,15 @@ class FluxerRemote {
     await _send(full: true, system: withSystem, lists: withLists, result: id == null ? null : {'id': id, 'ok': error == null, 'error': ?error});
   }
 
+  /// El usuario deniega el permiso de asistencia ('denied') o lo corta desde
+  /// el aviso ('closed'): fuera el aviso y el Hub lo sabe enseguida.
+  Future<void> endGrant(String status) async {
+    notice.value = false;
+    final deviceId = _deviceId;
+    if (deviceId == null) return;
+    await FluxerHubClient.instance.remote('grant', {'device_id': deviceId, 'status': status});
+  }
+
   void _startListening() {
     _beat?.cancel();
     _beat = Timer.periodic(_heartbeat, (_) {
@@ -231,8 +251,6 @@ class FluxerRemote {
 
   void _stop() {
     _watchUntil = null;
-    // Nadie mira ya: fuera el aviso.
-    notice.value = false;
     _beat?.cancel();
     _beat = null;
     _debounce?.cancel();
