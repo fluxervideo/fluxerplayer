@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.6 — Actualizar sin quedarse esperando
+
+- Al pulsar para actualizar, una ventana muestra la descarga y la instalación.
+- Mientras la versión nueva se descarga, el botón dice cuánto lleva.
+
 ## 1.7.0-beta.5 — Actualizar con un botón claro
 
 - El botón de la barra lateral dice ahora «Actualizar a la beta X».
