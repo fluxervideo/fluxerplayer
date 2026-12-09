@@ -1248,6 +1248,7 @@ class MultiSelectPreferenceTile extends StatefulWidget {
   final Map<String, String> options;
   final String emptyLabel;
   final int? maxSelected;
+  final VoidCallback? onChanged;
 
   const MultiSelectPreferenceTile({
     super.key,
@@ -1258,6 +1259,7 @@ class MultiSelectPreferenceTile extends StatefulWidget {
     required this.options,
     required this.emptyLabel,
     this.maxSelected,
+    this.onChanged,
   });
 
   @override
@@ -1356,7 +1358,10 @@ class _MultiSelectPreferenceTileState extends State<MultiSelectPreferenceTile> {
       ...picked.where(result.contains),
       ...result.where((key) => !picked.contains(key)),
     ];
-    _binding.value = ordered.join(',');
+    final value = ordered.join(',');
+    if (value == _binding.value) return;
+    _binding.value = value;
+    widget.onChanged?.call();
   }
 }
 

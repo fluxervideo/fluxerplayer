@@ -1267,6 +1267,7 @@ class _ConnectivityListenerState extends ConsumerState<_ConnectivityListener>
               event.route,
               requestId: event.requestId,
               isRequest: event.isRequest,
+              category: event.category,
             ),
           );
     }

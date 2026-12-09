@@ -39,6 +39,7 @@ import '../screens/browse/all_genres_screen.dart';
 import '../screens/calendar/calendar_screen.dart';
 import '../screens/browse/collection_screen.dart';
 import '../screens/browse/favorites_screen.dart';
+import '../screens/notifications/notification_history_screen.dart';
 import '../screens/browse/folder_browse_screen.dart';
 import '../screens/browse/library_browse_screen.dart';
 import '../screens/browse/library_genres_screen.dart';
@@ -472,6 +473,10 @@ final appRouter = GoRouter(
         tmdbId: state.pathParameters['tmdbId'] ?? '',
         detailStyle: FluxerDetailStyle.parse(state.uri.queryParameters[FluxerDetailStyle.queryKey]),
       ),
+    ),
+    GoRoute(
+      path: Destinations.notifications,
+      builder: (context, state) => const NotificationHistoryScreen(),
     ),
     GoRoute(
       path: Destinations.folderBrowse,
