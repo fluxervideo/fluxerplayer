@@ -14,6 +14,7 @@ import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_android_update.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_background_update.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
+import '../../fluxer/hub/fluxer_events.dart'; // FLUXER:
 
 /// Checks for an update and shows the dialog or an appropriate snackbar.
 Future<void> checkAndShowUpdateResult(BuildContext context) async {
@@ -213,6 +214,7 @@ Future<void> _downloadAndInstallWindowsUpdate(
       client.close();
     }
 
+    FluxerEvents.log('app.update.install_started', version: update.version, message: 'Windows, descarga con diálogo'); // FLUXER:
     await Process.start(
       file.path,
       silent ? fluxerSilentInstallArgs : const [], // FLUXER:
@@ -221,6 +223,7 @@ Future<void> _downloadAndInstallWindowsUpdate(
     exit(0);
   } catch (e) {
     debugPrint('Windows in-app update failed: $e');
+    FluxerEvents.log('app.update.install_failed', version: update.version, message: e, detail: 'Windows, descarga con diálogo'); // FLUXER:
     errorNotifier.value = l10n.updateDownloadFailed;
   }
 }

@@ -68,6 +68,7 @@ import 'util/device_hinge.dart';
 import 'util/platform_detection.dart';
 import 'util/process_exit_reporter.dart';
 import 'util/system_ui.dart';
+import 'fluxer/hub/fluxer_events.dart'; // FLUXER:
 import 'util/tv_image_cache_stub.dart'
     if (dart.library.io) 'util/tv_image_cache_io.dart';
 
@@ -186,6 +187,7 @@ void _captureCrash(Object error, StackTrace? stack) {
 
     final crashes = GetIt.instance<CrashReportService>();
     if (!crashes.shouldCapture(signature)) return;
+    FluxerEvents.error(error, stack); // FLUXER: también al Hub
 
     final logs = GetIt.instance<LogService>();
     logs.logCrash(

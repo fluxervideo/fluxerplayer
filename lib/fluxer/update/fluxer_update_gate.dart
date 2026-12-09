@@ -16,6 +16,7 @@ import '../../ui/navigation/app_router.dart';
 import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import '../hub/fluxer_events.dart';
 import 'fluxer_background_update.dart';
 import 'fluxer_beta_channel.dart';
 
@@ -46,8 +47,11 @@ Future<void> fluxerCheckForUpdate() async {
 Timer? _later;
 
 /// Descarga [update] en segundo plano y, al acabar, la ofrece.
+final _reportedFound = <String>{};
+
 Future<void> fluxerOfferUpdate(DesktopUpdateInfo update) async {
   _later?.cancel();
+  if (_reportedFound.add(update.version)) FluxerEvents.log('app.update.found', version: update.version);
   if (FluxerBackgroundUpdate.supports(update)) {
     final beta = FluxerBetaChannel.enabled;
     switch (await FluxerBackgroundUpdate.prepare(update)) {
@@ -117,6 +121,7 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
     try {
       if (!GetIt.instance.isRegistered<AppUpdateService>()) return;
       await FluxerBackgroundUpdate.cleanOld();
+      unawaited(FluxerEvents.start());
       final update = await _checkNow();
       if (!mounted || update == null) return;
       unawaited(fluxerOfferUpdate(update));

@@ -195,6 +195,22 @@ class FluxerHubClient {
     return _id(response);
   }
 
+  /// Eventos de la app (actualizaciones, errores) para el Hub. True si los
+  /// ha recibido.
+  Future<bool> events(Map<String, dynamic> body) async {
+    try {
+      final response = await _request(
+        (options) => _dio.post<dynamic>('events', options: options, data: body),
+        rethrowErrors: true,
+      );
+      return response != null;
+    } on DioException catch (e) {
+      // Rechazados por el Hub (422…): no se reintentan.
+      final code = e.response?.statusCode;
+      return code != null && code >= 400 && code < 500 && code != 429;
+    }
+  }
+
   static int? _id(Response<dynamic>? response) {
     if (response == null) return null;
     final data = response.data;

@@ -215,7 +215,8 @@ jobs:
           **Ahora tenemos reproductor propio.** Con FluxerPlayer podrás ver más contenido y más rápido.
 
           **Descargas**
-          {windows}- Android (móvil, tablet, Android TV, Google TV y Fire TV): `FluxerPlayer_Android.apk`.""".replace("\n          ", "\n"))
+          {windows}- Android (móvil, tablet, Android TV, Google TV y Fire TV): `FluxerPlayer_Android.apk`.
+          - Teles Samsung, LG y Fire TV con Vega OS: en [FluxerPlayer TV](https://github.com/fluxervideo/fluxerplayer-tv/releases).""".replace("\n          ", "\n"))
           PY
           title="$(grep -m1 -E "^## ${v//./\\.}\b" CHANGELOG-FLUXER.md | sed 's/^## *//')"
           ls -la dist

@@ -18,6 +18,7 @@ import 'package:playback_core/playback_core.dart';
 import '../../data/services/app_update_service.dart';
 import '../../util/app_distribution.dart';
 import '../fluxer_build_info.dart';
+import '../hub/fluxer_events.dart';
 import 'fluxer_android_update.dart';
 import 'fluxer_beta_channel.dart';
 
@@ -75,10 +76,12 @@ class FluxerBackgroundUpdate {
         ).downloadUri(update.downloadUri, part.path);
         if (!await isValid(part, update)) {
           await part.delete();
+          FluxerEvents.log('app.update.download_failed', version: update.version, message: 'El archivo no coincide (tamaño o SHA-256)');
           return FluxerUpdateDownload.manual;
         }
         if (await file.exists()) await file.delete();
         await part.rename(file.path);
+        FluxerEvents.log('app.update.downloaded', version: update.version);
       }
       await _clean(keep: file.path);
       // Android: el APK ya copiado al instalador, para no esperar al pulsar.
@@ -91,6 +94,7 @@ class FluxerBackgroundUpdate {
       return FluxerUpdateDownload.ready;
     } catch (e) {
       debugPrint('FluxerPlayer: no se ha podido descargar la actualización: $e');
+      FluxerEvents.log('app.update.download_failed', version: update.version, message: e);
       return FluxerUpdateDownload.manual;
     } finally {
       _busy = false;
@@ -106,17 +110,22 @@ class FluxerBackgroundUpdate {
     try {
       final file = await _file(update);
       if (!await file.exists() || !await isValid(file, update)) {
+        FluxerEvents.log('app.update.install_failed', version: update.version, message: await file.exists() ? 'El archivo descargado no coincide' : 'Falta el archivo descargado', detail: 'Botón, ya descargada');
         ready.value = null;
         return false;
       }
+      FluxerEvents.log('app.update.install_started', version: update.version, message: 'Botón, ya descargada${Platform.isAndroid ? (_androidSilent ? ', sin preguntar' : '') : ''}');
       if (Platform.isWindows) {
+        await FluxerEvents.flush();
         await Process.start(file.path, fluxerSilentInstallArgs, mode: ProcessStartMode.detached);
         exit(0);
       }
       await _channel.invokeMethod<bool>('install', {'name': fileName(update)});
+      FluxerEvents.flushLater();
       return true;
     } catch (e) {
       debugPrint('FluxerPlayer: no se ha podido instalar la actualización: $e');
+      FluxerEvents.log('app.update.install_failed', version: update.version, message: e, detail: 'Botón, ya descargada');
       ready.value = null;
       return false;
     } finally {
@@ -132,6 +141,7 @@ class FluxerBackgroundUpdate {
     try {
       final file = await _file(update);
       if (!await file.exists() || !await isValid(file, update)) return;
+      FluxerEvents.log('app.update.install_started', version: update.version, message: 'Windows, al cerrar la app');
       await Process.start(file.path, [...fluxerSilentInstallArgs, '/FLUXERCLOSE=1'], mode: ProcessStartMode.detached);
     } catch (e) {
       debugPrint('FluxerPlayer: no se ha podido actualizar al cerrar: $e');
