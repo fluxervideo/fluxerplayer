@@ -15,9 +15,9 @@ import '../../util/app_distribution.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_events.dart';
+import 'fluxer_background_update.dart';
 
 const _channel = MethodChannel('fluxer/apk_installer');
-const _fileName = 'FluxerPlayer-update.apk';
 
 /// ¿Esta copia se actualiza descargando el APK desde la app?
 bool get fluxerAndroidInAppUpdate =>
@@ -77,7 +77,8 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
     final dir = Directory('${(await getTemporaryDirectory()).path}/fluxer_update');
     if (await dir.exists()) await dir.delete(recursive: true);
     await dir.create(recursive: true);
-    final path = '${dir.path}/$_fileName';
+    final fileName = FluxerBackgroundUpdate.fileName(update);
+    final path = '${dir.path}/$fileName';
 
     await Dio().downloadUri(
       update.downloadUri,
@@ -91,7 +92,7 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
 
     installing.value = true;
     FluxerEvents.log('app.update.install_started', version: update.version, message: 'Android, descarga con diálogo');
-    await _channel.invokeMethod<Object?>('install', {'name': _fileName});
+    await _channel.invokeMethod<Object?>('install', {'name': fileName});
     FluxerEvents.flushLater();
     if (dialogOpen && context.mounted) Navigator.of(context, rootNavigator: true).pop();
   } catch (e) {

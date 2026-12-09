@@ -64,7 +64,6 @@ class FluxerBackgroundUpdate {
   }
 
   /// «FluxerPlayer-1.2.0-beta.1.apk».
-  @visibleForTesting
   static String fileName(DesktopUpdateInfo update) {
     final version = update.version.replaceFirst(RegExp('^[vV]'), '').replaceAll(RegExp(r'[^0-9A-Za-z.\-]'), '_');
     return 'FluxerPlayer-$version${update.downloadUri.path.toLowerCase().endsWith('.exe') ? '.exe' : '.apk'}';

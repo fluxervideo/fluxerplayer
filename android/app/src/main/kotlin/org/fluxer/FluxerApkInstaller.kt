@@ -38,6 +38,19 @@ object FluxerApkInstaller {
     private const val KEY_NOTICE = "notice_after_update"
     private const val KEY_SILENT_FAILED = "silent_failed"
     private const val KEY_SILENT_TRY = "silent_try"
+    private const val KEY_SESSION_BROKEN = "session_broken"
+
+    /**
+     * Android ha rechazado una instalación desde la app sin que la cancelara
+     * el usuario (Xiaomi: «INSTALL_FAILED_ABORTED: Permission denied"): en este
+     * aparato, siempre el instalador de Android.
+     */
+    fun sessionBroken(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SESSION_BROKEN, false)
+
+    fun markSessionBroken(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SESSION_BROKEN, true).apply()
+    }
     private const val SESSION_TIMEOUT_MS = 30_000L
     private const val BUSY_MS = 180_000L
 
@@ -63,7 +76,7 @@ object FluxerApkInstaller {
     fun canUpdateSilently(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_SILENT_FAILED, false)) return false
+        if (prefs.getBoolean(KEY_SILENT_FAILED, false) || prefs.getBoolean(KEY_SESSION_BROKEN, false)) return false
         return try {
             val pm = context.packageManager
             val source = pm.getInstallSourceInfo(context.packageName)
@@ -316,6 +329,17 @@ object FluxerApkInstaller {
                         return@setMethodCallHandler
                     }
                     installingSince.set(now)
+                    if (sessionBroken(activity)) {
+                        // En este aparato la instalación desde la app no funciona.
+                        installingSince.set(0)
+                        try {
+                            activity.startActivity(viewIntent(activity, name))
+                            result.success("installer")
+                        } catch (e: Exception) {
+                            result.error("no_installer", e.message, null)
+                        }
+                        return@setMethodCallHandler
+                    }
                     // Copiar el APK a la sesión tarda: fuera del hilo principal.
                     // Si tarda demasiado, el instalador de Android de siempre.
                     val done = AtomicBoolean(false)
@@ -395,8 +419,17 @@ class FluxerInstallResultReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_FAILURE_ABORTED -> {
                 FluxerApkInstaller.setUpdateNotice(context, false)
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "sin motivo"
-                FluxerApkInstaller.logEvent(context, "app.update.install_failed", intent.getStringExtra(FluxerApkInstaller.EXTRA_NAME), "Cancelada (por el usuario o por Android): $message")
-                FluxerApkInstaller.notifyStatus("failed", message)
+                // «User rejected»: ha pulsado Cancelar en la ventana de Android.
+                // Si no, lo ha cancelado Android (Xiaomi: «Permission denied»):
+                // su instalador, y en adelante directamente.
+                if (message.contains("rejected", ignoreCase = true)) {
+                    FluxerApkInstaller.logEvent(context, "app.update.install_failed", intent.getStringExtra(FluxerApkInstaller.EXTRA_NAME), "Cancelada por el usuario: $message")
+                    FluxerApkInstaller.notifyStatus("failed", message)
+                } else {
+                    FluxerApkInstaller.markSessionBroken(context)
+                    FluxerApkInstaller.logEvent(context, "app.update.install_failed", intent.getStringExtra(FluxerApkInstaller.EXTRA_NAME), "Cancelada por Android: $message; se abre su instalador")
+                    fallback(context, intent)
+                }
             }
             else -> {
                 FluxerApkInstaller.setUpdateNotice(context, false)
