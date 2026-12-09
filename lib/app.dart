@@ -85,6 +85,7 @@ import 'package:custom_tv_text_field/custom_tv_text_field.dart';
 import 'fluxer/hub/fluxer_hub_watcher.dart'; // FLUXER:
 import 'fluxer/update/fluxer_background_update.dart'; // FLUXER:
 import 'fluxer/update/fluxer_update_gate.dart'; // FLUXER:
+import 'fluxer/remote/fluxer_remote.dart'; // FLUXER:
 import 'fluxer/app_login/fluxer_link_gate.dart'; // FLUXER:
 
 class MoonfinApp extends StatefulWidget {
@@ -465,7 +466,10 @@ class _MoonfinAppState extends State<MoonfinApp> {
                           scale * systemScale * pixelScale,
                         ),
                       ),
-                      child: mainChild,
+                      child: RepaintBoundary( // FLUXER: captura desde el Hub
+                        key: FluxerRemote.captureKey,
+                        child: mainChild,
+                      ),
                     );
                   },
                 );

@@ -7,16 +7,22 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui show ImageByteFormat;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:moonfin_design/moonfin_design.dart' show ThemeRegistry;
 import 'package:server_core/server_core.dart' show DeviceInfo;
 
+import '../../auth/repositories/server_repository.dart';
+import '../../auth/repositories/session_repository.dart';
+import '../../auth/store/authentication_store.dart';
 import '../../data/services/log_service.dart';
 import '../../data/services/plugin_sync_service.dart';
 import '../../data/services/synced_fields.dart';
@@ -25,11 +31,16 @@ import '../../ui/navigation/app_router.dart';
 import '../../ui/navigation/destinations.dart';
 import '../../ui/navigation/home_refresh_bus.dart';
 import '../../ui/screensaver/screensaver_controller.dart';
+import '../../ui/theme/app_theme_controller.dart';
 import '../../util/platform_detection.dart';
+import '../app_login/fluxer_login_service.dart';
 import '../fluxer_build_info.dart';
 import '../fluxer_locks.dart';
 import '../home/fluxer_home_layout.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../hub/fluxer_servers.dart';
+import '../theme/fluxer_my_theme.dart';
+import '../theme/fluxer_saved_themes.dart';
 import '../update/fluxer_beta_channel.dart';
 import '../update/fluxer_update_gate.dart';
 
@@ -40,12 +51,21 @@ class FluxerRemote {
 
   /// Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha
   /// dicho (hello).
-  static const protocol = 1;
+  static const protocol = 2;
 
   /// El argumento del SendString que lleva la orden.
   static const argument = 'FluxerRemote';
 
+  /// Solo cuando el Hub lo pide y mientras mira este aparato: el aviso en la
+  /// app de que un administrador la está revisando. Sin él no hay capturas.
+  static final ValueNotifier<bool> notice = ValueNotifier(false);
+
+  /// La app entera (rutas, diálogos y menús), para la captura de pantalla.
+  /// Solo la propia app: nada del sistema ni de otras apps.
+  static final GlobalKey captureKey = GlobalKey(debugLabel: 'fluxer-remote-capture');
+
   static const _maxText = 500;
+  static const _maxShot = 2900 * 1024;
   static const _heartbeat = Duration(seconds: 20);
 
   final _getIt = GetIt.instance;
@@ -55,6 +75,7 @@ class FluxerRemote {
   bool _listening = false;
   String? _helloFor;
   String? _lastRoute;
+  List<Map<String, dynamic>>? _savedThemes;
 
   /// Ajustes del aparato que no se sincronizan, pero que se pueden ver y
   /// cambiar: clave en el Hub → preferencia.
@@ -116,6 +137,7 @@ class FluxerRemote {
     final op = command['op'];
     String? error;
     var withSystem = false;
+    var withLists = false;
     try {
       switch (op) {
         case 'watch':
@@ -124,6 +146,7 @@ class FluxerRemote {
           _watchUntil = DateTime.now().add(Duration(seconds: ttl));
           _startListening();
           withSystem = !wasWatched || command['system'] == true;
+          withLists = withSystem;
         case 'unwatch':
           _stop();
           return;
@@ -135,6 +158,20 @@ class FluxerRemote {
           final name = command['name']?.toString();
           error = await _action(name);
           withSystem = name == 'system';
+          withLists = withSystem;
+        case 'notice':
+          notice.value = command['on'] == true && _watched;
+        case 'screenshot':
+          error = await _screenshot();
+        case 'theme':
+          error = await _theme(command['theme']?.toString());
+          withLists = true;
+        case 'account':
+          error = await _switchAccount(command['account']?.toString());
+          withLists = true;
+        case 'add_account':
+          error = await _addAccount(command['secret']?.toString());
+          withLists = true;
         default:
           error = 'unknown';
       }
@@ -146,7 +183,7 @@ class FluxerRemote {
       await _send(full: false, result: {'id': ?id, 'ok': error == null, 'error': ?error});
       return;
     }
-    await _send(full: true, system: withSystem, result: id == null ? null : {'id': id, 'ok': error == null, 'error': ?error});
+    await _send(full: true, system: withSystem, lists: withLists, result: id == null ? null : {'id': id, 'ok': error == null, 'error': ?error});
   }
 
   void _startListening() {
@@ -167,6 +204,8 @@ class FluxerRemote {
 
   void _stop() {
     _watchUntil = null;
+    // Nadie mira ya: fuera el aviso (y con él, las capturas).
+    notice.value = false;
     _beat?.cancel();
     _beat = null;
     _debounce?.cancel();
@@ -186,7 +225,7 @@ class FluxerRemote {
     _debounce = Timer(const Duration(milliseconds: 700), () => unawaited(_send(full: true)));
   }
 
-  Future<void> _send({required bool full, bool system = false, Map<String, dynamic>? result}) async {
+  Future<void> _send({required bool full, bool system = false, bool lists = false, Map<String, dynamic>? result}) async {
     final deviceId = _deviceId;
     if (deviceId == null) return;
     final route = _route;
@@ -199,7 +238,11 @@ class FluxerRemote {
       'ui': _ui,
       'route': ?route,
       'watching': _watched,
+      'notice': notice.value,
+      'theme': ?_currentTheme,
       if (full) 'settings': _settings(),
+      if (lists) 'themes': await _themes(),
+      if (lists) 'accounts': _accounts(),
       if (system) 'system': await _system(),
       'result': ?result,
     });
@@ -404,6 +447,138 @@ class FluxerRemote {
     final screensaver = _getIt<ScreensaverController>();
     screensaver.dismissIfVisible();
     screensaver.notifyInteraction();
+  }
+
+  // --- Captura, temas y cuentas ----------------------------------------
+
+  /// Una foto de la pantalla de la app (no del sistema: no hace falta ningún
+  /// permiso), solo con el aviso puesto. El vídeo puede salir en negro.
+  Future<String?> _screenshot() async {
+    if (!notice.value) return 'notice_off';
+    final deviceId = _deviceId;
+    final boundary = captureKey.currentContext?.findRenderObject();
+    if (deviceId == null || boundary is! RenderRepaintBoundary || !boundary.hasSize) return 'failed';
+    final width = boundary.size.width;
+    if (width <= 0) return 'failed';
+    String? data;
+    for (final target in const [1280.0, 800.0]) {
+      final image = await boundary.toImage(pixelRatio: target / width);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (bytes == null) return 'failed';
+      data = base64Encode(bytes.buffer.asUint8List());
+      if (data.length <= _maxShot) break;
+      data = null;
+    }
+    if (data == null) return 'too_big';
+    final ok = await FluxerHubClient.instance.remote('screenshot', {'device_id': deviceId, 'mime': 'image/png', 'data': data});
+    return ok ? null : 'failed';
+  }
+
+  String? get _currentTheme {
+    if (!_getIt.isRegistered<UserPreferences>()) return null;
+    final custom = _getIt<UserPreferences>().get(UserPreferences.customThemeId);
+    return 'b:${custom.isNotEmpty ? custom : ThemeRegistry.active.id}';
+  }
+
+  /// Los temas de la app (b:) y los guardados en la cuenta (s:).
+  Future<List<Map<String, dynamic>>> _themes() async {
+    final list = <Map<String, dynamic>>[
+      for (final entry in ThemeRegistry.availableThemes.entries)
+        {
+          'id': 'b:${entry.key}',
+          'name': entry.value.displayName,
+          'group': ThemeRegistry.builtInIds.contains(entry.key) ? 'app' : 'store',
+        },
+    ];
+    try {
+      _savedThemes = await FluxerHubClient.instance.playerThemes();
+    } catch (_) {}
+    for (final theme in _savedThemes ?? const <Map<String, dynamic>>[]) {
+      list.add({'id': 's:${theme['id']}', 'name': theme['name']?.toString() ?? '', 'group': 'saved'});
+    }
+    return list;
+  }
+
+  /// Pone un tema como si lo eligiera el usuario en Ajustes › Tema.
+  Future<String?> _theme(String? id) async {
+    final context = appRouter.routerDelegate.navigatorKey.currentContext;
+    if (id == null || context == null || !context.mounted || !_getIt.isRegistered<UserPreferences>()) return 'failed';
+    if (fluxerIsLocked(UserPreferences.visualTheme.key)) return 'locked';
+    if (id.startsWith('s:')) {
+      final saved = (_savedThemes ?? await FluxerHubClient.instance.playerThemes() ?? const [])
+          .where((t) => 's:${t['id']}' == id)
+          .firstOrNull;
+      if (saved == null || !ThemeRegistry.availableThemes.containsKey(saved['theme_id'])) return 'unknown';
+      if (!context.mounted) return 'failed';
+      await fluxerApplySavedTheme(context, saved);
+      return null;
+    }
+    final themeId = id.startsWith('b:') ? id.substring(2) : id;
+    if (!ThemeRegistry.availableThemes.containsKey(themeId)) return 'unknown';
+    final controller = AppThemeScope.of(context);
+    await FluxerMyTheme.rememberBefore(context, themeId);
+    await controller.applyThemeById(_getIt<UserPreferences>(), themeId);
+    return null;
+  }
+
+  /// Las cuentas de Fluxer guardadas en este aparato (las de «¿Quién va a
+  /// ver?»), con la que está abierta.
+  List<Map<String, dynamic>> _accounts() {
+    if (!_getIt.isRegistered<ServerRepository>() || !_getIt.isRegistered<AuthenticationStore>()) return const [];
+    final session = _getIt.isRegistered<SessionRepository>() ? _getIt<SessionRepository>() : null;
+    final auth = _getIt<AuthenticationStore>();
+    final list = <Map<String, dynamic>>[];
+    for (final server in _getIt<ServerRepository>().servers) {
+      if (!FluxerServers.contains(server.id)) continue;
+      for (final user in auth.getUsers(server.id)) {
+        if (FluxerServers.hasUsers && !FluxerServers.isFluxerUser(server.id, user.id)) continue;
+        list.add({
+          'id': '${server.id}:${user.id}',
+          'name': user.name,
+          'server': server.name,
+          'active': session?.activeServerId == server.id && session?.activeUserId == user.id,
+        });
+      }
+    }
+    return list;
+  }
+
+  /// Abre otra de las cuentas guardadas, como al elegirla en «¿Quién va a
+  /// ver?». Si su sesión ya no vale, pide una nueva al Hub.
+  Future<String?> _switchAccount(String? id) async {
+    final account = _accounts().where((a) => a['id'] == id).firstOrNull;
+    if (account == null || !_getIt.isRegistered<SessionRepository>()) return 'unknown';
+    if (account['active'] == true) return null;
+    final separator = id!.indexOf(':');
+    final serverId = id.substring(0, separator);
+    final userId = id.substring(separator + 1);
+    _wake();
+    if (await _getIt<SessionRepository>().switchCurrentSession(serverId: serverId, userId: userId)) {
+      appRouter.go('${Destinations.startup}?bootstrap=1');
+      return null;
+    }
+    final service = FluxerLoginService();
+    final session = await service.sessionFromHub(serverId: serverId, userId: userId);
+    final result = session == null ? null : await service.complete(session);
+    if (result == null || !result.switched) return 'failed';
+    appRouter.go(Destinations.home);
+    return null;
+  }
+
+  /// Una cuenta nueva que el Hub ya ha aceptado para este aparato: se recoge
+  /// con el secreto (un solo uso) y se entra en ella, como con el código.
+  Future<String?> _addAccount(String? secret) async {
+    if (secret == null || secret.isEmpty || secret.length > 200) return 'invalid';
+    final service = FluxerLoginService();
+    final poll = await service.poll(secret);
+    final session = poll.session;
+    if (poll.status != FluxerLoginStatus.approved || session == null) return 'expired';
+    _wake();
+    final result = await service.complete(session);
+    if (result == null) return 'failed';
+    if (result.switched) appRouter.go(Destinations.home);
+    return null;
   }
 
   // --- Datos del aparato -----------------------------------------------

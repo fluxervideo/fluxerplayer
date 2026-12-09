@@ -226,6 +226,8 @@ class FluxerStrings {
   String get reportOtherHint => _t('Escribe aquí el problema', 'Describe the problem here');
   String sidebarUpdateTitle(String version) => _t('Versión $version disponible', 'Version $version available');
   String get sidebarUpdateAction => _t('Pulsa para actualizar', 'Press to update');
+  String get remoteNoticeTitle => _t('Asistencia de Fluxer', 'Fluxer support');
+  String get remoteNoticeText => _t('Un administrador está revisando la app', 'An administrator is checking the app');
   String basedOnMoonfin(String moonfin) => _t('Basada en Moonfin $moonfin', 'Based on Moonfin $moonfin');
   String updateToVersion(String version) => _t('Actualizar a la versión $version', 'Update to version $version');
   String get updateToVersionSubtitle => _t('Descargar e instalar la versión nueva', 'Download and install the new version');

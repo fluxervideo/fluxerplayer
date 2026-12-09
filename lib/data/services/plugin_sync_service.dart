@@ -227,9 +227,10 @@ class PluginSyncService extends ChangeNotifier {
   /// Emby plugins still take the original switches, but on Plex and Silo only
   /// a Moonbase with the notification center does.
   bool get notificationsOffered =>
-      notificationCenter ||
-      (_pluginAvailable &&
-          activeServerSupports((f) => f.supportsFullMoonfinPlugin));
+      FluxerFeatures.moonfinPush && // FLUXER: sin las notificaciones de Moonfin
+      (notificationCenter ||
+          (_pluginAvailable &&
+              activeServerSupports((f) => f.supportsFullMoonfinPlugin)));
   String? _activeThemeCacheServerId;
 
   final _seerrNotifications =
@@ -500,8 +501,8 @@ class PluginSyncService extends ChangeNotifier {
       _arrQueueAvailable = _readBool(pingResult, 'arrQueueAvailable') ?? false;
       _clientLogSupported = _readBool(pingResult, 'clientLogSupported') ?? false;
       _pushSupported = _readBool(pingResult, 'pushSupported') ?? true;
-      _notificationCenter =
-          _readBool(pingResult, 'notificationCenter') ?? false;
+      _notificationCenter = FluxerFeatures.moonfinPush && // FLUXER: sin las notificaciones de Moonfin
+          (_readBool(pingResult, 'notificationCenter') ?? false);
       // Older plugins leave this out, which reads as false and hides the button.
       _messages?.setSupported(
         _readBool(pingResult, 'messagesSupported') ?? false,

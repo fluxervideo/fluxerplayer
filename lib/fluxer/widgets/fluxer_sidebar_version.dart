@@ -13,6 +13,7 @@ import '../../data/services/app_update_service.dart';
 import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/app_beta.dart';
 import '../fluxer_strings.dart';
+import '../remote/fluxer_remote.dart';
 import '../update/fluxer_background_update.dart';
 import '../update/fluxer_update_gate.dart';
 
@@ -24,6 +25,16 @@ class FluxerSidebarVersion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: FluxerRemote.notice,
+      builder: (context, notice, child) => notice
+          ? Column(mainAxisSize: MainAxisSize.min, children: [FluxerRemoteNotice(expanded: expanded), child!])
+          : child!,
+      child: _version(context),
+    );
+  }
+
+  Widget _version(BuildContext context) {
     return ValueListenableBuilder<DesktopUpdateInfo?>(
       valueListenable: fluxerKnownUpdate,
       builder: (context, update, _) {
@@ -56,6 +67,62 @@ class FluxerSidebarVersion extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Solo mientras el Hub lo ha pedido: un administrador está revisando la
+/// app a distancia. Informativo, sin foco.
+class FluxerRemoteNotice extends StatelessWidget {
+  const FluxerRemoteNotice({super.key, required this.expanded});
+
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    const color = Color(0xFF1E88E5);
+    const icon = Icon(Icons.support_agent_rounded, size: 20, color: Colors.white);
+    return Tooltip(
+      message: s.remoteNoticeText,
+      child: Container(
+        margin: EdgeInsets.symmetric(horizontal: expanded ? 10 : 6, vertical: 4),
+        padding: EdgeInsets.symmetric(horizontal: expanded ? 12 : 8, vertical: 10),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 10)],
+        ),
+        child: expanded
+            ? Row(
+                children: [
+                  icon,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          s.remoteNoticeTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                        Text(
+                          s.remoteNoticeText,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.9)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            : const Center(child: icon),
+      ),
     );
   }
 }
