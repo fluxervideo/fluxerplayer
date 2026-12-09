@@ -83,6 +83,7 @@ import 'util/focus/gamepad/gamepad_key_synthesizer.dart';
 import 'util/focus/open_popup.dart';
 import 'package:custom_tv_text_field/custom_tv_text_field.dart';
 import 'fluxer/hub/fluxer_hub_watcher.dart'; // FLUXER:
+import 'fluxer/update/fluxer_background_update.dart'; // FLUXER:
 import 'fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 import 'fluxer/app_login/fluxer_link_gate.dart'; // FLUXER:
 
@@ -1165,6 +1166,7 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     try {
       await AppExit.prepareForExit().timeout(const Duration(seconds: 5));
     } catch (_) {}
+    await FluxerBackgroundUpdate.installOnClose(); // FLUXER: la versión ya descargada
     await windowManager.destroy();
   }
 

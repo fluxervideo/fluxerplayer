@@ -116,6 +116,22 @@ class FluxerBackgroundUpdate {
     }
   }
 
+  /// Al cerrar la app en Windows: instala lo descargado y no la vuelve a abrir.
+  static Future<void> installOnClose() async {
+    final update = ready.value;
+    if (update == null || !_windows || _installing) return;
+    _installing = true;
+    try {
+      final file = await _file(update);
+      if (!await file.exists() || !await isValid(file, update)) return;
+      await Process.start(file.path, [...fluxerSilentInstallArgs, '/FLUXERCLOSE=1'], mode: ProcessStartMode.detached);
+    } catch (e) {
+      debugPrint('FluxerPlayer: no se ha podido actualizar al cerrar: $e');
+    } finally {
+      _installing = false;
+    }
+  }
+
   /// Al abrir: fuera lo descargado de versiones que ya no son nuevas.
   static Future<void> cleanOld() async {
     try {

@@ -349,9 +349,21 @@ Root: HKCU; Subkey: "Software\Classes\moonfin"; Flags: dontcreatekey uninsdelete
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
 ; FLUXER: tras una actualización automática (silenciosa), volver a abrir la app.
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: WizardSilent
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: FluxerReopen
 
 [Code]
+// FLUXER: /FLUXERCLOSE=1 es la actualización al cerrar la app: sin abrirla de
+// nuevo ni pedir permisos.
+function FluxerOnClose: Boolean;
+begin
+  Result := ExpandConstant('{param:FLUXERCLOSE|0}') = '1';
+end;
+
+function FluxerReopen: Boolean;
+begin
+  Result := WizardSilent and not FluxerOnClose;
+end;
+
 // FLUXER: la copia instalada para todo el equipo (versiones anteriores).
 function FluxerHadDesktopIcon: Boolean;
 begin
@@ -363,6 +375,8 @@ var
   Uninstaller: String;
   ResultCode: Integer;
 begin
+  if FluxerOnClose then
+    Exit;
   if not RegQueryStringValue(HKLM64, ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1'), 'UninstallString', Uninstaller) then
     Exit;
   Uninstaller := RemoveQuotes(Uninstaller);
