@@ -615,14 +615,10 @@ class FluxerStrings {
         'FluxerPlayer $version is available. Update to get the latest improvements.',
       );
   String get updateNow => _t('Actualizar', 'Update');
-  String get autoUpdate => _t('Instalar actualizaciones automáticamente', 'Install updates automatically');
-  String get autoUpdateSubtitle => _t(
-        'Al abrir la app, si hay versión nueva se instala sin preguntar',
-        'When the app opens, a new version installs without asking',
-      );
-  String get autoUpdateIntroSubtitle => _t(
-        'Sin pantallas que te interrumpan: al abrir la app, la versión nueva se descarga e instala. Lo puedes cambiar en Ajustes.',
-        'No interrupting screens: when the app opens, the new version downloads and installs. You can change it in Settings.',
+  String get updateRestart => _t('Reiniciar para actualizar', 'Restart to update');
+  String updateInBackground(String version) => _t(
+        'La versión $version se está descargando. Cuando esté lista verás el botón para reiniciar.',
+        'Version $version is downloading. A restart button will appear when it is ready.',
       );
   String get betaUpdates => _t('Recibir versiones beta', 'Get beta versions');
   String get betaUpdatesSubtitle => _t(

@@ -38,7 +38,13 @@ class DesktopUpdateInfo {
   final Uri downloadUri;
   final String releaseNotesUrl;
 
+  // FLUXER: tamaño y SHA-256 del archivo, para comprobar la descarga.
+  final int? fluxerSize;
+  final String? fluxerSha256;
+
   const DesktopUpdateInfo({
+    this.fluxerSize, // FLUXER:
+    this.fluxerSha256, // FLUXER:
     required this.version,
     required this.downloadUri,
     required this.releaseNotesUrl,
@@ -184,6 +190,8 @@ class AppUpdateService {
         downloadUri: asset != null
             ? Uri.parse(asset.downloadUrl)
             : Uri.parse(release.releaseNotesUrl),
+        fluxerSize: asset?.size, // FLUXER:
+        fluxerSha256: asset?.sha256, // FLUXER:
         releaseNotesUrl: release.releaseNotesUrl,
       ),
     );
@@ -265,7 +273,13 @@ class AppUpdateService {
           if (name == null || name.isEmpty || downloadUrl == null || downloadUrl.isEmpty) {
             continue;
           }
-          assets.add(_ReleaseAsset(name: name, downloadUrl: downloadUrl));
+          final digest = asset['digest']?.toString() ?? ''; // FLUXER:
+          assets.add(_ReleaseAsset(
+            name: name,
+            downloadUrl: downloadUrl,
+            size: (asset['size'] as num?)?.toInt(), // FLUXER:
+            sha256: digest.startsWith('sha256:') ? digest.substring(7) : null, // FLUXER:
+          ));
         }
       }
 
@@ -423,6 +437,8 @@ class _LatestRelease {
 class _ReleaseAsset {
   final String name;
   final String downloadUrl;
+  final int? size; // FLUXER:
+  final String? sha256; // FLUXER:
 
-  const _ReleaseAsset({required this.name, required this.downloadUrl});
+  const _ReleaseAsset({required this.name, required this.downloadUrl, this.size, this.sha256});
 }

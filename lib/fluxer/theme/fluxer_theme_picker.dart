@@ -22,7 +22,6 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../fluxer_sync.dart';
 import '../hub/fluxer_hub_client.dart';
-import '../update/fluxer_auto_update.dart';
 import '../widgets/fluxer_wizard_button.dart';
 import 'fluxer_saved_themes.dart';
 
@@ -89,12 +88,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   bool _busy = false;
   late bool _intro = widget.intro;
 
-  /// En la pregunta: actualizar solo, marcado de entrada para todos.
-  bool _autoUpdate = true;
-
   Future<void> _leaveIntro({required bool skip}) async {
-    await FluxerAutoUpdate.setEnabled(_autoUpdate);
-    if (!mounted) return;
     if (skip) {
       await _finish(apply: false);
     } else {
@@ -244,26 +238,6 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                         s.themeIntroSubtitle,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.75), fontSize: 15),
-                      ),
-                      const SizedBox(height: 24),
-                      Material(
-                        color: AppColorScheme.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        child: CheckboxListTile(
-                          value: _autoUpdate,
-                          onChanged: (v) => setState(() => _autoUpdate = v ?? true),
-                          activeColor: AppColorScheme.accent,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          secondary: Icon(Icons.system_update_alt_rounded, color: AppColorScheme.accent),
-                          title: Text(
-                            s.autoUpdate,
-                            style: TextStyle(color: AppColorScheme.onSurface, fontWeight: FontWeight.w700),
-                          ),
-                          subtitle: Text(
-                            s.autoUpdateIntroSubtitle,
-                            style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.7)),
-                          ),
-                        ),
                       ),
                       const SizedBox(height: 24),
                       _buttonRow(

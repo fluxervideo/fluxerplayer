@@ -320,9 +320,10 @@ SetupIconFile=$IconPath
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-PrivilegesRequired=admin
-PrivilegesRequiredOverridesAllowed=dialog
-UsePreviousPrivileges=yes
+; FLUXER: en la carpeta del usuario, sin permisos de administrador: así las
+; actualizaciones no preguntan nada.
+PrivilegesRequired=lowest
+UsePreviousPrivileges=no
 ArchitecturesAllowed=$archesAllowed
 ArchitecturesInstallIn64BitMode=$archesInstallIn64Bit
 
@@ -336,8 +337,11 @@ Name: "desktopicon"; Description: "Create a desktop icon"; GroupDescription: "Ad
 Source: "$ReleaseDir\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+; FLUXER: quien tenía el icono en el escritorio lo conserva; al final se quita
+; la copia antigua de Archivos de programa.
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Check: FluxerHadDesktopIcon
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AfterInstall: FluxerRemoveOldCopy
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\moonfin"; Flags: dontcreatekey uninsdeletekey
@@ -345,7 +349,26 @@ Root: HKCU; Subkey: "Software\Classes\moonfin"; Flags: dontcreatekey uninsdelete
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
 ; FLUXER: tras una actualización automática (silenciosa), volver a abrir la app.
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait runasoriginaluser; Check: WizardSilent
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: WizardSilent
+
+[Code]
+// FLUXER: la copia instalada para todo el equipo (versiones anteriores).
+function FluxerHadDesktopIcon: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{commondesktop}\{#MyAppName}.lnk'));
+end;
+
+procedure FluxerRemoveOldCopy;
+var
+  Uninstaller: String;
+  ResultCode: Integer;
+begin
+  if not RegQueryStringValue(HKLM64, ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1'), 'UninstallString', Uninstaller) then
+    Exit;
+  Uninstaller := RemoveQuotes(Uninstaller);
+  if FileExists(Uninstaller) then
+    ShellExec('runas', Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
 "@
 
   Set-Content -Path $IssPath -Value $iss -Encoding UTF8

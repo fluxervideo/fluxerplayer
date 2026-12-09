@@ -1,3 +1,4 @@
+import 'dart:async'; // FLUXER:
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // FLUXER:
@@ -9,7 +10,10 @@ import '../../data/services/app_update_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../util/platform_detection.dart';
 import 'track_selector_dialog.dart';
+import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_android_update.dart'; // FLUXER:
+import '../../fluxer/update/fluxer_background_update.dart'; // FLUXER:
+import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 
 /// Checks for an update and shows the dialog or an appropriate snackbar.
 Future<void> checkAndShowUpdateResult(BuildContext context) async {
@@ -18,6 +22,13 @@ Future<void> checkAndShowUpdateResult(BuildContext context) async {
   if (!context.mounted) return;
 
   final update = result.update;
+  if (update != null && FluxerBackgroundUpdate.supports(update)) { // FLUXER: en segundo plano
+    unawaited(fluxerOfferUpdate(update));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(FluxerStrings.of(context).updateInBackground(update.version.replaceFirst(RegExp('^[vV]'), '')))),
+    );
+    return;
+  }
   if (update != null) {
     await showAppUpdateDialog(context, update);
     return;
@@ -83,11 +94,15 @@ Future<void> showAppUpdateDialog(
   await launchUrl(uri, mode: LaunchMode.externalApplication);
 }
 
-// FLUXER: «Actualizar» de la pantalla de inicio: lo mismo que «Descargar».
-// Con [silent], en Windows el instalador va sin ventanas y vuelve a abrir la app.
-Future<void> fluxerStartUpdate(BuildContext context, DesktopUpdateInfo update, {bool silent = false}) async {
+// FLUXER: el botón de actualizar: si ya está descargada, reinicia con ella; si
+// no, la descarga e instala (en Windows, el instalador sin ventanas).
+Future<void> fluxerStartUpdate(BuildContext context, DesktopUpdateInfo update) async {
+  if (FluxerBackgroundUpdate.ready.value?.version == update.version) {
+    if (await FluxerBackgroundUpdate.install()) return;
+    if (!context.mounted) return;
+  }
   if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) return fluxerDownloadAndInstallApk(context, update);
-  if (Platform.isWindows && update.downloadUri.isScheme('https')) return _downloadAndInstallWindowsUpdate(context, update, silent: silent);
+  if (Platform.isWindows && update.downloadUri.isScheme('https')) return _downloadAndInstallWindowsUpdate(context, update, silent: true);
   await launchUrl(update.downloadUri, mode: LaunchMode.externalApplication);
 }
 
@@ -200,7 +215,7 @@ Future<void> _downloadAndInstallWindowsUpdate(
 
     await Process.start(
       file.path,
-      silent ? const ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'] : const [], // FLUXER:
+      silent ? fluxerSilentInstallArgs : const [], // FLUXER:
       mode: ProcessStartMode.detached,
     );
     exit(0);

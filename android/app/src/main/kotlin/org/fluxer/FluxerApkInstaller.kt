@@ -94,6 +94,8 @@ object FluxerApkInstaller {
     }
 
     fun register(activity: Activity, messenger: BinaryMessenger) {
+        // Con la app ya abierta sobra el aviso de «toca para abrir».
+        (activity.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(FluxerUpdatedReceiver.NOTIFICATION_ID)
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "install" -> {
@@ -190,14 +192,23 @@ class FluxerInstallResultReceiver : BroadcastReceiver() {
 }
 
 /**
- * Tras actualizarse desde la app, Android la cierra y no la vuelve a abrir:
- * aviso discreto (sin sonido) para abrirla. Solo si la actualización la
- * empezó FluxerPlayer.
+ * Tras actualizarse desde la app, Android la cierra: se intenta abrir otra vez
+ * y, como desde Android 10 no suele dejar, también un aviso discreto (sin
+ * sonido) para abrirla. Solo si la actualización la empezó FluxerPlayer.
  */
 class FluxerUpdatedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         if (!FluxerApkInstaller.takeUpdateNotice(context)) return
+        notifyUpdated(context)
+        try {
+            context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun notifyUpdated(context: Context) {
         try {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && !manager.areNotificationsEnabled()) return
@@ -233,8 +244,8 @@ class FluxerUpdatedReceiver : BroadcastReceiver() {
         }
     }
 
-    private companion object {
-        const val CHANNEL = "fluxer_updates"
+    companion object {
+        private const val CHANNEL = "fluxer_updates"
         const val NOTIFICATION_ID = 4711
     }
 }
