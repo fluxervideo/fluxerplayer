@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.2 — Actualizar al cerrar
+
+- En Windows, si hay una versión nueva ya descargada, se instala al cerrar la app.
+
 ## 1.7.0-beta.1 — Actualizaciones en segundo plano
 
 - Las versiones nuevas se descargan solas mientras usas la app. Cuando están listas, un botón la reinicia ya actualizada.
