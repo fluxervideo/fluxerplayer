@@ -162,8 +162,7 @@ class MultiServerRepository {
             activeServerId != null &&
             server.id != activeServerId &&
             (server.serverType == ServerType.jellyfin ||
-                server.serverType == ServerType.emby ||
-                server.serverType == ServerType.audiobookshelf);
+                server.serverType == ServerType.emby);
         if (fluxerActive && server.id != activeServerId) { // FLUXER:
           final companionId = FluxerCompanions.companionUserFor(activeServerId, activeUserId, server.id);
           final match = users.where((user) => user.id == companionId).firstOrNull;

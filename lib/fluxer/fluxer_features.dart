@@ -55,6 +55,10 @@ abstract final class FluxerFeatures {
   /// FluxerPlayer la versión va arriba y el código fuente es un enlace.
   static const moonfinAboutTiles = false;
 
+  /// Elegir el icono de la app. En Android, además, el manifest sigue con una
+  /// sola entrada en el lanzador (sin los activity-alias de Moonfin).
+  static const appIcons = false;
+
   /// Asistente inicial de Moonfin (y «Volver a pasar el asistente» en
   /// «Acerca de»). En FluxerPlayer casi todo lo que pregunta viene fijado.
   static const setupWizard = false;

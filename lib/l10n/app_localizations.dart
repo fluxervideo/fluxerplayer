@@ -334,54 +334,6 @@ abstract class AppLocalizations {
   /// **'Connecting to {serverName}'**
   String connectingToServer(String serverName);
 
-  /// Audiobookshelf sign-in: the button and field for signing in with an API key instead of a password
-  ///
-  /// In en, this message translates to:
-  /// **'API Key'**
-  String get absApiKey;
-
-  /// Audiobookshelf sign-in: where the API key comes from. Settings and API Keys are the names of pages in Audiobookshelf's web app
-  ///
-  /// In en, this message translates to:
-  /// **'Make one in Audiobookshelf under Settings > API Keys, then paste it here.'**
-  String get absApiKeyHint;
-
-  /// Audiobookshelf sign-in: the OpenID button, when the server gives it no label of its own. OpenID is a product name
-  ///
-  /// In en, this message translates to:
-  /// **'OpenID'**
-  String get absOpenId;
-
-  /// Audiobookshelf sign-in: what happens when signing in with OpenID
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in on your server\'s sign-in page in the browser. Moonfin finishes signing in once the page sends you back.'**
-  String get absOpenIdIntro;
-
-  /// Audiobookshelf sign-in: shown while Moonfin waits for the browser to come back from the OpenID sign-in page
-  ///
-  /// In en, this message translates to:
-  /// **'Finish signing in on the page that opened in your browser.'**
-  String get absOpenIdWaiting;
-
-  /// Audiobookshelf sign-in: button that opens the OpenID sign-in page in the browser
-  ///
-  /// In en, this message translates to:
-  /// **'Open Sign-in Page'**
-  String get absOpenIdOpen;
-
-  /// Audiobookshelf sign-in: button that opens the OpenID sign-in page again, after it was opened once
-  ///
-  /// In en, this message translates to:
-  /// **'Open It Again'**
-  String get absOpenIdOpenAgain;
-
-  /// Audiobookshelf sign-in: the server refused the address OpenID sign-in returns to. Allowed Mobile Redirect URIs is the name of a setting in Audiobookshelf
-  ///
-  /// In en, this message translates to:
-  /// **'Audiobookshelf didn\'t accept Moonfin\'s sign-in address. An admin has to add {address} to Allowed Mobile Redirect URIs in Audiobookshelf\'s authentication settings.'**
-  String absOpenIdRedirectRefused(String address);
-
   /// Quick Connect toggle button label
   ///
   /// In en, this message translates to:
@@ -1065,6 +1017,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Automatic matches your device. Choose Apple or Material to force a look.'**
   String get interfaceStyleSubtitle;
+
+  /// Setting on iPhone, iPad, Apple TV and Android that picks which icon Moonfin shows on the home screen
+  ///
+  /// In en, this message translates to:
+  /// **'App Icon'**
+  String get appIcon;
+
+  /// Name of the default app icon, the logo on black
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get appIconClassic;
+
+  /// Name of an app icon with the logo on dark navy blue, like the deep ocean
+  ///
+  /// In en, this message translates to:
+  /// **'Deep Sea'**
+  String get appIconDeepSea;
+
+  /// Name of an app icon with the logo on white, named after the gem
+  ///
+  /// In en, this message translates to:
+  /// **'Pearl'**
+  String get appIconPearl;
+
+  /// Name of an app icon with a white logo on a purple to blue gradient, named after the northern lights
+  ///
+  /// In en, this message translates to:
+  /// **'Aurora'**
+  String get appIconAurora;
+
+  /// Name of an app icon with a white logo on deep purple, like the sky after sunset
+  ///
+  /// In en, this message translates to:
+  /// **'Dusk'**
+  String get appIconDusk;
+
+  /// Name of an app icon with a gold to pink logo on warm black, like glowing coals
+  ///
+  /// In en, this message translates to:
+  /// **'Ember'**
+  String get appIconEmber;
+
+  /// Name of an app icon with a white logo on teal and cyan, like shallow tropical water
+  ///
+  /// In en, this message translates to:
+  /// **'Lagoon'**
+  String get appIconLagoon;
+
+  /// Name of an app icon with a gold logo on dark ink, meaning covered in gold
+  ///
+  /// In en, this message translates to:
+  /// **'Gilded'**
+  String get appIconGilded;
+
+  /// Name of an app icon drawing the logo as glowing pink and cyan neon tubes on black
+  ///
+  /// In en, this message translates to:
+  /// **'Neon'**
+  String get appIconNeon;
+
+  /// Name of an app icon with a silver logo on dark gray, named after the gray mineral
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get appIconGraphite;
+
+  /// Name of an app icon with a white logo on peach and pink, like flower petals
+  ///
+  /// In en, this message translates to:
+  /// **'Blossom'**
+  String get appIconBlossom;
+
+  /// Name of an app icon with a white logo under a navy night sky with stars
+  ///
+  /// In en, this message translates to:
+  /// **'Starlight'**
+  String get appIconStarlight;
+
+  /// Shown on Android before the app icon changes, because Android closes the app to switch its launcher icon
+  ///
+  /// In en, this message translates to:
+  /// **'Moonfin will close to change its icon. Open it again from the new icon.'**
+  String get appIconAndroidCloses;
 
   /// Interface style option: follow the platform
   ///
@@ -1821,6 +1857,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ended'**
   String get ended;
+
+  /// Series status badge for a series that hasn't started airing
+  ///
+  /// In en, this message translates to:
+  /// **'Unreleased'**
+  String get seriesStatusUnreleased;
 
   /// Dialog title for sort and filter options
   ///
@@ -9412,7 +9454,13 @@ abstract class AppLocalizations {
   /// **'New Season'**
   String get mediaBarNewSeason;
 
-  /// Media bar label on a series with one or more episodes that aired recently
+  /// Media bar label on a series with a single episode that aired recently
+  ///
+  /// In en, this message translates to:
+  /// **'New Episode'**
+  String get mediaBarNewEpisode;
+
+  /// Media bar label on a series with multiple episodes that aired recently
   ///
   /// In en, this message translates to:
   /// **'New Episodes'**
@@ -11751,6 +11799,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t report this issue. Try again.'**
   String get issueReportFailed;
+
+  /// Snackbar when resolving, reopening or deleting an issue fails
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update this issue. Try again.'**
+  String get issueActionFailed;
 
   /// Label for the issue description field
   ///
@@ -34120,6 +34174,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load from the server.'**
   String get shufflePickLoadFailed;
+
+  /// Silo subtitle sync: track picker row and panel title
+  ///
+  /// In en, this message translates to:
+  /// **'Sync to audio'**
+  String get subtitleSyncTitle;
+
+  /// Silo subtitle sync: button that starts lining the subtitle up with the audio
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get subtitleSyncAction;
+
+  /// Silo subtitle sync: button that puts back the subtitle's original timing
+  ///
+  /// In en, this message translates to:
+  /// **'Reset timing'**
+  String get subtitleSyncReset;
+
+  /// Silo subtitle sync: the subtitle's timing was never moved
+  ///
+  /// In en, this message translates to:
+  /// **'Original timing'**
+  String get subtitleSyncOriginalTiming;
+
+  /// Silo subtitle sync: explanation under the panel title
+  ///
+  /// In en, this message translates to:
+  /// **'The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.'**
+  String get subtitleSyncHint;
+
+  /// Silo subtitle sync: job is queued
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the server'**
+  String get subtitleSyncQueued;
+
+  /// Silo subtitle sync: job is reading the audio
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to the audio'**
+  String get subtitleSyncAnalyzing;
+
+  /// Silo subtitle sync: job is aligning the cues
+  ///
+  /// In en, this message translates to:
+  /// **'Matching the subtitles'**
+  String get subtitleSyncMatching;
+
+  /// Silo subtitle sync: job found nothing to change
+  ///
+  /// In en, this message translates to:
+  /// **'The subtitles already match the audio.'**
+  String get subtitleSyncAlreadySynced;
+
+  /// Silo subtitle sync: job found no alignment
+  ///
+  /// In en, this message translates to:
+  /// **'These subtitles don\'t match the audio. They\'re probably for another release.'**
+  String get subtitleSyncNoMatch;
+
+  /// Silo subtitle sync: job failed, no readable audio
+  ///
+  /// In en, this message translates to:
+  /// **'The server can\'t read this video\'s audio.'**
+  String get subtitleSyncNoAudio;
+
+  /// Silo subtitle sync: job failed, no worker could analyze the audio
+  ///
+  /// In en, this message translates to:
+  /// **'The server can\'t sync subtitles right now. Try again later.'**
+  String get subtitleSyncUnavailable;
+
+  /// Silo subtitle sync: job failed because the subtitle changed
+  ///
+  /// In en, this message translates to:
+  /// **'The subtitles changed while they were being synced. Try again.'**
+  String get subtitleSyncChanged;
+
+  /// Silo subtitle sync: job failed for another reason
+  ///
+  /// In en, this message translates to:
+  /// **'The subtitles couldn\'t be synced.'**
+  String get subtitleSyncFailed;
+
+  /// Silo subtitle sync: after Reset timing
+  ///
+  /// In en, this message translates to:
+  /// **'Original timing restored.'**
+  String get subtitleSyncResetDone;
+
+  /// Silo subtitle sync: a request failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the server\'s subtitle sync.'**
+  String get subtitleSyncError;
+
+  /// Silo subtitle sync: the server refused (demo account)
+  ///
+  /// In en, this message translates to:
+  /// **'This account can\'t sync subtitles.'**
+  String get subtitleSyncForbidden;
+
+  /// Silo subtitle sync: job moved the subtitles; offset like +1200 ms
+  ///
+  /// In en, this message translates to:
+  /// **'Synced ({offset})'**
+  String subtitleSyncSynced(String offset);
+
+  /// Silo subtitle sync: Moonfin stopped following a job that was still running
+  ///
+  /// In en, this message translates to:
+  /// **'The server is still syncing. The new timing shows the next time the subtitles load.'**
+  String get subtitleSyncStillRunning;
 }
 
 class _AppLocalizationsDelegate

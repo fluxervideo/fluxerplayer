@@ -69,35 +69,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get absApiKey => 'API Schlüssel';
-
-  @override
-  String get absApiKeyHint =>
-      'Erstelle einen in Audiobookshelf unter Einstellungen > API-Schlüssel und füge ihn dann hier ein.';
-
-  @override
-  String get absOpenId => 'OpenID';
-
-  @override
-  String get absOpenIdIntro =>
-      'Melde dich im Browser auf der Anmeldeseite deines Servers an. Moonfin schließt die Anmeldung ab, sobald die Seite dich zurückleitet.';
-
-  @override
-  String get absOpenIdWaiting =>
-      'Schließe die Anmeldung auf der Seite ab, die sich in deinem Browser geöffnet hat.';
-
-  @override
-  String get absOpenIdOpen => 'Anmeldeseite öffnen';
-
-  @override
-  String get absOpenIdOpenAgain => 'Erneut öffnen';
-
-  @override
-  String absOpenIdRedirectRefused(String address) {
-    return 'Audiobookshelf hat die Anmeldeadresse von Moonfin nicht akzeptiert. Ein Admin muss $address in den Authentifizierungseinstellungen von Audiobookshelf unter Zulässige mobile Weiterleitungs-URIs hinzufügen.';
-  }
-
-  @override
   String get quickConnect => 'Quick Connect';
 
   @override
@@ -608,6 +579,49 @@ class AppLocalizationsDe extends AppLocalizations {
       '„Automatisch“ passt sich deinem Gerät an. Wähle Apple oder Material, um einen bestimmten Stil zu erzwingen.';
 
   @override
+  String get appIcon => 'App Icon';
+
+  @override
+  String get appIconClassic => 'Classic';
+
+  @override
+  String get appIconDeepSea => 'Deep Sea';
+
+  @override
+  String get appIconPearl => 'Pearl';
+
+  @override
+  String get appIconAurora => 'Aurora';
+
+  @override
+  String get appIconDusk => 'Dusk';
+
+  @override
+  String get appIconEmber => 'Ember';
+
+  @override
+  String get appIconLagoon => 'Lagoon';
+
+  @override
+  String get appIconGilded => 'Gilded';
+
+  @override
+  String get appIconNeon => 'Neon';
+
+  @override
+  String get appIconGraphite => 'Graphite';
+
+  @override
+  String get appIconBlossom => 'Blossom';
+
+  @override
+  String get appIconStarlight => 'Starlight';
+
+  @override
+  String get appIconAndroidCloses =>
+      'Moonfin will close to change its icon. Open it again from the new icon.';
+
+  @override
   String get interfaceStyleAutomatic => 'Automatisch';
 
   @override
@@ -1036,6 +1050,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ended => 'Beendet';
+
+  @override
+  String get seriesStatusUnreleased => 'Noch nicht ausgestrahlt';
 
   @override
   String get sortAndFilter => 'Sortieren & Filtern';
@@ -5459,6 +5476,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mediaBarNewSeason => 'Neue Staffel';
 
   @override
+  String get mediaBarNewEpisode => 'New Episode';
+
+  @override
   String get mediaBarNewEpisodes => 'Neue Episoden';
 
   @override
@@ -6838,6 +6858,9 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get issueReportFailed =>
       'Das Problem konnte nicht gemeldet werden. Versuche es erneut.';
+
+  @override
+  String get issueActionFailed => 'Couldn\'t update this issue. Try again.';
 
   @override
   String get whatsWrong => 'Was ist das Problem?';
@@ -20176,4 +20199,71 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shufflePickLoadFailed => 'Laden vom Server fehlgeschlagen.';
+
+  @override
+  String get subtitleSyncTitle => 'Sync to audio';
+
+  @override
+  String get subtitleSyncAction => 'Sync';
+
+  @override
+  String get subtitleSyncReset => 'Reset timing';
+
+  @override
+  String get subtitleSyncOriginalTiming => 'Original timing';
+
+  @override
+  String get subtitleSyncHint =>
+      'The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.';
+
+  @override
+  String get subtitleSyncQueued => 'Waiting for the server';
+
+  @override
+  String get subtitleSyncAnalyzing => 'Listening to the audio';
+
+  @override
+  String get subtitleSyncMatching => 'Matching the subtitles';
+
+  @override
+  String get subtitleSyncAlreadySynced =>
+      'The subtitles already match the audio.';
+
+  @override
+  String get subtitleSyncNoMatch =>
+      'These subtitles don\'t match the audio. They\'re probably for another release.';
+
+  @override
+  String get subtitleSyncNoAudio =>
+      'The server can\'t read this video\'s audio.';
+
+  @override
+  String get subtitleSyncUnavailable =>
+      'The server can\'t sync subtitles right now. Try again later.';
+
+  @override
+  String get subtitleSyncChanged =>
+      'The subtitles changed while they were being synced. Try again.';
+
+  @override
+  String get subtitleSyncFailed => 'The subtitles couldn\'t be synced.';
+
+  @override
+  String get subtitleSyncResetDone => 'Original timing restored.';
+
+  @override
+  String get subtitleSyncError =>
+      'Couldn\'t reach the server\'s subtitle sync.';
+
+  @override
+  String get subtitleSyncForbidden => 'This account can\'t sync subtitles.';
+
+  @override
+  String subtitleSyncSynced(String offset) {
+    return 'Synced ($offset)';
+  }
+
+  @override
+  String get subtitleSyncStillRunning =>
+      'The server is still syncing. The new timing shows the next time the subtitles load.';
 }
