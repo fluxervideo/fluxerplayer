@@ -581,7 +581,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get appIcon => 'App Icon';
 
   @override
-  String get appIconClassic => 'Classic';
+  String get appIconClassic => 'ಕ್ಲಾಸಿಕ್';
 
   @override
   String get appIconDeepSea => 'Deep Sea';
@@ -6128,7 +6128,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get seerrPushDeviceNotRegistered => 'Not registered';
 
   @override
-  String get notificationsTitle => 'Notifications';
+  String get notificationsTitle => 'ಅಧಿಸೂಚನೆಗಳು';
 
   @override
   String get notificationsSettingsSubtitle =>
@@ -6139,7 +6139,7 @@ class AppLocalizationsKn extends AppLocalizations {
       'Choose which request, issue, and library alerts you get';
 
   @override
-  String get notificationsLibrarySection => 'Library';
+  String get notificationsLibrarySection => 'ಲೈಬ್ರರಿ';
 
   @override
   String get notificationsNewEpisodes => 'New Episodes';
@@ -6155,14 +6155,14 @@ class AppLocalizationsKn extends AppLocalizations {
   String get notificationsNewEpisodesWatching => 'Only shows I watch';
 
   @override
-  String get notificationsRecordings => 'Recordings';
+  String get notificationsRecordings => 'ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು';
 
   @override
   String get notificationsRecordingsSubtitle =>
       'When a recording you scheduled finishes or fails';
 
   @override
-  String get notificationsOtherSection => 'Other';
+  String get notificationsOtherSection => 'ಇತರೆ';
 
   @override
   String get quietHours => 'Quiet Hours';
@@ -6253,7 +6253,7 @@ class AppLocalizationsKn extends AppLocalizations {
       'In-app notification sent. No devices are registered for push.';
 
   @override
-  String get notificationChannelGeneral => 'General';
+  String get notificationChannelGeneral => 'ಸಾಮಾನ್ಯ';
 
   @override
   String get notificationChannelRequests => 'New requests';
@@ -6262,7 +6262,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get notificationChannelRequestUpdates => 'Request updates';
 
   @override
-  String get notificationChannelIssues => 'Issues';
+  String get notificationChannelIssues => 'ಸಮಸ್ಯೆಗಳು';
 
   @override
   String get notificationChannelNewMedia => 'New media';
@@ -6277,7 +6277,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get notificationChannelWatchParty => 'Watch parties';
 
   @override
-  String get notificationChannelRecordings => 'Recordings';
+  String get notificationChannelRecordings => 'ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು';
 
   @override
   String loggedInAs(String username) {
@@ -12048,6 +12048,11 @@ class AppLocalizationsKn extends AppLocalizations {
   String get kidsGamesEmpty => 'No games here yet';
 
   @override
+  String kidsHomeGreeting(String name) {
+    return 'Hi, $name!';
+  }
+
+  @override
   String kidsModeAsk(String names) {
     return 'Ask $names';
   }
@@ -12118,6 +12123,12 @@ class AppLocalizationsKn extends AppLocalizations {
   String kidsModePinToSwitchUser(String name) {
     return 'Enter the Kids Mode PIN to switch to $name';
   }
+
+  @override
+  String get kidsPlayerWords => 'Words on screen';
+
+  @override
+  String get kidsPlayerAlmostDone => 'Almost done!';
 
   @override
   String get pinIncorrect => 'ತಪ್ಪಾದ ಪಿನ್';

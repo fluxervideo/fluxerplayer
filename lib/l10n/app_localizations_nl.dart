@@ -582,7 +582,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get appIcon => 'App Icon';
 
   @override
-  String get appIconClassic => 'Classic';
+  String get appIconClassic => 'Klassiek';
 
   @override
   String get appIconDeepSea => 'Deep Sea';
@@ -6123,7 +6123,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get seerrPushDeviceNotRegistered => 'Not registered';
 
   @override
-  String get notificationsTitle => 'Notifications';
+  String get notificationsTitle => 'Meldingen';
 
   @override
   String get notificationsSettingsSubtitle =>
@@ -6134,7 +6134,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Choose which request, issue, and library alerts you get';
 
   @override
-  String get notificationsLibrarySection => 'Library';
+  String get notificationsLibrarySection => 'Bibliotheek';
 
   @override
   String get notificationsNewEpisodes => 'New Episodes';
@@ -6150,14 +6150,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationsNewEpisodesWatching => 'Only shows I watch';
 
   @override
-  String get notificationsRecordings => 'Recordings';
+  String get notificationsRecordings => 'Opnames';
 
   @override
   String get notificationsRecordingsSubtitle =>
       'When a recording you scheduled finishes or fails';
 
   @override
-  String get notificationsOtherSection => 'Other';
+  String get notificationsOtherSection => 'Ander';
 
   @override
   String get quietHours => 'Quiet Hours';
@@ -6248,7 +6248,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'In-app notification sent. No devices are registered for push.';
 
   @override
-  String get notificationChannelGeneral => 'General';
+  String get notificationChannelGeneral => 'Algemeen';
 
   @override
   String get notificationChannelRequests => 'New requests';
@@ -6257,7 +6257,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationChannelRequestUpdates => 'Request updates';
 
   @override
-  String get notificationChannelIssues => 'Issues';
+  String get notificationChannelIssues => 'Problemen';
 
   @override
   String get notificationChannelNewMedia => 'New media';
@@ -6272,7 +6272,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationChannelWatchParty => 'Watch parties';
 
   @override
-  String get notificationChannelRecordings => 'Recordings';
+  String get notificationChannelRecordings => 'Opnames';
 
   @override
   String loggedInAs(String username) {
@@ -12035,6 +12035,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get kidsGamesEmpty => 'No games here yet';
 
   @override
+  String kidsHomeGreeting(String name) {
+    return 'Hi, $name!';
+  }
+
+  @override
   String kidsModeAsk(String names) {
     return 'Ask $names';
   }
@@ -12105,6 +12110,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String kidsModePinToSwitchUser(String name) {
     return 'Enter the Kids Mode PIN to switch to $name';
   }
+
+  @override
+  String get kidsPlayerWords => 'Words on screen';
+
+  @override
+  String get kidsPlayerAlmostDone => 'Almost done!';
 
   @override
   String get pinIncorrect => 'Onjuiste pincode';

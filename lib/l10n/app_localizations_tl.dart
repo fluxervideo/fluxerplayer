@@ -6141,7 +6141,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get seerrPushDeviceNotRegistered => 'Not registered';
 
   @override
-  String get notificationsTitle => 'Notifications';
+  String get notificationsTitle => 'Mga Notification';
 
   @override
   String get notificationsSettingsSubtitle =>
@@ -6168,14 +6168,14 @@ class AppLocalizationsTl extends AppLocalizations {
   String get notificationsNewEpisodesWatching => 'Only shows I watch';
 
   @override
-  String get notificationsRecordings => 'Recordings';
+  String get notificationsRecordings => 'Mga recording';
 
   @override
   String get notificationsRecordingsSubtitle =>
       'When a recording you scheduled finishes or fails';
 
   @override
-  String get notificationsOtherSection => 'Other';
+  String get notificationsOtherSection => 'Iba pa';
 
   @override
   String get quietHours => 'Quiet Hours';
@@ -6266,7 +6266,7 @@ class AppLocalizationsTl extends AppLocalizations {
       'In-app notification sent. No devices are registered for push.';
 
   @override
-  String get notificationChannelGeneral => 'General';
+  String get notificationChannelGeneral => 'Pangkalahatan';
 
   @override
   String get notificationChannelRequests => 'New requests';
@@ -6275,7 +6275,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get notificationChannelRequestUpdates => 'Request updates';
 
   @override
-  String get notificationChannelIssues => 'Issues';
+  String get notificationChannelIssues => 'Mga Issue';
 
   @override
   String get notificationChannelNewMedia => 'New media';
@@ -6290,7 +6290,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get notificationChannelWatchParty => 'Watch parties';
 
   @override
-  String get notificationChannelRecordings => 'Recordings';
+  String get notificationChannelRecordings => 'Mga recording';
 
   @override
   String loggedInAs(String username) {
@@ -12080,6 +12080,11 @@ class AppLocalizationsTl extends AppLocalizations {
   String get kidsGamesEmpty => 'No games here yet';
 
   @override
+  String kidsHomeGreeting(String name) {
+    return 'Hi, $name!';
+  }
+
+  @override
   String kidsModeAsk(String names) {
     return 'Ask $names';
   }
@@ -12150,6 +12155,12 @@ class AppLocalizationsTl extends AppLocalizations {
   String kidsModePinToSwitchUser(String name) {
     return 'Enter the Kids Mode PIN to switch to $name';
   }
+
+  @override
+  String get kidsPlayerWords => 'Words on screen';
+
+  @override
+  String get kidsPlayerAlmostDone => 'Almost done!';
 
   @override
   String get pinIncorrect => 'Maling PIN';

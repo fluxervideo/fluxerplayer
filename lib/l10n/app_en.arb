@@ -11488,6 +11488,15 @@
   "@kidsGamesEmpty": {
     "description": "Shown on the Kids Mode My Games screen when there are no games to show"
   },
+  "kidsHomeGreeting": "Hi, {name}!",
+  "@kidsHomeGreeting": {
+    "description": "Greeting at the top of Kids Mode Home. {name} is the profile's name. Written for a young child",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "kidsModeAsk": "Ask {names}",
   "@kidsModeAsk": {
     "description": "Kids Mode entry that asks grown-ups to turn Kids Mode off. {names} is a list of titles like Mom or Dad. Written for a young child",
@@ -11609,6 +11618,14 @@
         "type": "String"
       }
     }
+  },
+  "kidsPlayerWords": "Words on screen",
+  "@kidsPlayerWords": {
+    "description": "Switch in the Kids Mode player that turns subtitles on and off. Written for a young child"
+  },
+  "kidsPlayerAlmostDone": "Almost done!",
+  "@kidsPlayerAlmostDone": {
+    "description": "Shown next to the Kids Mode player's progress bar near the end of an episode or movie. Written for a young child"
   },
   "pinIncorrect": "Incorrect PIN",
   "pinTryAgainIn": "Too many attempts. Try again in {wait}.",

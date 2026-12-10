@@ -11934,6 +11934,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kidsGamesEmpty => 'No games here yet';
 
   @override
+  String kidsHomeGreeting(String name) {
+    return 'Hi, $name!';
+  }
+
+  @override
   String kidsModeAsk(String names) {
     return 'Ask $names';
   }
@@ -12004,6 +12009,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String kidsModePinToSwitchUser(String name) {
     return 'Enter the Kids Mode PIN to switch to $name';
   }
+
+  @override
+  String get kidsPlayerWords => 'Words on screen';
+
+  @override
+  String get kidsPlayerAlmostDone => 'Almost done!';
 
   @override
   String get pinIncorrect => 'Incorrect PIN';
@@ -20571,6 +20582,12 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
       'Automatic matches your device. Choose Apple or Material to force a look.';
 
   @override
+  String get appIconClassic => 'Classic';
+
+  @override
+  String get appIconAurora => 'Aurora';
+
+  @override
   String get interfaceStyleAutomatic => 'Automatic';
 
   @override
@@ -24928,6 +24945,30 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   @override
   String get seerrNotifyNewMediaSubtitle =>
       'Anything new added to the server library';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsLibrarySection => 'Library';
+
+  @override
+  String get notificationsRecordings => 'Recordings';
+
+  @override
+  String get notificationsOtherSection => 'Other';
+
+  @override
+  String get quietHoursStart => 'Starts';
+
+  @override
+  String get notificationChannelGeneral => 'General';
+
+  @override
+  String get notificationChannelIssues => 'Issues';
+
+  @override
+  String get notificationChannelRecordings => 'Recordings';
 
   @override
   String loggedInAs(String username) {

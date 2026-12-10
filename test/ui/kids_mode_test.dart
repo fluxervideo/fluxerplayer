@@ -30,7 +30,6 @@ Future<UserPreferences> _prefs() async {
 /// The rows Kids Mode is meant to leave standing, spelled out here so the
 /// tests fail if the allow list quietly grows.
 bool _kidsModeKeeps(HomeSectionType type) =>
-    type == HomeSectionType.libraryButtons ||
     type == HomeSectionType.latestMedia ||
     type == HomeSectionType.resume ||
     type == HomeSectionType.nextUp;
@@ -162,6 +161,48 @@ void main() {
     });
   });
 
+  group('Kids Home', () {
+    AggregatedItem watched(String id, String lastPlayed) => AggregatedItem(
+      id: id,
+      serverId: 's',
+      rawData: {
+        'Id': id,
+        'UserData': {'LastPlayedDate': lastPlayed},
+      },
+    );
+
+    test('keeps watching whatever was played last, started or up next', () {
+      final resume = [
+        watched('older', '2026-12-01T10:00:00.0000000Z'),
+        watched('started', '2026-12-03T10:00:00.0000000Z'),
+      ];
+      expect(
+        kidsKeepWatching(resume, [
+          watched('next', '2026-12-02T10:00:00.0000000Z'),
+        ])?.id,
+        'started',
+      );
+      expect(
+        kidsKeepWatching(resume, [
+          watched('next', '2026-12-05T10:00:00.0000000Z'),
+        ])?.id,
+        'next',
+      );
+      expect(kidsKeepWatching(const [], const []), isNull);
+    });
+
+    test('the new movies are the newest of every batch of picks', () async {
+      final picked = [for (var i = 0; i < 250; i++) 'm${'$i'.padLeft(3, '0')}']
+        ..shuffle();
+      final movies = await loadKidsNewMovies(
+        _FakeClient(_FakeItems()),
+        picked,
+        count: 2,
+      );
+      expect(movies.map((m) => m.id), ['m249', 'm248']);
+    });
+  });
+
   group('My Games', () {
     GameSummary game(String id, String title) =>
         GameSummary(id: id, title: title, system: 'nes', core: '', fileName: '');
@@ -191,6 +232,37 @@ void main() {
 
     test('no game library means no games', () async {
       expect(await loadKidsGames(_FakeGames({}), const []), isEmpty);
+    });
+
+    test('each cover keeps its box art shape when the server knows it', () async {
+      final withArt = _FakeGames(
+        {
+          'lib1': [game('g1', 'Tetris'), game('g2', 'Duck Hunt')],
+        },
+        manifests: {
+          'nes': const GameArtworkManifest(
+            generation: '1',
+            entries: [
+              GameArtworkManifestEntry(
+                gameId: 'g1',
+                artwork: {
+                  'boxart': GameArtworkDescriptor(
+                    state: 'thumbnailReady',
+                    width: 400,
+                    height: 300,
+                  ),
+                },
+              ),
+            ],
+          ),
+        },
+      );
+      final list = await loadKidsGames(withArt, const []);
+      expect({for (final g in list) g.game.id: g.boxartAspect}, {
+        'g1': 400 / 300,
+        'g2': null,
+      });
+      expect((await loadKidsGames(games, const [])).first.boxartAspect, isNull);
     });
   });
 
@@ -254,7 +326,6 @@ void main() {
       ], kidsMode: true);
 
       final types = prefs.activeHomeSectionConfigs.map((c) => c.type);
-      expect(types, contains(HomeSectionType.libraryButtons));
       expect(types, isNot(contains(HomeSectionType.liveTv)));
       expect(types, isNot(contains(HomeSectionType.seerrTrending)));
       expect(types, isNot(contains(HomeSectionType.activeRecordings)));
@@ -305,27 +376,7 @@ void main() {
       expect(prefs.effectiveShowDetailRatings, isFalse);
     });
 
-    test('puts the tiles first once even when the account had them last', () async {
-      final prefs = await withSections(const [
-        HomeSectionConfig(type: HomeSectionType.resume, enabled: true, order: 0),
-        HomeSectionConfig(
-          type: HomeSectionType.latestMedia,
-          enabled: true,
-          order: 1,
-        ),
-        HomeSectionConfig(
-          type: HomeSectionType.libraryButtons,
-          enabled: true,
-          order: 2,
-        ),
-      ], kidsMode: true);
-
-      final types = prefs.activeHomeSectionConfigs.map((c) => c.type).toList();
-      expect(types.first, HomeSectionType.libraryButtons);
-      expect(types.skip(1), isNot(contains(HomeSectionType.libraryButtons)));
-    });
-
-    test('keeps the tiles, the latest and the unfinished', () async {
+    test('keeps the latest and the unfinished', () async {
       // One row of every family the home screen can show.
       final prefs = await withSections(const [
         HomeSectionConfig(
@@ -403,7 +454,6 @@ void main() {
       ], kidsMode: true);
 
       expect(prefs.activeHomeSectionConfigs.map((c) => c.type), [
-        HomeSectionType.libraryButtons,
         HomeSectionType.latestMedia,
         HomeSectionType.resume,
         HomeSectionType.nextUp,
@@ -889,7 +939,7 @@ class _FakeItems implements ItemsApi {
     batches.add(ids);
     return Future.value({
       'Items': [
-        for (final id in ids) {'Id': id, 'Name': id},
+        for (final id in ids) {'Id': id, 'Name': id, 'DateCreated': id},
       ],
     });
   }
@@ -910,9 +960,21 @@ class _FakeClient implements MediaServerClient {
 
 /// Game libraries by id. A null list is a library whose games fail to load.
 class _FakeGames implements GamesApi {
-  _FakeGames(this.libraries);
+  _FakeGames(this.libraries, {this.manifests = const {}});
 
   final Map<String, List<GameSummary>?> libraries;
+
+  /// Artwork manifests by system. Any other system has none, like an older
+  /// server.
+  final Map<String, GameArtworkManifest> manifests;
+
+  @override
+  Future<GameArtworkManifest?> getArtworkManifest(
+    String libraryId, {
+    required String systemId,
+    String? knownGeneration,
+    Object? cancellationOwner,
+  }) async => manifests[systemId] ?? (throw StateError('no manifest'));
 
   @override
   Future<List<GameLibrary>> getLibraries() async => [
