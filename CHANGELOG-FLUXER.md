@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.16 — Menú del modo niños
+
+- En modo niños no salen Plataformas ni Temáticas.
+
 ## 1.7.0-beta.15 — Modo niños nuevo
 
 - El modo niños tiene portada propia, páginas de series y películas pensadas para niños y un reproductor con botones grandes.
