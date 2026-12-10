@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0 — Fluxer Kids, Favoritos y ayuda a distancia
+
+- Las cuentas Fluxer Kids tienen un modo niños propio, con portada, páginas y reproductor pensados para niños; la edad máxima y el PIN de adulto se eligen en la web de Fluxer.
+- Favoritos tiene una vista nueva con pestañas y filtros.
+- Si nos pides ayuda, el equipo de Fluxer puede revisar y ajustar la app a distancia.
+- Las versiones nuevas se descargan solas y se instalan al reiniciar.
+- La banda de tipo y calidad sale también en el buscador, Favoritos y la ficha.
+- Cada película o serie se reproduce desde el servidor donde está, y otras mejoras.
+
 ## 1.7.0-beta.16 — Menú del modo niños
 
 - En modo niños no salen Plataformas ni Temáticas.
