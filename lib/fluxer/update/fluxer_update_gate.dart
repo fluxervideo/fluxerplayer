@@ -48,12 +48,9 @@ Future<void> fluxerCheckForUpdate() async {
 
 Timer? _later;
 
-final _reportedFound = <String>{};
-
 /// Ofrece [update] y, si se puede, la descarga en segundo plano.
 Future<void> fluxerOfferUpdate(DesktopUpdateInfo update) async {
   _later?.cancel();
-  if (_reportedFound.add(update.version)) FluxerEvents.log('app.update.found', version: update.version);
   if (FluxerBackgroundUpdate.supports(update)) {
     // El botón sale ya: mientras se descarga dice cuánto lleva.
     fluxerKnownUpdate.value = update;
@@ -131,7 +128,6 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
       // Android: al abrir, se descarga y se instala directamente, sin pantallas.
       if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) {
         fluxerKnownUpdate.value = update;
-        if (_reportedFound.add(update.version)) FluxerEvents.log('app.update.found', version: update.version);
         unawaited(FluxerBackgroundUpdate.installNow(update));
         return;
       }

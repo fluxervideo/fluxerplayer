@@ -14,7 +14,6 @@ import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/app_distribution.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
-import '../hub/fluxer_events.dart';
 import 'fluxer_background_update.dart';
 
 const _channel = MethodChannel('fluxer/apk_installer');
@@ -95,14 +94,11 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
     }
 
     installing.value = true;
-    FluxerEvents.log('app.update.install_started', version: update.version, message: visible ? 'Android, instalador de Android (Ajustes)' : 'Android, descarga con diálogo');
     await _channel.invokeMethod<Object?>('install', {'name': fileName, 'visible': visible});
-    FluxerEvents.flushLater();
     if (dialogOpen && context.mounted) Navigator.of(context, rootNavigator: true).pop();
   } catch (e) {
     if (cancel.isCancelled) return;
     debugPrint('FluxerPlayer: no se ha podido actualizar: $e');
-    FluxerEvents.log('app.update.install_failed', version: update.version, message: e, detail: 'Android, descarga con diálogo');
     error.value = s.updateFailed;
   }
   await dialog;

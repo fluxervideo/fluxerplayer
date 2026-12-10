@@ -1,7 +1,6 @@
-// FluxerPlayer: lo que pasa en la app (actualizaciones y errores) va al Hub,
-// al historial de la cuenta, para saber por qué falla algo. Se guarda antes
-// de mandarlo: si la app se cierra (al instalar, por ejemplo) se manda al
-// volver a abrirla.
+// FluxerPlayer: los errores de la app van al Hub, al historial de la cuenta,
+// para saber por qué falla algo. Se guardan antes de mandarlos: si la app se
+// cierra, se mandan al volver a abrirla.
 
 import 'dart:async';
 import 'dart:convert';
@@ -9,20 +8,16 @@ import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../fluxer_build_info.dart';
 import 'fluxer_hub_client.dart';
 
 class FluxerEvents {
   FluxerEvents._();
 
   static const _pendingKey = 'fluxer_pending_events';
-  static const _lastVersionKey = 'fluxer_last_version';
   static const _maxPending = 50;
   static const _perSend = 20;
-  static const _channel = MethodChannel('fluxer/apk_installer');
 
   static Timer? _debounce;
   static bool _sending = false;
@@ -48,40 +43,10 @@ class FluxerEvents {
     log('app.error', message: line, detail: stack?.toString().split('\n').take(20).join('\n'));
   }
 
-  /// Al abrir: si se ha actualizado desde la última vez, lo apunta; recoge lo
-  /// que haya apuntado Android (instalaciones) y manda lo pendiente.
+  /// Al abrir: manda lo que quedara pendiente.
   static Future<void> start() async {
     if (kIsWeb) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final last = prefs.getString(_lastVersionKey);
-      if (last != fluxerVersion) {
-        await prefs.setString(_lastVersionKey, fluxerVersion);
-        if (last != null) log('app.update.installed', version: fluxerVersion, message: 'desde la $last');
-      }
-    } catch (_) {}
     _schedule(const Duration(seconds: 10));
-  }
-
-  /// Manda lo pendiente dentro de un rato (lo que apunte Android al instalar).
-  static void flushLater() => _schedule(const Duration(seconds: 60));
-
-  /// Lo que ha apuntado Android (FluxerApkInstaller.kt), a la cola.
-  static Future<void> _takeNative() async {
-    if (!Platform.isAndroid) return;
-    try {
-      final native = await _channel.invokeListMethod<dynamic>('takeEvents');
-      for (final e in native ?? const []) {
-        if (e is! Map) continue;
-        await _add({
-          'kind': '${e['kind']}',
-          'version': ?e['version']?.toString(),
-          'message': ?_cut(e['message'], 2000),
-          'detail': ?_cut(e['detail'], 4000),
-          'at': DateTime.now().toUtc().toIso8601String(),
-        }, schedule: false);
-      }
-    } catch (_) {}
   }
 
   static String? _cut(Object? value, int max) {
@@ -91,14 +56,14 @@ class FluxerEvents {
     return text.length <= max ? text : text.substring(0, max);
   }
 
-  static Future<void> _add(Map<String, dynamic> event, {bool schedule = true}) async {
+  static Future<void> _add(Map<String, dynamic> event) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final pending = [...?prefs.getStringList(_pendingKey), jsonEncode(event)];
       final kept = pending.length > _maxPending ? pending.sublist(pending.length - _maxPending) : pending;
       await prefs.setStringList(_pendingKey, kept);
     } catch (_) {}
-    if (schedule) _schedule(const Duration(seconds: 3));
+    _schedule(const Duration(seconds: 3));
   }
 
   static void _schedule(Duration delay) {
@@ -111,7 +76,6 @@ class FluxerEvents {
     if (_sending) return;
     _sending = true;
     try {
-      await _takeNative();
       final prefs = await SharedPreferences.getInstance();
       var pending = prefs.getStringList(_pendingKey) ?? const <String>[];
       while (pending.isNotEmpty) {

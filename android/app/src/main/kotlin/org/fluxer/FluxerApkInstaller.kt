@@ -91,48 +91,11 @@ object FluxerApkInstaller {
         }
     }
 
-    fun expectedSilent(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SILENT_TRY, false)
-
     /** Se esperaba sin preguntar y no ha sido así: la próxima vez, como siempre. */
     fun silentFailed(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getBoolean(KEY_SILENT_TRY, false)) {
             prefs.edit().putBoolean(KEY_SILENT_FAILED, true).remove(KEY_SILENT_TRY).apply()
-        }
-    }
-
-    private const val KEY_EVENTS = "pending_events"
-
-    /** Apunta un fallo para el Hub; la app lo recoge al abrir (takeEvents). */
-    fun logEvent(context: Context, kind: String, apkName: String?, message: String, detail: String? = null) {
-        try {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val list = org.json.JSONArray(prefs.getString(KEY_EVENTS, "[]"))
-            val event = org.json.JSONObject()
-                .put("kind", kind)
-                .put("message", message.take(2000))
-            val version = apkName?.let { Regex("^FluxerPlayer-(\\d.*)\\.apk$").find(it)?.groupValues?.get(1) }
-            if (version != null) event.put("version", version)
-            if (detail != null) event.put("detail", detail.take(4000))
-            list.put(event)
-            while (list.length() > 20) list.remove(0)
-            prefs.edit().putString(KEY_EVENTS, list.toString()).apply()
-        } catch (_: Exception) {}
-    }
-
-    private fun takeEvents(context: Context): List<Map<String, Any?>> {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val raw = prefs.getString(KEY_EVENTS, null) ?: return emptyList()
-        prefs.edit().remove(KEY_EVENTS).apply()
-        return try {
-            val list = org.json.JSONArray(raw)
-            (0 until list.length()).map { i ->
-                val o = list.getJSONObject(i)
-                o.keys().asSequence().associateWith { o.opt(it) }
-            }
-        } catch (_: Exception) {
-            emptyList()
         }
     }
 
@@ -289,7 +252,6 @@ object FluxerApkInstaller {
                     }
                 }
                 "canUpdateSilently" -> result.success(canUpdateSilently(activity))
-                "takeEvents" -> result.success(takeEvents(activity))
                 "prepare" -> {
                     val name = call.argument<String>("name")
                     val file = if (name.isNullOrBlank() || name.contains('/')) null else File(File(activity.cacheDir, DIR), name)
@@ -304,7 +266,6 @@ object FluxerApkInstaller {
                             prepareSession(context, file)
                             true
                         } catch (e: Exception) {
-                            logEvent(context, "app.update.install_failed", file.name, "No se pudo preparar la instalación: $e", "En segundo plano, tras descargar")
                             false
                         }
                         main.post { result.success(ok) }
@@ -359,7 +320,6 @@ object FluxerApkInstaller {
                         if (!done.compareAndSet(false, true)) return@postDelayed
                         setUpdateNotice(activity, false)
                         silentFailed(activity)
-                        logEvent(activity, "app.update.install_failed", name, "Más de 30 s preparando la instalación: se abre el instalador de Android")
                         try { session?.abandon() } catch (_: Exception) {}
                         openInstaller()
                     }, SESSION_TIMEOUT_MS)
@@ -376,7 +336,6 @@ object FluxerApkInstaller {
                                 result.success("committed")
                             } else if (claimed || done.compareAndSet(false, true)) {
                                 silentFailed(activity)
-                                logEvent(activity, "app.update.install_failed", name, "Error del instalador: $sessionError; se abre el instalador de Android", sessionError.stackTraceToString())
                                 openInstaller()
                             }
                         }
@@ -394,9 +353,6 @@ class FluxerInstallResultReceiver : BroadcastReceiver() {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 // Android pide confirmarlo: su ventana de «¿Actualizar?».
-                if (FluxerApkInstaller.expectedSilent(context)) {
-                    FluxerApkInstaller.logEvent(context, "app.update.install_failed", intent.getStringExtra(FluxerApkInstaller.EXTRA_NAME), "Android pidió confirmar aunque se esperaba sin preguntar")
-                }
                 FluxerApkInstaller.silentFailed(context)
                 val confirm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
@@ -412,7 +368,6 @@ class FluxerInstallResultReceiver : BroadcastReceiver() {
                         fallback(context, intent)
                     }
                 } catch (e: Exception) {
-                    FluxerApkInstaller.logEvent(context, "app.update.install_failed", intent.getStringExtra(FluxerApkInstaller.EXTRA_NAME), "No se pudo abrir la ventana de confirmar de Android: $e")
                     fallback(context, intent)
                 }
             }
@@ -424,18 +379,15 @@ class FluxerInstallResultReceiver : BroadcastReceiver() {
                 // Si no, lo ha cancelado Android (Xiaomi: «Permission denied»):
                 // su instalador, y en adelante directamente.
                 if (message.contains("rejected", ignoreCase = true)) {
-                    FluxerApkInstaller.logEvent(context, "app.update.install_failed", intent.getStringExtra(FluxerApkInstaller.EXTRA_NAME), "Cancelada por el usuario: $message")
                     FluxerApkInstaller.notifyStatus("failed", message)
                 } else {
                     FluxerApkInstaller.markSessionBroken(context)
-                    FluxerApkInstaller.logEvent(context, "app.update.install_failed", intent.getStringExtra(FluxerApkInstaller.EXTRA_NAME), "Cancelada por Android: $message; se abre su instalador")
                     fallback(context, intent)
                 }
             }
             else -> {
                 FluxerApkInstaller.setUpdateNotice(context, false)
                 val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-                FluxerApkInstaller.logEvent(context, "app.update.install_failed", intent.getStringExtra(FluxerApkInstaller.EXTRA_NAME), "Android no la ha instalado (estado $status): ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "sin motivo"}")
                 FluxerApkInstaller.silentFailed(context)
                 fallback(context, intent)
             }
