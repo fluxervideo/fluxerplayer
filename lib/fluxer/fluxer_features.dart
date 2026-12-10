@@ -18,6 +18,10 @@ abstract final class FluxerFeatures {
   /// Juegos, emuladores (RomM) y el minijuego After Hours.
   static const games = false;
 
+  /// Modo infantil a mano (Ajustes → Familia): no filtra lo que no esté
+  /// marcado por edad. Solo lo tienen, siempre, las cuentas Fluxer Kids.
+  static const kidsMode = false;
+
   /// Barra de inicio: enseñar al abrir las diapositivas guardadas de la última vez.
   static const mediaBarSavedSlides = false;
 

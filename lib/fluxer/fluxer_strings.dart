@@ -683,6 +683,18 @@ class FluxerStrings {
   String get favViewFluxer => _t('Vista Fluxer', 'Fluxer view');
   String get favViewHome => _t('Vista de inicio', 'Home view');
   String get favViewLibrary => _t('Vista de biblioteca', 'Library view');
+  String get kidsAccountTitle => _t('Fluxer Kids', 'Fluxer Kids');
+  String get kidsAccountSubtitle => _t('Esta cuenta es de Fluxer Kids', 'This is a Fluxer Kids account');
+  String get kidsAccountInfo => _t(
+        'La edad máxima y el PIN de adulto se cambian en la web de Fluxer.',
+        'The age limit and the adult PIN are changed on the Fluxer website.',
+      );
+  String get kidsNoPinTitle => _t('Falta el PIN de adulto', 'No adult PIN yet');
+  String get kidsNoPin => _t(
+        'Pide a un adulto que ponga un PIN en la web de Fluxer. Mientras no lo haya, cerrar sesión no está protegido.',
+        'Ask an adult to set a PIN on the Fluxer website. Until then, signing out is not protected.',
+      );
+  String get kidsContinue => _t('Continuar', 'Continue');
   String favGroup(String moonfinName) => _es
       ? switch (moonfinName) {
           'Movies' => 'Películas',

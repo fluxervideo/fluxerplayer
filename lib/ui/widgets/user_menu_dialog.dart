@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../fluxer/kids/fluxer_kids.dart'; // FLUXER:
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -54,6 +55,17 @@ enum _AccountDialogAction { quickConnect }
 enum _PictureAction { change, remove }
 
 void showUserMenu(BuildContext context) {
+  // FLUXER: en una cuenta Fluxer Kids, cerrar sesión o cambiar de cuenta pide el PIN de adulto.
+  if (FluxerKids.isKidsAccount) {
+    unawaited(FluxerKids.confirmAdult(context).then((ok) {
+      if (ok && context.mounted) _showUserMenu(context);
+    }));
+    return;
+  }
+  _showUserMenu(context);
+}
+
+void _showUserMenu(BuildContext context) {
   unawaited(fluxerCheckForUpdate()); // FLUXER: buscar versión nueva
   final shown = PlatformDetection.useMobileUi
       ? showFocusRestoringModalBottomSheet<_AccountDialogAction>(

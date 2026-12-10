@@ -76,6 +76,7 @@ class _AccountScreen extends StatelessWidget {
           _SectionHeader(l10n.settingsFamilySection),
           adaptiveListSection(
             children: [
+              if (FluxerFeatures.kidsMode) // FLUXER: sin modo infantil
               _TvSettingsListTile(
                 leading: const Icon(Icons.child_care),
                 title: Text(l10n.kidsMode),

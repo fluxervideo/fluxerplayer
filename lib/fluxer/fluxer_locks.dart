@@ -10,6 +10,8 @@ import '../util/platform_detection.dart';
 import 'hub/fluxer_hub_home.dart';
 import 'hub/fluxer_hub_rows.dart';
 import 'hub/fluxer_media_bar.dart' show fluxerTrendingSource;
+import 'fluxer_features.dart';
+import 'kids/fluxer_kids.dart';
 import 'fluxer_strings.dart';
 import 'hub/fluxer_servers.dart';
 import 'hub/fluxer_settings_pane.dart';
@@ -105,6 +107,15 @@ const _forgetDoneKey = 'fluxer_unlocked_v1';
 
 void fluxerForgetOldLockedValues(PreferenceStore store) {
   _forgetSyncedMoonfinTheme(store);
+  // Sin modo infantil a mano: quien lo tuviera puesto vuelve a la app
+  // normal, salvo en las cuentas Fluxer Kids.
+  if (!FluxerFeatures.kidsMode) {
+    const prefix = 'pref_kids_mode_';
+    for (final key in store.keys.toList()) {
+      if (key == 'pref_kids_mode') store.remove(key);
+      if (key.startsWith(prefix) && !FluxerKids.isKidsScope(store, key.substring(prefix.length))) store.remove(key);
+    }
+  }
   if (store.getBool(_forgetDoneKey) == true) return;
   final keys = [..._formerlyLocked, if (_mobileValues) ..._formerlyLockedMobile];
   for (final stored in store.keys.toList()) {

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../ui/navigation/app_router.dart';
 import '../fluxer_strings.dart';
+import '../kids/fluxer_kids.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../server_message/fluxer_server_message.dart';
 import 'fluxer_companions.dart';
@@ -51,6 +52,8 @@ class FluxerHubWatcher {
       await FluxerScreensaverVideos.refresh();
       final me = await FluxerHubClient.instance.me();
       if (me == null) return;
+      // Cuenta Fluxer Kids: modo niños y PIN de adulto, al día.
+      await FluxerKids.apply(me);
       // Los servidores acompañantes (otra parte del contenido), al día.
       await FluxerCompanions.sync(me);
 

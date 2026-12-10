@@ -112,6 +112,14 @@ class PinCodeUtil {
     await clearFailedAttempts();
   }
 
+  /// FLUXER: el PIN de una cuenta Fluxer Kids llega del Hub ya cifrado.
+  Future<void> setPinHash(String hash) async {
+    if (_store.getString(_pinHashKey) == hash && isPinEnabled) return;
+    await _store.setString(_pinHashKey, hash);
+    await _store.setBool(_pinEnabledKey, true);
+    await clearFailedAttempts();
+  }
+
   /// Remove the PIN and disable it.
   Future<void> removePin() async {
     await _store.remove(_pinHashKey);

@@ -1,5 +1,6 @@
 // FluxerPlayer: Entrar con un código aceptado en la cuenta de Fluxer.
 
+import '../kids/fluxer_kids.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -316,6 +317,9 @@ class FluxerLoginService {
       userId: session.userId,
       username: session.userName,
     );
+    // Cuenta Fluxer Kids: el modo niños, antes de enseñar el inicio.
+    if (switched) await FluxerKids.refresh();
+
     // Las opciones que fija Fluxer (p. ej. la barra lateral) cambian al
     // entrar en una cuenta de Fluxer: la barra se coloca ya, sin reiniciar.
     NavigationLayout.positionNotifier.value =

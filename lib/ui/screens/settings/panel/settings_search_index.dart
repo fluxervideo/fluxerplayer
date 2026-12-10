@@ -449,8 +449,8 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
   );
   final notifications = _SearchSection(
     slug: 'notifications',
-    path: [l10n.notificationsTitle],
-    icon: Icons.notifications_outlined,
+    path: [l10n.integrations, l10n.notificationsTitle],
+    icon: Icons.notifications,
     open: () => push(const NotificationSettingsScreen()),
   );
   final seerr = _SearchSection(
@@ -543,6 +543,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     ),
     pin.leaf('change', l10n.changePin, subtitle: l10n.setNewPinCode),
     pin.leaf('remove', l10n.removePin, subtitle: l10n.removePinProtection),
+    if (FluxerFeatures.kidsMode) // FLUXER: sin modo infantil
     kidsMode.screen(
       keywords: ['kids', 'child', 'children', 'simple', 'lock', 'pin'],
     ),
@@ -2544,7 +2545,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
 
     if (_integrationsOffered)
       services.screen(
-        keywords: ['seerr', 'calendar', 'achievements', 'services'],
+        keywords: [
+          'seerr',
+          'calendar',
+          'achievements',
+          'notifications',
+          'services',
+        ],
       ),
     if (calendarAvailable) ...[
       calendarSettings.screen(
