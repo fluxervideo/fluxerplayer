@@ -421,7 +421,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
       itemId: widget.itemId,
       // FLUXER: el servidor del que de verdad se carga, para que se reproduzca
       // de ese mismo y no del último que usó el reproductor.
-      serverId: known != null ? widget.serverId : factory.serverIdOf(client),
+      serverId: widget.serverId == null || known != null
+          ? widget.serverId
+          : factory.serverIdOf(client),
       contextSeasonId: widget.contextSeasonId,
       client: client,
       mutations: ItemMutationRepository(client),
