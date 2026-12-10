@@ -45,6 +45,8 @@ void main() {
     await store.init();
     prefs = UserPreferences(store);
     GetIt.instance.registerSingleton<UserPreferences>(prefs);
+    // FLUXER: la vista por defecto es la de Fluxer; esta prueba es de la de inicio.
+    await prefs.set(UserPreferences.favoritesViewStyle, FavoritesViewStyle.home);
 
     final api = _ItemsApi();
     when(

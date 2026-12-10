@@ -21,6 +21,7 @@ import 'home_section_config.dart';
 import 'preference_constants.dart';
 import 'seerr_row_config.dart';
 import '../fluxer/fluxer_locks.dart'; // FLUXER:
+import '../fluxer/favorites/fluxer_favorites_reset.dart'; // FLUXER:
 import '../fluxer/hub/fluxer_media_bar.dart' show fluxerTrendingSource; // FLUXER:
 
 class UserPreferences extends ChangeNotifier {
@@ -186,6 +187,7 @@ class UserPreferences extends ChangeNotifier {
     _repairMediaBarContentType();
     _repairMediaBarSourceType();
     fluxerForgetOldLockedValues(_store); // FLUXER: lo que antes estaba fijado
+    fluxerResetFavoritesViewLocally(_store); // FLUXER: vista de Favoritos nueva para todos
     _migrateDefaultAudioLanguagePreference();
     _migrateSeerrPreferenceKeys();
     _migrateSeerrRowsVisibility();
@@ -1866,7 +1868,7 @@ class UserPreferences extends ChangeNotifier {
 
   static final favoritesViewStyle = EnumPreference(
     key: 'pref_favorites_view_style',
-    defaultValue: FavoritesViewStyle.home,
+    defaultValue: FavoritesViewStyle.fluxer, // FLUXER: antes home
     values: FavoritesViewStyle.values,
   );
 

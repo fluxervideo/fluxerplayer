@@ -662,6 +662,41 @@ class FluxerStrings {
         'Novedades antes que nadie; pueden tener fallos',
         'New features first; they may have bugs',
       );
+
+  // Vista de Favoritos de Fluxer.
+  String favoritesCount(int n) => _t(n == 1 ? '1 título' : '$n títulos', n == 1 ? '1 title' : '$n titles');
+  String get favTabAll => _t('Todo', 'All');
+  String get favTabMovies => _t('Películas', 'Movies');
+  String get favTabSeries => _t('Series', 'Shows');
+  String get favStatusAll => _t('Todos', 'All');
+  String get favStatusPending => _t('Pendientes', 'To watch');
+  String get favStatusWatched => _t('Vistas', 'Watched');
+  String favSort(String by) => _t('Orden: $by', 'Sort: $by');
+  String get favSeeAll => _t('Ver todo', 'See all');
+  String favNextUp(String episode) => _t('Siguiente: $episode', 'Next: $episode');
+  String favRemaining(int n) => _t(
+        n == 1 ? 'Te queda 1 episodio' : 'Te quedan $n episodios',
+        n == 1 ? '1 episode left' : '$n episodes left',
+      );
+  String get favNothingPending => _t('No tienes nada pendiente en favoritos.', 'Nothing left to watch in your favorites.');
+  String get favNothingWatched => _t('Aún no has visto nada de tus favoritos.', 'You have not watched any of your favorites yet.');
+  String get favViewFluxer => _t('Vista Fluxer', 'Fluxer view');
+  String get favViewHome => _t('Vista de inicio', 'Home view');
+  String get favViewLibrary => _t('Vista de biblioteca', 'Library view');
+  String favGroup(String moonfinName) => _es
+      ? switch (moonfinName) {
+          'Movies' => 'Películas',
+          'Series' => 'Series',
+          'Episodes' => 'Episodios',
+          'People' => 'Personas',
+          'Music Videos' => 'Vídeos musicales',
+          'Albums' => 'Álbumes',
+          'Artists' => 'Artistas',
+          'Songs' => 'Canciones',
+          'Collections' => 'Colecciones',
+          _ => moonfinName,
+        }
+      : (moonfinName == 'Series' ? 'Shows' : moonfinName);
 }
 
 /// Nombre del usuario para la barra inferior: la primera palabra, recortada a

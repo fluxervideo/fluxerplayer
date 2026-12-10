@@ -187,6 +187,7 @@ enum PosterSize {
 enum FavoritesViewStyle {
   home,
   library,
+  fluxer, // FLUXER: vista propia (lib/fluxer/favorites), la de por defecto
 }
 
 enum HomeRowsStyle {

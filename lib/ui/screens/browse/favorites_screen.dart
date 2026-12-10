@@ -31,6 +31,7 @@ import '../../widgets/sliding_pill_tabs.dart';
 import '../../widgets/skeleton/skeleton_library_grid.dart';
 import '../detail/playlist_sort_filter_bar.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../fluxer/favorites/fluxer_favorites_screen.dart' show fluxerFavoritesViewOption; // FLUXER:
 import '../../util/error_message.dart';
 
 Color get _navyBackground => AppColorScheme.background;
@@ -1403,6 +1404,7 @@ class _DisplaySettingsDialogState extends State<_DisplaySettingsDialog> {
             _sectionHeader(
               AppLocalizations.of(context).favoritesSwitchViewSection,
             ),
+            fluxerFavoritesViewOption(context), // FLUXER: volver a la vista de Fluxer
             _viewStyleRadioTile(vm, FavoritesViewStyle.home, 'Home View'),
             _viewStyleRadioTile(vm, FavoritesViewStyle.library, 'Library View'),
             Divider(color: dividerColor),

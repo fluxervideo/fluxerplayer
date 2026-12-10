@@ -12,6 +12,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 
 import '../data/services/synced_fields.dart';
 import '../preference/user_preferences.dart';
+import 'favorites/fluxer_favorites_reset.dart';
 import 'hub/fluxer_hub_client.dart';
 import 'hub/fluxer_hub_rows.dart';
 import 'hub/fluxer_servers.dart';
@@ -98,6 +99,7 @@ bool fluxerIsFromHub(Map<String, dynamic> resolved) => resolved[_fromHubKey] == 
 /// filas y su estilo salen de él (fluxer_hub_rows.dart): lo que traigan los
 /// ajustes guardados no se aplica, que se guardaría como cambio del cliente.
 void fluxerApplyFromHub(Map<String, dynamic> resolved) {
+  fluxerResetFavoritesViewFromHub(resolved, GetIt.instance<PreferenceStore>());
   final band = resolved[_bandKey];
   if (band is bool) unawaited(_prefs.set(FluxerPosterInfo.showPreference, band));
   if (FluxerHubRows.active) {
