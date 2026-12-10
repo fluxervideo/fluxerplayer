@@ -548,14 +548,16 @@ class FluxerRemote {
     switch (id) {
       case 'home' || 'search' || 'favorites' || 'settings':
         return _navigate(id, null);
+      // Como el menú de la app: encima del inicio, para que «atrás» e
+      // «inicio» sigan funcionando después.
       case 'platforms':
-        router.go(FluxerPlatformsScreen.route);
+        unawaited(router.push(FluxerPlatformsScreen.route));
       case 'topics':
-        router.go(FluxerTopicsScreen.route);
+        unawaited(router.push(FluxerTopicsScreen.route));
       case 'genres':
-        router.go(Destinations.allGenres);
+        unawaited(router.push(Destinations.allGenres));
       case 'livetv':
-        router.go(Destinations.liveTvGuide);
+        unawaited(router.push(Destinations.liveTvGuide));
       case 'add_user':
         router.go('$fluxerLoginPath?add=1');
       case 'shuffle' || 'profile' || 'account':
@@ -568,7 +570,7 @@ class FluxerRemote {
         if (_libraries.isEmpty) _libraries = await _loadLibraries();
         final lib = _libraries.where((l) => 'lib:${l.serverId}:${l.id}' == id).firstOrNull;
         if (lib == null) return 'unknown';
-        router.go(libraryRoute(lib.id, lib.collectionType, lib.name, serverId: lib.serverId));
+        unawaited(router.push(libraryRoute(lib.id, lib.collectionType, lib.name, serverId: lib.serverId)));
     }
     return null;
   }
