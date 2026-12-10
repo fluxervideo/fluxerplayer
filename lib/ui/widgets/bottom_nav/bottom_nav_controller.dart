@@ -128,6 +128,8 @@ class BottomNavController extends ChangeNotifier {
   bool isAvailable(BottomNavTab tab) => switch (tab) {
         BottomNavTab.libraries => navLibraries.isNotEmpty,
         BottomNavTab.liveTv => _hasLiveTvLibrary,
+        // FLUXER: Plataformas y Temáticas no salen en modo niños.
+        BottomNavTab.fluxerPlatforms || BottomNavTab.fluxerTopics => !kidsMode,
         _ => true,
       };
 

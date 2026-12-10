@@ -270,7 +270,10 @@ final appRouter = GoRouter(
     if (getIt<UserPreferences>().get(UserPreferences.kidsModeEnabled) &&
         (path.startsWith('/admin') ||
             path.startsWith('/seerr') ||
-            path.startsWith('/live-tv'))) {
+            path.startsWith('/live-tv') ||
+            // FLUXER: Plataformas y Temáticas, tampoco en modo niños.
+            path.startsWith(FluxerPlatformsScreen.route) ||
+            path.startsWith(FluxerTopicsScreen.route))) {
       return Destinations.home;
     }
 

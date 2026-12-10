@@ -873,7 +873,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         current: _isActive(Destinations.search),
         onSelect: () => goTop(Destinations.search),
       ),
-      if (FluxerServers.activeIsFluxer) // FLUXER: «Plataformas»
+      if (FluxerServers.activeIsFluxer && !_kidsMode) // FLUXER: «Plataformas», no en modo niños
         NavEntry(
           id: 'fluxer-platforms',
           label: FluxerStrings.of(context).platforms,
@@ -881,7 +881,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           current: _isActive(FluxerPlatformsScreen.route),
           onSelect: () => goTop(FluxerPlatformsScreen.route),
         ),
-      if (FluxerTopics.available) // FLUXER: «Temáticas»
+      if (FluxerTopics.available && !_kidsMode) // FLUXER: «Temáticas», no en modo niños
         NavEntry(
           id: 'fluxer-topics',
           label: FluxerStrings.of(context).topics,
@@ -1593,7 +1593,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                     context.navigateTopLevel(Destinations.search);
                   },
                 ),
-                if (FluxerServers.activeIsFluxer) // FLUXER: «Plataformas»
+                if (FluxerServers.activeIsFluxer && !_kidsMode) // FLUXER: «Plataformas», no en modo niños
                   _SidebarItem(
                     key: const ValueKey('sidebar-fluxer-platforms'),
                     icon: Icons.subscriptions_rounded,
@@ -1610,7 +1610,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                       context.navigateTopLevel(FluxerPlatformsScreen.route);
                     },
                   ),
-                if (FluxerTopics.available) // FLUXER: «Temáticas»
+                if (FluxerTopics.available && !_kidsMode) // FLUXER: «Temáticas», no en modo niños
                   _SidebarItem(
                     key: const ValueKey('sidebar-fluxer-topics'),
                     icon: Icons.category_rounded,

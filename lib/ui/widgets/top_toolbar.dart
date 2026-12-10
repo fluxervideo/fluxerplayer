@@ -1541,7 +1541,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                 ),
               ),
               ],
-              if (FluxerServers.activeIsFluxer) ...[ // FLUXER: «Plataformas»
+              if (FluxerServers.activeIsFluxer && !_kidsMode) ...[ // FLUXER: «Plataformas», no en modo niños
                 _gap(),
                 _orderButton(
                   order: (order++).toDouble(),
@@ -1559,7 +1559,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                   ),
                 ),
               ],
-              if (FluxerTopics.available) ...[ // FLUXER: «Temáticas»
+              if (FluxerTopics.available && !_kidsMode) ...[ // FLUXER: «Temáticas», no en modo niños
                 _gap(),
                 _orderButton(
                   order: (order++).toDouble(),
