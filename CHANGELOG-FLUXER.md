@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.13 — Favoritos nuevos
+
+- Favoritos tiene una vista nueva: pestañas Todo, Películas y Series, filtros Todos, Pendientes y Vistas, y arriba los datos de lo que tienes seleccionado. Las vistas anteriores siguen en sus ajustes.
+- El equipo de Fluxer, cuando te ayuda a distancia, puede abrir tus favoritos, buscar con texto y elegir el salvapantallas.
+
 ## 1.7.0-beta.12 — Asistencia remota
 
 - Implantación de asistencia remota.
