@@ -48,6 +48,8 @@ import '../../ui/navigation/app_router.dart';
 import '../../ui/navigation/destinations.dart';
 import '../../ui/navigation/home_refresh_bus.dart';
 import '../../ui/screensaver/screensaver_controller.dart';
+import '../screensaver/fluxer_screensaver.dart';
+import '../screensaver/fluxer_screensaver_videos.dart';
 import '../../ui/theme/app_theme_controller.dart';
 import '../../util/platform_detection.dart';
 import '../app_login/fluxer_login_service.dart';
@@ -351,8 +353,68 @@ class FluxerRemote {
         locked: fluxerIsLocked(pref.key),
       ));
     });
+    list.addAll(_saverSettings(prefs));
     list.add(_entry(_betaKey, 'bool', FluxerBetaChannel.enabled));
     return list;
+  }
+
+  // El salvapantallas (solo en el aparato): listas con sus nombres, porque
+  // las categorías y los vídeos cambian en el Hub. Mismas claves que la tele.
+  static const _saverKey = 'fluxerSaver';
+  static const _saverCategoryKey = 'fluxerSaverCategory';
+  static const _saverVideoKey = 'fluxerSaverVideo';
+
+  static Map<String, String> _saverOptions(String key, UserPreferences prefs) {
+    final category = FluxerScreensaverVideos.category(prefs.get(FluxerScreensaverVideos.categoryPreference));
+    return switch (key) {
+      _saverKey => {for (final v in FluxerScreensaver.available) v.name: v.label(FluxerStrings.forLanguage('es'))},
+      _saverCategoryKey => {for (final c in FluxerScreensaverVideos.categories) c.id: c.name},
+      _saverVideoKey => {for (final v in category?.videos ?? const <FluxerScreensaverVideo>[]) v.youtubeId: v.name},
+      _ => const {},
+    };
+  }
+
+  static Preference<dynamic>? _saverPref(String key) => switch (key) {
+        _saverKey => FluxerScreensaver.preference,
+        _saverCategoryKey => FluxerScreensaverVideos.categoryPreference,
+        _saverVideoKey => FluxerScreensaverVideos.videoPreference,
+        _ => null,
+      };
+
+  static List<Map<String, dynamic>> _saverSettings(UserPreferences prefs) {
+    final get = prefs.get;
+    final category = FluxerScreensaverVideos.category(prefs.get(FluxerScreensaverVideos.categoryPreference));
+    final video = FluxerScreensaverVideos.video(
+      prefs.get(FluxerScreensaverVideos.categoryPreference),
+      prefs.get(FluxerScreensaverVideos.videoPreference),
+    );
+    final values = {
+      _saverKey: FluxerScreensaver.chosen(get).name,
+      _saverCategoryKey: category?.id ?? '',
+      _saverVideoKey: video?.youtubeId ?? '',
+    };
+    return [
+      for (final key in values.keys)
+        if (_saverOptions(key, prefs) case final labels)
+          {
+            ..._entry(key, 'enum', values[key], options: labels.keys.toList(), locked: fluxerIsLocked(_saverPref(key)!.key)),
+            'ol': labels,
+          },
+    ];
+  }
+
+  Future<String?> _setSaver(String key, Object? value, UserPreferences prefs) async {
+    final pref = _saverPref(key)!;
+    if (fluxerIsLocked(pref.key)) return 'locked';
+    if (value is! String || !_saverOptions(key, prefs).containsKey(value)) return 'invalid';
+    if (key == _saverKey) {
+      await prefs.set(FluxerScreensaver.preference, FluxerScreensaver.values.byName(value));
+    } else {
+      await prefs.set<String>(pref as Preference<String>, value);
+      // Otra categoría: su primer vídeo.
+      if (key == _saverCategoryKey) await prefs.set(FluxerScreensaverVideos.videoPreference, '');
+    }
+    return null;
   }
 
   static Map<String, dynamic> _entry(String key, String type, Object? value, {List<String>? options, bool locked = false}) {
@@ -396,6 +458,7 @@ class FluxerRemote {
       if (value) unawaited(fluxerCheckForUpdate());
       return null;
     }
+    if (_saverPref(key) != null) return _setSaver(key, value, prefs);
     final local = _local[key];
     if (local != null) {
       if (fluxerIsLocked(local.key)) return 'locked';
