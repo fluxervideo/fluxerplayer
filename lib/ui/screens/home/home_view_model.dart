@@ -18,6 +18,7 @@ import '../../../data/models/home_row.dart';
 import '../../../data/repositories/multi_server_repository.dart';
 import '../../../data/repositories/user_views_repository.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 import '../../../data/utils/latest_media_row_normalizer.dart';
 import '../../../data/services/connectivity_service.dart';
@@ -325,7 +326,39 @@ class HomeViewModel extends ChangeNotifier {
        _mediaBarViewModel = mediaBarViewModel,
        _multiServerRepo = multiServerRepo,
        _cacheStore = cacheStore ?? HomeRowCacheStore(),
-       _ownerUserId = client.userId ?? '';
+       _ownerUserId = client.userId ?? '' {
+    FluxerHomeLayout.sagaPostersChanged.addListener(_applySagaPosters); // FLUXER:
+  }
+
+  /// FLUXER: pone en las tarjetas de sagas las portadas que han cambiado en
+  /// el Hub, sin recargar la fila.
+  void _applySagaPosters() {
+    final posters = FluxerHomeLayout.sagaPostersChanged.value;
+    if (posters.isEmpty) return;
+    var changed = false;
+    final rows = [
+      for (final row in _rows)
+        row.copyWith(items: [
+          for (final item in row.items)
+            if (item.rawData['FluxerSaga'] == true &&
+                posters.containsKey(item.rawData['FluxerSagaId']) &&
+                item.rawData['FluxerSagaPoster'] != posters[item.rawData['FluxerSagaId']])
+              () {
+                changed = true;
+                final poster = posters[item.rawData['FluxerSagaId']];
+                final raw = Map<String, dynamic>.of(item.rawData);
+                poster == null ? raw.remove('FluxerSagaPoster') : raw['FluxerSagaPoster'] = poster;
+                return AggregatedItem(id: item.id, serverId: item.serverId, rawData: raw);
+              }()
+            else
+              item,
+        ]),
+    ];
+    if (!changed) return;
+    _rows = rows;
+    notifyListeners();
+    _saveRowCache();
+  }
 
   /// Whether a section whose load threw keeps what is already on screen.
   ///
@@ -3759,6 +3792,7 @@ class HomeViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    FluxerHomeLayout.sagaPostersChanged.removeListener(_applySagaPosters); // FLUXER:
     _watchingNowTimer?.cancel();
     super.dispose();
   }

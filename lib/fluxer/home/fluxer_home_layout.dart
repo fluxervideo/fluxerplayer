@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
@@ -27,13 +28,14 @@ class FluxerHomeLayout {
   static DateTime? _lastRefresh;
 
   /// Al entrar en el inicio (como mucho cada 30 s) o al abrir los ajustes
-  /// (cada minuto): lo último del Hub.
-  static Future<void> refresh({Duration minAge = const Duration(seconds: 30)}) async {
+  /// (cada minuto): lo último del Hub. Con [sagas], también las portadas de
+  /// las sagas (si no, solo cuando la lista tiene más de 10 minutos).
+  static Future<void> refresh({Duration minAge = const Duration(seconds: 30), bool sagas = false}) async {
     if (!FluxerServers.activeIsFluxer) return;
     final last = _lastRefresh;
     if (last != null && DateTime.now().difference(last) < minAge) return;
     _lastRefresh = DateTime.now();
-    await FluxerHubHome.refresh();
+    await Future.wait([FluxerHubHome.refresh(), _checkSagaPosters(force: sagas)]);
   }
 
   static Map<String, dynamic> _query(String? additionalData) {
@@ -213,18 +215,51 @@ class FluxerHomeLayout {
 
   static (DateTime, List<Map<String, dynamic>>)? _sagasCache;
 
+  /// Cuánto vale la lista de sagas antes de volver a pedirla al Hub.
+  static const _sagasMaxAge = Duration(minutes: 10);
+
+  /// Las portadas de saga que han cambiado (id → nueva, o null si ya no
+  /// tiene): el inicio las pone en sus tarjetas sin recargar la fila.
+  static final sagaPostersChanged = ValueNotifier<Map<int, String?>>(const {});
+
   static Future<List<Map<String, dynamic>>> _sagas() async {
     final cached = _sagasCache;
-    if (cached != null && DateTime.now().difference(cached.$1) < const Duration(minutes: 1)) return cached.$2;
+    if (cached != null && DateTime.now().difference(cached.$1) < _sagasMaxAge) return cached.$2;
     final list = await FluxerHubClient.instance.sagasHome().timeout(const Duration(seconds: 15));
     _sagasCache = (DateTime.now(), list);
     return list;
   }
 
+  static String? _posterOf(Map<String, dynamic> saga) =>
+      saga['poster_url'] is String && (saga['poster_url'] as String).isNotEmpty ? saga['poster_url'] as String : null;
+
+  /// Vuelve a pedir la lista de sagas (con [force], o si tiene más de 10
+  /// minutos) y avisa de las portadas que han cambiado. Solo es la lista: las
+  /// imágenes se descargan cuando cambia su dirección.
+  static Future<void> _checkSagaPosters({bool force = false}) async {
+    final before = _sagasCache;
+    if (before == null) return; // aún no se ha pedido: se pedirá al pintar la fila
+    if (!force && DateTime.now().difference(before.$1) < _sagasMaxAge) return;
+    _sagasCache = null;
+    final List<Map<String, dynamic>> after;
+    try {
+      after = await _sagas();
+    } catch (_) {
+      _sagasCache ??= before;
+      return;
+    }
+    final old = {for (final saga in before.$2) saga['id']: _posterOf(saga)};
+    final changed = <int, String?>{
+      for (final saga in after)
+        if (saga['id'] case final int id when old.containsKey(id) && old[id] != _posterOf(saga)) id: _posterOf(saga),
+    };
+    if (changed.isNotEmpty) sagaPostersChanged.value = changed;
+  }
+
   /// La portada de la saga [id] elegida en el Hub, o null.
   static Future<String?> sagaPoster(int id) async {
     try {
-      final sagas = _sagasCache?.$2 ?? await _sagas().timeout(const Duration(seconds: 4));
+      final sagas = await _sagas().timeout(const Duration(seconds: 4), onTimeout: () => _sagasCache?.$2 ?? const []);
       final poster = sagas.where((s) => s['id'] == id).firstOrNull?['poster_url'];
       return poster is String && poster.isNotEmpty ? poster : null;
     } catch (_) {
