@@ -542,6 +542,10 @@ class FluxerRemote {
         await fluxerCheckForUpdate();
       case 'wake':
         _wake();
+      case 'screensaver':
+        // El salvapantallas solo existe en las teles (Android TV, Fire TV).
+        if (!PlatformDetection.isTV || !_getIt.isRegistered<ScreensaverController>()) return 'no_screensaver';
+        _getIt<ScreensaverController>().showNow();
       case 'system':
         break;
       case 'send_logs':
