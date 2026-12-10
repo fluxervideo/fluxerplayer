@@ -19,7 +19,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart' show ThemeRegistry;
-import 'package:server_core/server_core.dart' show DeviceInfo;
+import 'package:server_core/server_core.dart' show DeviceInfo, MediaServerClient;
 
 import '../../auth/repositories/server_repository.dart';
 import '../../auth/repositories/session_repository.dart';
@@ -70,7 +70,7 @@ class FluxerRemote {
 
   /// Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha
   /// dicho (hello).
-  static const protocol = 3;
+  static const protocol = 4;
 
   /// El argumento del SendString que lleva la orden.
   static const argument = 'FluxerRemote';
@@ -164,6 +164,7 @@ class FluxerRemote {
     String? error;
     var withSystem = false;
     var withLists = false;
+    var withFavorites = false;
     try {
       switch (op) {
         case 'watch':
@@ -201,6 +202,8 @@ class FluxerRemote {
           notice.value = command['on'] == true;
         case 'screenshot':
           error = await _screenshot();
+        case 'favorites':
+          withFavorites = true;
         case 'theme':
           error = await _theme(command['theme']?.toString());
           withLists = true;
@@ -218,10 +221,10 @@ class FluxerRemote {
     }
     if (op != 'watch' && !_watched) {
       // Una orden sin nadie mirando: solo la respuesta.
-      await _send(full: false, result: {'id': ?id, 'ok': error == null, 'error': ?error});
+      await _send(full: false, favorites: withFavorites, result: {'id': ?id, 'ok': error == null, 'error': ?error});
       return;
     }
-    await _send(full: true, system: withSystem, lists: withLists, result: id == null ? null : {'id': id, 'ok': error == null, 'error': ?error});
+    await _send(full: true, system: withSystem, lists: withLists, favorites: withFavorites, result: id == null ? null : {'id': id, 'ok': error == null, 'error': ?error});
   }
 
   /// El usuario deniega el permiso de asistencia ('denied') o lo corta desde
@@ -270,7 +273,7 @@ class FluxerRemote {
     _debounce = Timer(const Duration(milliseconds: 700), () => unawaited(_send(full: true)));
   }
 
-  Future<void> _send({required bool full, bool system = false, bool lists = false, Map<String, dynamic>? result}) async {
+  Future<void> _send({required bool full, bool system = false, bool lists = false, bool favorites = false, Map<String, dynamic>? result}) async {
     final deviceId = _deviceId;
     if (deviceId == null) return;
     final route = _route;
@@ -290,6 +293,7 @@ class FluxerRemote {
       if (lists) 'accounts': _accounts(),
       if (lists) 'menu': await _menu(),
       if (system) 'system': await _system(),
+      if (favorites) 'favorites': await _favorites(),
       'result': ?result,
     });
   }
@@ -440,7 +444,10 @@ class FluxerRemote {
       case 'home':
         router.go(Destinations.home);
       case 'search':
-        unawaited(router.push(Destinations.search));
+        // Con texto, la búsqueda ya hecha (como si lo hubiera escrito).
+        final query = item?.trim() ?? '';
+        if (query.length > 100) return 'invalid';
+        unawaited(router.push(query.isEmpty ? Destinations.search : Destinations.searchWith(query)));
       case 'settings':
         unawaited(router.push(Destinations.settings));
       case 'favorites':
@@ -573,6 +580,41 @@ class FluxerRemote {
         unawaited(router.push(libraryRoute(lib.id, lib.collectionType, lib.name, serverId: lib.serverId)));
     }
     return null;
+  }
+
+  // --- Favoritos -------------------------------------------------------
+
+  static const _favoriteTypes = ['Movie', 'Series', 'Episode', 'BoxSet', 'MusicVideo', 'Video'];
+
+  /// Los favoritos de la cuenta abierta (los de la pantalla Favoritos), con
+  /// lo justo para listarlos y abrir su ficha desde el Hub.
+  Future<List<Map<String, dynamic>>> _favorites() async {
+    if (!_getIt.isRegistered<MediaServerClient>()) return const [];
+    try {
+      final response = await _getIt<MediaServerClient>().itemsApi.getItems(
+            recursive: true,
+            isFavorite: true,
+            includeItemTypes: _favoriteTypes,
+            sortBy: 'SortName',
+            sortOrder: 'Ascending',
+            limit: 300,
+            fields: 'ProductionYear',
+          );
+      return [
+        for (final raw in (response['Items'] as List? ?? const []).whereType<Map>())
+          {
+            'id': raw['Id']?.toString() ?? '',
+            'name': raw['Name']?.toString() ?? '',
+            'type': raw['Type']?.toString() ?? '',
+            'year': ?raw['ProductionYear'],
+            'series': ?raw['SeriesName']?.toString(),
+            'season': ?raw['ParentIndexNumber'],
+            'episode': ?raw['IndexNumber'],
+          },
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 
   // --- Captura, temas y cuentas ----------------------------------------
