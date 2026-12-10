@@ -10,6 +10,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/offline/connectivity_aware_media_server_client.dart';
 import '../../../data/repositories/multi_server_repository.dart';
@@ -1466,7 +1467,9 @@ class _SearchScreenState extends State<SearchScreen>
           key: _allRowKey(row),
           title: l10n.smartSearch,
           rowHeight: ratios
-              .map((ar) => widthFor(ar) / ar + 56)
+              .indexed
+              .map((e) => widthFor(e.$2) / e.$2 + 56 +
+                  _fluxerBandExtent(smartItems[e.$1].type, widthFor(e.$2), e.$2))
               .reduce((a, b) => a > b ? a : b),
           children: [
             for (var c = 0; c < smartItems.length; c++)
@@ -1519,7 +1522,10 @@ class _SearchScreenState extends State<SearchScreen>
         LibraryRow(
           key: _allRowKey(r),
           title: localizeSearchGroupTitle(group.title, l10n),
-          rowHeight: cardWidth / ar + 56,
+          rowHeight: cardWidth / ar + 56 +
+              group.items
+                  .map((i) => _fluxerBandExtent(i.type, cardWidth, ar))
+                  .fold(0.0, (a, b) => a > b ? a : b),
           children: [
             for (var c = 0; c < group.items.length; c++)
               _buildAllItemCard(
@@ -1652,6 +1658,14 @@ class _SearchScreenState extends State<SearchScreen>
     );
   }
 
+  /// FLUXER: banda de tipo y calidad bajo el póster (película, serie, episodio).
+  bool _fluxerBand(String? type) =>
+      FluxerPosterInfo.enabled && FluxerPosterInfo.appliesToType(type);
+
+  /// FLUXER: lo que crece la tarjeta con la banda (0 si no la lleva).
+  double _fluxerBandExtent(String? type, double width, double ar) =>
+      _fluxerBand(type) ? FluxerPosterBand.heightForImage(width / ar) : 0.0;
+
   // Shared card body for a library result, used by both the grid and the
   // All-tab rows; only the width, focus node, and directional handler differ.
   Widget _resultItemCard({
@@ -1678,6 +1692,7 @@ class _SearchScreenState extends State<SearchScreen>
     return MediaCard(
       // A person has no file to read labels from.
       posterBadgeItemId: item.type == 'Person' ? null : item.id,
+      fluxerInfoItemId: _fluxerBand(item.type) ? item.id : null, // FLUXER: banda bajo el póster
       title: item.name,
       subtitle: serverOnSubtitle ? serverName : _subtitle(item),
       imageUrl: _imageUrl(item, maxWidth: requestWidth),
@@ -1813,7 +1828,13 @@ class _SearchScreenState extends State<SearchScreen>
             .clamp(3, 20);
         final cellWidth = (available - (columns - 1) * spacing) / columns;
         final imageHeight = cellWidth / imageAspect;
-        final childAspectRatio = cellWidth / (imageHeight + 48);
+        // FLUXER: más el alto de la banda bajo el póster, si la lleva.
+        final band = isSeerr || isGames
+            ? 0.0
+            : _vm.results[_groupIndex(_selectedTab)].items
+                .map((i) => _fluxerBandExtent(i.type, cellWidth, imageAspect))
+                .fold(0.0, (a, b) => a > b ? a : b);
+        final childAspectRatio = cellWidth / (imageHeight + 48 + band);
 
         return GridView.builder(
           controller: _resultsScrollController,

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/services/media_server_client_factory.dart';
 import '../../../data/viewmodels/folder_browse_view_model.dart';
@@ -228,6 +229,12 @@ class _FolderBrowseScreenState extends State<FolderBrowseScreen> {
     return sidebar && !PlatformDetection.useMobileUi ? 60 : 0;
   }
 
+  /// FLUXER: banda de tipo y calidad bajo el póster (película, serie, episodio).
+  bool _hasBand(AggregatedItem item) =>
+      FluxerPosterInfo.enabled &&
+      !_vm.isNavigableFolder(item) &&
+      FluxerPosterInfo.appliesToType(item.type);
+
   @override
   Widget build(BuildContext context) => RequestInitialFocus(
         targetNode: _vm.items.isNotEmpty ? _getGridItemFocusNode(0) : _initialFocusNode,
@@ -381,8 +388,12 @@ class _FolderBrowseScreenState extends State<FolderBrowseScreen> {
         _ensureGridMetrics();
         final textScale = MediaQuery.textScalerOf(context).scale(1.0);
         final textHeight = (_anySubtitles ? 46.0 : 26.0) * textScale;
+        // FLUXER: el alto de la banda bajo el póster, si alguno la lleva.
+        final bandHeight = _vm.items.any(_hasBand)
+            ? FluxerPosterBand.heightFor(cardWidth)
+            : 0.0;
         final childAspectRatio =
-            cardWidth / (cardWidth / _minAspectRatio + textHeight);
+            cardWidth / (cardWidth / _minAspectRatio + textHeight + bandHeight);
 
         final totalCount = _vm.items.length + (_vm.hasMore ? 1 : 0);
 
@@ -433,6 +444,7 @@ class _FolderBrowseScreenState extends State<FolderBrowseScreen> {
                   isFolder && item.type != 'Series' && item.type != 'Season'
                   ? null
                   : item.id,
+              fluxerInfoItemId: _hasBand(item) ? item.id : null, // FLUXER:
               title: _vm.getItemDisplayName(item),
               subtitle: _subtitleText(item, isFolder),
               imageUrl: _imageUrl(item, maxWidth: cardWidth.toInt()),

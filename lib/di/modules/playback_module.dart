@@ -892,7 +892,10 @@ void _onItemStopped(
 Future<void> _ensureResolverForItem(dynamic item) async {
   if (item is! AggregatedItem) return;
   final factory = _getIt<MediaServerClientFactory>();
-  final client = factory.getClientIfExists(item.serverId);
+  // FLUXER: un servidor que no se reconoce es el de la sesión, como en el resto
+  // de la app; quedarse con el último usado mandaba el ítem a otro servidor.
+  final client = factory.getClientIfExists(item.serverId) ??
+      (_getIt.isRegistered<MediaServerClient>() ? _getIt<MediaServerClient>() : null);
   if (client == null) return;
   setActiveStreamResolver(client);
 }

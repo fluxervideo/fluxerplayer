@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' show Random;
 import 'dart:ui' show ImageFilter;
 import 'package:collection/collection.dart';
+import '../../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../widgets/baked_gradient.dart';
 import '../../../widgets/offline_aware_image.dart';
 import '../../../widgets/anime_marker_badge.dart';
@@ -3598,7 +3599,11 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
         final cellWidth = cellWidthWith(spacing);
         final cardRatio = aspectRatio;
         const textHeight = 44.0;
-        final cellHeight = cellWidth / cardRatio + textHeight;
+        // FLUXER: más la banda bajo el póster, si alguno la lleva.
+        final bandHeight = items.any((e) => _hasFluxerBand(e))
+            ? FluxerPosterBand.heightForImage(cellWidth / cardRatio)
+            : 0.0;
+        final cellHeight = cellWidth / cardRatio + textHeight + bandHeight;
         final childAspectRatio = cellWidth / cellHeight;
         final rowSpacing = cardExpansion
             ? MediaCard.focusGap(cellHeight, minimum: minSpacing)
@@ -3636,6 +3641,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
               final entry = items[i];
               return MediaCard(
                 posterBadgeItemId: entry.id,
+                fluxerInfoItemId: _hasFluxerBand(entry) ? entry.id : null, // FLUXER:
                 title: entry.name,
                 titleColor: titleColor,
                 focusNode: i == 0 ? (focusNode ?? _gridFirstFocusNode) : null,
@@ -3755,6 +3761,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
                     final topRow = i < columns;
                     return MediaCard(
                       posterBadgeItemId: isSeerrItem ? null : entry.id,
+                      fluxerInfoItemId: _hasFluxerBand(entry) ? entry.id : null, // FLUXER:
                       title: entry.name,
                       titleColor: titleColor,
                       imageUrl: _imageUrl(entry),
@@ -5897,3 +5904,8 @@ String getExtraCategoryLabel(String key, AppLocalizations l10n) {
       return l10n.extras;
   }
 }
+
+
+/// FLUXER: banda de tipo y calidad bajo el póster.
+bool _hasFluxerBand(AggregatedItem item) =>
+    FluxerPosterInfo.showsFor(id: item.id, serverId: item.serverId, type: item.type);

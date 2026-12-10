@@ -554,7 +554,9 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
     final spacing = MediaCard.focusGap(widget.posterWidth, minimum: wide ? 18 * s : 12);
     final columns = ((room + spacing) / (widget.posterWidth + spacing)).floor().clamp(3, 1000);
     final cardWidth = (room - spacing * (columns - 1)) / columns;
-    final cardHeight = MediaCard.layoutHeight(context, width: cardWidth, aspectRatio: aspect, hasSubtitle: true);
+    // La banda bajo el póster hace la tarjeta más alta: la fila la reserva.
+    final cardHeight = MediaCard.layoutHeight(context, width: cardWidth, aspectRatio: aspect, hasSubtitle: true) +
+        (FluxerPosterInfo.enabled ? FluxerPosterBand.heightForImage(cardWidth / aspect) : 0.0);
     final headroom =
         MediaCard.focusHeadroom(cardWidth / aspect, expansion: widget.expansion) + MediaCard.focusRingOutset;
     final imageWidth = (cardWidth * MediaQuery.devicePixelRatioOf(context)).round().clamp(200, 1400);

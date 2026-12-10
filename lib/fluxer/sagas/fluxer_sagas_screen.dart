@@ -9,6 +9,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart' hide ImageType;
 
+import '../posters/fluxer_poster_info.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../l10n/app_localizations.dart';
@@ -173,7 +174,10 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
             .floor()
             .clamp(compact ? 1 : 2, 1000);
         final cardWidth = (constraints.maxWidth - hPad * 2 - spacing * (columns - 1)) / columns;
-        final cardHeight = MediaCard.layoutHeight(context, width: cardWidth, aspectRatio: aspect, hasSubtitle: true);
+        // FLUXER: más la banda «Saga» bajo el póster, como en el inicio.
+        final band = FluxerPosterInfo.enabled;
+        final cardHeight = MediaCard.layoutHeight(context, width: cardWidth, aspectRatio: aspect, hasSubtitle: true) +
+            (band ? FluxerPosterBand.heightForImage(cardWidth / aspect) : 0.0);
         final headroom = MediaCard.focusHeadroom(cardWidth / aspect, expansion: expansion) + MediaCard.focusRingOutset;
         final dpr = MediaQuery.devicePixelRatioOf(context);
         final imageWidth = (cardWidth * dpr).round().clamp(200, 1400);
@@ -191,6 +195,7 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
             final available = (item['FluxerSagaAvailable'] as num?)?.toInt();
             final total = (item['FluxerSagaTotal'] as num?)?.toInt();
             return MediaCard(
+              fluxerInfoItemId: band ? FluxerPosterInfo.bandIdFor(item['Id'] as String, const {'FluxerSaga': true}) : null,
               title: item['Name'] as String? ?? '',
               subtitle: available != null && total != null ? strings.sagaMoviesCount(available, total) : null,
               imageUrl: _image(client, item, imageWidth),

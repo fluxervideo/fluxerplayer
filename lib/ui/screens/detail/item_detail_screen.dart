@@ -6,6 +6,7 @@ import '../../widgets/bounded_network_image.dart';
 import '../../widgets/offline_aware_image.dart';
 import '../../widgets/anime_marker_badge.dart';
 import '../../widgets/poster_badges.dart';
+import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../data/repositories/anime_marker_repository.dart';
 import '../../widgets/identify_dialog.dart';
 import '../../widgets/media_badge.dart';
@@ -406,13 +407,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     WidgetsBinding.instance.addObserver(this);
     _themeMusicService.registerDetailScreen(this);
     final factory = GetIt.instance<MediaServerClientFactory>();
-    final client = widget.serverId != null
-        ? factory.getClientIfExists(widget.serverId!) ??
-              GetIt.instance<MediaServerClient>()
-        : GetIt.instance<MediaServerClient>();
+    final known = widget.serverId != null
+        ? factory.getClientIfExists(widget.serverId!)
+        : null;
+    final client = known ?? GetIt.instance<MediaServerClient>();
     _viewModel = ItemDetailViewModel(
       itemId: widget.itemId,
-      serverId: widget.serverId,
+      // FLUXER: el servidor del que de verdad se carga, para que se reproduzca
+      // de ese mismo y no del último que usó el reproductor.
+      serverId: known != null ? widget.serverId : factory.serverIdOf(client),
       contextSeasonId: widget.contextSeasonId,
       client: client,
       mutations: ItemMutationRepository(client),
@@ -15183,8 +15186,12 @@ class DetailSimilarRow extends StatelessWidget {
         ? MediaCard.focusGap(cardWidth, minimum: baseGap)
         : baseGap;
 
+    // FLUXER: más la banda bajo el póster, si alguno la lleva.
+    final bandHeight = items.any(_hasFluxerBand)
+        ? FluxerPosterBand.heightFor(cardWidth)
+        : 0.0;
     return SizedBox(
-      height: customHeight ?? (isMobile ? 228 : 282 * desktopScale),
+      height: (customHeight ?? (isMobile ? 228 : 282 * desktopScale)) + bandHeight,
       child: ListView.separated(
         controller: scrollController,
         scrollDirection: Axis.horizontal,
@@ -15199,6 +15206,7 @@ class DetailSimilarRow extends StatelessWidget {
               item.id.startsWith('tmdb:') || item.serverId == 'seerr';
           return MediaCard(
             posterBadgeItemId: isSeerrItem ? null : item.id,
+            fluxerInfoItemId: _hasFluxerBand(item) ? item.id : null, // FLUXER:
             title: item.name,
             titleColor: titleColor,
             imageUrl: item.primaryImageTag != null
@@ -18119,9 +18127,14 @@ class FilmographyRow extends StatelessWidget {
     final cardWidth = isMobile
         ? (isEpisode ? 160.0 : 120.0)
         : cardHeight * cardAspectRatio;
+    // FLUXER: más la banda bajo el póster, si alguno la lleva.
+    final bandHeight = items.any(_hasFluxerBand)
+        ? FluxerPosterBand.heightForImage(cardWidth / cardAspectRatio)
+        : 0.0;
     final rowHeight =
         _kDetailRowTopInset +
-        (isMobile ? 240.0 : cardHeight + (56 * metadataScale));
+        (isMobile ? 240.0 : cardHeight + (56 * metadataScale)) +
+        bandHeight;
 
     return SizedBox(
       height: rowHeight,
@@ -18157,6 +18170,7 @@ class FilmographyRow extends StatelessWidget {
 
           return MediaCard(
             posterBadgeItemId: item.id,
+            fluxerInfoItemId: _hasFluxerBand(item) ? item.id : null, // FLUXER:
             title: title,
             subtitle: subtitle,
             imageUrl: item.primaryImageTag != null
@@ -19886,3 +19900,7 @@ class _NavbarRevealZone extends StatelessWidget {
     );
   }
 }
+
+/// FLUXER: banda de tipo y calidad bajo el póster.
+bool _hasFluxerBand(AggregatedItem item) =>
+    FluxerPosterInfo.showsFor(id: item.id, serverId: item.serverId, type: item.type);

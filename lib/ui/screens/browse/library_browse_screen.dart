@@ -1045,8 +1045,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     return _vm.libraryName;
   }
 
-  void _onBack() =>
-      PlatformDetection.isWeb ? context.popOrHome() : context.pop();
+  // FLUXER: sin pantalla anterior (abierta desde el menú lateral), al inicio
+  // en todas las plataformas, no solo en la web.
+  void _onBack() => context.popOrHome();
 
   LibraryHeaderModel _headerModel(BuildContext context, bool isMobile) {
     final l10n = AppLocalizations.of(context);

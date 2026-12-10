@@ -55,6 +55,11 @@ class FluxerPosterInfo {
 
   static bool appliesToType(String? type) => type == 'Movie' || type == 'Series' || type == 'Episode';
 
+  /// Si un ítem lleva la banda: película, serie o episodio de un servidor (no
+  /// de Seerr), con la banda activada.
+  static bool showsFor({required String id, String? serverId, String? type}) =>
+      enabled && serverId != 'seerr' && !id.startsWith('tmdb:') && appliesToType(type);
+
   /// Clasifica un ítem de Emby/Jellyfin con Path, Width y Height.
   static FluxerPosterInfo? fromRaw(Map raw) {
     final type = raw['Type'] as String?;

@@ -33,6 +33,7 @@ import '../../ui/widgets/skeleton/skeleton_library_grid.dart';
 import '../../ui/widgets/sliding_pill_tabs.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import '../posters/fluxer_poster_info.dart';
 import 'fluxer_favorites_view_model.dart';
 
 /// Abre la vista de Favoritos elegida en sus ajustes: la de Fluxer o una de
@@ -432,6 +433,18 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
     }
   }
 
+  /// La banda de tipo y calidad bajo el póster, como en el resto de la app.
+  bool _hasBand(String? type) => FluxerPosterInfo.enabled && FluxerPosterInfo.appliesToType(type);
+
+  /// Lo que crece la tarjeta con la banda en un grupo (la lista de pendientes
+  /// mezcla películas y series: también la lleva).
+  double _bandExtent(FavoriteTypeFilter type, double width, double aspect) {
+    final types = type.itemTypes;
+    final has = FluxerPosterInfo.enabled &&
+        (types == null ? type == FavoriteTypeFilter.watchlist : types.any(FluxerPosterInfo.appliesToType));
+    return has ? FluxerPosterBand.heightForImage(width / aspect) : 0.0;
+  }
+
   Widget _buildGroups(bool compact) {
     final scale = _scale;
     final hPad = compact ? 16.0 : 48.0 * scale;
@@ -444,7 +457,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
         final aspect = _aspectOf(group.type);
         final width = _cardWidth(aspect);
         final growth = _focusGrowth(width / aspect, compact);
-        final rowHeight = growth + 6 * scale + width / aspect + _labelHeight(group.type);
+        final rowHeight = growth + 6 * scale + width / aspect + _labelHeight(group.type) + _bandExtent(group.type, width, aspect);
         final showMore = group.total > group.items.length;
         return Padding(
           padding: EdgeInsets.only(bottom: 14 * scale),
@@ -520,7 +533,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
             crossAxisCount: columns,
             crossAxisSpacing: spacing,
             mainAxisSpacing: 14 * scale + growth,
-            childAspectRatio: cellWidth / (imageHeight + _labelHeight(type)),
+            childAspectRatio: cellWidth / (imageHeight + _labelHeight(type) + _bandExtent(type, cellWidth, aspect)),
           ),
           itemCount: items.length,
           itemBuilder: (context, i) => _card(
@@ -604,6 +617,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
             aspectRatio: aspect,
             itemType: item.type,
             posterBadgeItemId: item.id,
+            fluxerInfoItemId: _hasBand(item.type) ? item.id : null,
             animeMarkerItemId: item.id,
             focusColor: _focusColor,
             focusNode: focusNode,
