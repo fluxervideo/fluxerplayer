@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.15 — Modo niños nuevo
+
+- El modo niños tiene portada propia, páginas de series y películas pensadas para niños y un reproductor con botones grandes.
+- Cada película o serie se reproduce desde el servidor donde está.
+- La banda de tipo y calidad bajo los pósteres sale también en el buscador, Favoritos, la ficha y las sagas.
+- Volver atrás desde una biblioteca siempre funciona.
+
 ## 1.7.0-beta.14 — Fluxer Kids
 
 - Las cuentas Fluxer Kids entran siempre en modo niños, con la edad máxima que se elige en la web de Fluxer.
