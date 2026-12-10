@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 1.7.0-beta.14 — Fluxer Kids
+
+- Las cuentas Fluxer Kids entran siempre en modo niños, con la edad máxima que se elige en la web de Fluxer.
+- El modo niños tiene botones de series y películas y un teclado de letras para buscar.
+- En una cuenta Kids, cerrar sesión o cambiar de cuenta pide el PIN de adulto, que también se pone en la web.
+- El modo niños ya no se activa a mano en las demás cuentas.
+
 ## 1.7.0-beta.13 — Favoritos nuevos
 
 - Favoritos tiene una vista nueva: pestañas Todo, Películas y Series, filtros Todos, Pendientes y Vistas, y arriba los datos de lo que tienes seleccionado. Las vistas anteriores siguen en sus ajustes.
