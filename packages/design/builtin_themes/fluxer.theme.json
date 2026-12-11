@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 2,
+  "id": "fluxer",
+  "displayName": "Fluxer",
+  "description": "Fluxer",
+  "author": "Fluxer",
+  "layout": {
+    "global": {
+      "navbarPosition": "left",
+      "topNavbarStyle": "classic",
+      "sidebarStyle": "classic",
+      "homeRowsStyle": "carousel",
+      "mediaBarMode": "moonfin",
+      "detailScreenStyle": "frost",
+      "libraryStyle": "classic",
+      "musicLibraryStyle": "immersive",
+      "bookLibraryStyle": "bookstore",
+      "calendarStyle": "agenda",
+      "homeBackdropStyle": "fullScreen",
+      "detailsBackdropEnabled": true,
+      "detailsScreenBlur": "10",
+      "browsingBlur": "10",
+      "detailExpandedTabs": true,
+      "posterSize": "medium"
+    },
+    "mobile": {
+      "navbarPosition": "bottom",
+      "bottomNavbarStyle": "strip",
+      "homeRowsStyle": "v1",
+      "detailScreenStyle": "modern"
+    }
+  },
+  "colors": {
+    "background": "#FF030617",
+    "onBackground": "#FFF1F0FF",
+    "surface": "#FF070914",
+    "onSurface": "#FFF1F0FF",
+    "surfaceVariant": "#FF141634",
+    "scrim": "#CC02030C",
+    "accent": "#FF7B6BFF",
+    "onAccent": "#FFFFFFFF",
+    "buttonNormal": "#FF17193A",
+    "buttonFocused": "#FF7B6BFF",
+    "buttonDisabled": "#FF0E1026",
+    "buttonActive": "#FF7B6BFF",
+    "onButtonNormal": "#FFF1F0FF",
+    "onButtonFocused": "#FFFFFFFF",
+    "onButtonDisabled": "#FF5C6078",
+    "inputBackground": "#FF09090B",
+    "inputFocused": "#FF11132A",
+    "inputBorder": "#FF2A2C45",
+    "inputBorderFocused": "#FF8B7CF8",
+    "rangeTrack": "#FF24264A",
+    "rangeProgress": "#FF7B6BFF",
+    "rangeThumb": "#FFA99BFF",
+    "seekbarBuffered": "#805F5A9E",
+    "badgeBackground": "#FF645FFF",
+    "onBadge": "#FFFFFFFF",
+    "badgeUnplayed": "#FF7B6BFF",
+    "badgeWatched": "#FF22C55E",
+    "recordingActive": "#FFEF4444",
+    "recordingScheduled": "#FFF59E0B",
+    "error": "#FFEF4444",
+    "card": "#FF0B0D1C",
+    "accentSecondary": "#FF8C52FF"
+  },
+  "borders": {
+    "cardBorder": {
+      "color": "#00000000",
+      "width": 1.0
+    },
+    "chipBorder": {
+      "color": "#668C7CF8",
+      "width": 1.0
+    },
+    "focusBorder": {
+      "color": "#FFA99BFF",
+      "width": 2.0
+    },
+    "cardRadius": 8.0,
+    "chipRadius": 999.0,
+    "chipBackground": "#1F8C52FF",
+    "focusGlow": [
+      {
+        "color": "#66A99BFF",
+        "blurRadius": 12.0,
+        "spreadRadius": 0.0,
+        "offsetX": 0.0,
+        "offsetY": 0.0
+      }
+    ]
+  },
+  "semantic": {
+    "statusAvailable": "#FF22C55E",
+    "statusRequested": "#FF9333EA",
+    "statusPending": "#FFEAB308",
+    "statusDownloading": "#FF6366F1",
+    "statusError": "#FFEF4444",
+    "mediaTypeBadgeMovie": "#FF3B82F6",
+    "mediaTypeBadgeShow": "#FF8B5CF6"
+  },
+  "book": {
+    "background": "#FF0F182A",
+    "accent": "#FF32B9E8",
+    "mutedText": "#FF9EDBFF",
+    "primaryText": "#FFDCEFFF",
+    "sectionTitle": "#FFFFE6C3",
+    "divider": "#223E5F82",
+    "placeholder": "#FF2C77B7",
+    "shadow": "#24000000",
+    "gradientTop": "#FF18263D",
+    "gradientBottom": "#FF0B1424",
+    "inactiveChip": "#556388A8",
+    "placeholderPalette": [
+      "#FF1A5C9A",
+      "#FF2E7D32",
+      "#FF6A1B9A",
+      "#FF00695C",
+      "#FFC62828",
+      "#FF4527A0",
+      "#FF558B2F",
+      "#FF283593",
+      "#FF4E342E",
+      "#FF00838F"
+    ]
+  }
+}

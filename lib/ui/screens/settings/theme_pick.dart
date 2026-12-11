@@ -9,7 +9,9 @@ import '../../../fluxer/theme/fluxer_my_theme.dart'; // FLUXER: «Mi tema»
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/user_preferences.dart';
 import '../../theme/app_theme_controller.dart';
+import '../detail/layout/detail_layout.dart';
 import '../../widgets/adaptive/adaptive_dialog.dart';
+import '../../widgets/mediabar/media_bar_layout.dart';
 import '../../widgets/overlay_sheet.dart';
 
 /// Picks [themeId] from a theme screen. A theme with its own layout then
@@ -26,8 +28,21 @@ Future<void> pickTheme(BuildContext context, String themeId) async {
 
   final sync = GetIt.instance<PluginSyncService>();
   final changes = sync.themeLayoutChanges(spec.layout);
-  if (changes.isEmpty) return;
-  final labels = changes.keys.map((key) => _layoutLabel(l10n, key));
+  final takesScreens = !GetIt.instance<UserPreferences>().get(
+    UserPreferences.themeScreenLayouts,
+  );
+  final details =
+      takesScreens &&
+      (detailsScreen.layoutIn(spec) != null ||
+          personScreen.layoutIn(spec) != null);
+  final mediaBar = takesScreens && mediaBarScreen.layoutIn(spec) != null;
+  final screens = details || mediaBar;
+  if (changes.isEmpty && !screens) return;
+  final labels = [
+    for (final key in changes.keys) _layoutLabel(l10n, key),
+    if (details) l10n.themeLayoutScreens,
+    if (mediaBar) l10n.themeLayoutMediaBar,
+  ];
   final useLayout = await showFocusRestoringDialog<bool>(
     context: context,
     builder: (_) => _ThemeChoiceDialog(
@@ -37,7 +52,18 @@ Future<void> pickTheme(BuildContext context, String themeId) async {
       confirmLabel: l10n.themeLayoutUse,
     ),
   );
-  if (useLayout == true) await sync.applyThemeLayout(changes);
+  if (useLayout == true) {
+    await sync.applyThemeLayout(changes, screens: screens);
+    // The restore tile comes in above and can push what was picked from out
+    // of view.
+    await WidgetsBinding.instance.endOfFrame;
+    if (context.mounted) {
+      await Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    }
+  }
 }
 
 /// Draws [spec] without saving or pushing it, under a Keep and Revert bar.
