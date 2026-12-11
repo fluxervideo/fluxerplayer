@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.8.0-beta.1 — Más ayuda a distancia
+
+- Si nos pides ayuda, el equipo de Fluxer puede abrirte la recarga de saldo, poner lo que quieras ver, actualizar la app y más.
+- Al entrar con correo y contraseña, el teclado ya no tapa la pantalla nada más abrirlo.
+- Mejoras en el modo niños.
+
 ## 1.7.0 — Fluxer Kids, Favoritos y ayuda a distancia
 
 - Las cuentas Fluxer Kids tienen un modo niños propio, con portada, páginas y reproductor pensados para niños; la edad máxima y el PIN de adulto se eligen en la web de Fluxer.
