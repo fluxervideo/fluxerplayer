@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonfin/data/models/media_bar_slide_item.dart';
@@ -53,5 +54,26 @@ void main() {
     await tester.tap(find.text(_items[0].title).last);
     await tester.tap(find.byIcon(Icons.play_arrow_rounded));
     expect(done, ['select 2', 'open 0', 'play 0']);
+  });
+
+  testWidgets('con el ratón encima un momento, el póster se elige como con el mando', (tester) async {
+    tester.view.physicalSize = const Size(1280, 560);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final done = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: FluxerSliderView(items: _items, index: 0, onSelect: (i) => done.add('select $i')),
+      ),
+    ));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    // De pasada no elige.
+    await mouse.moveTo(tester.getCenter(find.text(_items[3].title)));
+    await tester.pump(const Duration(milliseconds: 100));
+    await mouse.moveTo(tester.getCenter(find.text(_items[2].title)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(done, ['select 2']);
   });
 }

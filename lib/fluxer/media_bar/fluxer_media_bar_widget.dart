@@ -64,6 +64,8 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
   int _lastMove = 0;
   String? _currentId;
   bool _focused = false;
+  // Con el ratón encima no pasa sola (cambiaría lo que se está mirando).
+  bool _pointerIn = false;
   DateTime? _selectDown;
   double _drag = 0;
   FluxerSliderSpot _spot = FluxerSliderSpot.posters;
@@ -144,7 +146,7 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
     _lastAuto = auto;
     _lastInterval = interval;
     // En los botones no cambia sola: se abriría otra.
-    if (widget.externallyPaused || !auto || _spot != FluxerSliderSpot.posters) return;
+    if (widget.externallyPaused || _pointerIn || !auto || _spot != FluxerSliderSpot.posters) return;
     _advance = Timer.periodic(Duration(milliseconds: interval), (_) => _step(1));
   }
 
@@ -293,7 +295,16 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
     }
     final sidebar = !PlatformDetection.useMobileUi &&
         widget.prefs.get(UserPreferences.navbarPosition) == NavbarPosition.left;
-    return SizedBox(
+    return MouseRegion(
+      onEnter: (_) {
+        _pointerIn = true;
+        _startAdvance();
+      },
+      onExit: (_) {
+        _pointerIn = false;
+        _startAdvance();
+      },
+      child: SizedBox(
       height: widget.height,
       child: Focus(
         focusNode: widget.focusNode,
@@ -341,6 +352,7 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
             onMove: _move,
           ),
         ),
+      ),
       ),
     );
   }

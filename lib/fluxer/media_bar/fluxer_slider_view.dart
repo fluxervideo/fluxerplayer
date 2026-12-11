@@ -3,6 +3,7 @@
 // destacados. Con los colores del tema. Aquí, lo que se ve; el mando, el ratón
 // y el paso solo, en fluxer_media_bar_widget.dart.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -454,8 +455,9 @@ class _Strip extends StatefulWidget {
 
 class _StripState extends State<_Strip> {
   final _scroll = ScrollController();
-  // La que tiene el ratón encima.
+  // La que tiene el ratón encima; pasado un momento se elige, como con el mando.
   int? _hover;
+  Timer? _hoverSelect;
 
   @override
   void didUpdateWidget(_Strip old) {
@@ -473,12 +475,29 @@ class _StripState extends State<_Strip> {
 
   @override
   void dispose() {
+    _hoverSelect?.cancel();
     _scroll.dispose();
     super.dispose();
   }
 
+  void _hoverEnter(int i) {
+    setState(() => _hover = i);
+    _hoverSelect?.cancel();
+    if (i == widget.index || widget.onSelect == null) return;
+    _hoverSelect = Timer(const Duration(milliseconds: 200), () {
+      if (mounted && _hover == i) widget.onSelect!(i);
+    });
+  }
+
+  void _hoverExit(int i) {
+    if (_hover != i) return;
+    _hoverSelect?.cancel();
+    setState(() => _hover = null);
+  }
+
   void _reveal() {
-    if (!mounted || !_scroll.hasClients) return;
+    // Con el ratón encima la tira no se mueve: si no, quedaría encima de otra.
+    if (!mounted || !_scroll.hasClients || _hover != null) return;
     // La anterior también se ve.
     final target = ((widget.index - 1) * (widget.width + widget.gap)).clamp(0.0, _scroll.position.maxScrollExtent);
     if ((target - _scroll.offset).abs() < 1) return;
@@ -531,10 +550,8 @@ class _StripState extends State<_Strip> {
       label: item.title,
       child: MouseRegion(
         cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = i),
-        onExit: (_) {
-          if (_hover == i) setState(() => _hover = null);
-        },
+        onEnter: (_) => _hoverEnter(i),
+        onExit: (_) => _hoverExit(i),
         child: GestureDetector(
           onTap: onTap,
           child: AnimatedScale(
