@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 1.8.0-beta.4 — Foco más claro
+
+- Al desplegar las bibliotecas en la barra lateral, el foco se queda en Bibliotecas.
+- Con ratón y teclado ya no salen dos marcos a la vez.
+- En los destacados de la portada, el ratón marca el póster que tiene encima.
+
 ## 1.8.0-beta.3 — Barra lateral
 
 - Al desplegar las bibliotecas, la opción marcada se ve siempre en la barra lateral.
