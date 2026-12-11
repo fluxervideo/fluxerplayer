@@ -35,6 +35,7 @@ import '../../playback/media_browse_service.dart';
 import '../../ui/widgets/app_update_dialog.dart';
 import '../app_login/fluxer_profiles_screen.dart';
 import '../hub/fluxer_companions.dart';
+import '../hub/fluxer_install.dart';
 import '../hub/fluxer_recharge_screen.dart';
 import '../hub/fluxer_report_dialog.dart';
 import '../hub/fluxer_speed_test_screen.dart';
@@ -87,7 +88,7 @@ class FluxerRemote {
 
   /// Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha
   /// dicho (hello).
-  static const protocol = 5;
+  static const protocol = 6;
 
   /// El argumento del SendString que lleva la orden.
   static const argument = 'FluxerRemote';
@@ -323,7 +324,13 @@ class FluxerRemote {
     if (deviceId == null) return;
     final route = _route;
     _lastRoute = route;
-    await FluxerHubClient.instance.remote('state', {
+    // Sin sesión (protocolo 6): por la instalación, sin lo que es de la cuenta.
+    final anonymous = _anonymous;
+    if (anonymous) {
+      lists = false;
+      favorites = false;
+    }
+    await _post('state', {
       'device_id': deviceId,
       'protocol': protocol,
       'app_version': fluxerVersion,
@@ -357,6 +364,17 @@ class FluxerRemote {
   }
 
   static String get _platform => kIsWeb ? 'web' : Platform.operatingSystem;
+
+  /// Sin sesión abierta: el Hub maneja la app por su instalación.
+  bool get _anonymous => FluxerHubClient.activeOwner == null;
+
+  /// Al Hub: con sesión, por la cuenta; sin ella, por la instalación.
+  Future<bool> _post(String path, Map<String, dynamic> body) => _anonymous
+      ? FluxerInstall.instance.post(path, Map.of(body)..remove('device_id'))
+      : FluxerHubClient.instance.remote(path, body);
+
+  /// Móvil, ordenador o tele (también para el alta de la instalación).
+  String get uiProfile => _ui;
 
   String get _ui {
     final profile = _getIt.isRegistered<PluginSyncService>() ? _getIt<PluginSyncService>().currentDeviceProfile : null;
@@ -602,7 +620,7 @@ class FluxerRemote {
       case 'send_logs':
         final deviceId = _deviceId;
         if (deviceId == null || !_getIt.isRegistered<LogService>()) return 'failed';
-        final ok = await FluxerHubClient.instance.remote('logs', {
+        final ok = await _post('logs', {
           'device_id': deviceId,
           'log': _getIt<LogService>().exportText(maxEntries: 2000),
         });
@@ -756,7 +774,7 @@ class FluxerRemote {
       data = null;
     }
     if (data == null) return 'too_big';
-    final ok = await FluxerHubClient.instance.remote('screenshot', {'device_id': deviceId, 'mime': 'image/png', 'data': data});
+    final ok = await _post('screenshot', {'device_id': deviceId, 'mime': 'image/png', 'data': data});
     return ok ? null : 'failed';
   }
 

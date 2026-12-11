@@ -20,6 +20,7 @@ import '../../ui/widgets/sign_in_qr_code.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_features.dart';
 import '../fluxer_strings.dart';
+import '../hub/fluxer_install.dart';
 import 'fluxer_desktop_login.dart';
 import 'fluxer_mobile_login.dart';
 import 'fluxer_tv_login.dart';
@@ -56,6 +57,8 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
   void initState() {
     super.initState();
     _requestCode();
+    // Sin sesión: el Hub lo sabe y puede manejar la app (y darle entrada).
+    if (!_relink) unawaited(FluxerInstall.instance.signedOut());
   }
 
   bool get _relink => widget.relinkUser != null;
@@ -400,6 +403,37 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // El código de la instalación, pequeño y casi invisible en una esquina:
+    // solo para dictarlo si el soporte lo pide.
+    return Stack(
+      children: [
+        Positioned.fill(child: _buildLayout(context)),
+        Positioned(
+          right: 10,
+          bottom: 6,
+          child: IgnorePointer(
+            child: ValueListenableBuilder<String?>(
+              valueListenable: FluxerInstall.instance.code,
+              builder: (context, code, _) => code == null
+                  ? const SizedBox.shrink()
+                  : Text(
+                      code,
+                      style: TextStyle(
+                        fontSize: 10,
+                        letterSpacing: 1,
+                        color: Colors.white.withValues(alpha: 0.22),
+                        decoration: TextDecoration.none,
+                        fontWeight: FontWeight.normal,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLayout(BuildContext context) {
     if (_isDesktopLayout) return _buildDesktop(context);
     if (_isTvLayout) return _buildTv(context);
     if (_isPhoneOrTabletLayout) return _buildPhoneOrTablet(context);

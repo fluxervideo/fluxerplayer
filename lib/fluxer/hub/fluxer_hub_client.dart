@@ -10,6 +10,7 @@ import '../fluxer_build_info.dart';
 import '../fluxer_config.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
+import 'fluxer_install.dart';
 import '../widgets/fluxer_row_title.dart';
 
 class FluxerHubClient {
@@ -629,7 +630,8 @@ class FluxerHubClient {
     final current = await _tokenOf(owner);
     if (current == null) return null;
     try {
-      return await send(Options(headers: {'X-App-Token': current}));
+      // Con las cabeceras de la instalación, el Hub la une a esta cuenta.
+      return await send(Options(headers: {'X-App-Token': current, ...FluxerInstall.instance.headers}));
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
         await _clearTokenOf(owner);

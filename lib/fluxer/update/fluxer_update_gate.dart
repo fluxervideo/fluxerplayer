@@ -18,6 +18,7 @@ import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_events.dart';
+import '../hub/fluxer_install.dart';
 import 'fluxer_android_update.dart';
 import 'fluxer_background_update.dart';
 import 'fluxer_beta_channel.dart';
@@ -119,6 +120,7 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
   }
 
   Future<void> _check() async {
+    unawaited(FluxerInstall.instance.report()); // la instalación, al Hub (el usuario no ve nada)
     try {
       if (!GetIt.instance.isRegistered<AppUpdateService>()) return;
       await FluxerBackgroundUpdate.cleanOld();

@@ -19,6 +19,8 @@ import '../../data/services/socket_handler.dart';
 import '../../data/services/websocket_message_parser.dart';
 import '../fluxer_config.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../hub/fluxer_install.dart';
+import 'fluxer_remote.dart';
 
 class FluxerDirect with WidgetsBindingObserver {
   FluxerDirect._();
@@ -59,6 +61,9 @@ class FluxerDirect with WidgetsBindingObserver {
     _attempt = 0;
     _connect();
   }
+
+  /// Conectada sin sesión, por el canal de la instalación (fluxer_install.dart).
+  bool get isAnonymous => _key != null && _owner == null;
 
   void stop() {
     _key = null;
@@ -157,7 +162,10 @@ class FluxerDirect with WidgetsBindingObserver {
   Future<void> _subscribe(String socketId) async {
     final deviceId = _deviceId;
     if (deviceId == null) return;
-    final res = await FluxerHubClient.instance.remoteJson('channel', {'device_id': deviceId, 'socket_id': socketId});
+    // Sin sesión, el canal de la instalación; con ella, el de la cuenta y el aparato.
+    final res = _owner == null
+        ? await FluxerInstall.instance.postJson('channel', {'socket_id': socketId})
+        : await FluxerHubClient.instance.remoteJson('channel', {'device_id': deviceId, 'socket_id': socketId});
     final channel = res?['channel']?.toString();
     final auth = res?['auth']?.toString();
     if (channel == null || auth == null) {
@@ -170,6 +178,16 @@ class FluxerDirect with WidgetsBindingObserver {
 
   Future<void> _command(Map<String, dynamic> json) async {
     if (!_allowed.contains(json['MessageType'])) return;
+    if (_owner == null) {
+      // Sin sesión no hay socket del servidor: solo las órdenes de Fluxer.
+      final data = json['Data'];
+      final args = data is Map ? data['Arguments'] : null;
+      final raw = args is Map ? args[FluxerRemote.argument] : null;
+      if (json['MessageType'] == 'GeneralCommand' && data is Map && data['Name'] == 'SendString' && raw is String) {
+        await FluxerRemote.instance.handle(raw);
+      }
+      return;
+    }
     final message = WebSocketMessageParser.parseJson(json);
     if (message == null) return;
     final getIt = GetIt.instance;

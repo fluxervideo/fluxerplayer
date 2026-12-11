@@ -343,6 +343,10 @@ class FluxerLoginService {
 
   // Igual que buildServerAuthorizationHeader (packages/server_core,
   // auth_header.dart): Emby recibe estos valores ya limpiados.
+  /// Los datos del aparato como los ve Emby (también para el alta de la
+  /// instalación, fluxer_install.dart: el Hub le da entrada con ellos).
+  static String deviceField(String value, int max) => _clamp(_sanitize(value), max);
+
   static String _sanitize(String value) {
     final asciiOnly = value.replaceAll(RegExp(r'[^\x20-\x7E]'), ' ');
     final noQuotes = asciiOnly
