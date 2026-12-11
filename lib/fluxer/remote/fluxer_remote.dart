@@ -76,6 +76,7 @@ import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_servers.dart';
 import 'fluxer_assist_dialogs.dart';
 import 'fluxer_direct.dart';
+import 'fluxer_live.dart';
 import '../theme/fluxer_my_theme.dart';
 import '../theme/fluxer_saved_themes.dart';
 import '../update/fluxer_beta_channel.dart';
@@ -88,7 +89,7 @@ class FluxerRemote {
 
   /// Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha
   /// dicho (hello).
-  static const protocol = 6;
+  static const protocol = 7;
 
   /// El argumento del SendString que lleva la orden.
   static const argument = 'FluxerRemote';
@@ -221,6 +222,8 @@ class FluxerRemote {
           notice.value = command['on'] == true;
         case 'screenshot':
           error = await _screenshot();
+        case 'live':
+          error = _live(command['on'] == true, command['ttl'] is int ? command['ttl'] as int : 45);
         case 'favorites':
           withFavorites = true;
         case 'theme':
@@ -776,6 +779,24 @@ class FluxerRemote {
     if (data == null) return 'too_big';
     final ok = await _post('screenshot', {'device_id': deviceId, 'mime': 'image/png', 'data': data});
     return ok ? null : 'failed';
+  }
+
+  /// El directo: imágenes pequeñas mientras el Hub lo renueve.
+  String? _live(bool on, int ttl) {
+    final deviceId = _deviceId;
+    if (!on) {
+      FluxerLive.instance.stop();
+      return null;
+    }
+    if (deviceId == null) return 'failed';
+    FluxerLive.instance.start(
+      ttl: ttl,
+      captureKey: captureKey,
+      send: (jpeg) => _anonymous
+          ? FluxerInstall.instance.postBytes('live', jpeg)
+          : FluxerHubClient.instance.remoteBytes('live', jpeg, deviceId),
+    );
+    return null;
   }
 
   String? get _currentTheme {

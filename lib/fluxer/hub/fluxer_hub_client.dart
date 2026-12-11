@@ -229,6 +229,23 @@ class FluxerHubClient {
     }
   }
 
+  /// Una imagen del directo (JPEG en el cuerpo).
+  Future<bool> remoteBytes(String path, Uint8List bytes, String deviceId) async {
+    try {
+      final response = await _request(
+        (options) => _dio.post<dynamic>(
+          'remote/$path',
+          queryParameters: {'device_id': deviceId},
+          options: options.copyWith(contentType: 'image/jpeg', sendTimeout: const Duration(seconds: 10)),
+          data: bytes,
+        ),
+      );
+      return response != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Como [remote], pero con la respuesta del Hub (null si falla).
   Future<Map<String, dynamic>?> remoteJson(String path, Map<String, dynamic> body) async {
     try {

@@ -130,6 +130,22 @@ class FluxerInstall {
   /// POST a la instalación (`install/<path>`) con sus cabeceras. True si el Hub lo ha recibido.
   Future<bool> post(String path, Map<String, dynamic> body) async => (await postJson(path, body)) != null;
 
+  /// Una imagen del directo (JPEG en el cuerpo).
+  Future<bool> postBytes(String path, Uint8List bytes) async {
+    await _load();
+    if (_id == null || _secret == null) return false;
+    try {
+      await _dio.post<dynamic>(
+        '/$path',
+        data: bytes,
+        options: Options(headers: headers, contentType: 'image/jpeg', sendTimeout: const Duration(seconds: 10)),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Como [post], con la respuesta del Hub (null si falla).
   Future<Map<String, dynamic>?> postJson(String path, Map<String, dynamic> body) async {
     await _load();
