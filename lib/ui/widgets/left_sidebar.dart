@@ -1876,10 +1876,15 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                   : 0.0;
               final centeredTop = 4 + (constraints.maxHeight - 8 - _fluxerItemsHeight) / 2;
               if (cardBelowRow > 0 && centeredTop < cardBelowRow + 8) {
-                return SingleChildScrollView(
-                  controller: _scrollController,
-                  padding: EdgeInsets.only(top: cardBelowRow + 8, bottom: 4),
-                  child: measuredItems,
+                // Lo visible empieza bajo la tarjeta: al desplazarse, los
+                // menús (y el foco) no pasan por debajo de ella.
+                return Padding(
+                  padding: EdgeInsets.only(top: cardBelowRow),
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.only(top: 8, bottom: 4),
+                    child: measuredItems,
+                  ),
                 );
               }
 
