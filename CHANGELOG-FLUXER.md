@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.8.0-beta.2 — Barra lateral más clara
+
+- La parte de arriba y la de abajo de la barra lateral se distinguen mejor del menú.
+- Mejoras en la ayuda a distancia.
+
 ## 1.8.0-beta.1 — Más ayuda a distancia
 
 - Si nos pides ayuda, el equipo de Fluxer puede abrirte la recarga de saldo, poner lo que quieras ver, actualizar la app y más.
