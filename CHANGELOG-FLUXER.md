@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 1.8.0-beta.3 — Barra lateral
+
+- Al desplegar las bibliotecas, la opción marcada se ve siempre en la barra lateral.
+
 ## 1.8.0-beta.2 — Barra lateral más clara
 
 - La parte de arriba y la de abajo de la barra lateral se distinguen mejor del menú.
