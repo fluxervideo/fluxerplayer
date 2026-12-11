@@ -7,6 +7,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../data/services/storage_path_service.dart';
 import '../../../data/services/theme_store_service.dart';
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/platform_detection.dart';
@@ -300,16 +301,32 @@ class _ThemeStoreScreenState extends State<ThemeStoreScreen> {
                           ),
                         ),
                       ),
-                    for (final (i, entry) in _catalog.indexed)
+                    for (final (i, entry) in _catalog.indexed) ...[
+                      // FLUXER: los exclusivos de Fluxer, con su título, y debajo los demás.
+                      if (_catalog.first.fluxer && (i == 0 || entry.fluxer != _catalog[i - 1].fluxer))
+                        _fluxerSection(context, entry.fluxer, first: i == 0),
                       _buildEntry(
                         context,
                         i,
                         entry,
                         savedIds.contains(_themeIdOf(entry)),
                       ),
+                    ],
                   ],
                 ),
         ),
+      ),
+    );
+  }
+
+  // FLUXER: título de cada parte de la tienda.
+  Widget _fluxerSection(BuildContext context, bool fluxer, {required bool first}) {
+    final s = FluxerStrings.of(context);
+    return Padding(
+      padding: EdgeInsets.only(top: first ? 0 : 16, bottom: 8),
+      child: Text(
+        fluxer ? s.themeStoreFluxer : s.themeStoreMore,
+        style: Theme.of(context).textTheme.titleMedium,
       ),
     );
   }

@@ -38,14 +38,19 @@ class _CatalogAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    requested.add(options.uri.path.split('/main/').last);
+    // FLUXER: los exclusivos de Fluxer van al Hub: «hub:<ruta>», fuera de [requested].
+    final hub = options.uri.host == 'hub.fluxer.video';
+    final key = hub
+        ? 'hub:${options.uri.path.split('/api/app/themes/').last}'
+        : options.uri.path.split('/main/').last;
+    if (!hub) requested.add(key);
     if (offline) {
       throw DioException.connectionError(
         requestOptions: options,
         reason: 'offline',
       );
     }
-    final body = files[options.uri.path.split('/main/').last];
+    final body = files[key];
     if (body == null) return ResponseBody.fromString('', 404);
     return ResponseBody.fromString(jsonEncode(body), 200);
   }
@@ -196,6 +201,37 @@ void main() {
       expect(entries.single.id, 'old');
       expect(entries.single.swatch, isEmpty);
       expect(catalog.requested, ['index-v2.json', 'index.json']);
+    });
+
+    // FLUXER:
+    test('puts the Fluxer exclusives first and reads their files from the hub', () async {
+      catalog.files['hub:index-v2.json'] = {
+        'schemaVersion': 2,
+        'themes': [
+          {'id': 'noche', 'displayName': 'Noche', 'file': 'fluxer/noche.theme.json'},
+          {'id': 'fuera', 'displayName': 'Fuera', 'file': 'themes/fuera.theme.json'},
+        ],
+      };
+      catalog.files['index-v2.json'] = {
+        'schemaVersion': 2,
+        'themes': [
+          {'id': 'midnight', 'displayName': 'Midnight', 'file': 'themes/midnight.theme.json'},
+        ],
+      };
+      catalog.files['hub:fluxer/noche.theme.json'] = {
+        ...ThemeRegistry.availableThemes['moonfin']!.toJson(),
+        'id': 'noche',
+        'displayName': 'Noche',
+      };
+
+      final entries = await service.fetchCatalog();
+      expect(entries.map((e) => (e.id, e.fluxer)), [('noche', true), ('midnight', false)]);
+      expect((await service.fetchThemeSpec('fluxer/noche.theme.json')).id, 'noche');
+
+      catalog.files.remove('index-v2.json');
+      catalog.files.remove('index.json');
+      catalog.offline = false;
+      expect((await service.fetchCatalog()).map((e) => e.id), ['noche']);
     });
 
     test('drops an entry whose file leaves the catalog', () async {

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../fluxer/theme/fluxer_theme_store.dart'; // FLUXER:
 import 'storage_path_service.dart';
 
 class ThemeStoreCatalogEntry {
@@ -20,17 +21,22 @@ class ThemeStoreCatalogEntry {
   /// Empty for a version 1 catalog.
   final List<Color> swatch;
 
+  /// FLUXER: un tema exclusivo de Fluxer (del Hub), que va arriba.
+  final bool fluxer;
+
   const ThemeStoreCatalogEntry({
     required this.id,
     required this.displayName,
     this.description,
     required this.file,
     this.swatch = const [],
+    this.fluxer = false,
   });
 
-  factory ThemeStoreCatalogEntry.fromJson(Map<dynamic, dynamic> entry) {
+  factory ThemeStoreCatalogEntry.fromJson(Map<dynamic, dynamic> entry, {bool fluxer = false}) {
     final swatch = entry['swatch'];
     return ThemeStoreCatalogEntry(
+      fluxer: fluxer, // FLUXER:
       id: entry['id']?.toString() ?? '',
       displayName:
           entry['displayName']?.toString() ?? entry['id']?.toString() ?? '',
@@ -70,8 +76,39 @@ class ThemeStoreService {
   /// can't point the app anywhere else on the host.
   static final _catalogFile = RegExp(r'^(themes|v1)/[a-z0-9_-]+\.theme\.json$');
 
-  /// Reads `index-v2.json`, or `index.json` when the catalog has no v2 index.
+  /// FLUXER: los exclusivos de Fluxer primero; sin la tienda normal, solo ellos.
   Future<List<ThemeStoreCatalogEntry>> fetchCatalog() async {
+    final fluxer = await _fetchFluxerIndex();
+    List<ThemeStoreCatalogEntry> rest;
+    try {
+      rest = await _fetchMoonfinCatalog();
+    } catch (_) {
+      if (fluxer.isEmpty) rethrow;
+      rest = const [];
+    }
+    final ids = {for (final e in fluxer) e.id};
+    return [...fluxer, ...rest.where((e) => !ids.contains(e.id))];
+  }
+
+  // FLUXER: la lista del Hub; vacía si no contesta.
+  Future<List<ThemeStoreCatalogEntry>> _fetchFluxerIndex() async {
+    try {
+      final response = await _http.get<String>(FluxerThemeStore.index);
+      final decoded = jsonDecode(response.data ?? '{}');
+      final themes = decoded is Map ? decoded['themes'] : null;
+      if (themes is! List) return const [];
+      return themes
+          .whereType<Map>()
+          .map((e) => ThemeStoreCatalogEntry.fromJson(e, fluxer: true))
+          .where((e) => e.id.isNotEmpty && FluxerThemeStore.isFluxerFile(e.file))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Reads `index-v2.json`, or `index.json` when the catalog has no v2 index.
+  Future<List<ThemeStoreCatalogEntry>> _fetchMoonfinCatalog() async {
     try {
       return await _fetchIndex('index-v2.json');
     } on DioException catch (e) {
@@ -96,7 +133,9 @@ class ThemeStoreService {
   /// [FormatException] on a malformed theme and [DioException] when the
   /// catalog can't be reached.
   Future<ThemeSpec> fetchThemeSpec(String file) async {
-    final response = await _http.get<String>('$_baseUrl$file');
+    final response = await _http.get<String>(
+      FluxerThemeStore.isFluxerFile(file) ? FluxerThemeStore.url(file) : '$_baseUrl$file', // FLUXER:
+    );
     final decoded = jsonDecode(response.data ?? '');
     if (decoded is! Map) {
       throw const ThemeSpecParseException('Theme must be a JSON object.');
