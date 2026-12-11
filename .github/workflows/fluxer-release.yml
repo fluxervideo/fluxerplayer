@@ -29,9 +29,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+      # Flutter con git: flutter-action falla en algunas máquinas Windows (sin unzip).
+      - name: Set up Flutter
+        shell: pwsh
+        run: |
+          git clone https://github.com/flutter/flutter.git --branch $env:FLUTTER_VERSION --depth 1 C:\flutter
+          echo "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Flutter version
+        run: flutter --version
 
       # Marca y versión de FluxerPlayer. Ver fluxer/branding.json y fluxer/version.json.
       - name: Apply FluxerPlayer branding
