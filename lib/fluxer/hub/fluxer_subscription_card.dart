@@ -14,14 +14,20 @@ import 'fluxer_recharge_screen.dart';
 
 /// Barra lateral: el usuario y la suscripción juntos en una tarjeta; el
 /// fondo solo se ve con la barra abierta.
-Widget fluxerSidebarAccountBox({required bool expanded, required Widget child}) => AnimatedContainer(
+/// Fondo de la cabecera y del pie de la barra lateral abierta: el del centro
+/// con el doble de opacidad, de borde a borde, para que se distingan del menú.
+Color fluxerSidebarBand(Color backing) => backing.withValues(alpha: (backing.a * 2).clamp(0.0, 1.0));
+
+/// Línea entre la cabecera o el pie y el menú.
+BorderSide fluxerSidebarBandEdge(bool expanded) =>
+    BorderSide(color: expanded ? Colors.white.withValues(alpha: 0.08) : Colors.transparent);
+
+Widget fluxerSidebarAccountBox({required bool expanded, required Color band, required Widget child}) => AnimatedContainer(
   duration: const Duration(milliseconds: 150),
-  // Sin margen a los lados con la barra cerrada: la fila del usuario no cabría.
-  margin: EdgeInsets.fromLTRB(expanded ? 10 : 0, 10, expanded ? 10 : 0, 6),
+  // De borde a borde, sin márgenes: la cabecera de la barra.
   decoration: BoxDecoration(
-    color: expanded ? const Color(0xFF262B33).withValues(alpha: 0.92) : Colors.transparent,
-    borderRadius: BorderRadius.circular(20),
-    border: Border.all(color: expanded ? Colors.white.withValues(alpha: 0.08) : Colors.transparent),
+    color: expanded ? band : Colors.transparent,
+    border: Border(bottom: fluxerSidebarBandEdge(expanded)),
   ),
   child: child,
 );

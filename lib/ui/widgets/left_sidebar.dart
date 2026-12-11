@@ -1527,11 +1527,15 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     // columna: su hueco es solo el de la fila del usuario, así al abrirse el
     // plan no empuja los iconos.
     final fluxerAccount = FluxerServers.activeIsFluxer;
+    // FLUXER: cabecera y pie con el fondo del centro el doble de opaco.
+    final fluxerBand = fluxerSidebarBand(
+      AppColorScheme.navFill(_overlayColor().withValues(alpha: _overlayOpacity()), keepsBacking: true),
+    );
     final column = Column(
       children: [
         if (fluxerAccount)
-          // Márgenes (10 + 6) y borde (1 + 1) de fluxerSidebarAccountBox.
-          SizedBox(height: _fluxerUserRowHeight + 18)
+          // La línea de abajo (1) de fluxerSidebarAccountBox.
+          SizedBox(height: _fluxerUserRowHeight + 1)
         else
           Visibility(
             visible: _isExpanded,
@@ -1868,7 +1872,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 child: Column(mainAxisSize: MainAxisSize.min, children: items),
               );
               final cardBelowRow = fluxerAccount
-                  ? math.max(0.0, _fluxerAccountBoxHeight - (_fluxerUserRowHeight + 18))
+                  ? math.max(0.0, _fluxerAccountBoxHeight - (_fluxerUserRowHeight + 1))
                   : 0.0;
               final centeredTop = 4 + (constraints.maxHeight - 8 - _fluxerItemsHeight) / 2;
               if (cardBelowRow > 0 && centeredTop < cardBelowRow + 8) {
@@ -1899,40 +1903,56 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           isExpanded: _showLabels,
           focusNode: _musicCardFocusNode,
         ),
-        FluxerSidebarVersion(expanded: _showLabels), // FLUXER: versión y aviso de actualizar
-        if (showClock)
-          Visibility(
-            visible: _showLabels,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: ValueListenableBuilder<String>(
-                    valueListenable: _currentTime,
-                    builder: (context, time, _) {
-                      return Text(
-                        time,
-                        textAlign: TextAlign.center,
-                        // FLUXER: la hora en blanco y negrita (Moonfin: gris).
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+        // FLUXER: el pie (versión, aviso de actualizar y hora) de borde a
+        // borde, con el mismo fondo que la cabecera.
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: _showLabels ? fluxerBand : Colors.transparent,
+            border: Border(top: fluxerSidebarBandEdge(_showLabels)),
+          ),
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FluxerSidebarVersion(expanded: _showLabels), // FLUXER: versión y aviso de actualizar
+              if (showClock)
+                Visibility(
+                  visible: _showLabels,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: ValueListenableBuilder<String>(
+                          valueListenable: _currentTime,
+                          builder: (context, time, _) {
+                            return Text(
+                              time,
+                              textAlign: TextAlign.center,
+                              // FLUXER: la hora en blanco y negrita (Moonfin: gris).
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          )
-        else
-          const SizedBox(height: 16),
+                )
+              else
+                const SizedBox(height: 16),
+            ],
+          ),
+        ),
       ],
     );
     if (!fluxerAccount) return column;
@@ -1949,6 +1969,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           },
           child: fluxerSidebarAccountBox(
             expanded: _isExpanded,
+            band: fluxerBand,
             child: Column(
               children: [
                 _FluxerMeasureHeight(
@@ -2053,7 +2074,8 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      // FLUXER: con la cabecera de borde a borde no hace falta tanto margen arriba.
+      padding: FluxerServers.activeIsFluxer ? const EdgeInsets.fromLTRB(8, 10, 8, 6) : const EdgeInsets.fromLTRB(8, 16, 8, 8),
       child: Focus(
         focusNode: _profileFocusNode,
         onKeyEvent: (_, event) {
