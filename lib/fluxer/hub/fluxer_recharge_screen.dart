@@ -18,10 +18,13 @@ import 'fluxer_hub_client.dart';
 
 /// Abre «Recargar saldo» encima de todo (menú del usuario, Ajustes…).
 /// Con [serverId] y [userId], la recarga de ese usuario (el que se ve en
-/// «Cambiar de usuario»), no la del activo.
-Future<void> openFluxerRecharge(BuildContext context, {String? serverId, String? userId}) =>
+/// «Cambiar de usuario»), no la del activo. Con [method] (su código, como
+/// 'bizum') se abre ya en ese método, y con [amount], con el importe puesto.
+Future<void> openFluxerRecharge(BuildContext context, {String? serverId, String? userId, String? method, double? amount}) =>
     Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(builder: (_) => FluxerRechargeScreen(serverId: serverId, userId: userId)),
+      MaterialPageRoute<void>(
+        builder: (_) => FluxerRechargeScreen(serverId: serverId, userId: userId, method: method, amount: amount),
+      ),
     );
 
 /// Logos de los métodos de pago, por código.
@@ -31,10 +34,14 @@ const _methodIcons = {
 };
 
 class FluxerRechargeScreen extends StatefulWidget {
-  const FluxerRechargeScreen({super.key, this.serverId, this.userId});
+  const FluxerRechargeScreen({super.key, this.serverId, this.userId, this.method, this.amount});
 
   final String? serverId;
   final String? userId;
+
+  /// El método con el que abrir (su código) y el importe ya puesto.
+  final String? method;
+  final double? amount;
 
   /// 'serverId:userId' para el Hub, o null: el usuario activo.
   String? get owner => serverId != null && userId != null ? '$serverId:$userId' : null;
@@ -105,6 +112,12 @@ class _FluxerRechargeScreenState extends State<FluxerRechargeScreen> with Widget
       _step = options == null ? _Step.error : _Step.method;
       if (options == null) _error = FluxerStrings.of(context).rechargeUnavailable;
     });
+    final method = _list('methods').where((m) => m['code'] == widget.method).firstOrNull;
+    if (method != null) {
+      unawaited(_chooseMethod(method));
+      final amount = widget.amount;
+      if (amount != null) setState(() => _amount = amount);
+    }
   }
 
   Future<void> _chooseMethod(Map<String, dynamic> method) async {

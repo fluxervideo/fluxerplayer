@@ -30,6 +30,26 @@ import 'fluxer_login_screen.dart';
 import 'fluxer_login_service.dart';
 import 'fluxer_profile_panel.dart';
 
+/// Borra el usuario del aparato y cierra su sesión en el servidor.
+Future<void> fluxerForgetAccount(Server server, PrivateUser user) async {
+  final token = user.accessToken;
+  if (token.isNotEmpty) {
+    try {
+      await Dio(BaseOptions(connectTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5)))
+          .post<dynamic>('${server.address}/Sessions/Logout', options: Options(headers: {'X-Emby-Token': token}));
+    } catch (_) {}
+  }
+  await GetIt.instance<AuthenticationStore>().removeUser(server.id, user.id);
+  await FluxerServers.removeUser(server.id, user.id);
+  await FluxerCompanions.removeFor(server.id, user.id);
+}
+
+/// «Quitar» una cuenta: la desvincula de Fluxer y la borra del aparato.
+Future<void> fluxerRemoveAccount(Server server, PrivateUser user) async {
+  await FluxerHubClient.instance.logoutUser(serverId: server.id, userId: user.id);
+  await fluxerForgetAccount(server, user);
+}
+
 class _Account {
   const _Account(this.server, this.user);
 
@@ -118,19 +138,7 @@ class _FluxerStartScreenState extends State<FluxerStartScreen> {
     }
   }
 
-  /// Borra el usuario del aparato y cierra su sesión de Emby.
-  Future<void> _forget(_Account account) async {
-    final token = account.user.accessToken;
-    if (token.isNotEmpty) {
-      try {
-        await Dio(BaseOptions(connectTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5)))
-            .post<dynamic>('${account.server.address}/Sessions/Logout', options: Options(headers: {'X-Emby-Token': token}));
-      } catch (_) {}
-    }
-    await _authStore.removeUser(account.server.id, account.user.id);
-    await FluxerServers.removeUser(account.server.id, account.user.id);
-    await FluxerCompanions.removeFor(account.server.id, account.user.id);
-  }
+  Future<void> _forget(_Account account) => fluxerForgetAccount(account.server, account.user);
 
   String? _avatarUrl(_Account account) {
     final token = account.user.accessToken;
@@ -228,8 +236,7 @@ class _FluxerStartScreenState extends State<FluxerStartScreen> {
     );
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
-    await FluxerHubClient.instance.logoutUser(serverId: account.server.id, userId: account.user.id);
-    await _forget(account);
+    await fluxerRemoveAccount(account.server, account.user);
     await _load();
     if (mounted) setState(() => _busy = false);
   }

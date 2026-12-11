@@ -76,14 +76,9 @@ class _FluxerMobileLoginState extends State<FluxerMobileLogin> {
     super.dispose();
   }
 
-  void _toggle(_Open which) {
-    setState(() => _open = _open == which ? _Open.none : which);
-    if (_open == _Open.password) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _emailFocus.context != null) _emailFocus.requestFocus();
-      });
-    }
-  }
+  // Sin poner el foco en el correo: el teclado taparía la pantalla. Sale al
+  // tocar un campo.
+  void _toggle(_Open which) => setState(() => _open = _open == which ? _Open.none : which);
 
   Future<void> _copyLink(FluxerStrings s, String url) async {
     await Clipboard.setData(ClipboardData(text: url));

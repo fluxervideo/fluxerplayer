@@ -373,6 +373,7 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
         super.configureFlutterEngine(flutterEngine)
         engineHandedToActivity = flutterEngine
         org.fluxer.FluxerApkInstaller.register(this, flutterEngine.dartExecutor.binaryMessenger) // FLUXER: actualizar desde la app
+        org.fluxer.FluxerAppData.register(this, flutterEngine.dartExecutor.binaryMessenger) // FLUXER: borrar datos desde el Hub
 
         val bridge = LibretroBridge(
             flutterEngine,

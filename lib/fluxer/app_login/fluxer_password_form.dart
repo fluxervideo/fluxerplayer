@@ -632,7 +632,10 @@ class _FluxerPasswordFormState extends State<FluxerPasswordForm> {
   }
 }
 
-class FluxerLoginField extends StatelessWidget {
+/// Un campo del formulario. En la tele ([tv]) se marca con el mando sin abrir
+/// el teclado: con OK (o al tocarlo) se escribe, y al aceptar o con «atrás»
+/// se cierra el teclado y el campo sigue marcado.
+class FluxerLoginField extends StatefulWidget {
   const FluxerLoginField({
     super.key,
     required this.k,
@@ -663,34 +666,130 @@ class FluxerLoginField extends StatelessWidget {
   final Widget? trailing;
 
   @override
+  State<FluxerLoginField> createState() => _FluxerLoginFieldState();
+}
+
+class _FluxerLoginFieldState extends State<FluxerLoginField> with WidgetsBindingObserver {
+  bool _editing = false;
+  bool _keyboardSeen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.focusNode.addListener(_focusChanged);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didUpdateWidget(FluxerLoginField old) {
+    super.didUpdateWidget(old);
+    if (old.focusNode != widget.focusNode) {
+      old.focusNode.removeListener(_focusChanged);
+      widget.focusNode.addListener(_focusChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.focusNode.removeListener(_focusChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _focusChanged() {
+    if (!widget.focusNode.hasFocus && _editing) setState(() => _editing = false);
+  }
+
+  void _startEditing() {
+    setState(() {
+      _editing = true;
+      _keyboardSeen = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.focusNode.hasFocus) SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    });
+  }
+
+  void _stopEditing() {
+    if (!_editing) return;
+    setState(() => _editing = false);
+    SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+  }
+
+  // El teclado se ha cerrado con «atrás» (Android se queda esa tecla).
+  @override
+  void didChangeMetrics() {
+    if (!_editing || !mounted) return;
+    if (View.of(context).viewInsets.bottom > 0) {
+      _keyboardSeen = true;
+    } else if (_keyboardSeen) {
+      _stopEditing();
+    }
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (!widget.tv || event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (!_editing &&
+        (key == LogicalKeyboardKey.select ||
+            key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter ||
+            key == LogicalKeyboardKey.gameButtonA)) {
+      _startEditing();
+      return KeyEventResult.handled;
+    }
+    if (_editing &&
+        (key == LogicalKeyboardKey.goBack || key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.browserBack)) {
+      _stopEditing();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  void _submitted(String value) {
+    if (widget.tv) _stopEditing();
+    widget.onSubmitted?.call(value);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final k = widget.k;
+    final tv = widget.tv;
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: color, width: width),
     );
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      obscureText: obscure,
-      keyboardType: keyboardType,
-      autofillHints: autofillHints,
-      textInputAction: textInputAction,
-      onSubmitted: onSubmitted,
-      autocorrect: false,
-      enableSuggestions: !obscure,
-      style: TextStyle(fontSize: 16.5 * k, color: Colors.white),
-      cursorColor: fluxerFocusBlue,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
-        prefixIcon: Icon(icon, color: Colors.white60, size: 22 * k),
-        suffixIcon: trailing,
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.03),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16 * k, vertical: 16 * k),
-        enabledBorder: border(Colors.white.withValues(alpha: 0.22), 1),
-        focusedBorder: tv ? border(Colors.white, 3) : border(fluxerFocusBlue, 2),
-        border: border(Colors.white.withValues(alpha: 0.22), 1),
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _onKey,
+      child: TextField(
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        readOnly: tv && !_editing,
+        showCursor: !tv || _editing,
+        onTap: tv && !_editing ? _startEditing : null,
+        obscureText: widget.obscure,
+        keyboardType: widget.keyboardType,
+        autofillHints: widget.autofillHints,
+        textInputAction: widget.textInputAction,
+        onSubmitted: _submitted,
+        autocorrect: false,
+        enableSuggestions: !widget.obscure,
+        style: TextStyle(fontSize: 16.5 * k, color: Colors.white),
+        cursorColor: fluxerFocusBlue,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
+          prefixIcon: Icon(widget.icon, color: Colors.white60, size: 22 * k),
+          suffixIcon: widget.trailing,
+          filled: true,
+          fillColor: Colors.white.withValues(alpha: 0.03),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16 * k, vertical: 16 * k),
+          enabledBorder: border(Colors.white.withValues(alpha: 0.22), 1),
+          focusedBorder: tv ? border(_editing ? fluxerFocusBlue : Colors.white, 3) : border(fluxerFocusBlue, 2),
+          border: border(Colors.white.withValues(alpha: 0.22), 1),
+        ),
       ),
     );
   }

@@ -14,17 +14,32 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart' show ThemeRegistry;
-import 'package:server_core/server_core.dart' show DeviceInfo, MediaServerClient;
+import 'package:path_provider/path_provider.dart';
+import 'package:server_core/server_core.dart' show DeviceInfo, MediaServerClient, PlayMessage;
 
 import '../../auth/repositories/server_repository.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../auth/store/authentication_store.dart';
+import '../../data/models/aggregated_item.dart';
 import '../../data/models/aggregated_library.dart';
+import '../../data/repositories/item_mutation_repository.dart';
+import '../../data/services/app_update_service.dart';
+import '../../data/services/item_membership_service.dart';
+import '../../playback/media_browse_service.dart';
+import '../../ui/widgets/app_update_dialog.dart';
+import '../app_login/fluxer_profiles_screen.dart';
+import '../hub/fluxer_companions.dart';
+import '../hub/fluxer_recharge_screen.dart';
+import '../hub/fluxer_report_dialog.dart';
+import '../hub/fluxer_speed_test_screen.dart';
+import '../update/fluxer_android_update.dart';
+import '../update/fluxer_background_update.dart';
 import '../../data/repositories/multi_server_repository.dart';
 import '../../data/repositories/user_views_repository.dart';
 import '../../data/services/library_scope_service.dart';
@@ -72,7 +87,7 @@ class FluxerRemote {
 
   /// Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha
   /// dicho (hello).
-  static const protocol = 4;
+  static const protocol = 5;
 
   /// El argumento del SendString que lleva la orden.
   static const argument = 'FluxerRemote';
@@ -167,6 +182,7 @@ class FluxerRemote {
     var withSystem = false;
     var withLists = false;
     var withFavorites = false;
+    Map<String, dynamic>? extra;
     try {
       switch (op) {
         case 'watch':
@@ -215,6 +231,26 @@ class FluxerRemote {
         case 'add_account':
           error = await _addAccount(command['secret']?.toString());
           withLists = true;
+        // Protocolo 5.
+        case 'screen':
+          error = await _openScreen(command);
+        case 'play':
+          error = await _play(command['item']?.toString(), fromStart: command['from_start'] == true);
+        case 'mark':
+          error = await _mark(command['item']?.toString(), played: command['played'], favorite: command['favorite']);
+          withFavorites = command['favorite'] is bool;
+        case 'browse':
+          final (failure, data) = await _browse(command['what']?.toString(), command['item']?.toString());
+          error = failure;
+          extra = data;
+        case 'account_remove':
+          error = await _removeAccount(command['account']?.toString());
+          withLists = true;
+        case 'server_remove':
+          error = await _removeServer(command['server']?.toString());
+          withLists = true;
+        case 'sign_out':
+          error = await _signOut();
         default:
           error = 'unknown';
       }
@@ -223,10 +259,10 @@ class FluxerRemote {
     }
     if (op != 'watch' && !_watched) {
       // Una orden sin nadie mirando: solo la respuesta.
-      await _send(full: false, favorites: withFavorites, result: {'id': ?id, 'ok': error == null, 'error': ?error});
+      await _send(full: false, favorites: withFavorites, extra: extra, result: {'id': ?id, 'ok': error == null, 'error': ?error});
       return;
     }
-    await _send(full: true, system: withSystem, lists: withLists, favorites: withFavorites, result: id == null ? null : {'id': id, 'ok': error == null, 'error': ?error});
+    await _send(full: true, system: withSystem, lists: withLists, favorites: withFavorites, extra: extra, result: id == null ? null : {'id': id, 'ok': error == null, 'error': ?error});
   }
 
   /// El usuario deniega el permiso de asistencia ('denied') o lo corta desde
@@ -275,7 +311,14 @@ class FluxerRemote {
     _debounce = Timer(const Duration(milliseconds: 700), () => unawaited(_send(full: true)));
   }
 
-  Future<void> _send({required bool full, bool system = false, bool lists = false, bool favorites = false, Map<String, dynamic>? result}) async {
+  Future<void> _send({
+    required bool full,
+    bool system = false,
+    bool lists = false,
+    bool favorites = false,
+    Map<String, dynamic>? extra,
+    Map<String, dynamic>? result,
+  }) async {
     final deviceId = _deviceId;
     if (deviceId == null) return;
     final route = _route;
@@ -293,9 +336,11 @@ class FluxerRemote {
       if (full) 'settings': _settings(),
       if (lists) 'themes': await _themes(),
       if (lists) 'accounts': _accounts(),
+      if (lists) 'servers': _servers(),
       if (lists) 'menu': await _menu(),
       if (system) 'system': await _system(),
       if (favorites) 'favorites': await _favorites(),
+      ...?extra,
       'result': ?result,
     });
   }
@@ -540,6 +585,12 @@ class FluxerRemote {
         } catch (_) {}
       case 'check_update':
         await fluxerCheckForUpdate();
+      case 'install_update':
+        return _installUpdate();
+      case 'clear_cache':
+        await _clearCache();
+      case 'clear_data':
+        return _clearData();
       case 'wake':
         _wake();
       case 'screensaver':
@@ -812,6 +863,297 @@ class FluxerRemote {
     final result = await service.complete(session);
     if (result == null) return 'failed';
     if (result.switched) appRouter.go(Destinations.home);
+    return null;
+  }
+
+  // --- Pantallas, reproducir y títulos (protocolo 5) ---------------------
+
+  /// Abre una pantalla de Fluxer: la recarga (con el método y el importe, si
+  /// vienen), el test de velocidad, la cuenta o avisar de un problema.
+  Future<String?> _openScreen(Map<String, dynamic> command) async {
+    _wake();
+    final context = appRouter.routerDelegate.navigatorKey.currentContext;
+    if (context == null || !context.mounted) return 'failed';
+    switch (command['name']) {
+      case 'recharge':
+        final method = command['method']?.toString();
+        final amount = command['amount'];
+        unawaited(openFluxerRecharge(
+          context,
+          method: method != null && method.isNotEmpty && method.length <= 40 ? method : null,
+          amount: amount is num && amount > 0 && amount <= 1000 ? amount.toDouble() : null,
+        ));
+      case 'speed_test':
+        unawaited(SettingsPanel.open(context, const FluxerSpeedTestScreen()));
+      case 'account':
+        unawaited(SettingsPanel.open(context, const FluxerAccountScreen()));
+      case 'report':
+        final item = await _loadItem(command['item']?.toString());
+        if (item == null) return 'unknown';
+        if (!context.mounted) return 'failed';
+        unawaited(showFluxerReportDialog(context, item));
+      default:
+        return 'unknown';
+    }
+    return null;
+  }
+
+  Future<AggregatedItem?> _loadItem(String? id) async {
+    if (id == null || id.isEmpty || id.length > 100 || !_getIt.isRegistered<MediaServerClient>()) return null;
+    try {
+      final raw = await _getIt<MediaServerClient>().itemsApi.getItem(id);
+      final serverId = _getIt.isRegistered<SessionRepository>() ? _getIt<SessionRepository>().activeServerId : null;
+      return AggregatedItem(id: id, serverId: serverId ?? '', rawData: raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static List<Map<String, dynamic>> _items(Map<String, dynamic> response) =>
+      (response['Items'] as List? ?? const []).whereType<Map>().map((m) => m.cast<String, dynamic>()).toList();
+
+  /// Reproduce un título por donde se quedó (o desde el principio). Una
+  /// serie, por el episodio que toca; una temporada, por el primero sin ver.
+  Future<String?> _play(String? id, {required bool fromStart}) async {
+    final item = await _loadItem(id);
+    if (item == null) return 'unknown';
+    final api = _getIt<MediaServerClient>().itemsApi;
+    var target = item.rawData;
+    final type = target['Type']?.toString();
+    if (type == 'Series' || type == 'Season') {
+      final seriesId = type == 'Series' ? item.id : target['SeriesId']?.toString();
+      if (seriesId == null) return 'unknown';
+      Map<String, dynamic>? next;
+      try {
+        if (type == 'Series') {
+          next = _items(await api.getNextUp(seriesId: seriesId, limit: 1, fields: 'UserData')).firstOrNull;
+        }
+        if (next == null) {
+          final episodes = _items(await api.getEpisodes(seriesId, seasonId: type == 'Season' ? item.id : null, fields: 'UserData'));
+          next = episodes.where((e) => (e['UserData'] as Map?)?['Played'] != true).firstOrNull ?? episodes.firstOrNull;
+        }
+      } catch (_) {
+        return 'failed';
+      }
+      if (next == null) return 'unknown';
+      target = next;
+    }
+    final targetId = target['Id']?.toString() ?? item.id;
+    final userData = target['UserData'];
+    final ticks = fromStart || userData is! Map || userData['Played'] == true
+        ? null
+        : (userData['PlaybackPositionTicks'] as num?)?.toInt();
+    if (!_getIt.isRegistered<SessionRepository>()) return 'failed';
+    _wake();
+    unawaited(_getIt<SessionRepository>().handleHubPlay(
+      PlayMessage(itemIds: [targetId], startPositionTicks: ticks != null && ticks > 0 ? ticks : null),
+      serverId: item.serverId.isEmpty ? null : item.serverId,
+    ));
+    return null;
+  }
+
+  /// Visto / no visto y favorito / no favorito, como en la ficha.
+  Future<String?> _mark(String? id, {Object? played, Object? favorite}) async {
+    if (id == null || id.isEmpty || id.length > 100 || (played is! bool && favorite is! bool)) return 'invalid';
+    if (!_getIt.isRegistered<ItemMutationRepository>()) return 'failed';
+    final repo = _getIt<ItemMutationRepository>();
+    if (played is bool) await repo.setPlayed(id, isPlayed: played);
+    if (favorite is bool) await repo.setFavorite(id, isFavorite: favorite);
+    homeRefreshBus.requestNowOrAfterNavigation();
+    return null;
+  }
+
+  static Map<String, dynamic> _brief(Map<String, dynamic> raw, {bool next = false}) {
+    final userData = raw['UserData'];
+    final percent = userData is Map ? (userData['PlayedPercentage'] as num?)?.round() : null;
+    return {
+      'id': raw['Id']?.toString() ?? '',
+      'name': raw['Name']?.toString() ?? '',
+      'type': raw['Type']?.toString() ?? '',
+      'year': ?raw['ProductionYear'],
+      'series': ?raw['SeriesName']?.toString(),
+      'season': ?raw['ParentIndexNumber'],
+      'episode': ?raw['IndexNumber'],
+      'played': userData is Map && userData['Played'] == true,
+      'percent': ?percent,
+      if (next) 'next': true,
+    };
+  }
+
+  /// Listas para elegir qué reproducir: «Seguir viendo» (a medias y los
+  /// siguientes episodios) o los episodios de una serie.
+  Future<(String?, Map<String, dynamic>?)> _browse(String? what, String? id) async {
+    if (!_getIt.isRegistered<MediaServerClient>()) return ('failed', null);
+    final api = _getIt<MediaServerClient>().itemsApi;
+    try {
+      switch (what) {
+        case 'resume':
+          final resume = _items(await api.getResumeItems(limit: 40, fields: 'ProductionYear'));
+          final next = _items(await api.getNextUp(limit: 40, fields: 'ProductionYear', enableResumable: false));
+          final ids = {for (final r in resume) r['Id']};
+          return (null, {
+            'resume': [
+              for (final r in resume) _brief(r),
+              for (final n in next)
+                if (!ids.contains(n['Id'])) _brief(n, next: true),
+            ],
+          });
+        case 'episodes':
+          final item = await _loadItem(id);
+          if (item == null) return ('unknown', null);
+          final type = item.rawData['Type']?.toString();
+          final seriesId = type == 'Series' ? item.id : item.rawData['SeriesId']?.toString();
+          if (seriesId == null) return ('unknown', null);
+          final episodes = _items(await api.getEpisodes(seriesId, fields: 'UserData'));
+          return (null, {
+            'episodes': {
+              'series_id': seriesId,
+              'series': type == 'Series' ? item.rawData['Name']?.toString() : item.rawData['SeriesName']?.toString(),
+              'items': [for (final e in episodes.take(500)) _brief(e)],
+            },
+          });
+      }
+    } catch (_) {
+      return ('failed', null);
+    }
+    return ('unknown', null);
+  }
+
+  // --- Cuentas y servidores (protocolo 5) --------------------------------
+
+  /// Los servidores guardados en el aparato.
+  List<Map<String, dynamic>> _servers() {
+    if (!_getIt.isRegistered<ServerRepository>() || !_getIt.isRegistered<AuthenticationStore>()) return const [];
+    final active = _getIt.isRegistered<SessionRepository>() ? _getIt<SessionRepository>().activeServerId : null;
+    final auth = _getIt<AuthenticationStore>();
+    return [
+      for (final server in _getIt<ServerRepository>().servers)
+        {
+          'id': server.id,
+          'name': server.name,
+          'users': auth.getUsers(server.id).length,
+          'active': server.id == active,
+        },
+    ];
+  }
+
+  /// Quita una cuenta guardada que no es la abierta, como «Quitar» en
+  /// «¿Quién va a ver?».
+  Future<String?> _removeAccount(String? id) async {
+    final account = _accounts().where((a) => a['id'] == id).firstOrNull;
+    if (account == null) return 'unknown';
+    if (account['active'] == true) return 'active';
+    final separator = id!.indexOf(':');
+    final server = _getIt<ServerRepository>().getServer(id.substring(0, separator));
+    final userId = id.substring(separator + 1);
+    final user = server == null ? null : _getIt<AuthenticationStore>().getUsers(server.id).where((u) => u.id == userId).firstOrNull;
+    if (server == null || user == null) return 'unknown';
+    await fluxerRemoveAccount(server, user);
+    return null;
+  }
+
+  /// Quita un servidor que no es el abierto, con sus cuentas.
+  Future<String?> _removeServer(String? id) async {
+    if (id == null || !_getIt.isRegistered<ServerRepository>() || !_getIt.isRegistered<SessionRepository>()) return 'unknown';
+    final server = _getIt<ServerRepository>().getServer(id);
+    if (server == null) return 'unknown';
+    if (_getIt<SessionRepository>().activeServerId == id) return 'active';
+    for (final user in _getIt<AuthenticationStore>().getUsers(id)) {
+      await FluxerHubClient.instance.logoutUser(serverId: id, userId: user.id);
+      await FluxerServers.removeUser(id, user.id);
+      await FluxerCompanions.removeFor(id, user.id);
+    }
+    await _getIt<SessionRepository>().removeServer(id);
+    return null;
+  }
+
+  /// Cierra la sesión abierta, como en el menú del usuario. Se contesta
+  /// antes: luego el Hub ya no puede hablar con esta sesión.
+  Future<String?> _signOut() async {
+    if (!_getIt.isRegistered<SessionRepository>()) return 'failed';
+    unawaited(Future<void>.delayed(const Duration(seconds: 2), () async {
+      await FluxerHubClient.instance.logout();
+      await _getIt<SessionRepository>().signOutSiloAccount();
+      appRouter.go(Destinations.serverSelect);
+    }));
+    return null;
+  }
+
+  // --- Actualizar y datos (protocolo 5) ----------------------------------
+
+  /// Busca versión nueva (aunque estén apagados los avisos) y la instala por
+  /// donde se pueda. En Android, sin preguntar si Android lo deja; si no, con
+  /// su instalador, que hay que confirmar en el aparato. En Windows se
+  /// reinicia con la versión nueva. Se contesta antes de instalar.
+  Future<String?> _installUpdate() async {
+    if (!_getIt.isRegistered<AppUpdateService>()) return 'unsupported';
+    final result = await _getIt<AppUpdateService>().checkForUpdateNowDetailed();
+    final update = result.update;
+    if (update == null) {
+      return switch (result.status) {
+        DesktopUpdateCheckStatus.unsupportedPlatform || DesktopUpdateCheckStatus.managedByStore => 'unsupported',
+        DesktopUpdateCheckStatus.checkFailed || DesktopUpdateCheckStatus.rateLimited => 'failed',
+        _ => 'no_update',
+      };
+    }
+    _wake();
+    fluxerKnownUpdate.value = update;
+    final path = update.downloadUri.path.toLowerCase();
+    if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && path.endsWith('.apk')) {
+      unawaited(FluxerBackgroundUpdate.installNow(update));
+      return null;
+    }
+    unawaited(Future<void>.delayed(const Duration(seconds: 1), () async {
+      final context = appRouter.routerDelegate.navigatorKey.currentContext;
+      if (context != null && context.mounted) await fluxerStartUpdate(context, update);
+    }));
+    return null;
+  }
+
+  /// Vacía las cachés (imágenes, listas guardadas en memoria y, en Android,
+  /// la carpeta de caché de la app) y recarga el inicio. La sesión y los
+  /// ajustes se quedan.
+  Future<void> _clearCache() async {
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
+    try {
+      await DefaultCacheManager().emptyCache();
+    } catch (_) {}
+    ItemMembershipService.instance.clearCache();
+    if (_getIt.isRegistered<MediaBrowseService>()) _getIt<MediaBrowseService>().clearCache();
+    // En Windows la carpeta temporal es la de todo el sistema: solo Android.
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        final dir = await getTemporaryDirectory();
+        await for (final entry in dir.list()) {
+          if (entry.path.endsWith('fluxer_update')) continue;
+          try {
+            await entry.delete(recursive: true);
+          } catch (_) {}
+        }
+      } catch (_) {}
+    }
+    await FluxerHomeLayout.refresh(minAge: Duration.zero, sagas: true);
+    homeRefreshBus.request(newMediaBar: true);
+  }
+
+  /// Borra todos los datos de la app, como en los ajustes de Android: se
+  /// cierra y al abrirla hay que volver a entrar. Solo en Android.
+  Future<String?> _clearData() async {
+    if (kIsWeb || !Platform.isAndroid) return 'unsupported';
+    unawaited(Future<void>.delayed(const Duration(seconds: 1), () async {
+      for (final account in _accounts()) {
+        final id = account['id'] as String;
+        final separator = id.indexOf(':');
+        try {
+          await FluxerHubClient.instance.logoutUser(serverId: id.substring(0, separator), userId: id.substring(separator + 1));
+        } catch (_) {}
+      }
+      try {
+        await const MethodChannel('fluxer/app_data').invokeMethod<bool>('clearData');
+      } catch (_) {}
+    }));
     return null;
   }
 
