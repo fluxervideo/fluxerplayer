@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.8.0-beta.5 — Temas y fichas renovadas
+
+- La tienda de temas muestra arriba los temas exclusivos de Fluxer.
+- El tema Fluxer viene en la app y, al volver a elegirlo, recupera los estilos de siempre.
+- Fichas renovadas, y una opción nueva en la ficha Minimalista para ver más detalles de cada episodio.
+- En los destacados de la portada, el ratón elige el póster y, con el ratón encima, no pasan solos.
+- Mejoras en la ayuda a distancia.
+
 ## 1.8.0-beta.4 — Foco más claro
 
 - Al desplegar las bibliotecas en la barra lateral, el foco se queda en Bibliotecas.
