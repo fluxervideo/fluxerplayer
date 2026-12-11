@@ -13,6 +13,7 @@ import '../../util/artwork_request_size.dart';
 import '../../util/platform_detection.dart';
 import '../../util/tv_ui_scale.dart';
 import '../../util/focus/dpad_keys.dart';
+import '../../util/focus/input_mode_tracker.dart'; // FLUXER
 import '../../util/focus/key_event_utils.dart';
 import '../../util/item_watch_state.dart';
 import '../../util/focus/scroll_utils.dart';
@@ -449,13 +450,15 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
     final labelGap = classic ? tvPx(16) : MediaCard._labelGap;
     final externallyDriven = widget.externalIsFocused != null;
     final hasNodeFocus = widget.focusNode?.hasFocus ?? false;
-    final effectiveFocused = externallyDriven
-        ? (widget.externalIsFocused! || hovered)
-        : (focused || hasNodeFocus);
-    final showMarquee = hovered || effectiveFocused;
-    final cardActive =
-        widget.cardFocusExpansion &&
-        (externallyDriven ? effectiveFocused : showFocusBorder);
+    // FLUXER: un solo foco a la vez: con el ratón en uso, el del ratón; si
+    // no, el del teclado o el mando (Moonfin enseñaba los dos).
+    final pointerLive = InputModeTracker.pointerIsLive(context);
+    final shownHover = hovered && pointerLive;
+    final keyFocused = !pointerLive &&
+        (externallyDriven ? widget.externalIsFocused! : (focused || hasNodeFocus));
+    final effectiveFocused = keyFocused || (externallyDriven && shownHover);
+    final showMarquee = shownHover || keyFocused;
+    final cardActive = widget.cardFocusExpansion && (shownHover || keyFocused);
     final inner = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => widget.onPressStart?.call(),
@@ -501,7 +504,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       playedPercentage: widget.playedPercentage,
                       watchedBehavior: widget.watchedBehavior,
                       focused: effectiveFocused,
-                      hovered: hovered,
+                      hovered: shownHover,
                       focusColor: widget.focusColor,
                       suppressFocusBorder: widget.suppressImageFocusBorder,
                       suppressFocusGlow: widget.suppressFocusGlow,

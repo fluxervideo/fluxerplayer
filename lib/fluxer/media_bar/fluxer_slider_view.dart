@@ -11,6 +11,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../data/models/media_bar_slide_item.dart';
 import '../../ui/widgets/bounded_network_image.dart';
 import '../../ui/widgets/offline_aware_image.dart';
+import '../../util/focus/input_mode_tracker.dart';
 import '../fluxer_strings.dart';
 import '../posters/fluxer_poster_info.dart';
 
@@ -453,6 +454,8 @@ class _Strip extends StatefulWidget {
 
 class _StripState extends State<_Strip> {
   final _scroll = ScrollController();
+  // La que tiene el ratón encima.
+  int? _hover;
 
   @override
   void didUpdateWidget(_Strip old) {
@@ -518,22 +521,30 @@ class _StripState extends State<_Strip> {
     final onTap = selected
         ? (widget.onOpen == null ? null : () => widget.onOpen!(item))
         : (widget.onSelect == null ? null : () => widget.onSelect!(i));
+    // Un solo foco: con el ratón en uso, el del ratón; si no, el del mando.
+    final pointer = InputModeTracker.pointerIsLive(context);
+    final hovered = pointer && _hover == i;
+    final lit = hovered || (!pointer && selected && widget.focused);
     return Semantics(
       button: true,
       selected: selected,
       label: item.title,
       child: MouseRegion(
         cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = i),
+        onExit: (_) {
+          if (_hover == i) setState(() => _hover = null);
+        },
         child: GestureDetector(
           onTap: onTap,
           child: AnimatedScale(
-            scale: selected && widget.focused ? 1.05 : 1,
+            scale: lit ? 1.05 : 1,
             duration: const Duration(milliseconds: 150),
             child: DecoratedBox(
-              decoration: _ring(radius, selected: false, focused: selected && widget.focused),
+              decoration: _ring(radius, selected: false, focused: lit),
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
-                decoration: _ring(radius, selected: selected, focused: widget.focused).copyWith(boxShadow: const []),
+                decoration: _ring(radius, selected: selected || hovered, focused: widget.focused || hovered).copyWith(boxShadow: const []),
                 child: ClipRRect(
                   borderRadius: radius,
                   child: Stack(

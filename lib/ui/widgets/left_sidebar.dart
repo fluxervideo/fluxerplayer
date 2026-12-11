@@ -1875,29 +1875,26 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                   ? math.max(0.0, _fluxerAccountBoxHeight - (_fluxerUserRowHeight + 1))
                   : 0.0;
               final centeredTop = 4 + (constraints.maxHeight - 8 - _fluxerItemsHeight) / 2;
-              if (cardBelowRow > 0 && centeredTop < cardBelowRow + 8) {
-                // Lo visible empieza bajo la tarjeta: al desplazarse, los
-                // menús (y el foco) no pasan por debajo de ella.
-                return Padding(
-                  padding: EdgeInsets.only(top: cardBelowRow),
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.only(top: 8, bottom: 4),
-                    child: measuredItems,
-                  ),
-                );
-              }
-
-              return SingleChildScrollView(
-                controller: _scrollController,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: math.max(0, constraints.maxHeight - 8),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [measuredItems],
+              final belowCard = cardBelowRow > 0 && centeredTop < cardBelowRow + 8;
+              // Siempre la misma estructura: si cambiara al desplegar las
+              // bibliotecas, los menús se harían de nuevo y el foco se perdería.
+              // Bajo la tarjeta, lo visible empieza debajo de ella, para que
+              // al desplazarse los menús (y el foco) no pasen por detrás.
+              final top = belowCard ? cardBelowRow : 0.0;
+              final padTop = belowCard ? 8.0 : 4.0;
+              return Padding(
+                padding: EdgeInsets.only(top: top),
+                child: SingleChildScrollView(
+                  controller: _scrollController,
+                  padding: EdgeInsets.only(top: padTop, bottom: 4),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: math.max(0, constraints.maxHeight - top - padTop - 4),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: belowCard ? MainAxisAlignment.start : MainAxisAlignment.center,
+                      children: [measuredItems],
+                    ),
                   ),
                 ),
               );
