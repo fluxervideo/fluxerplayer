@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.8.0-beta.7 — Barra lateral con el mando
+
+- El selector de películas y logros ya se puede usar con el mando y el teclado.
+- Mejoras en el aspecto de la barra lateral.
+
 ## 1.8.0-beta.6 — Barra lateral y logros
 
 - Barra lateral más sencilla, con tu nombre y tu grupo arriba.
