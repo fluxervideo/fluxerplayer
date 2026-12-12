@@ -121,6 +121,15 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   );
   final _friendsFocusNode = FocusNode(debugLabel: 'LeftSidebarFriends');
   final _profileFocusNode = FocusNode(debugLabel: 'LeftSidebarProfile');
+  // FLUXER: las dos opciones del selector.
+  final _fluxerMoviesFocus = FocusNode(debugLabel: 'LeftSidebarFluxerMovies');
+  final _fluxerAchievementsFocus = FocusNode(debugLabel: 'LeftSidebarFluxerAchievements');
+
+  /// FLUXER: la opción elegida del selector, o null si no se ve.
+  FocusNode? get _fluxerSwitchFocus {
+    final node = FluxerSidebarSwitch.achievements.value ? _fluxerAchievementsFocus : _fluxerMoviesFocus;
+    return node.context == null ? null : node;
+  }
   final _musicCardFocusNode = FocusNode(debugLabel: 'SidebarMusicCard');
   final _mosaicRestFocus = FocusNode(debugLabel: 'MosaicMenuButton');
   final Map<String, FocusNode> _tileFocus = {};
@@ -289,6 +298,8 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     _serverMessagesFocusNode.dispose();
     _friendsFocusNode.dispose();
     _profileFocusNode.dispose();
+    _fluxerMoviesFocus.dispose();
+    _fluxerAchievementsFocus.dispose();
     _musicCardFocusNode.dispose();
     _mosaicRestFocus.dispose();
     for (final node in _tileFocus.values) {
@@ -590,7 +601,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       }
       if (event.logicalKey == LogicalKeyboardKey.arrowUp &&
           _homeFocusNode.hasFocus) {
-        if (_profileFocusNode.context != null) {
+        if (_fluxerSwitchFocus case final node?) { // FLUXER: antes del perfil, el selector
+          node.requestFocus();
+        } else if (_profileFocusNode.context != null) {
           _profileFocusNode.requestFocus();
         }
         return KeyEventResult.handled;
@@ -1542,6 +1555,8 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
               ),
               if (!kidsMode && FluxerAchievements.enabled) // FLUXER: «Películas y series» o «Logros»
                 FluxerSidebarSwitch(
+                  moviesFocus: _fluxerMoviesFocus,
+                  achievementsFocus: _fluxerAchievementsFocus,
                   showLabels: _showLabels,
                   onUp: _profileFocusNode.requestFocus,
                   onDown: _homeFocusNode.requestFocus,
@@ -1892,39 +1907,58 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           isExpanded: _showLabels,
           focusNode: _musicCardFocusNode,
         ),
-        FluxerSidebarVersion(expanded: _showLabels), // FLUXER: versión y aviso de actualizar
-        if (showClock)
-          Visibility(
-            visible: _showLabels,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: ValueListenableBuilder<String>(
-                    valueListenable: _currentTime,
-                    builder: (context, time, _) {
-                      return Text(
-                        time,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.5),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
+        // FLUXER: el pie (versión, avisos y hora), con el mismo fondo que la cabecera.
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: double.infinity,
+          padding: const EdgeInsets.only(top: 6),
+          decoration: BoxDecoration(
+            color: _isExpanded ? fluxerBand : Colors.transparent,
+            border: Border(
+              top: BorderSide(
+                color: _isExpanded ? Colors.white.withValues(alpha: 0.08) : Colors.transparent,
+              ),
             ),
-          )
-        else
-          const SizedBox(height: 16),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FluxerSidebarVersion(expanded: _showLabels), // FLUXER: versión y aviso de actualizar
+              if (showClock)
+                Visibility(
+                  visible: _showLabels,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: ValueListenableBuilder<String>(
+                          valueListenable: _currentTime,
+                          builder: (context, time, _) {
+                            return Text(
+                              time,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.5),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ),
+                )
+              else
+                const SizedBox(height: 16),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -2084,7 +2118,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
               return KeyEventResult.handled;
             }
             if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-              _homeFocusNode.requestFocus();
+              (_fluxerSwitchFocus ?? _homeFocusNode).requestFocus(); // FLUXER: el selector
               return KeyEventResult.handled;
             }
           }

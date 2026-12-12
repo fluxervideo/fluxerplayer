@@ -10,11 +10,20 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 
 class FluxerSidebarSwitch extends StatelessWidget {
-  const FluxerSidebarSwitch({super.key, required this.showLabels, required this.onUp, required this.onDown});
+  const FluxerSidebarSwitch({
+    super.key,
+    required this.moviesFocus,
+    required this.achievementsFocus,
+    required this.showLabels,
+    required this.onUp,
+    required this.onDown,
+  });
 
   /// Si está elegido «Logros». Común a todas las pantallas: cada una tiene su barra.
   static final achievements = ValueNotifier<bool>(false);
 
+  final FocusNode moviesFocus;
+  final FocusNode achievementsFocus;
   final bool showLabels;
   final VoidCallback onUp;
   final VoidCallback onDown;
@@ -49,6 +58,11 @@ class FluxerSidebarSwitch extends StatelessWidget {
         label: label,
         selected: value == selected,
         last: value,
+        focusNode: value ? achievementsFocus : moviesFocus,
+        onOther: () {
+          achievements.value = !value;
+          (value ? moviesFocus : achievementsFocus).requestFocus();
+        },
         onPressed: () => achievements.value = value,
         onUp: onUp,
         onDown: onDown,
@@ -61,6 +75,8 @@ class _Segment extends StatefulWidget {
     required this.label,
     required this.selected,
     required this.last,
+    required this.focusNode,
+    required this.onOther,
     required this.onPressed,
     required this.onUp,
     required this.onDown,
@@ -70,6 +86,9 @@ class _Segment extends StatefulWidget {
   final String label;
   final bool selected;
   final bool last;
+  final FocusNode focusNode;
+  /// A la otra opción, que queda elegida.
+  final VoidCallback onOther;
   final VoidCallback onPressed;
   final VoidCallback onUp;
   final VoidCallback onDown;
@@ -99,13 +118,13 @@ class _SegmentState extends State<_Segment> {
       widget.onDown();
       return KeyEventResult.handled;
     }
-    // A un lado, la otra opción; sin más opciones, lo de siempre (salir de la barra).
+    // A un lado se cambia de opción sin pulsar OK; sin más opciones, lo de siempre (salir de la barra).
     if (key == LogicalKeyboardKey.arrowRight && !widget.last) {
-      node.nextFocus();
+      widget.onOther();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowLeft && widget.last) {
-      node.previousFocus();
+      widget.onOther();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -120,6 +139,7 @@ class _SegmentState extends State<_Segment> {
       button: true,
       selected: widget.selected,
       child: Focus(
+        focusNode: widget.focusNode,
         onFocusChange: (f) => setState(() => _focused = f),
         onKeyEvent: _onKey,
         child: MouseRegion(
