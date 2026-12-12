@@ -24,10 +24,36 @@ bool get fluxerAndroidInAppUpdate =>
     Platform.isAndroid &&
     AppDistribution.channel == DistributionChannel.apk;
 
+/// Al pulsar actualizar: si parece que no cabe, dice cuánto hay que liberar.
+/// Es una estimación, así que deja intentarlo igualmente. False: no seguir.
+Future<bool> fluxerConfirmUpdateSpace(BuildContext context, DesktopUpdateInfo update) async {
+  final size = update.fluxerSize;
+  if (!fluxerAndroidInAppUpdate || size == null) return true;
+  var missing = 0;
+  try {
+    missing = await _channel.invokeMethod<int>('missingSpace', {'name': FluxerBackgroundUpdate.fileName(update), 'size': size}) ?? 0;
+  } catch (_) {}
+  if (missing <= 0 || !context.mounted) return true;
+  final s = FluxerStrings.of(context);
+  return await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s.updateNoSpaceTitle),
+          content: Text(s.updateNoSpaceText((missing / (1024 * 1024)).ceil())),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(s.updateTryAnyway)),
+            TextButton(autofocus: true, onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.cancel)),
+          ],
+        ),
+      ) ??
+      false;
+}
+
 /// Descarga el APK de [update] (si no está ya descargado en segundo plano) y
 /// lo instala. Con [visible], siempre con el instalador de Android, el que
 /// funciona en todos los aparatos.
 Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo update, {bool visible = false}) async {
+  if (!await fluxerConfirmUpdateSpace(context, update) || !context.mounted) return;
   final s = FluxerStrings.of(context);
   final progress = ValueNotifier<double?>(null);
   final error = ValueNotifier<String?>(null);

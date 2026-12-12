@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart'; // FLUXER: medida de la tarjeta de Fluxer
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -67,9 +66,12 @@ import '../../data/services/server_messages_service.dart';
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../fluxer/achievements/fluxer_achievements.dart'; // FLUXER:
+import '../../fluxer/achievements/fluxer_achievements_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
-import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
+import '../../fluxer/widgets/fluxer_sidebar_switch.dart'; // FLUXER:
+import '../../fluxer/widgets/fluxer_sidebar_user_tags.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 
@@ -135,10 +137,6 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   List<AggregatedLibrary> _libraries = [];
   bool _isExpanded = false;
   bool _showLabels = false;
-  bool _showAccountCard = false; // FLUXER
-  double _fluxerUserRowHeight = 0; // FLUXER: alto de la fila del usuario en la tarjeta
-  double _fluxerAccountBoxHeight = 0; // FLUXER: alto de toda la tarjeta (con el plan)
-  double _fluxerItemsHeight = 0; // FLUXER: alto de los menús
   bool _librariesExpanded = false;
   bool _canExpandViaFocus = false;
   // Set when a rail item opens a screen.
@@ -152,7 +150,6 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   bool _friendsAvailable = FriendsNavSlot.isAvailable();
   Timer? _clockTimer;
   Timer? _labelTimer;
-  Timer? _accountCardTimer; // FLUXER
   Timer? _focusExpandGateTimer;
   Timer? _focusHomeTimer;
   Timer? _librariesReloadDebounce;
@@ -166,6 +163,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   @override
   void initState() {
     super.initState();
+    FluxerSidebarSwitch.achievements.addListener(_onFluxerSwitch); // FLUXER:
     _currentTime = ValueNotifier<String>('');
     _focusNavbarCallback = () {
       if (!mounted) return;
@@ -280,9 +278,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     if (PlatformDetection.isTV || (PlatformDetection.isDesktop || (PlatformDetection.isWeb && !PlatformDetection.useMobileUi))) {
       _sidebarFocus.removeListener(_onSidebarFocusNodeChanged);
     }
+    FluxerSidebarSwitch.achievements.removeListener(_onFluxerSwitch); // FLUXER:
     _clockTimer?.cancel();
     _labelTimer?.cancel();
-    _accountCardTimer?.cancel();
     _focusExpandGateTimer?.cancel();
     _focusHomeTimer?.cancel();
     _librariesReloadDebounce?.cancel();
@@ -464,22 +462,14 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         if (mounted) setState(() => _showLabels = true);
       });
     });
-    // FLUXER: la tarjeta del plan, con la barra ya abierta del todo; si no, sus
-    // textos se parten mientras se ensancha y empujan el menú.
-    _accountCardTimer?.cancel();
-    _accountCardTimer = Timer(_kExpandDuration, () {
-      if (mounted) setState(() => _showAccountCard = true);
-    });
   }
 
   void _collapse() {
     if (!_isExpanded) return;
     _labelTimer?.cancel();
-    _accountCardTimer?.cancel();
     setState(() {
       _isExpanded = false;
       _showLabels = false;
-      _showAccountCard = false;
       _librariesExpanded = false;
     });
   }
@@ -1522,27 +1512,43 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     final showClock =
         clockBehavior == ClockBehavior.always ||
         clockBehavior == ClockBehavior.inMenus;
-    // FLUXER: la tarjeta de Fluxer (usuario y plan) va por encima de la
-    // columna: su hueco es solo el de la fila del usuario, así al abrirse el
-    // plan no empuja los iconos.
-    final fluxerAccount = FluxerServers.activeIsFluxer;
-    // FLUXER: cabecera y pie con el fondo del centro el doble de opaco.
-    final fluxerBand = fluxerSidebarBand(
-      AppColorScheme.navFill(_overlayColor().withValues(alpha: _overlayOpacity()), keepsBacking: true),
+    final fluxerBacking = AppColorScheme.navFill( // FLUXER:
+      _overlayColor().withValues(alpha: _overlayOpacity()),
+      keepsBacking: true,
     );
-    final column = Column(
+    final fluxerBand = fluxerBacking.withValues(alpha: (fluxerBacking.a * 2).clamp(0.0, 1.0));
+    return Column(
       children: [
-        if (fluxerAccount)
-          // La línea de abajo (1) de fluxerSidebarAccountBox.
-          SizedBox(height: _fluxerUserRowHeight + 1)
-        else
-          Visibility(
-            visible: _isExpanded,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: _buildUserSection(),
+        // FLUXER: la cabecera (usuario y selector), de borde a borde y con el
+        // fondo de la barra el doble de opaco.
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          decoration: BoxDecoration(
+            color: _isExpanded ? fluxerBand : Colors.transparent,
+            border: Border(
+              bottom: BorderSide(
+                color: _isExpanded ? Colors.white.withValues(alpha: 0.08) : Colors.transparent,
+              ),
+            ),
           ),
+          child: Column(
+            children: [
+              Visibility(
+                visible: _isExpanded,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: _buildUserSection(),
+              ),
+              if (!kidsMode && FluxerAchievements.enabled) // FLUXER: «Películas y series» o «Logros»
+                FluxerSidebarSwitch(
+                  showLabels: _showLabels,
+                  onUp: _profileFocusNode.requestFocus,
+                  onDown: _homeFocusNode.requestFocus,
+                ),
+            ],
+          ),
+        ),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -1561,6 +1567,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
               }
 
               final items = <Widget>[
+                if (!kidsMode && FluxerAchievements.enabled && FluxerSidebarSwitch.achievements.value) // FLUXER: el menú de «Logros»
+                  ..._fluxerAchievementItems(nextMainSidebarColor)
+                else ...[
                 _SidebarItem(
                   key: const ValueKey('sidebar-home'),
                   icon: Icons.home_rounded,
@@ -1860,40 +1869,19 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                     _settingsFocusNode.requestFocus();
                   },
                 ),
+                ], // FLUXER
               ];
 
-              // FLUXER: los menús, centrados como siempre; si la tarjeta del
-              // plan los taparía, empiezan debajo de ella (con scroll si no caben).
-              final measuredItems = _FluxerMeasureHeight(
-                onHeight: (h) {
-                  if (mounted && h != _fluxerItemsHeight) setState(() => _fluxerItemsHeight = h);
-                },
-                child: Column(mainAxisSize: MainAxisSize.min, children: items),
-              );
-              final cardBelowRow = fluxerAccount
-                  ? math.max(0.0, _fluxerAccountBoxHeight - (_fluxerUserRowHeight + 1))
-                  : 0.0;
-              final centeredTop = 4 + (constraints.maxHeight - 8 - _fluxerItemsHeight) / 2;
-              final belowCard = cardBelowRow > 0 && centeredTop < cardBelowRow + 8;
-              // Siempre la misma estructura: si cambiara al desplegar las
-              // bibliotecas, los menús se harían de nuevo y el foco se perdería.
-              // Bajo la tarjeta, lo visible empieza debajo de ella, para que
-              // al desplazarse los menús (y el foco) no pasen por detrás.
-              final top = belowCard ? cardBelowRow : 0.0;
-              final padTop = belowCard ? 8.0 : 4.0;
-              return Padding(
-                padding: EdgeInsets.only(top: top),
-                child: SingleChildScrollView(
-                  controller: _scrollController,
-                  padding: EdgeInsets.only(top: padTop, bottom: 4),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: math.max(0, constraints.maxHeight - top - padTop - 4),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: belowCard ? MainAxisAlignment.start : MainAxisAlignment.center,
-                      children: [measuredItems],
-                    ),
+              return SingleChildScrollView(
+                controller: _scrollController,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: math.max(0, constraints.maxHeight - 8),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: items,
                   ),
                 ),
               );
@@ -1904,114 +1892,113 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           isExpanded: _showLabels,
           focusNode: _musicCardFocusNode,
         ),
-        // FLUXER: el pie (versión, aviso de actualizar y hora) de borde a
-        // borde, con el mismo fondo que la cabecera.
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: _showLabels ? fluxerBand : Colors.transparent,
-            border: Border(top: fluxerSidebarBandEdge(_showLabels)),
-          ),
-          padding: const EdgeInsets.only(top: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FluxerSidebarVersion(expanded: _showLabels), // FLUXER: versión y aviso de actualizar
-              if (showClock)
-                Visibility(
-                  visible: _showLabels,
-                  maintainSize: true,
-                  maintainAnimation: true,
-                  maintainState: true,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: ValueListenableBuilder<String>(
-                          valueListenable: _currentTime,
-                          builder: (context, time, _) {
-                            return Text(
-                              time,
-                              textAlign: TextAlign.center,
-                              // FLUXER: la hora en blanco y negrita (Moonfin: gris).
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                  ),
-                )
-              else
-                const SizedBox(height: 16),
-            ],
-          ),
-        ),
-      ],
-    );
-    if (!fluxerAccount) return column;
-    return Stack(
-      children: [
-        Positioned.fill(child: column),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: _FluxerMeasureHeight(
-          onHeight: (h) {
-            if (mounted && h != _fluxerAccountBoxHeight) setState(() => _fluxerAccountBoxHeight = h);
-          },
-          child: fluxerSidebarAccountBox(
-            expanded: _isExpanded,
-            band: fluxerBand,
+        FluxerSidebarVersion(expanded: _showLabels), // FLUXER: versión y aviso de actualizar
+        if (showClock)
+          Visibility(
+            visible: _showLabels,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                _FluxerMeasureHeight(
-                  onHeight: (h) {
-                    if (mounted && h != _fluxerUserRowHeight) setState(() => _fluxerUserRowHeight = h);
-                  },
-                  child: Visibility(
-                    visible: _isExpanded,
-                    maintainSize: true,
-                    maintainAnimation: true,
-                    maintainState: true,
-                    child: _buildUserSection(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: ValueListenableBuilder<String>(
+                    valueListenable: _currentTime,
+                    builder: (context, time, _) {
+                      return Text(
+                        time,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.5),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      );
+                    },
                   ),
                 ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 150),
-                  curve: Curves.easeOut,
-                  alignment: Alignment.topCenter,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 150),
-                    opacity: _showAccountCard ? 1 : 0,
-                    child: Visibility(
-                      visible: _showAccountCard,
-                      maintainState: true,
-                      child: FluxerSubscriptionCard( // FLUXER: pulsar abre Ajustes → Mi cuenta Fluxer (la primera pestaña)
-                        sidebar: true,
-                        onTap: () async {
-                          _onNavigate();
-                          await SettingsPanel.open(context, const SettingsSidePanel());
-                        },
-                      ),
-                    ),
-                  ),
-                ),
+                const SizedBox(height: 8),
               ],
             ),
-          ),
-          ),
-        ),
+          )
+        else
+          const SizedBox(height: 16),
       ],
     );
+  }
+
+  /// FLUXER: el menú de «Logros». De momento solo abren «Resumen»
+  /// y «Ajustes»;
+  /// las demás salen apagadas.
+  List<Widget> _fluxerAchievementItems(Color? Function() nextColor) {
+    final s = FluxerStrings.of(context);
+    final entries = <(IconData, String)>[
+      (Icons.bar_chart_rounded, s.achievementsSummary),
+      (Icons.emoji_events_rounded, s.myAchievements),
+      (Icons.sports_esports_rounded, s.titleProgress),
+      (Icons.quiz_rounded, s.cinemaQuiz),
+      (Icons.leaderboard_rounded, s.achievementsRanking),
+      (Icons.pie_chart_rounded, s.achievementsStats),
+      (Icons.settings_rounded, AppLocalizations.of(context).settings),
+    ];
+    return [
+      for (final (index, (icon, label)) in entries.indexed)
+        if (index == 0)
+          _SidebarItem(
+            key: const ValueKey('sidebar-fluxer-achievements-summary'),
+            icon: icon,
+            label: label,
+            baseColor: nextColor(),
+            focusNode: _homeFocusNode,
+            showLabel: _showLabels,
+            onPressed: () {
+              _onNavigate();
+              if (_isActive(FluxerAchievementsScreen.route)) {
+                _exitSidebarToContent();
+                return;
+              }
+              _markNavigationAwayFromSidebar();
+              context.navigateTopLevel(FluxerAchievementsScreen.route);
+            },
+          )
+        else if (index == entries.length - 1)
+          _SidebarItem(
+            key: const ValueKey('sidebar-fluxer-achievements-settings'),
+            icon: icon,
+            label: label,
+            baseColor: nextColor(),
+            focusNode: _settingsFocusNode,
+            showLabel: _showLabels,
+            onPressed: () async {
+              _onNavigate();
+              await SettingsPanel.open(context, SettingsSidePanel(initialCategory: s.achievements));
+              if (!mounted) return;
+              _settingsFocusNode.requestFocus();
+            },
+          )
+        else
+          ExcludeFocus(
+            key: ValueKey('sidebar-fluxer-achievements-$index'),
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.35,
+                child: _SidebarItem(
+                  icon: icon,
+                  label: label,
+                  baseColor: nextColor(),
+                  showLabel: _showLabels,
+                  onPressed: () {},
+                ),
+              ),
+            ),
+          ),
+    ];
+  }
+
+  void _onFluxerSwitch() {
+    if (mounted) setState(() {});
   }
 
   void _onNavigate() {
@@ -2049,13 +2036,20 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
             : Colors.transparent,
         borderRadius: AppRadius.circular(24),
       ),
+      // FLUXER: el mismo alto con la barra cerrada, para que los iconos no se muevan.
+      constraints: const BoxConstraints(minHeight: 78),
       child: Row(
         children: [
           avatar,
           if (_showLabels) ...[
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              // FLUXER: debajo del nombre, el logro y el grupo.
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+              Text(
                 user?.name ?? '',
                 style: TextStyle(
                   color: tvFocused
@@ -2066,7 +2060,11 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+              ),
+                  FluxerSidebarUserTags(userId: user?.id, onLight: tvFocused),
+                ],
               ),
             ),
           ],
@@ -2075,8 +2073,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     );
 
     return Padding(
-      // FLUXER: con la cabecera de borde a borde no hace falta tanto margen arriba.
-      padding: FluxerServers.activeIsFluxer ? const EdgeInsets.fromLTRB(8, 10, 8, 6) : const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
       child: Focus(
         focusNode: _profileFocusNode,
         onKeyEvent: (_, event) {
@@ -2698,37 +2695,5 @@ class _SidebarMusicCardState extends State<SidebarMusicCard> {
         ),
       ),
     );
-  }
-}
-
-/// FLUXER: avisa del alto de [child] cuando cambia (hueco de la tarjeta de
-/// Fluxer en la barra lateral).
-class _FluxerMeasureHeight extends SingleChildRenderObjectWidget {
-  const _FluxerMeasureHeight({required this.onHeight, required super.child});
-
-  final ValueChanged<double> onHeight;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderFluxerMeasureHeight(onHeight);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderFluxerMeasureHeight renderObject) {
-    renderObject.onHeight = onHeight;
-  }
-}
-
-class _RenderFluxerMeasureHeight extends RenderProxyBox {
-  _RenderFluxerMeasureHeight(this.onHeight);
-
-  ValueChanged<double> onHeight;
-  double? _last;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    final h = size.height;
-    if (h == _last) return;
-    _last = h;
-    WidgetsBinding.instance.addPostFrameCallback((_) => onHeight(h));
   }
 }

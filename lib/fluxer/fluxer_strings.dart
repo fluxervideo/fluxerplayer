@@ -16,6 +16,23 @@ class FluxerStrings {
 
   String _t(String es, String en) => _es ? es : en;
 
+  // Selector y menú de «Logros» de la barra lateral.
+  String get moviesAndSeries => _t('Películas y series', 'Movies & series');
+  String get achievements => _t('Logros', 'Achievements');
+  String get achievementsSettingsSubtitle => _t('Activar o desactivar los logros', 'Turn achievements on or off');
+  String get achievementsEnable => _t('Activar logros', 'Enable achievements');
+  String get achievementsEnableHint => _t(
+        'Si los desactivas, no se ven el menú de logros ni el logro junto a tu nombre',
+        "When off, the achievements menu and the achievement by your name are hidden",
+      );
+  String get firstSession => _t('Primera sesión', 'First session');
+  String get achievementsSummary => _t('Resumen', 'Summary');
+  String get myAchievements => _t('Mis logros', 'My achievements');
+  String get titleProgress => _t('Progreso por títulos', 'Progress by title');
+  String get cinemaQuiz => _t('Cinema Quiz', 'Cinema Quiz');
+  String get achievementsRanking => _t('Clasificación', 'Leaderboard');
+  String get achievementsStats => _t('Estadísticas', 'Statistics');
+
   String get platforms => _t('Plataformas', 'Platforms');
 
   /// «Películas favoritas»… a partir del nombre en inglés de Moonfin.
@@ -229,6 +246,7 @@ class FluxerStrings {
   String sidebarUpdateTitle(String version) => _t('Versión $version disponible', 'Version $version available');
   String get connectingToFluxer => _t('Conectando con los servidores de Fluxer…', 'Connecting to Fluxer servers…');
   String get noInternet => _t('Sin conexión a internet', 'No internet connection');
+  String signedInAs(String user) => _t('Sesión iniciada como $user', 'Signed in as $user');
   String get profileMenu => _t('Menú de perfil', 'Profile menu');
   String get restartToUpdate => _t('Reiniciar para actualizar', 'Restart to update');
   String get sidebarUpdateAction => _t('Pulsa para actualizar', 'Press to update');
@@ -355,7 +373,15 @@ class FluxerStrings {
   String get myAccount => _t('Mi cuenta', 'My account');
   String get choosePlan => _t('Elegir plan', 'Choose a plan');
   String get changePlan => _t('Cambiar plan', 'Change plan');
-  String renewalPrice(double v) => _t('Renovación: ${money(v)}', 'Renewal: ${money(v)}');
+  /// Sin [date] en los planes indefinidos, que no tienen fecha de renovación.
+  String renewalPrice(double v, DateTime? date) {
+    final day = date == null ? null : _date(date).replaceAll('/', '-');
+    return _t(
+      'Saldo necesario para la próxima renovación${day == null ? '' : ' en fecha $day'}: ${money(v)}',
+      'Balance needed for the next renewal${day == null ? '' : ' on $day'}: ${money(v)}',
+    );
+  }
+
   String topUpBefore(DateTime d, double missing) => _t(
         'Recarga ${money(missing)} antes del ${_date(d)}',
         'Top up ${money(missing)} before ${_date(d)}',
@@ -606,6 +632,12 @@ class FluxerStrings {
         'Al terminar, si Android lo pide, pulsa «Actualizar». La primera vez te pedirá permitir que FluxerPlayer instale apps. La app se cerrará para actualizarse.',
         'When it finishes, tap “Update” if Android asks. The first time it will ask you to allow FluxerPlayer to install apps. The app will close to update.',
       );
+  String get updateNoSpaceTitle => _t('Falta espacio para actualizar', 'Not enough space to update');
+  String updateNoSpaceText(int mb) => _t(
+        'Libera unos $mb MB en el aparato (borra alguna app o su caché) y vuelve a intentarlo.',
+        'Free up about $mb MB on the device (remove an app or clear its cache) and try again.',
+      );
+  String get updateTryAnyway => _t('Intentar igualmente', 'Try anyway');
   String get updateFailed => _t(
         'No se ha podido descargar o abrir la actualización. Inténtalo de nuevo en un rato.',
         'Could not download or open the update. Please try again later.',

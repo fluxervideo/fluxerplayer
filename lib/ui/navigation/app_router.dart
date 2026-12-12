@@ -1,5 +1,6 @@
 import '../../fluxer/favorites/fluxer_favorites_screen.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../fluxer/achievements/fluxer_achievements_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_sagas_screen.dart'; // FLUXER:
@@ -272,6 +273,7 @@ final appRouter = GoRouter(
             path.startsWith('/live-tv') ||
             // FLUXER: Plataformas y Temáticas, tampoco en modo niños.
             path.startsWith(FluxerPlatformsScreen.route) ||
+            path.startsWith(FluxerAchievementsScreen.route) ||
             path.startsWith(FluxerTopicsScreen.route))) {
       return Destinations.home;
     }
@@ -478,6 +480,11 @@ final appRouter = GoRouter(
     GoRoute(
       path: FluxerPlatformsScreen.route,
       builder: (context, state) => const FluxerPlatformsScreen(),
+    ),
+    // FLUXER: «Resumen» del menú de «Logros».
+    GoRoute(
+      path: FluxerAchievementsScreen.route,
+      builder: (context, state) => const FluxerAchievementsScreen(),
     ),
     // FLUXER: «Temáticas» del menú.
     GoRoute(

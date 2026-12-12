@@ -14,6 +14,7 @@ import '../../l10n/current_app_localizations.dart';
 import '../models/aggregated_item.dart';
 import '../models/home_row.dart';
 import '../utils/bounded_concurrency.dart';
+import '../utils/merged_copies.dart'; // FLUXER:
 import '../utils/latest_media_row_normalizer.dart';
 import '../../util/parental_filter.dart';
 import '../../util/server_section_title.dart';
@@ -41,6 +42,12 @@ import '../../fluxer/ads/fluxer_ad.dart'; // FLUXER:
 ({String id, bool isCollection})? homeRowSeeAllTarget(HomeRow row) {
   if (row.id.startsWith('latest_')) {
     var id = row.id.substring('latest_'.length);
+    // FLUXER: la fila juntada por nombre (latest_fluxer_<tipo>|<nombre>) abre
+    // la biblioteca juntada; su id no existe en ningún servidor.
+    if (id.startsWith('fluxer_')) {
+      final [type, ...name] = id.substring('fluxer_'.length).split('|');
+      return (id: fluxerMergedLibraryId(type, name.join('|')), isCollection: false);
+    }
     // Rows from several servers are keyed latest_<serverId>_<libraryId>.
     final serverPrefix = row.items.isEmpty
         ? null

@@ -22,6 +22,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.StatFs
 import android.provider.OpenableColumns
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -143,6 +144,29 @@ object FluxerApkInstaller {
         prefs.edit().putInt(KEY_READY_ID, sessionId).putString(KEY_READY_NAME, file.name).apply()
     }
 
+    /** Borra la copia preparada: con el instalador de Android no se usa y ocupa lo que el APK. */
+    private fun dropPrepared(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val id = prefs.getInt(KEY_READY_ID, -1)
+        if (id == -1) return
+        prefs.edit().remove(KEY_READY_ID).remove(KEY_READY_NAME).apply()
+        try { context.packageManager.packageInstaller.abandonSession(id) } catch (_: Exception) {}
+    }
+
+    /**
+     * Bytes que faltan (aproximados) para actualizar con un APK de [size], o 0:
+     * el APK si no está descargado, la copia del instalador y lo que Android
+     * descomprime al instalar.
+     */
+    private fun missingSpace(context: Context, name: String, size: Long): Long {
+        val downloaded = File(File(context.cacheDir, DIR), name).let { it.exists() && it.length() == size }
+        val needed = size * (if (downloaded) 17 else 27) / 10
+        val stat = StatFs(context.filesDir.path)
+        // Lo que Android se reserva y no deja usar.
+        val reserve = minOf(stat.totalBytes / 20, 500L * 1024 * 1024)
+        return maxOf(0L, needed - (stat.availableBytes - reserve))
+    }
+
     /** La sesión ya preparada con el APK [name], si sigue ahí. */
     private fun takePrepared(context: Context, name: String): Int? {
         val installer = context.packageManager.packageInstaller
@@ -242,6 +266,7 @@ object FluxerApkInstaller {
                     if (id != -1) {
                         try { activity.packageManager.packageInstaller.abandonSession(id) } catch (_: Exception) {}
                     }
+                    dropPrepared(activity)
                     setUpdateNotice(activity, false)
                     installingSince.set(0)
                     try {
@@ -252,6 +277,18 @@ object FluxerApkInstaller {
                     }
                 }
                 "canUpdateSilently" -> result.success(canUpdateSilently(activity))
+                "dropPrepared" -> {
+                    dropPrepared(activity)
+                    result.success(null)
+                }
+                "missingSpace" -> {
+                    val name = call.argument<String>("name")
+                    val size = call.argument<Number>("size")?.toLong() ?: 0L
+                    result.success(
+                        if (name.isNullOrBlank() || name.contains('/') || size <= 0) 0L
+                        else try { missingSpace(activity, name, size) } catch (_: Exception) { 0L },
+                    )
+                }
                 "prepare" -> {
                     val name = call.argument<String>("name")
                     val file = if (name.isNullOrBlank() || name.contains('/')) null else File(File(activity.cacheDir, DIR), name)
@@ -285,6 +322,7 @@ object FluxerApkInstaller {
                     // «visible» (Ajustes) o un aparato donde la instalación desde la
                     // app no funciona: el instalador de Android, que va en todos.
                     if (call.argument<Boolean>("visible") == true || sessionBroken(activity)) {
+                        dropPrepared(activity)
                         installingSince.set(0)
                         try {
                             activity.startActivity(viewIntent(activity, name))

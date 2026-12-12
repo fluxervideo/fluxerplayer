@@ -115,9 +115,15 @@ class FluxerBackgroundUpdate {
       }
       await _clean(keep: file.path);
       // Android: el APK ya copiado al instalador, para no esperar al pulsar.
+      // Solo si deja actualizar sin preguntar: si no, esa copia no se usa y
+      // ocupa otro tanto (en un Fire TV no cabe).
       if (Platform.isAndroid) {
         try {
-          await _channel.invokeMethod<bool>('prepare', {'name': fileName(update)});
+          if (_androidSilent) {
+            await _channel.invokeMethod<bool>('prepare', {'name': fileName(update)});
+          } else {
+            await _channel.invokeMethod<void>('dropPrepared');
+          }
         } catch (_) {}
       }
       ready.value = update;

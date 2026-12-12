@@ -136,6 +136,7 @@ import '../playback/osd_buttons.dart';
 import '../watch_party/watch_together_route.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
+import '../../../fluxer/achievements/fluxer_achievements_settings_screen.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../../fluxer/fluxer_locks.dart'; // FLUXER:
 import '../../../fluxer/fluxer_features.dart'; // FLUXER:
@@ -303,7 +304,10 @@ class _SettingsEntryListScreen extends StatelessWidget {
 /// focused setting changes.
 class SettingsSidePanel extends ConsumerStatefulWidget
     with FullScreenSettingsContent {
-  const SettingsSidePanel({super.key});
+  const SettingsSidePanel({super.key, this.initialCategory});
+
+  /// FLUXER: el título de la pestaña con la que se abre; sin él, la primera.
+  final String? initialCategory;
 
   @override
   ConsumerState<SettingsSidePanel> createState() => _SettingsSidePanelState();
@@ -727,6 +731,12 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         l10n.settingsAppearanceSubtitle,
         () => const _AppearanceScreen(),
       ),
+      _SettingsCategory( // FLUXER: activar o desactivar los logros
+        FluxerStrings.of(context).achievements,
+        FluxerStrings.of(context).achievementsSettingsSubtitle,
+        () => const FluxerAchievementsSettingsScreen(),
+        preview: false,
+      ),
       _SettingsCategory(
         l10n.playback,
         l10n.settingsPlaybackSubtitle,
@@ -775,6 +785,10 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       kidsMode: kidsMode,
       showAdmin: showAdmin,
     );
+    if (previous == null && widget.initialCategory != null) { // FLUXER:
+      final initial = _categories.indexWhere((c) => c.title == widget.initialCategory);
+      if (initial >= 0) _categoryIndex = initial;
+    }
     // Keep the open category when the set changes around it, and swap the
     // page when the category itself went away (Kids Mode turning on or off).
     final kept = previous == null

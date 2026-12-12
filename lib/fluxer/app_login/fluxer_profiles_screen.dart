@@ -155,10 +155,6 @@ class _FluxerStartScreenState extends State<FluxerStartScreen> {
         avatarUrl: _avatarUrl(account),
       );
 
-  Widget _subtitle(_Account account) => ProfileStatusLine(
-        '${account.server.name} · ${account.server.serverType.productName}',
-      );
-
   Future<void> _enter(_Account account) async {
     if (_busy) return;
     setState(() {
@@ -332,7 +328,7 @@ class _FluxerStartScreenState extends State<FluxerStartScreen> {
                                 padding: EdgeInsets.only(top: 8),
                                 child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
                               )
-                            : _subtitle(selected),
+                            : const SizedBox.shrink(),
                       ),
                     ),
                   ),
@@ -381,7 +377,7 @@ class _FluxerStartScreenState extends State<FluxerStartScreen> {
           FluxerProfilePanel(
             hero: ProfileHero(
               entry: entries[_selected],
-              subtitle: _subtitle(selected),
+              subtitle: const SizedBox.shrink(),
               onPrevious: _selected > 0 ? () => setState(() => _selected--) : null,
               onNext: _selected < accounts.length - 1 ? () => setState(() => _selected++) : null,
             ),

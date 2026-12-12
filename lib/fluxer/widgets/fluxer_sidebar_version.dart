@@ -157,9 +157,10 @@ class _UpdateButtonState extends State<_UpdateButton> {
   bool _hovered = false;
 
   // Android: instala lo descargado directamente, sin ventanas.
-  void _open() => unawaited(fluxerAndroidInAppUpdate
-      ? FluxerBackgroundUpdate.installNow(widget.update)
-      : fluxerStartUpdate(context, widget.update));
+  Future<void> _open() async {
+    if (!fluxerAndroidInAppUpdate) return fluxerStartUpdate(context, widget.update);
+    if (await fluxerConfirmUpdateSpace(context, widget.update)) await FluxerBackgroundUpdate.installNow(widget.update);
+  }
 
   @override
   Widget build(BuildContext context) {

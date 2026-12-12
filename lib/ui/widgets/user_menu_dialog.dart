@@ -38,6 +38,8 @@ import 'settings/settings_panel.dart';
 import 'profile_carousel.dart';
 import 'focus/menu_action_row.dart';
 import 'focus/focus_theme.dart';
+import '../../fluxer/achievements/fluxer_achievements.dart'; // FLUXER:
+import '../../fluxer/achievements/fluxer_achievements_screen.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_hub_client.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
@@ -488,9 +490,7 @@ class _AccountDialogState extends State<_AccountDialog> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ProfileStatusLine(
-          '${account.server.name} · ${account.server.serverType.productName}',
-        ),
+        // FLUXER: sin el nombre del servidor.
         if (_isActive(account)) ...[
           if (withActive) ...[
           const SizedBox(height: 4),
@@ -540,6 +540,13 @@ class _AccountDialogState extends State<_AccountDialog> {
     );
 
     return [
+      // FLUXER: en el móvil no hay barra lateral, así que «Logros» se abre desde aquí.
+      if (compact && FluxerAchievements.enabled && !FluxerKids.isKidsAccount)
+        action(FluxerStrings.of(context).achievements, () {
+          final router = GoRouter.of(context);
+          Navigator.of(context).pop();
+          unawaited(router.push(FluxerAchievementsScreen.route));
+        }, icon: Icons.emoji_events_rounded),
       // Phones add a user from the + at the end of the avatar row.
       if (!compact)
         action(l10n.addUser, _addUser, icon: Icons.person),
@@ -600,10 +607,7 @@ class _AccountDialogState extends State<_AccountDialog> {
                     child: active == null
                         ? const SizedBox.shrink()
                         : Text(
-                            l10n.signedInAsOnServer(
-                              active.user.name,
-                              active.server.name,
-                            ),
+                            FluxerStrings.of(context).signedInAs(active.user.name), // FLUXER: sin el servidor
                             textAlign: TextAlign.end,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

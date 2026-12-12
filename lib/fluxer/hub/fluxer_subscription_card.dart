@@ -8,29 +8,10 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../auth/repositories/session_repository.dart';
 import '../fluxer_strings.dart';
+import '../widgets/fluxer_sidebar_user_tags.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_portal.dart';
 import 'fluxer_recharge_screen.dart';
-
-/// Barra lateral: el usuario y la suscripción juntos en una tarjeta; el
-/// fondo solo se ve con la barra abierta.
-/// Fondo de la cabecera y del pie de la barra lateral abierta: el del centro
-/// con el doble de opacidad, de borde a borde, para que se distingan del menú.
-Color fluxerSidebarBand(Color backing) => backing.withValues(alpha: (backing.a * 2).clamp(0.0, 1.0));
-
-/// Línea entre la cabecera o el pie y el menú.
-BorderSide fluxerSidebarBandEdge(bool expanded) =>
-    BorderSide(color: expanded ? Colors.white.withValues(alpha: 0.08) : Colors.transparent);
-
-Widget fluxerSidebarAccountBox({required bool expanded, required Color band, required Widget child}) => AnimatedContainer(
-  duration: const Duration(milliseconds: 150),
-  // De borde a borde, sin márgenes: la cabecera de la barra.
-  decoration: BoxDecoration(
-    color: expanded ? band : Colors.transparent,
-    border: Border(bottom: fluxerSidebarBandEdge(expanded)),
-  ),
-  child: child,
-);
 
 /// Fecha de fin que tiene sentido enseñar: los planes indefinidos llevan una
 /// muy lejana.
@@ -139,7 +120,6 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
     final s = FluxerStrings.of(context);
     final plan = _map('plan');
     final customer = _map('customer');
-    final server = _map('server');
 
     final status = plan?['status'] as String? ?? '';
     final endsAt = _visibleEnd(DateTime.tryParse(plan?['ends_at'] as String? ?? '')?.toLocal());
@@ -179,10 +159,9 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
       if (endsAt != null)
         (Icons.event, renewsAlone || plan?['auto_renew'] == true ? s.renewsOn(endsAt) : s.endsOn(endsAt)),
       (Icons.autorenew, plan?['auto_renew'] == true ? s.autoRenewYes : s.autoRenewNo),
-      if (price != null && price > 0) (Icons.sell_outlined, s.renewalPrice(price)),
+      if (price != null && price > 0) (Icons.sell_outlined, s.renewalPrice(price, endsAt)),
       if (balance != null) (Icons.account_balance_wallet_outlined, s.balance(balance)),
       if (email != null && email.isNotEmpty) (Icons.mail_outline, email),
-      if (server?['name'] != null) (Icons.dns_outlined, '${server!['name']} · ${server['status_label'] ?? ''}'),
     ];
 
     if (widget.sidebar) {
@@ -205,7 +184,6 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
             renews: renewsAlone || plan?['auto_renew'] == true,
             balance: balance,
             email: email,
-            server: server,
           )
         : _wide(s, plan, tone, label, rows, notice, topUpWarning);
   }
@@ -439,10 +417,12 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColorScheme.onSurface),
           ),
           const SizedBox(height: 10),
+          const FluxerAchievementLabel(fontSize: 14, bottomGap: 10),
           Wrap(
             spacing: 8,
             runSpacing: 6,
-            children: [_chip(tone, label), for (final g in _groups) _groupChip(g)],
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [_chip(tone, label), for (final g in _groups) FluxerGroupBadge(g, fontSize: 13)],
           ),
           const SizedBox(height: 18),
           for (final (icon, text) in rows)
@@ -539,7 +519,6 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
     required bool renews,
     required double? balance,
     required String? email,
-    required Map<String, dynamic>? server,
   }) {
     final onSurface = AppColorScheme.onSurface;
     final muted = onSurface.withValues(alpha: 0.7);
@@ -566,16 +545,15 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
       if (accountLabel != null) _filledChip(accountLabel, green),
       // El estado del plan solo si no está bien (caduca pronto o caducado).
       if (tone != AppColorScheme.statusAvailable) _chip(tone, label),
-      for (final g in _groups) _goldChip(g),
+      for (final g in _groups) FluxerGroupBadge(g, fontSize: 12),
     ];
-    final serverName = server?['name'] as String?;
-    final serverStatus = server?['status_label'] as String?;
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const FluxerAchievementLabel(fontSize: 13, bottomGap: 8),
           if (chips.isNotEmpty) ...[
             Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: chips),
             const SizedBox(height: 12),
@@ -622,26 +600,9 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
               ],
             ),
           ),
-          if ((email != null && email.isNotEmpty) || serverName != null) ...[
+          if (email != null && email.isNotEmpty) ...[
             const SizedBox(height: 10),
-            if (email != null && email.isNotEmpty) info(Icons.mail_outline, email),
-            if (serverName != null) ...[
-              const SizedBox(height: 4),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.dns_outlined, size: 18, color: muted),
-                  const SizedBox(width: 7),
-                  Text(serverName, style: TextStyle(fontSize: 13.5, color: muted)),
-                  if (serverStatus != null && serverStatus.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Container(width: 7, height: 7, decoration: const BoxDecoration(color: green, shape: BoxShape.circle)),
-                    const SizedBox(width: 5),
-                    Text(serverStatus, style: TextStyle(fontSize: 13.5, color: onSurface, fontWeight: FontWeight.w600)),
-                  ],
-                ],
-              ),
-            ],
+            info(Icons.mail_outline, email),
           ],
           if (topUpWarning != null)
             Padding(
@@ -707,28 +668,4 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
     ),
     child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
   );
-
-  /// Grupo del cliente en el móvil: dorado, con estrella.
-  Widget _goldChip(String name) {
-    const gold = Color(0xFFFFC83C);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: gold.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: gold.withValues(alpha: 0.55)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.star_rounded, size: 13, color: gold),
-          const SizedBox(width: 4),
-          Text(
-            name.toUpperCase(),
-            style: const TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 0.5),
-          ),
-        ],
-      ),
-    );
-  }
 }
