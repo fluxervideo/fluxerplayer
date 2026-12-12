@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.8.0-beta.6 — Barra lateral y logros
+
+- Barra lateral más sencilla, con tu nombre y tu grupo arriba.
+- Primer vistazo a los logros, que llegarán más adelante. Se pueden desactivar en Ajustes → Logros.
+- Tu suscripción se lee más clara.
+- Actualizar ocupa menos espacio en algunos aparatos y, si falta, la app avisa.
+- Arreglados fallos en algunas filas del inicio.
+
 ## 1.8.0-beta.5 — Temas y fichas renovadas
 
 - La tienda de temas muestra arriba los temas exclusivos de Fluxer.
