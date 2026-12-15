@@ -11,6 +11,7 @@ import 'package:moonfin/data/models/aggregated_library.dart';
 import 'package:moonfin/data/repositories/user_views_repository.dart';
 import 'package:moonfin/data/services/media_server_client_factory.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
+import 'package:moonfin/fluxer/achievements/fluxer_achievements.dart';
 import 'package:moonfin/fluxer/widgets/fluxer_sidebar_switch.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/seerr_preferences.dart';
@@ -89,6 +90,9 @@ FocusNode _focusOf(WidgetTester tester, Key key) => tester
     .focusNode!;
 
 void main() {
+  setUp(() => FluxerAchievements.available = true);
+  tearDown(() => FluxerAchievements.available = false);
+
   setUp(() async {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
     SharedPreferences.setMockInitialValues({});

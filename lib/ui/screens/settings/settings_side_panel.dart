@@ -732,6 +732,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         l10n.settingsAppearanceSubtitle,
         () => const _AppearanceScreen(),
       ),
+      if (FluxerFeatures.fluxerAchievements) // FLUXER:
       _SettingsCategory( // FLUXER: activar o desactivar los logros
         FluxerStrings.of(context).achievements,
         FluxerStrings.of(context).achievementsSettingsSubtitle,
