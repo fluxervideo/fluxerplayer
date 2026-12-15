@@ -58,6 +58,8 @@ class _AboutCategoryScreen extends StatelessWidget {
               ),
               if (AppDistribution.supportsInAppUpdates)
                 const _CheckForUpdatesTile(),
+              if (FluxerBackgroundUpdate.supported) // FLUXER:
+                const _FluxerAutoInstallTile(),
               if (AppDistribution.supportsInAppUpdates) // FLUXER:
                 const _FluxerBetaUpdatesTile(),
               if (FluxerFeatures.moonfinAboutTiles) // FLUXER: enlace bajo la versión
@@ -223,6 +225,37 @@ class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
           onTap: _checking ? null : _check,
         );
       },
+    );
+  }
+}
+
+// FLUXER: «Instalar actualizaciones automáticamente».
+class _FluxerAutoInstallTile extends StatefulWidget {
+  const _FluxerAutoInstallTile();
+
+  @override
+  State<_FluxerAutoInstallTile> createState() => _FluxerAutoInstallTileState();
+}
+
+class _FluxerAutoInstallTileState extends State<_FluxerAutoInstallTile> {
+  bool _on = FluxerAutoInstall.enabled;
+
+  void _toggle() {
+    setState(() => _on = !_on);
+    unawaited(FluxerAutoInstall.setEnabled(_on));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    return _TvSettingsListTile(
+      leading: const Icon(Icons.update),
+      title: Text(s.autoInstallUpdates),
+      subtitle: Text(s.autoInstallUpdatesSubtitle),
+      trailing: IgnorePointer(
+        child: Switch.adaptive(value: _on, onChanged: (_) {}),
+      ),
+      onTap: _toggle,
     );
   }
 }

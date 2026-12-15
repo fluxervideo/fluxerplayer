@@ -19,6 +19,7 @@ import '../../data/services/app_update_service.dart';
 import '../../util/app_distribution.dart';
 import '../fluxer_build_info.dart';
 import 'fluxer_android_update.dart';
+import 'fluxer_auto_install.dart';
 import 'fluxer_beta_channel.dart';
 
 /// [waiting]: más tarde (se está reproduciendo algo). [busy]: ya hay una
@@ -51,10 +52,18 @@ class FluxerBackgroundUpdate {
   static Future<FluxerUpdateDownload>? _current;
   static bool _installing = false;
   static bool _androidSilent = false;
+  static bool _sessionReady = false;
+
+  /// ¿Se puede instalar sin preguntar y sin esperas (el APK ya está copiado al
+  /// instalador de Android)?
+  static bool get canInstallSilently => _androidSilent && _sessionReady;
   static bool _listening = false;
 
   static bool get _windows =>
       !kIsWeb && Platform.isWindows && AppDistribution.channel == DistributionChannel.windows;
+
+  /// ¿Esta copia puede instalarse sola (Android con APK y Windows)?
+  static bool get supported => fluxerAndroidInAppUpdate || _windows;
 
   static bool supports(DesktopUpdateInfo update) {
     final path = update.downloadUri.path.toLowerCase();
@@ -75,6 +84,15 @@ class FluxerBackgroundUpdate {
   static Future<File> _file(DesktopUpdateInfo update) async =>
       File('${(await _dir()).path}${Platform.pathSeparator}${fileName(update)}');
 
+  /// ¿Está ya descargada? Se comprobó entera al descargarla: aquí basta con el
+  /// tamaño (el SHA-256 tarda segundos en una tele).
+  static Future<bool> isDownloaded(DesktopUpdateInfo update) async {
+    final file = await _file(update);
+    if (!await file.exists()) return false;
+    final size = update.fluxerSize;
+    return size != null ? await file.length() == size : await isValid(file, update);
+  }
+
   /// Descarga [update]. Con [force] (lo ha pedido el usuario) se descarga
   /// aunque se esté reproduciendo o solo haya datos móviles, y si ya hay una
   /// descarga en marcha se espera a que acabe.
@@ -90,7 +108,7 @@ class FluxerBackgroundUpdate {
   static Future<FluxerUpdateDownload> _prepare(DesktopUpdateInfo update, {required bool force}) async {
     try {
       final file = await _file(update);
-      if (!(await file.exists() && await isValid(file, update))) {
+      if (!await isDownloaded(update)) {
         if (!force && await _onlyMobileData()) return FluxerUpdateDownload.manual;
         if (!force && _playing) return FluxerUpdateDownload.waiting;
         await file.parent.create(recursive: true);
@@ -118,9 +136,10 @@ class FluxerBackgroundUpdate {
       // Solo si deja actualizar sin preguntar: si no, esa copia no se usa y
       // ocupa otro tanto (en un Fire TV no cabe).
       if (Platform.isAndroid) {
+        _sessionReady = false;
         try {
           if (_androidSilent) {
-            await _channel.invokeMethod<bool>('prepare', {'name': fileName(update)});
+            _sessionReady = await _channel.invokeMethod<bool>('prepare', {'name': fileName(update)}) ?? false;
           } else {
             await _channel.invokeMethod<void>('dropPrepared');
           }
@@ -158,8 +177,9 @@ class FluxerBackgroundUpdate {
     });
   }
 
-  /// Instala lo descargado.
-  static Future<FluxerInstallStart> install() async {
+  /// Instala lo descargado. Con [quiet] (el usuario está fuera de la app),
+  /// Android no la vuelve a abrir ni avisa.
+  static Future<FluxerInstallStart> install({bool quiet = false}) async {
     final update = ready.value;
     if (update == null) return FluxerInstallStart.failed;
     if (_installing) return FluxerInstallStart.busy;
@@ -179,7 +199,7 @@ class FluxerBackgroundUpdate {
         exit(0);
       }
       _listen();
-      final result = await _channel.invokeMethod<Object?>('install', {'name': fileName(update)});
+      final result = await _channel.invokeMethod<Object?>('install', {'name': fileName(update), 'quiet': quiet});
       switch (result) {
         case 'installer':
           return FluxerInstallStart.installer;
@@ -213,20 +233,26 @@ class FluxerBackgroundUpdate {
     }
   }
 
-  /// Android, al abrir con versión nueva o al pulsar «Reiniciar para
-  /// actualizar»: la descarga si aún no está (lo ya descargado no se vuelve a
-  /// bajar) y la instala directamente (sin preguntar si Android lo deja; si
-  /// no, con el instalador de Android, que funciona en todos). Sin pantallas
-  /// de la app. Si no se puede, queda el botón de la barra y del menú.
+  /// Android, al pulsar «Reiniciar para actualizar» o desde el Hub: la
+  /// descarga si aún no está (lo ya descargado no se vuelve a bajar) y la
+  /// instala directamente. Sola, solo cuando lo decide [FluxerAutoInstall].
   static Future<void> installNow(DesktopUpdateInfo update) async {
     if (!Platform.isAndroid) return;
     if (await prepare(update, force: true) != FluxerUpdateDownload.ready) return;
+    await installReady();
+  }
+
+  /// Android: instala lo ya descargado (sin preguntar si Android lo deja; si
+  /// no, con el instalador de Android, que funciona en todos). Sin pantallas
+  /// de la app. Si no se puede, queda el botón de la barra y del menú.
+  static Future<void> installReady({bool quiet = false}) async {
+    if (!Platform.isAndroid) return;
     if (_androidSilent) {
-      final started = await install();
+      final started = await install(quiet: quiet);
       if (started == FluxerInstallStart.committed || started == FluxerInstallStart.installer || started == FluxerInstallStart.busy) return;
     }
     final ready = FluxerBackgroundUpdate.ready.value;
-    if (ready == null) return;
+    if (ready == null || quiet) return;
     try {
       await _channel.invokeMethod<Object?>('openInstaller', {'name': fileName(ready)});
       _installing = false;
@@ -235,10 +261,11 @@ class FluxerBackgroundUpdate {
     }
   }
 
-  /// Al cerrar la app en Windows: instala lo descargado y no la vuelve a abrir.
+  /// Al cerrar la app en Windows: instala lo descargado y no la vuelve a abrir
+  /// (nada con «Instalar actualizaciones automáticamente» apagado).
   static Future<void> installOnClose() async {
     final update = ready.value;
-    if (update == null || !_windows || _installing) return;
+    if (update == null || !_windows || _installing || !FluxerAutoInstall.enabled) return;
     _installing = true;
     try {
       final file = await _file(update);

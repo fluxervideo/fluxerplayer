@@ -60,6 +60,9 @@ object FluxerApkInstaller {
 
     @Volatile private var committedSession = -1
 
+    /** Instalada con el usuario fuera de la app: después ni se abre ni avisa. */
+    @Volatile private var quiet = false
+
     /** Avisa a la app de cómo va la instalación (installStatus). */
     @Volatile private var statusSink: ((String, String?) -> Unit)? = null
 
@@ -219,7 +222,7 @@ object FluxerApkInstaller {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags = flags or PendingIntent.FLAG_MUTABLE
             val pending = PendingIntent.getBroadcast(context, sessionId, intent, flags)
             if (!claim()) throw IllegalStateException("timeout")
-            setUpdateNotice(context, true)
+            setUpdateNotice(context, !quiet)
             session.commit(pending.intentSender)
             committedSession = sessionId
             session.close()
@@ -340,6 +343,7 @@ object FluxerApkInstaller {
                         return@setMethodCallHandler
                     }
                     installingSince.set(now)
+                    quiet = call.argument<Boolean>("quiet") == true
                     // Copiar el APK a la sesión tarda: fuera del hilo principal.
                     // Si tarda demasiado, el instalador de Android de siempre.
                     val done = AtomicBoolean(false)

@@ -79,6 +79,7 @@ import 'fluxer_direct.dart';
 import 'fluxer_live.dart';
 import '../theme/fluxer_my_theme.dart';
 import '../theme/fluxer_saved_themes.dart';
+import '../update/fluxer_auto_install.dart';
 import '../update/fluxer_beta_channel.dart';
 import '../update/fluxer_update_gate.dart';
 
@@ -133,6 +134,7 @@ class FluxerRemote {
   };
 
   static const _betaKey = 'fluxer.betaUpdates';
+  static const _autoInstallKey = 'fluxer.autoInstall';
 
   bool get _watched {
     final until = _watchUntil;
@@ -421,6 +423,7 @@ class FluxerRemote {
     });
     list.addAll(_saverSettings(prefs));
     list.add(_entry(_betaKey, 'bool', FluxerBetaChannel.enabled));
+    list.add(_entry(_autoInstallKey, 'bool', FluxerAutoInstall.enabled));
     return list;
   }
 
@@ -522,6 +525,11 @@ class FluxerRemote {
       if (value is! bool) return 'invalid';
       await FluxerBetaChannel.setEnabled(value);
       if (value) unawaited(fluxerCheckForUpdate());
+      return null;
+    }
+    if (key == _autoInstallKey) {
+      if (value is! bool) return 'invalid';
+      await FluxerAutoInstall.setEnabled(value);
       return null;
     }
     if (_saverPref(key) != null) return _setSaver(key, value, prefs);

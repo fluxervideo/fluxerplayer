@@ -691,6 +691,11 @@ class FluxerStrings {
         'La versión $version se está descargando. Cuando esté lista verás el botón para actualizar.',
         'Version $version is downloading. An update button will appear when it is ready.',
       );
+  String get autoInstallUpdates => _t('Instalar actualizaciones automáticamente', 'Install updates automatically');
+  String get autoInstallUpdatesSubtitle => _t(
+        'Solo cuando no estés usando la app. Si lo apagas, se instalan al pulsar el botón de actualizar',
+        'Only while you are not using the app. If off, they install when you press the update button',
+      );
   String get betaUpdates => _t('Recibir versiones beta', 'Get beta versions');
   String get betaUpdatesSubtitle => _t(
         'Novedades antes que nadie; pueden tener fallos',

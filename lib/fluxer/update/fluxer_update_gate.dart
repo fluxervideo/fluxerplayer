@@ -2,7 +2,7 @@
 // barra lateral o el menú de perfil (fluxerCheckForUpdate). En Windows (y en
 // Android si deja actualizarse sin preguntar) se descarga en segundo plano
 // (fluxer_background_update.dart) y, ya lista, sale el botón para reiniciar.
-// En Android, al abrir se descarga y se instala directamente (sin pantallas).
+// Cuándo se instala sola: fluxer_auto_install.dart.
 // En lo demás, al abrir sale una pantalla completa con «Actualizar» o «Cancelar».
 
 import 'dart:async';
@@ -20,6 +20,7 @@ import '../fluxer_strings.dart';
 import '../hub/fluxer_events.dart';
 import '../hub/fluxer_install.dart';
 import 'fluxer_android_update.dart';
+import 'fluxer_auto_install.dart';
 import 'fluxer_background_update.dart';
 import 'fluxer_beta_channel.dart';
 
@@ -49,14 +50,15 @@ Future<void> fluxerCheckForUpdate() async {
 
 Timer? _later;
 
-/// Ofrece [update] y, si se puede, la descarga en segundo plano.
-Future<void> fluxerOfferUpdate(DesktopUpdateInfo update) async {
+/// Ofrece [update] y, si se puede, la descarga en segundo plano. Con [force],
+/// también con datos móviles.
+Future<void> fluxerOfferUpdate(DesktopUpdateInfo update, {bool force = false}) async {
   _later?.cancel();
   if (FluxerBackgroundUpdate.supports(update)) {
     // El botón sale ya: mientras se descarga dice cuánto lleva.
     fluxerKnownUpdate.value = update;
     final beta = FluxerBetaChannel.enabled;
-    switch (await FluxerBackgroundUpdate.prepare(update)) {
+    switch (await FluxerBackgroundUpdate.prepare(update, force: force)) {
       case FluxerUpdateDownload.busy:
         return;
       case FluxerUpdateDownload.waiting:
@@ -106,6 +108,7 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
   @override
   void initState() {
     super.initState();
+    if (fluxerAndroidInAppUpdate) FluxerAutoInstall.instance.start();
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_check()));
     _recheck = Timer.periodic(_tick, (_) {
       _ticks++;
@@ -116,6 +119,7 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
   @override
   void dispose() {
     _recheck?.cancel();
+    FluxerAutoInstall.instance.stop();
     super.dispose();
   }
 
@@ -127,10 +131,12 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
       unawaited(FluxerEvents.start());
       final update = await _checkNow();
       if (!mounted || update == null) return;
-      // Android: al abrir, se descarga y se instala directamente, sin pantallas.
-      if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) {
-        fluxerKnownUpdate.value = update;
-        unawaited(FluxerBackgroundUpdate.installNow(update));
+      // Android: si ya estaba descargada, se instala ahora, antes de que se use
+      // la app. Si no, se descarga y espera a otro momento.
+      if (fluxerAndroidInAppUpdate && FluxerBackgroundUpdate.supports(update)) {
+        final downloaded = await FluxerBackgroundUpdate.isDownloaded(update);
+        await fluxerOfferUpdate(update, force: true);
+        if (downloaded) await FluxerAutoInstall.instance.tryInstall(FluxerInstallMoment.opening);
         return;
       }
       unawaited(fluxerOfferUpdate(update));
