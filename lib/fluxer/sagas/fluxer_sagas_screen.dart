@@ -25,6 +25,7 @@ import '../../ui/widgets/skeleton/skeleton_library_grid.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../home/fluxer_home_layout.dart';
+import '../widgets/fluxer_reveal_cell.dart';
 import 'fluxer_saga_list.dart';
 import 'fluxer_sagas.dart';
 
@@ -194,7 +195,9 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
             final (client, item) = _items[index];
             final available = (item['FluxerSagaAvailable'] as num?)?.toInt();
             final total = (item['FluxerSagaTotal'] as num?)?.toInt();
-            return MediaCard(
+            return FluxerRevealCell(
+              growth: headroom,
+              child: MediaCard(
               fluxerInfoItemId: band ? FluxerPosterInfo.bandIdFor(item['Id'] as String, const {'FluxerSaga': true}) : null,
               title: item['Name'] as String? ?? '',
               subtitle: available != null && total != null ? strings.sagaMoviesCount(available, total) : null,
@@ -212,6 +215,7 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
                 if (page == null) FluxerSagas.noteOpening(saga);
                 context.push(page ?? Destinations.item(saga.id, serverId: serverId));
               },
+            ),
             );
           },
         );

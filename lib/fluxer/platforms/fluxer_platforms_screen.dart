@@ -21,6 +21,7 @@ import '../../ui/widgets/skeleton/skeleton_library_grid.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../home/fluxer_home_layout.dart';
+import '../widgets/fluxer_reveal_cell.dart';
 
 class FluxerPlatformsScreen extends StatefulWidget {
   const FluxerPlatformsScreen({super.key});
@@ -193,7 +194,9 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
             final item = _items[index];
             final count = _count(item);
             final imageUrl = _image(item, imageWidth);
-            return MediaCard(
+            return FluxerRevealCell(
+              growth: headroom,
+              child: MediaCard(
               title: item['Name'] as String? ?? '',
               subtitle: count > 0 ? strings.titlesCount(count) : null,
               imageUrl: imageUrl,
@@ -203,6 +206,7 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
               cardFocusExpansion: expansion,
               autofocus: index == 0,
               onTap: () => context.push(Destinations.item(item['Id'] as String)),
+            ),
             );
           },
         );

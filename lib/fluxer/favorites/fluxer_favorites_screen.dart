@@ -34,6 +34,7 @@ import '../../ui/widgets/sliding_pill_tabs.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../posters/fluxer_poster_info.dart';
+import '../widgets/fluxer_reveal_cell.dart';
 import 'fluxer_favorites_view_model.dart';
 
 /// Abre la vista de Favoritos elegida en sus ajustes: la de Fluxer o una de
@@ -604,7 +605,9 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
   }) {
     final scale = _scale;
     final isPerson = item.type == 'Person';
-    return SizedBox(
+    return FluxerRevealCell(
+      growth: _focusGrowth(width / aspect, compact),
+      child: SizedBox(
       width: width,
       child: Column(
         crossAxisAlignment: isPerson ? CrossAxisAlignment.center : CrossAxisAlignment.start,
@@ -641,6 +644,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
             style: TextStyle(fontSize: 13 * scale, height: 1.25, color: Colors.white.withValues(alpha: 0.92)),
           ),
         ],
+      ),
       ),
     );
   }

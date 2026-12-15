@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:moonfin/data/utils/blocked_ratings.dart';
 import 'package:moonfin/fluxer/favorites/fluxer_favorites_screen.dart';
+import 'package:moonfin/fluxer/widgets/fluxer_reveal_cell.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/util/platform_detection.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -98,6 +101,45 @@ void main() {
       expect(find.text('Películas 40'), findsOneWidget);
       expect(find.text('Series  40', findRichText: true), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final tab in ['Todo', 'Series 40']) {
+    testWidgets('al bajar con el mando, el título se ve entero ($tab)', (tester) async {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+      addTearDown(() => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic));
+      tester.view.physicalSize = const Size(1500, 540);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const FluxerFavoritesScreen(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      if (tab != 'Todo') {
+        await tester.tap(find.text(tab));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      var seen = 0;
+      for (final key in [
+        for (var i = 0; i < 5; i++) LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowUp,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        final cell = FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<FluxerRevealCell>();
+        if (cell == null) continue;
+        seen++;
+        final title = find.descendant(of: find.byWidget(cell), matching: find.byType(Text)).last;
+        expect(tester.getRect(title).bottom, lessThanOrEqualTo(540));
+      }
+      expect(seen, greaterThan(1));
     });
   }
 }

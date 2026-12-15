@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.8.0-beta.8 — Actualizaciones sin interrumpir
+
+- Las actualizaciones automáticas ya no se instalan mientras usas la app o ves algo. Se pueden desactivar en Ajustes → Acerca de.
+- En Favoritos y otras pantallas, el título del póster elegido se ve siempre entero.
+- Los pósteres se ven mejor al elegirlos con el mando.
+- Los logros se ocultan por ahora: volverán renovados.
+- Mejoras de Moonfin en las fichas, los destacados y los temas.
+
 ## 1.8.0-beta.7 — Barra lateral con el mando
 
 - El selector de películas y logros ya se puede usar con el mando y el teclado.
