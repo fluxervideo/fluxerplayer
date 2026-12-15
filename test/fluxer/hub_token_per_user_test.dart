@@ -62,11 +62,11 @@ void main() {
     expect(await hub.token(), 'token-a');
   });
 
-  test('the old shared token goes to the only Fluxer user', () async {
+  test('the old shared token is never used for a signed-in user', () async {
     await setUpWith({'fluxer_hub_app_token': 'old'});
     await FluxerServers.addUser('s1', 'only');
     signIn('s1', 'only');
-    expect(await hub.token(), 'old');
+    expect(await hub.token(), isNull);
   });
 
   test('with several Fluxer users the old shared token is not guessed', () async {
