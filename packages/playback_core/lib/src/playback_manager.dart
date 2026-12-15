@@ -124,6 +124,24 @@ typedef FluxerSwap = ({
   int? audioStreamIndex,
   int? subtitleStreamIndex,
 });
+/// Codec profiles that refuse interlaced H.264, HEVC and AV1, so the server
+/// deinterlaces those streams instead of copying them. A stream whose scan
+/// type the server doesn't know still goes out as it is.
+List<Map<String, dynamic>> deinterlaceCodecProfiles() => [
+  for (final codec in const ['h264', 'hevc', 'av1'])
+    <String, dynamic>{
+      'Type': 'Video',
+      'Codec': codec,
+      'Conditions': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'Condition': 'NotEquals',
+          'Property': 'IsInterlaced',
+          'Value': 'true',
+          'IsRequired': false,
+        },
+      ],
+    },
+];
 
 class PlaybackManager implements AudioOwnable {
   static const _mediaReadyPollInterval = Duration(milliseconds: 100);
@@ -264,6 +282,7 @@ class PlaybackManager implements AudioOwnable {
   bool _isManualNexting = false;
   bool suppressAutoNext = false;
   bool autoAdvanceEnabled = true;
+  bool deinterlaceLiveTvOnServer = false;
   bool _isOfflinePlayback = false;
   bool _forceTranscodeForQueue = false;
   // What playItems was asked to allow for this queue. A recovery re-resolve
@@ -3407,6 +3426,12 @@ class PlaybackManager implements AudioOwnable {
     stripVetoedAudioCodecs(profile, _vetoedAudioCodecs);
     if (withholdExternalPgs) {
       withholdExternalPgsSubtitles(profile);
+    }
+    if (deinterlaceLiveTvOnServer && _isLiveTvItem(item)) {
+      profile['CodecProfiles'] = [
+        ...?profile['CodecProfiles'] as List?,
+        ...deinterlaceCodecProfiles(),
+      ];
     }
     if (_maxBitrateOverrideMbps != null) {
       profile['MaxStreamingBitrate'] = _maxBitrateOverrideMbps! * 1000000;

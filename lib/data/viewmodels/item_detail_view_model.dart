@@ -7,6 +7,7 @@ import 'package:server_core/server_core.dart';
 import 'package:dio/dio.dart';
 import 'package:server_silo/server_silo.dart';
 
+import '../../auth/repositories/server_repository.dart';
 import '../../auth/services/silo_token_storage.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../../preference/detail_section_layout.dart';
@@ -32,7 +33,6 @@ import '../../util/trace.dart';
 import '../services/plugin_sync_service.dart';
 import '../services/user_data_sync.dart';
 import '../services/seerr/seerr_api_models.dart';
-import 'seerr_discover_view_model.dart';
 import 'seerr_media_detail_view_model.dart';
 import 'book_browse_view_model.dart';
 import '../models/upcoming_episode_info.dart';
@@ -203,7 +203,7 @@ List<AggregatedItem> seerrMissingCollectionItems({
   for (final part in parts) {
     final tmdbId = part.id.toString();
     if (libraryTmdbIds.contains(tmdbId)) continue;
-    if (blockNsfw && SeerrDiscoverViewModel.isNsfw(part)) continue;
+    if (blockNsfw && part.isNsfw) continue;
     final releaseDate = part.releaseDate;
     missing.add(
       AggregatedItem(
@@ -377,8 +377,9 @@ class ItemDetailViewModel extends ChangeNotifier {
   bool get _isBookSeries => itemId.startsWith('bookSeries:');
 
   /// What favorite, played and rating changes go to. A series page shows its
-  /// featured book, so that's what they change.
-  String get _mutationId => seriesFeaturedBook?.id ?? itemId;
+  /// featured book, and a Seerr person found in the library is saved under
+  /// the library's id.
+  String get _mutationId => seriesFeaturedBook?.id ?? _localPersonId ?? itemId;
 
   /// The library [book] is filed in, so its series page knows where to look.
   /// The route carries it when the book was opened from its library,
@@ -675,7 +676,18 @@ class ItemDetailViewModel extends ChangeNotifier {
   bool get supportsFractionalRatings =>
       _client.features.supportsFractionalRatings;
 
-  bool get supportsPersonFavorites => _client.features.supportsPersonFavorites;
+  /// Whether this person's heart can save: the server keeps favorites for
+  /// people, and the person is on it rather than only in Seerr.
+  bool get supportsPersonFavorites =>
+      _client.features.supportsPersonFavorites &&
+      TmdbItemRef.tryParse(item?.id ?? itemId) == null;
+
+  /// Whether this person's Seerr page is somewhere else to go: they have a
+  /// TMDB id, Seerr is set up, and this page didn't open from Seerr.
+  bool get canOpenSeerrPersonPage =>
+      (item?.tmdbId?.isNotEmpty ?? false) &&
+      TmdbItemRef.tryParse(itemId) == null &&
+      GetIt.instance<PluginSyncService>().seerrAvailable;
 
   /// Plex keeps no YouTube links, so a trailer it doesn't have is searched
   /// for on YouTube instead.
@@ -2729,33 +2741,19 @@ class ItemDetailViewModel extends ChangeNotifier {
     final load = _parentCollectionsLoad;
 
     try {
-      final Map<String, ({String name, Map<String, dynamic> rawData})> boxSetInfo = {};
-      final ancestors = await _client.itemsApi.getAncestors(item.id);
+      final (linked, folders) = await (
+        _findParentCollectionsOnServer(item.id).catchError(
+          (_) => <String, ({String name, Map<String, dynamic> rawData})>{},
+        ),
+        _findParentCollectionsByAncestors(item.id, load),
+      ).wait;
+      if (!_isParentCollectionsLoadCurrent(load) || folders == null) return;
+      final boxSetInfo = {
+        ...folders,
+        ...linked ??
+            await _findParentCollectionsByScanningBoxSets(item.id, load),
+      };
       if (!_isParentCollectionsLoadCurrent(load)) return;
-      for (final ancestor in ancestors) {
-        if (ancestor['Type'] == 'BoxSet') {
-          final boxSetId = ancestor['Id']?.toString();
-          final name = ancestor['Name']?.toString();
-          if (boxSetId != null && boxSetId.isNotEmpty && name != null) {
-            final isMember = await _boxSetContainsItem(boxSetId, item.id);
-            if (!_isParentCollectionsLoadCurrent(load)) return;
-            if (isMember && !boxSetInfo.containsKey(boxSetId)) {
-              boxSetInfo[boxSetId] = (
-                name: name,
-                rawData: Map<String, dynamic>.from(ancestor),
-              );
-            }
-          }
-        }
-      }
-
-      final scannedCollections = await _findParentCollectionsByScanningBoxSets(
-        item.id,
-        load,
-      );
-      if (!_isParentCollectionsLoadCurrent(load)) return;
-      boxSetInfo.addAll(scannedCollections);
-
       if (boxSetInfo.isEmpty) return;
 
       // Keep collections in a stable order so the rows don't shuffle around
@@ -2802,6 +2800,61 @@ class ItemDetailViewModel extends ChangeNotifier {
       notifyListeners();
       unawaited(_loadMissingParentCollectionItems(collections, load));
     } catch (_) {}
+  }
+
+  /// The item's collections from the server, or null where it can't list them.
+  Future<Map<String, ({String name, Map<String, dynamic> rawData})>?>
+  _findParentCollectionsOnServer(String itemId) async {
+    final api = _client.itemsApi;
+    if (api is! ItemCollectionsApi) return null;
+    final serverId = _serverId;
+    final server =
+        serverId != null && GetIt.instance.isRegistered<ServerRepository>()
+        ? GetIt.instance<ServerRepository>().getServer(serverId)
+        : null;
+    if (server != null &&
+        !FeatureDetector(
+          serverType: server.serverType,
+          serverVersion: server.version,
+        ).supportsItemCollections) {
+      return null;
+    }
+    final collections = await (api as ItemCollectionsApi).getItemCollections(
+      itemId,
+      fields: 'BasicSyncInfo,PrimaryImageAspectRatio,ImageTags,ProviderIds',
+    );
+    if (collections == null) return null;
+    return {
+      for (final collection in collections)
+        if (collection['Id']?.toString() case final id? when id.isNotEmpty)
+          id: (name: collection['Name']?.toString() ?? '', rawData: collection),
+    };
+  }
+
+  /// Collections the item sits in as a folder, such as a `[boxset]` folder.
+  Future<Map<String, ({String name, Map<String, dynamic> rawData})>?>
+  _findParentCollectionsByAncestors(String itemId, int load) async {
+    final Map<String, ({String name, Map<String, dynamic> rawData})> boxSetInfo = {};
+    final ancestors = await _client.itemsApi.getAncestors(itemId);
+    if (!_isParentCollectionsLoadCurrent(load)) return null;
+    for (final ancestor in ancestors) {
+      if (ancestor['Type'] == 'BoxSet') {
+        final boxSetId = ancestor['Id']?.toString();
+        final name = ancestor['Name']?.toString();
+        if (boxSetId != null && boxSetId.isNotEmpty && name != null) {
+          final isMember = await _boxSetContainsItem(boxSetId, itemId);
+          if (!_isParentCollectionsLoadCurrent(load)) return null;
+          if (isMember && !boxSetInfo.containsKey(boxSetId)) {
+            boxSetInfo[boxSetId] = (
+              name: name,
+              rawData: Map<String, dynamic>.from(ancestor),
+            );
+          }
+        }
+      }
+    }
+
+    return boxSetInfo;
   }
 
   Future<bool> _boxSetContainsItem(String boxSetId, String itemId) async {

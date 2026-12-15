@@ -31,6 +31,7 @@ import '../../navigation/route_lifecycle_observer.dart';
 import '../../../util/artwork_request_size.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/game_library.dart';
+import '../../../util/item_watch_state.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
@@ -1702,7 +1703,7 @@ class _SearchScreenState extends State<SearchScreen>
           Positioned(
             left: 6,
             right: 6,
-            bottom: (item.playedPercentage ?? 0) > 0 ? 16 : 6,
+            bottom: showsProgressBar(item.playedPercentage) ? 16 : 6,
             child: Align(
               alignment: Alignment.bottomLeft,
               child: _ServerBadge(name: serverName),

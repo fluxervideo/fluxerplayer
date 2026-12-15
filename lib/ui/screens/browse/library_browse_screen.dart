@@ -1612,7 +1612,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             : Color(
                 _prefs.get(UserPreferences.focusColor).colorValue,
               );
-        final edgeGlow = AppColorScheme.edgeGlow;
 
         // Grouping and the type checkboxes both move cards around, so focus
         // nodes key on a card's place in the full list to stay with it.
@@ -1701,7 +1700,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                         cellWidth: cellWidth,
                         itemAspectRatio: itemAspectRatio,
                         focusColor: focusColor,
-                        edgeGlow: edgeGlow,
                         watchedBehavior: watchedBehavior,
                         isMobile: isMobile,
                         onTvUp: onTvUp,
@@ -1779,7 +1777,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                     cellWidth: cellWidth,
                     itemAspectRatio: itemAspectRatio,
                     focusColor: focusColor,
-                    edgeGlow: edgeGlow,
                     watchedBehavior: watchedBehavior,
                     isMobile: isMobile,
                   );
@@ -1846,7 +1843,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     required double cellWidth,
     required double itemAspectRatio,
     required Color focusColor,
-    required bool edgeGlow,
     required WatchedIndicatorBehavior watchedBehavior,
     required bool isMobile,
     VoidCallback? onCardFocused,
@@ -1881,7 +1877,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         focusColor: focusColor,
         focusNode: getGridItemFocusNode(index),
         cardFocusExpansion: _prefs.get(UserPreferences.cardFocusExpansion),
-        suppressFocusGlow: edgeGlow,
         isPlayed: item.isPlayed,
         isFavorite: item.isFavorite,
         unplayedCount: _hideUnwatchedCount ? null : item.unplayedItemCount,
@@ -1995,7 +1990,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     final focusColor = _vm.isFilterBrowse
         ? ThemeRegistry.active.borders.focusBorder.color
         : Color(_prefs.get(UserPreferences.focusColor).colorValue);
-    final edgeGlow = AppColorScheme.edgeGlow;
 
     final keys = categories.keys.toList();
 
@@ -2030,7 +2024,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             rowContainerHeight: rowContainerHeight,
             gridPadding: gridPadding,
             focusColor: focusColor,
-            edgeGlow: edgeGlow,
             watchedBehavior: watchedBehavior,
             isMobile: isMobile,
             buildGridCard: _buildGridCard,
@@ -2056,7 +2049,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     final cardFocusExpansion = _prefs.get(UserPreferences.cardFocusExpansion);
     final watchedBehavior = _prefs.get(UserPreferences.watchedIndicatorBehavior);
     final focusColor = Color(_prefs.get(UserPreferences.focusColor).colorValue);
-    final edgeGlow = AppColorScheme.edgeGlow;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -2163,7 +2155,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                         focusColor: focusColor,
                         focusNode: getGridItemFocusNode(index),
                         cardFocusExpansion: cardFocusExpansion,
-                        suppressFocusGlow: edgeGlow,
                         isPlayed: item.isPlayed,
                         isFavorite: item.isFavorite,
                         unplayedCount: _hideUnwatchedCount
@@ -3195,33 +3186,36 @@ class _FilterSortDialogState extends State<_FilterSortDialog> {
               selected: vm.yearFilters,
               onToggle: vm.toggleYearFilter,
             ),
-            ...facetSection(
-              key: 'audio',
-              group: LibraryFilterGroup.audioLanguages,
-              title: l10n.audioLanguage,
-              values: vm.facetValues.audioLanguages
-                  .map((e) => e.value)
-                  .toList(),
-              labels: {
-                for (final e in vm.facetValues.audioLanguages) e.value: e.name,
-              },
-              selected: vm.audioLanguageFilters,
-              onToggle: vm.toggleAudioLanguageFilter,
-            ),
-            ...facetSection(
-              key: 'subtitles',
-              group: LibraryFilterGroup.subtitleLanguages,
-              title: l10n.subtitleLanguage,
-              values: vm.facetValues.subtitleLanguages
-                  .map((e) => e.value)
-                  .toList(),
-              labels: {
-                for (final e in vm.facetValues.subtitleLanguages)
-                  e.value: e.name,
-              },
-              selected: vm.subtitleLanguageFilters,
-              onToggle: vm.toggleSubtitleLanguageFilter,
-            ),
+            if (vm.supportsLanguageFilters) ...[
+              ...facetSection(
+                key: 'audio',
+                group: LibraryFilterGroup.audioLanguages,
+                title: l10n.audioLanguage,
+                values: vm.facetValues.audioLanguages
+                    .map((e) => e.value)
+                    .toList(),
+                labels: {
+                  for (final e in vm.facetValues.audioLanguages)
+                    e.value: e.name,
+                },
+                selected: vm.audioLanguageFilters,
+                onToggle: vm.toggleAudioLanguageFilter,
+              ),
+              ...facetSection(
+                key: 'subtitles',
+                group: LibraryFilterGroup.subtitleLanguages,
+                title: l10n.subtitleLanguage,
+                values: vm.facetValues.subtitleLanguages
+                    .map((e) => e.value)
+                    .toList(),
+                labels: {
+                  for (final e in vm.facetValues.subtitleLanguages)
+                    e.value: e.name,
+                },
+                selected: vm.subtitleLanguageFilters,
+                onToggle: vm.toggleSubtitleLanguageFilter,
+              ),
+            ],
             if (vm.hasActiveFilters) ...[
               Divider(color: dividerColor),
               // Closing hands focus back to the grid. Leaving the dialog open
@@ -3945,7 +3939,6 @@ class _GroupedCategoryRow extends StatefulWidget {
   final double rowContainerHeight;
   final double gridPadding;
   final Color focusColor;
-  final bool edgeGlow;
   final WatchedIndicatorBehavior watchedBehavior;
   final bool isMobile;
   final Widget Function({
@@ -3957,7 +3950,6 @@ class _GroupedCategoryRow extends StatefulWidget {
     required double cellWidth,
     required double itemAspectRatio,
     required Color focusColor,
-    required bool edgeGlow,
     required WatchedIndicatorBehavior watchedBehavior,
     required bool isMobile,
     VoidCallback? onCardFocused,
@@ -3973,7 +3965,6 @@ class _GroupedCategoryRow extends StatefulWidget {
     required this.rowContainerHeight,
     required this.gridPadding,
     required this.focusColor,
-    required this.edgeGlow,
     required this.watchedBehavior,
     required this.isMobile,
     required this.buildGridCard,
@@ -4059,7 +4050,6 @@ class _GroupedCategoryRowState extends State<_GroupedCategoryRow> {
                     cellWidth: widget.cardWidth,
                     itemAspectRatio: itemAspectRatio,
                     focusColor: widget.focusColor,
-                    edgeGlow: widget.edgeGlow,
                     watchedBehavior: widget.watchedBehavior,
                     isMobile: widget.isMobile,
                     paginateOnEdge: false,

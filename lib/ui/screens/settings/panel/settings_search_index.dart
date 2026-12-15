@@ -802,7 +802,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
           : l10n.actionButtonsOnScreenDescription,
       keywords: ['more', 'overflow', 'buttons', 'actions'],
     ),
-    if (_showsModernTabs(detailStyle))
+    if (showsModernTabs(prefs))
       details.leaf(
         'pref_detail_expanded_tabs',
         l10n.expandedTabs,
@@ -1612,6 +1612,14 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         'newest',
         'oldest',
       ],
+    ),
+    mediaBar.leaf('mediaBarOverlayColor', l10n.mediaBarOverlayColor, keywords: [
+      'tint',
+    ]),
+    mediaBar.leaf(
+      'mediaBarOverlayOpacity',
+      l10n.mediaBarOverlayOpacity,
+      keywords: ['transparency'],
     ),
     if (!fluxerIsLocked('mediaBarEnableAdditionalRatings')) // FLUXER: no gastar el cupo de MDBList
     mediaBar.leaf(

@@ -2669,29 +2669,10 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
         columns: columns,
         thumbnails: thumbnails,
         current: current,
-        onPlay: (i) => unawaited(_playFrom(items, i)),
+        onPlay: (i) => unawaited(playDetailTracks(context, items, i)),
         onMenu: (i) => _entryMenu(items, i),
         onLeave: (isUp) => isUp ? moveUp(node) : moveDown(node),
       ),
-    );
-  }
-
-  /// Plays [items] from [index] on: the audio player for music, the video
-  /// player for anything with a picture.
-  Future<void> _playFrom(List<AggregatedItem> items, int index) async {
-    final manager = GetIt.instance<PlaybackManager>();
-    final audio = items.every((i) => i.type == 'Audio');
-    await launchPlayerWhilePreparing(
-      context,
-      manager: manager,
-      destination: audio ? Destinations.audioPlayer : Destinations.videoPlayer,
-      startPlayback: (session) async {
-        await runPlaybackStart(
-          session,
-          () => manager.playItems(items, startIndex: index),
-        );
-        return true;
-      },
     );
   }
 
@@ -2704,7 +2685,9 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
       TrackActionDialog.show(
         context,
         track: item,
-        onPlay: () => unawaited(_playFrom(items, index)),
+        onPlay: () => unawaited(playDetailTracks(context, items, index)),
+        onPlayFromStart: () =>
+            unawaited(playDetailTracks(context, items, index, fromStart: true)),
         onPlayNext: () => manager.queueService.insertNext(item),
         onAddToQueue: () => manager.queueService.addToQueue(item),
         onAddToPlaylist: () => AddToPlaylistDialog.show(
@@ -2933,7 +2916,9 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
   ) {
     if (films.isEmpty) return null;
     final node = pageNode('row-films');
-    final sortable = sections.shows(DetailSection.playlistOrder);
+    // A Seerr-only collection has no library titles for the sort to order.
+    final sortable =
+        sections.shows(DetailSection.playlistOrder) && !_vm.isSeerrOnly;
     final vertical = _vertical(node);
     String subtitle(AggregatedItem f) {
       final runtime = f.runtime;
@@ -2947,7 +2932,7 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
     return (
       node: node,
       child: MarqueeCardRow(
-        title: l10n.movies,
+        title: collectionLabel(collectionGroups(_vm, widget.prefs, l10n), l10n),
         count: films.length,
         cards: [
           for (final f in films)
@@ -2957,6 +2942,13 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
         node: node,
         hubKey: 'marquee-films-${item.id}-${_vm.collectionSort.name}',
         startIndex: next == null ? null : films.indexOf(next),
+        // shortcut: only focus loads the next page, so touch scrolling stops
+        // at the first 50 titles. Add a scroll listener if that matters.
+        onFocusIndex: (index) {
+          if (index >= films.length - 8) {
+            unawaited(_vm.loadMoreCollectionItems());
+          }
+        },
         onVertical: (isUp) {
           if (isUp && sortable && _sortNode.context?.mounted == true) {
             _sortNode.requestFocus();

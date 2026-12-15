@@ -7,9 +7,9 @@ import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../preference/user_preferences.dart';
+import '../../ui/widgets/mediabar/media_bar_layout.dart';
 import '../../util/image_fetch_priority.dart';
 import '../models/aggregated_item.dart';
-import '../models/bookshelf_detail.dart';
 import '../models/gallery_detail.dart';
 import '../models/media_bar_slide_item.dart';
 import '../models/media_bar_state.dart';
@@ -30,8 +30,6 @@ class MediaBarViewModel extends ChangeNotifier {
   MediaBarState get state => _state;
 
   final _ratings = <String, Map<String, double>>{};
-  final _bookshelfDetails = <String, BookshelfDetail>{};
-  final _bookshelfDetailInFlight = <String>{};
   final _galleryDetails = <String, GalleryDetail>{};
   final _galleryDetailInFlight = <String>{};
   final _ratingsInFlight = <String>{};
@@ -45,6 +43,7 @@ class MediaBarViewModel extends ChangeNotifier {
   late String _lastContentType;
   late String _lastItemCount;
   late String _lastSources;
+  late bool _lastDrawsRatings;
   PluginSyncService? _sync;
   bool _lastPluginAvailable = false;
 
@@ -60,6 +59,7 @@ class MediaBarViewModel extends ChangeNotifier {
   Future<void> ensureRatings(String itemId) async {
     if (itemId.isEmpty) return;
     if (!_prefs.get(UserPreferences.mediaBarEnableAdditionalRatings)) return;
+    if (!drawnMediaBarStyle(_prefs).drawsRatings) return;
     if (_ratings.containsKey(itemId)) return;
     if (!_ratingsInFlight.add(itemId)) return;
     try {
@@ -71,32 +71,6 @@ class MediaBarViewModel extends ChangeNotifier {
       }
     } finally {
       _ratingsInFlight.remove(itemId);
-    }
-  }
-
-  BookshelfDetail? bookshelfDetailFor(String itemId) =>
-      _bookshelfDetails[itemId];
-
-  Future<void> ensureBookshelfDetail(String itemId) async {
-    if (itemId.isEmpty) return;
-    if (_bookshelfDetails.containsKey(itemId)) return;
-    if (_isExternal(itemId)) return;
-    if (!_bookshelfDetailInFlight.add(itemId)) return;
-
-    try {
-      final raw = await _client.itemsApi.getItem(itemId);
-      if (raw.isEmpty) return;
-      final aggregated = AggregatedItem(
-        id: itemId,
-        serverId: raw['ServerId']?.toString() ?? '',
-        rawData: raw,
-      );
-      _bookshelfDetails[itemId] = BookshelfDetail.fromItem(itemId, aggregated);
-      notifyListeners();
-    } catch (_) {
-      // Leave uncached so a later selection can retry.
-    } finally {
-      _bookshelfDetailInFlight.remove(itemId);
     }
   }
 
@@ -137,6 +111,7 @@ class MediaBarViewModel extends ChangeNotifier {
     _lastContentType = _prefs.get(UserPreferences.mediaBarContentType);
     _lastItemCount = _prefs.get(UserPreferences.mediaBarItemCount);
     _lastSources = _sources();
+    _lastDrawsRatings = drawnMediaBarStyle(_prefs).drawsRatings;
     _prefs.addListener(_onPrefsChanged);
     if (GetIt.instance.isRegistered<PluginSyncService>()) {
       _sync = GetIt.instance<PluginSyncService>();
@@ -167,6 +142,7 @@ class MediaBarViewModel extends ChangeNotifier {
       UserPreferences.mediaBarCollectionIds,
       UserPreferences.mediaBarExcludedGenres,
       UserPreferences.mediaBarExternalLists,
+      UserPreferences.blockedParentalRatings,
     ].map(_prefs.get),
     _prefs.get(UserPreferences.mediaBarNewReleaseBanner),
     _prefs.get(UserPreferences.mediaBarNewReleaseDays),
@@ -179,6 +155,11 @@ class MediaBarViewModel extends ChangeNotifier {
   ].join('|');
 
   void _onPrefsChanged() {
+    // A theme's tree can take the bar over from a style that draws no ratings
+    // without anything reloading, so the slides look theirs up then.
+    final drawsRatings = drawnMediaBarStyle(_prefs).drawsRatings;
+    if (drawsRatings && !_lastDrawsRatings) _loadRatings(items);
+    _lastDrawsRatings = drawsRatings;
     final mode = UserPreferences.normalizeMediaBarMode(
       _prefs.effectiveMediaBarMode,
     );
@@ -223,12 +204,6 @@ class MediaBarViewModel extends ChangeNotifier {
         ? _state as MediaBarReady
         : null;
     final cacheKey = _cacheKey();
-    _ratings.clear();
-    _bookshelfDetails.clear();
-    _bookshelfDetailInFlight.clear();
-    _galleryDetails.clear();
-    _galleryDetailInFlight.clear();
-    _ratingsInFlight.clear();
     if (!preserveCurrent || previousReady == null) {
       _state = const MediaBarLoading();
       notifyListeners();
@@ -249,6 +224,7 @@ class MediaBarViewModel extends ChangeNotifier {
           _state = previousReady;
           fromCache = true;
           notifyListeners();
+          _keepLookupsFor(cached);
           _loadRatings(cached);
         }
       }
@@ -275,6 +251,7 @@ class MediaBarViewModel extends ChangeNotifier {
 
       if (_state is MediaBarReady) {
         _fluxerLoadedAt = DateTime.now(); // FLUXER:
+        _keepLookupsFor((_state as MediaBarReady).items);
         _loadRatings((_state as MediaBarReady).items);
         _loadNewReleases((_state as MediaBarReady).items, cacheKey);
       }
@@ -321,6 +298,7 @@ class MediaBarViewModel extends ChangeNotifier {
       if (listEquals(currentIds, nextIds)) return;
       _state = MediaBarReady(next);
       notifyListeners();
+      _keepLookupsFor(next);
       _loadRatings(next);
       _loadNewReleases(next, _cacheKey());
     } catch (_) {
@@ -341,7 +319,6 @@ class MediaBarViewModel extends ChangeNotifier {
     _lastContentType,
     _lastItemCount,
     _lastSources,
-    _prefs.get(UserPreferences.blockedParentalRatings),
     _prefs.resolveDevicePerformanceTier().name,
   ].join('|');
 
@@ -368,7 +345,7 @@ class MediaBarViewModel extends ChangeNotifier {
     if (state is! MediaBarReady || !identical(state.items, items)) return;
     unawaited(_cache.write(cacheKey, labeled));
     if (identical(labeled, items)) return;
-    _state = MediaBarReady(labeled);
+    _state = MediaBarReady(labeled, labelsOnly: true);
     notifyListeners();
   }
 
@@ -401,25 +378,24 @@ class MediaBarViewModel extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> _loadRatings(List<MediaBarSlideItem> items) async {
-    if (!_prefs.get(UserPreferences.mediaBarEnableAdditionalRatings)) return;
-
-    await Future.wait(
-      items.map((item) async {
-        if (item.tmdbId == null) return;
-        await _loadItemRatings(item);
-        if (_ratings.containsKey(item.itemId)) {
-          notifyListeners();
-        }
-      }),
-    );
+  /// Drops the ratings and details of slides [items] no longer holds, so a
+  /// reload keeps what the slides that stay already have.
+  void _keepLookupsFor(List<MediaBarSlideItem> items) {
+    final ids = {for (final item in items) item.itemId};
+    _ratings.removeWhere((id, _) => !ids.contains(id));
+    _galleryDetails.removeWhere((id, _) => !ids.contains(id));
   }
+
+  Future<void> _loadRatings(List<MediaBarSlideItem> items) => Future.wait([
+    for (final item in items)
+      if (item.tmdbId != null) ensureRatings(item.itemId),
+  ]);
 
   Future<void> _loadItemRatings(MediaBarSlideItem item) async {
     try {
       final tmdbId = await _mdbListRepository.resolveTmdbId(
         itemId: item.itemId,
-        serverId: null,
+        serverId: item.serverId,
         knownTmdbId: item.tmdbId,
       );
       if (tmdbId == null) return;

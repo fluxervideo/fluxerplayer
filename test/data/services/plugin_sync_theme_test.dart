@@ -214,6 +214,19 @@ void main() {
     expect(jsonDecode(cached.readAsStringSync())['someFutureField'], 'kept');
   });
 
+  test("the last server's cached themes register before sign-in", () async {
+    final dir = Directory.systemTemp.createTempSync('theme_cache_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    GetIt.instance.registerSingleton<StoragePathService>(_DirStorage(dir));
+    Directory('${dir.path}/srv1').createSync();
+    File('${dir.path}/srv1/cached_theme.json')
+        .writeAsStringSync(jsonEncode(_theme('cached_theme')));
+
+    await PluginSyncService.hydrateCachedThemesForStartup('srv1');
+
+    expect(ThemeRegistry.availableThemes, contains('cached_theme'));
+  });
+
   group('a missing theme never clears the choice', () {
     test('when the server no longer has it', () async {
       await pull({'customThemeId': 'gone_theme'});
@@ -301,6 +314,7 @@ void main() {
           'libraryStyle': 'docked',
           'detailsScreenBlur': 20,
           'browsingBlur': '4',
+          'mediaBarRowPeek': true,
         },
       });
 
@@ -308,6 +322,7 @@ void main() {
         'libraryStyle': 'docked',
         'detailsScreenBlur': '20',
         'browsingBlur': '4',
+        'mediaBarRowPeek': true,
       });
     });
 
@@ -391,6 +406,31 @@ void main() {
       await service.restoreThemeLayout();
 
       expect(prefs.get(UserPreferences.themeScreenLayouts), isFalse);
+    });
+
+    test("taking a theme's media bar layout is undone by Restore too", () async {
+      await service.applyThemeLayout({'posterSize': 'small'}, mediaBar: true);
+
+      expect(prefs.get(UserPreferences.themeMediaBarLayout), isTrue);
+
+      await service.restoreThemeLayout();
+
+      expect(prefs.get(UserPreferences.themeMediaBarLayout), isFalse);
+      expect(prefs.get(UserPreferences.posterSize), PosterSize.medium);
+      expect(service.hasThemeLayoutSnapshot, isFalse);
+    });
+
+    test('screens and the media bar are taken and restored together', () async {
+      await service.applyThemeLayout({}, screens: true, mediaBar: true);
+
+      expect(prefs.get(UserPreferences.themeScreenLayouts), isTrue);
+      expect(prefs.get(UserPreferences.themeMediaBarLayout), isTrue);
+      expect(service.hasThemeLayoutSnapshot, isTrue);
+
+      await service.restoreThemeLayout();
+
+      expect(prefs.get(UserPreferences.themeScreenLayouts), isFalse);
+      expect(prefs.get(UserPreferences.themeMediaBarLayout), isFalse);
     });
 
     test('the snapshot stays on the device, per server and user', () async {

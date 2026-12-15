@@ -29,7 +29,6 @@ import '../../../data/repositories/seerr_repository.dart';
 import '../../../data/repositories/tmdb_repository.dart';
 import '../../../data/repositories/user_views_repository.dart';
 import '../../widgets/seerr/seerr_shortcuts.dart';
-import '../../../data/services/background_service.dart';
 import '../../widgets/modern_row.dart';
 import '../../../data/services/theme_music_service.dart';
 import '../../../data/services/media_server_client_factory.dart';
@@ -77,6 +76,7 @@ import '../../../data/viewmodels/media_bar_view_model.dart';
 import '../../widgets/grid_button_card.dart';
 import '../../widgets/info_area.dart';
 import '../../widgets/left_sidebar.dart';
+import '../../widgets/library_card_art.dart';
 import '../../widgets/library_row.dart';
 import '../../widgets/media_bar.dart';
 import '../../widgets/mediabar/banner_media_bar.dart';
@@ -86,6 +86,7 @@ import '../../widgets/image_source.dart';
 import '../../widgets/media_card.dart';
 import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/carousel_panel.dart';
+import '../../widgets/outside_title_details.dart';
 import '../detail/item_detail_screen.dart' show technicalDetailsFor;
 import '../../widgets/selector_builder.dart';
 import '../../widgets/bottom_nav/bottom_navbar.dart';
@@ -101,11 +102,14 @@ import '../../screensaver/screensaver_controller.dart';
 import '../../util/home_row_title_localizer.dart';
 import '../../../util/game_library.dart';
 import '../../../util/overview_text.dart';
+import '../../../util/tmdb_thumb.dart';
 import 'home_backdrop.dart';
 import 'home_row_card_image.dart';
 import 'home_row_look.dart';
 import 'home_row_prefetch.dart';
 import 'home_row_shift.dart';
+import 'home_row_selection.dart';
+import 'home_row_source.dart';
 import 'home_view_model.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
 import '../../../l10n/current_app_localizations.dart';
@@ -147,8 +151,8 @@ bool _fluxerStripInRow(HomeRow row) =>
     row.id != 'mdblist_watching_now' &&
     row.items.any((i) => i.serverId != 'seerr' && FluxerPosterInfo.appliesToType(i.type));
 
-/// How far a focused card grows past the top of its row. The scale is anchored
-/// at the bottom of the artwork, so all of the growth goes upward.
+/// How far a focused card grows. Home's cards grow down, so a row keeps this
+/// room under its cards.
 double _focusHeadroom(double imageHeight, bool cardExpansion) =>
     cardExpansion && !PlatformDetection.useMobileUi
     ? imageHeight * (MediaCard.focusScale - 1)
@@ -180,15 +184,15 @@ class HomeScreen extends StatelessWidget {
 
   @visibleForTesting
   static bool showsCalendarSeeAll(HomeRow row, UserPreferences prefs) =>
-      _ContentRowsState._showsCalendarSeeAll(row, prefs);
+      HomeRowListState._showsCalendarSeeAll(row, prefs);
 
   @visibleForTesting
   static bool showsSeeAll(HomeRow row, UserPreferences prefs) =>
-      _ContentRowsState._showsSeeAll(row, prefs);
+      HomeRowListState._showsSeeAll(row, prefs);
 
   @visibleForTesting
   static Future<String?> seeAllRoute(HomeRow row) =>
-      _ContentRowsState._seeAllRoute(row);
+      HomeRowListState._seeAllRoute(row);
 
   @override
   Widget build(BuildContext context) {
@@ -208,7 +212,6 @@ class _HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<_HomeShell>
     with WidgetsBindingObserver, RouteAware {
-  final _backgroundService = GetIt.instance<BackgroundService>();
   final _userPrefs = GetIt.instance<UserPreferences>();
   final _themeMusicService = GetIt.instance<ThemeMusicService>();
   final _pluginSyncService = GetIt.instance<PluginSyncService>();
@@ -222,14 +225,10 @@ class _HomeShellState extends State<_HomeShell>
   /// one's refresh from its own.
   int _returnRefreshes = 0;
 
-  final ValueNotifier<AggregatedItem?> _selectedItemNotifier = ValueNotifier(null);
-  final GlobalKey<_ContentRowsState> _contentRowsKey =
-      GlobalKey<_ContentRowsState>();
-  final ValueNotifier<String?> _backdropUrlNotifier = ValueNotifier(null);
-  Timer? _selectionDebounce;
-  Timer? _backdropDebounce;
+  late final _selection = HomeRowSelection(onSelected: _onSelectionSettled);
+  final GlobalKey<HomeRowListState> _contentRowsKey =
+      GlobalKey<HomeRowListState>();
   Timer? _hoverPauseTimer;
-  StreamSubscription<String?>? _backgroundSub;
   final ValueNotifier<bool> _isHoverPausedNotifier = ValueNotifier(false);
   final ValueNotifier<bool> _isScrolledToTopNotifier = ValueNotifier(true);
   String _lastSectionsJson = '';
@@ -257,8 +256,6 @@ class _HomeShellState extends State<_HomeShell>
   DateFormatSetting? _lastDateFormat;
   bool _lastKidsMode = false;
 
-  static const _selectionDelay = Duration(milliseconds: 150);
-  static const _backdropDelay = Duration(milliseconds: 200);
   // After a short time away only the resume, next up and On Now rows are
   // likely to have changed. A longer one can add items to every row.
   static const _fullRefreshAfterAway = Duration(minutes: 10);
@@ -277,10 +274,6 @@ class _HomeShellState extends State<_HomeShell>
     if (homeRefreshBus.consumePending()) {
       _viewModel.refresh(preserveExisting: true);
     }
-    _backgroundSub = _backgroundService.backgroundStream.listen((url) {
-      if (mounted) _backdropUrlNotifier.value = url;
-    });
-    _backdropUrlNotifier.value = _backgroundService.currentUrl;
 
     _lastSectionsJson = _userPrefs.get(UserPreferences.homeSectionsJson);
     _lastMultiServer = _userPrefs.get(
@@ -386,12 +379,8 @@ class _HomeShellState extends State<_HomeShell>
     homeRefreshBus.removeListener(_onHomeRefreshRequested);
     userDataSync.removeListener(_onUserDataChanged);
     WidgetsBinding.instance.removeObserver(this);
-    _selectionDebounce?.cancel();
-    _backdropDebounce?.cancel();
     _hoverPauseTimer?.cancel();
-    _backgroundSub?.cancel();
-    _selectedItemNotifier.dispose();
-    _backdropUrlNotifier.dispose();
+    _selection.dispose();
     _isHoverPausedNotifier.dispose();
     _isScrolledToTopNotifier.dispose();
     _pluginSyncService.removeListener(_onPluginSyncChanged);
@@ -403,7 +392,6 @@ class _HomeShellState extends State<_HomeShell>
     }
     super.dispose();
   }
-
 
   void _onPluginSyncChanged() {
     if (!mounted) return;
@@ -536,34 +524,14 @@ class _HomeShellState extends State<_HomeShell>
     setState(() {});
   }
 
-  void onItemSelected(
-      AggregatedItem? item, {
-        bool preserveBackground = false,
-      }) {
-    _selectionDebounce?.cancel();
-    _selectionDebounce = Timer(_selectionDelay, () {
-      if (!mounted) return;
-      _selectedItemNotifier.value = item;
-      _isHoverPausedNotifier.value = true;
-
-      _hoverPauseTimer?.cancel();
-      _hoverPauseTimer = Timer(const Duration(seconds: 15), () {
-        if (mounted) _isHoverPausedNotifier.value = false;
-      });
-
-      _backdropDebounce?.cancel();
-
-      if (!preserveBackground) {
-        _backdropDebounce = Timer(_backdropDelay, () {
-          _backgroundService.setBackground(
-            item,
-            context: BlurContext.browsing,
-          );
-        });
-      }
-
-      _maybePlayThemeMusic(item);
+  void _onSelectionSettled(AggregatedItem? item) {
+    if (!mounted) return;
+    _isHoverPausedNotifier.value = true;
+    _hoverPauseTimer?.cancel();
+    _hoverPauseTimer = Timer(const Duration(seconds: 15), () {
+      if (mounted) _isHoverPausedNotifier.value = false;
     });
+    _maybePlayThemeMusic(item);
   }
 
   void _maybeRegisterThemeMusic() {
@@ -621,21 +589,19 @@ class _HomeShellState extends State<_HomeShell>
     }
 
     _maybeRegisterThemeMusic();
-    if (_selectedItemNotifier.value != null) {
-      _maybePlayThemeMusic(_selectedItemNotifier.value);
+    if (_selection.item.value != null) {
+      _maybePlayThemeMusic(_selection.item.value);
     }
   }
 
   @override
   void didPushNext() {
     _partyRooms?.setHomeVisible(false);
-    _contentRowsKey.currentState?.noteLeavingHome();
     if (_themeMusicRegistered) {
       _themeMusicService.unregisterDetailScreen(this);
       _themeMusicRegistered = false;
     }
     _themeMusicService.fadeOutAndStop();
-    _contentRowsKey.currentState?._finishSharedPreview(releaseResources: true);
   }
 
   @override
@@ -671,11 +637,9 @@ class _HomeShellState extends State<_HomeShell>
         retireAnchor: returnRefresh == _returnRefreshes,
       );
     });
-    _contentRowsKey.currentState?.reassertNavigationCallbacks();
-    _contentRowsKey.currentState?.restoreReturnFocus();
     _maybeRegisterThemeMusic();
-    if (_selectedItemNotifier.value != null) {
-      _maybePlayThemeMusic(_selectedItemNotifier.value);
+    if (_selection.item.value != null) {
+      _maybePlayThemeMusic(_selection.item.value);
     }
   }
 
@@ -714,7 +678,7 @@ class _HomeShellState extends State<_HomeShell>
                 children: [
                   if (backdropStyle != UserPreferences.homeBackdropOff)
                     ValueListenableBuilder<String?>(
-                      valueListenable: _backdropUrlNotifier,
+                      valueListenable: _selection.backdropUrl,
                       builder: (context, url, _) {
                         return HomeBackdrop(
                           url: url,
@@ -727,20 +691,15 @@ class _HomeShellState extends State<_HomeShell>
                     ),
                   const HomeGradientScrim(),
                   Positioned.fill(
-                    child: _ContentRows(
+                    child: HomeRowList(
                       key: _contentRowsKey,
                       viewModel: _viewModel,
                       mediaBarViewModel: _viewModel.mediaBarViewModel,
                       prefs: _userPrefs,
-                      selectedItemNotifier: _selectedItemNotifier,
-                      onItemSelected: onItemSelected,
+                      selectedItemNotifier: _selection.item,
+                      onItemSelected: _selection.select,
                       isHoverPausedNotifier: _isHoverPausedNotifier,
                       isScrolledToTopNotifier: _isScrolledToTopNotifier,
-                      onScrolledToTopChanged: (atTop) {
-                        if (atTop != _isScrolledToTopNotifier.value) {
-                          _isScrolledToTopNotifier.value = atTop;
-                        }
-                      },
                     ),
                   ),
                   if (seasonalEffect != UserPreferences.seasonalNone)
@@ -784,9 +743,13 @@ class _HomeShellState extends State<_HomeShell>
   }
 }
 
-class _ContentRows extends StatefulWidget {
-  final HomeViewModel viewModel;
-  final MediaBarViewModel mediaBarViewModel;
+/// Home's rows, with the media bar, info band, card previews and movement
+/// Home gives them. Seerr Discover hosts it too, for its own rows.
+class HomeRowList extends StatefulWidget {
+  final HomeRowSource viewModel;
+
+  /// Null leaves the media bar out.
+  final MediaBarViewModel? mediaBarViewModel;
   final UserPreferences prefs;
   final ValueNotifier<AggregatedItem?> selectedItemNotifier;
   final void Function(
@@ -795,9 +758,31 @@ class _ContentRows extends StatefulWidget {
       }) onItemSelected;
   final ValueNotifier<bool> isHoverPausedNotifier;
   final ValueNotifier<bool> isScrolledToTopNotifier;
-  final ValueChanged<bool>? onScrolledToTopChanged;
 
-  const _ContentRows({
+  /// The route the rows are on, which their previews, focus and keys only
+  /// act on while it's showing.
+  final String hostRoute;
+
+  /// Up from the top row, in place of going to the navbar.
+  final VoidCallback? onUpFromTop;
+
+  /// The host's own controls, drawn over the rows where the info band would
+  /// start. Everything below moves down [topBarExtent] to clear them.
+  final Widget? topBar;
+  final double topBarExtent;
+
+  /// Shown when no row has anything, in place of Home's message.
+  final WidgetBuilder? emptyBuilder;
+  final bool showRowSubtitles;
+
+  /// Keeps each row's remembered card apart from another host's row of the
+  /// same id.
+  final String focusMemoryPrefix;
+
+  /// Focuses the first row on desktop too, where Home leaves focus alone.
+  final bool autofocusFirstRow;
+
+  const HomeRowList({
     super.key,
     required this.viewModel,
     required this.mediaBarViewModel,
@@ -806,15 +791,22 @@ class _ContentRows extends StatefulWidget {
     required this.onItemSelected,
     required this.isHoverPausedNotifier,
     required this.isScrolledToTopNotifier,
-    this.onScrolledToTopChanged,
+    this.hostRoute = Destinations.home,
+    this.onUpFromTop,
+    this.topBar,
+    this.topBarExtent = 0,
+    this.emptyBuilder,
+    this.showRowSubtitles = true,
+    this.focusMemoryPrefix = 'home_',
+    this.autofocusFirstRow = false,
   });
 
   @override
-  State<_ContentRows> createState() => _ContentRowsState();
+  State<HomeRowList> createState() => HomeRowListState();
 }
 
-class _ContentRowsState extends State<_ContentRows>
-    with WidgetsBindingObserver, WindowListener
+class HomeRowListState extends State<HomeRowList>
+    with WidgetsBindingObserver, WindowListener, RouteAware
     implements AudioOwnable {
   static const double _kHomeRowLabelInset = 16.0;
   static const double _kHomeRowTrailingInset = 20.0;
@@ -851,6 +843,10 @@ class _ContentRowsState extends State<_ContentRows>
   final Map<String, ScrollController> _rowHorizontalControllers = {};
   final Map<String, RowGlide> _rowGlides = {};
   final Map<String, double> _rowHorizontalOffsetsById = {};
+
+  /// Each row's width and card count when the fill check last asked it for
+  /// more cards.
+  final Map<String, (double, int)> _fillCheckAsks = {};
   List<HomeRow>? _cachedExtentRows;
   PosterSize? _cachedExtentPosterSize;
   double? _cachedExtentDesktopScale;
@@ -881,6 +877,10 @@ class _ContentRowsState extends State<_ContentRows>
   /// A dialog opened from the top navbar hands focus back to the button that
   /// opened it, so Home leaves focus alone when it closes.
   bool _returnFocusToNavbar = false;
+
+  /// A page opened from the host's own controls gives focus back to them.
+  bool _returnFocusToHost = false;
+  ModalRoute<dynamic>? _observedRoute;
   // Row the viewport was anchored to when a details route covered home. An id
   // rather than an index, since the return refresh can delete a row above it.
   // Separate from _lastFocusedRowId because desktop never writes that one, as
@@ -915,7 +915,6 @@ class _ContentRowsState extends State<_ContentRows>
   bool _previewUsingAppleTv = false;
   final ValueNotifier<double> _scrollOffsetNotifier = ValueNotifier<double>(0);
   double _previewStartScrollOffset = 0;
-  bool get _isScrolledToTop => widget.isScrolledToTopNotifier.value;
   final ValueNotifier<bool> _isActivelyScrollingNotifier = ValueNotifier(false);
   bool get _isActivelyScrolling => _isActivelyScrollingNotifier.value;
   set _isActivelyScrolling(bool value) {
@@ -1071,6 +1070,12 @@ class _ContentRowsState extends State<_ContentRows>
 
   /// [_overlayBottom] for a row that doesn't show its details in the band.
   double _plainOverlayBottom = 0;
+  // Row widgets from the last build by row id, kept while only the rows' own
+  // data changes, so a page landing in one row rebuilds only that row.
+  final Map<String, ({HomeRow row, int index, Widget widget})> _builtRows = {};
+  Object? _builtRowsInputs;
+  bool _rowsOnlyChanged = false;
+  bool _rowsStale = false;
   static const _previewScrollThreshold = 150.0;
   static const _previewOpenTimeout = Duration(seconds: 10);
   static const _pinTransitionDistance = 96.0;
@@ -1109,12 +1114,23 @@ class _ContentRowsState extends State<_ContentRows>
     unawaited(player.setVolume(_previewAudioLevel));
   }
 
+  /// The top safe area, plus the host's top bar.
+  double get _safeTop =>
+      MediaQuery.paddingOf(context).top + widget.topBarExtent;
+
   double get _previewAudioLevel =>
       widget.prefs.get(UserPreferences.previewVolume).toDouble();
 
   @override
-  void didUpdateWidget(covariant _ContentRows oldWidget) {
+  void setState(VoidCallback fn) {
+    _rowsStale = true;
+    super.setState(fn);
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeRowList oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _rowsStale = true;
     final rowsChanged = !listEquals(oldWidget.viewModel.rows, widget.viewModel.rows);
     if (rowsChanged || oldWidget.prefs != widget.prefs) {
       _invalidateStaticRowHeightCache();
@@ -1141,7 +1157,7 @@ class _ContentRowsState extends State<_ContentRows>
     if (_rowShowsBand(rowIndex)) {
       return _overlayBottom.clamp(0.0, viewportHeight * 0.85);
     }
-    final safeTop = MediaQuery.of(context).padding.top;
+    final safeTop = _safeTop;
     final navbarIsTop =
         widget.prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
     final navbarHeight = navbarIsTop
@@ -1307,6 +1323,7 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   bool _isMediaBarEnabledByMode() {
+    if (widget.mediaBarViewModel == null) return false;
     final mode = widget.prefs.effectiveMediaBarMode;
     return UserPreferences.isMediaBarModeEnabled(mode);
   }
@@ -1370,7 +1387,8 @@ class _ContentRowsState extends State<_ContentRows>
   @override
   void initState() {
     super.initState();
-    HardwareKeyboard.instance.addHandler(_handleGlobalHardwareKey);
+    HardwareKeyboard.instance.addHandler(_handleLateHardwareKey);
+    FocusManager.instance.addEarlyKeyEventHandler(_handleEarlyKey);
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addObserver(this);
     if (PlatformDetection.isDesktop) {
@@ -1384,10 +1402,13 @@ class _ContentRowsState extends State<_ContentRows>
     TopToolbar.isFocusedNotifier.addListener(_onGlobalFocusChanged);
     _lastMedia3PreviewPreference = _useMedia3InlinePreview();
     widget.prefs.addListener(_onPreviewPrefsChanged);
-    _previousFocusContentFromNavbarCallback =
-        NavigationLayout.focusContentFromNavbarNotifier.value;
-    NavigationLayout.focusContentFromNavbarNotifier.value =
-        _focusContentFromNavbar;
+    // The top navbar only hands focus down to Home's rows.
+    if (widget.hostRoute == Destinations.home) {
+      _previousFocusContentFromNavbarCallback =
+          NavigationLayout.focusContentFromNavbarNotifier.value;
+      NavigationLayout.focusContentFromNavbarNotifier.value =
+          _focusContentFromNavbar;
+    }
     _mainPlaybackActive = _playbackManager.state.isPlaying;
     _mainPlaybackSub = _playbackManager.state.playingStream.listen(
       _onMainPlaybackChanged,
@@ -1401,10 +1422,11 @@ class _ContentRowsState extends State<_ContentRows>
       (_) => _updateIsScrolledToTop(),
     );
     widget.viewModel.addListener(_onViewModelChanged);
-    widget.mediaBarViewModel.addListener(_onMediaBarStateChanged);
-    _lastMediaBarStateRuntime = widget.mediaBarViewModel.state.runtimeType;
-    _lastMediaBarItemCount = widget.mediaBarViewModel.state is MediaBarReady
-        ? (widget.mediaBarViewModel.state as MediaBarReady).items.length
+    final mediaBarState = widget.mediaBarViewModel?.state;
+    widget.mediaBarViewModel?.addListener(_onMediaBarStateChanged);
+    _lastMediaBarStateRuntime = mediaBarState?.runtimeType;
+    _lastMediaBarItemCount = mediaBarState is MediaBarReady
+        ? mediaBarState.items.length
         : 0;
     if (!_isMediaBarEnabledByMode()) {
       // Seed the revealed state directly. The setter recomputes offsets, which
@@ -1430,7 +1452,9 @@ class _ContentRowsState extends State<_ContentRows>
       _invalidateStaticRowHeightCache();
       _updateOffsets();
       _clearSelectionOnceEmpty();
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      _rowsOnlyChanged = true;
+      super.setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -1441,7 +1465,7 @@ class _ContentRowsState extends State<_ContentRows>
 
   void _onMediaBarStateChanged() {
     if (!mounted) return;
-    final state = widget.mediaBarViewModel.state;
+    final state = widget.mediaBarViewModel!.state;
     final runtime = state.runtimeType;
     final itemCount = state is MediaBarReady ? state.items.length : 0;
     if (runtime == _lastMediaBarStateRuntime &&
@@ -1477,7 +1501,7 @@ class _ContentRowsState extends State<_ContentRows>
     // The space for the band sits above the first row only when that row
     // shows its details there.
     final firstRowBand = _rowShowsBand(0);
-    final safeTop = MediaQuery.of(context).padding.top;
+    final safeTop = _safeTop;
     final navbarIsTop = prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
     final fullScreenRows = expandedHomeRows(prefs);
 
@@ -1489,7 +1513,7 @@ class _ContentRowsState extends State<_ContentRows>
         ? 0.0
         : _pageUsesModernLayout()
             ? (fullScreenRows ? (safeTop + navbarHeight + 8.0).clamp(56.0, double.infinity) : safeTop + navbarHeight + 8)
-            : safeTop + 56;
+            : _classicRowsTop;
 
     final infoTopBasePadding = (!PlatformDetection.useMobileUi && navbarHeight == 0) ? 14.0 : 8.0;
     final infoTopPadding = safeTop + navbarHeight + infoTopBasePadding;
@@ -1552,7 +1576,9 @@ class _ContentRowsState extends State<_ContentRows>
 
     _invalidateRowTargetOffsetCache();
     _rowTopOffsets = rowTopOffsets;
-    _rowExtents = rowExtents;
+    // Equal extents keep their list, which the row reuse in _buildRows
+    // compares by identity.
+    if (!listEquals(rowExtents, _rowExtents)) _rowExtents = rowExtents;
     _overlayBottom = overlayBottom;
     _plainOverlayBottom = plainOverlayBottom;
   }
@@ -1568,10 +1594,50 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _rowsStale = true;
+    final route = ModalRoute.of(context);
+    if (route == null || route == _observedRoute) return;
+    if (_observedRoute != null) {
+      routeLifecycleObserver.unsubscribe(this);
+    }
+    _observedRoute = route;
+    routeLifecycleObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPushNext() {
+    _noteLeavingHome();
+    _finishSharedPreview(releaseResources: true);
+  }
+
+  @override
+  void didPopNext() {
+    // A screen above that hosted rows of its own took the preview over, and
+    // gave it up when it closed.
+    _audioArbiter.register(this);
+    if (!_isHomeRouteActive()) return;
+    _reassertNavigationCallbacks();
+    // The screen above may have set the shared backdrop, and focus coming
+    // back to the same card doesn't report it again.
+    widget.onItemSelected(
+      widget.selectedItemNotifier.value,
+      preserveBackground: _isAyaMode(),
+    );
+    restoreReturnFocus();
+  }
+
+  @override
   void dispose() {
+    if (_observedRoute != null) {
+      routeLifecycleObserver.unsubscribe(this);
+      _observedRoute = null;
+    }
     _focusedGame.dispose();
     _screensaver.setHomePreviewActive(false);
-    HardwareKeyboard.instance.removeHandler(_handleGlobalHardwareKey);
+    HardwareKeyboard.instance.removeHandler(_handleLateHardwareKey);
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKey);
     _rowPrefetchDebounce?.cancel();
     _v2Expansion.dispose();
     _audioArbiter.unregister(this);
@@ -1615,7 +1681,7 @@ class _ContentRowsState extends State<_ContentRows>
     _returnHoldFocusNode.dispose();
     _activeFocusedRowNotifier.removeListener(_updateOffsets);
     widget.viewModel.removeListener(_onViewModelChanged);
-    widget.mediaBarViewModel.removeListener(_onMediaBarStateChanged);
+    widget.mediaBarViewModel?.removeListener(_onMediaBarStateChanged);
     _mainPlaybackSub?.cancel();
     widget.prefs.removeListener(_onPreviewPrefsChanged);
     _rowKeys.clear();
@@ -1690,7 +1756,10 @@ class _ContentRowsState extends State<_ContentRows>
 
   void _onRouteChanged() {
     final path = appRouter.routerDelegate.currentConfiguration.uri.path;
-    final wasOnHome = _lastObservedPath?.startsWith(Destinations.home) ?? false;
+    // Another host's list lives only as long as its route, so a route change
+    // it sees is always a return to it, never a first visit.
+    final wasOnHome = widget.hostRoute != Destinations.home ||
+        (_lastObservedPath?.startsWith(widget.hostRoute) ?? false);
     _lastObservedPath = path;
 
     _mainPlaybackActive = _playbackManager.state.isPlaying;
@@ -1748,7 +1817,7 @@ class _ContentRowsState extends State<_ContentRows>
     if (item.serverId == 'seerr') {
       return !kIsWeb &&
           GetIt.instance<PluginSyncService>().tmdbDetailsAvailable &&
-          _outsideTrailerTitle(item) != null;
+          outsideTitleOf(item) != null;
     }
     if (mode == UserPreferences.mediaPreviewTrailer) {
       return _trailerOwnerId(item) != null;
@@ -1771,34 +1840,14 @@ class _ContentRowsState extends State<_ContentRows>
     return id == null || id.isEmpty ? null : id;
   }
 
-  /// What an outside card's trailer is looked up by. Null for cards that
-  /// aren't one movie or show, like genre tiles, shortcuts and calendar days.
-  static ({String type, String? tmdbId, String? imdbId})? _outsideTrailerTitle(
-    AggregatedItem item,
-  ) {
-    final raw = item.rawData;
-    if (raw.containsKey('SeerrShortcut') ||
-        raw.containsKey('FilterType') ||
-        raw.containsKey('CalendarDate')) {
-      return null;
-    }
-    final type = switch (item.type) {
-      'Movie' => 'movie',
-      'Series' => 'tv',
-      _ => null,
-    };
-    final tmdbId =
-        item.tmdbId ?? (int.tryParse(item.id) != null ? item.id : null);
-    final imdbId = item.imdbId;
-    if (type == null || (tmdbId == null && imdbId == null)) return null;
-    return (type: type, tmdbId: tmdbId, imdbId: imdbId);
-  }
-
   static String _previewKeyFor(AggregatedItem item, [int? rowIndex]) {
+    // Two requests for one title are two cards, which mustn't grow together.
+    final request = item.rawData['SeerrRequestId'];
+    final id = request == null ? item.id : '${item.id}#$request';
     if (rowIndex != null) {
-      return '${item.serverId}:${item.id}:$rowIndex';
+      return '${item.serverId}:$id:$rowIndex';
     }
-    return '${item.serverId}:${item.id}';
+    return '${item.serverId}:$id';
   }
 
   MediaServerClient? _clientForItem(AggregatedItem item) {
@@ -2002,9 +2051,7 @@ class _ContentRowsState extends State<_ContentRows>
     _themeMusicService.setExternalAudioActive(true);
 
     try {
-      final outsideTitle = item.serverId == 'seerr'
-          ? _outsideTrailerTitle(item)
-          : null;
+      final outsideTitle = outsideTitleOf(item);
       final client = outsideTitle == null ? _clientForItem(item) : null;
       if (outsideTitle == null && client == null) {
         _finishSharedPreview();
@@ -2555,17 +2602,20 @@ class _ContentRowsState extends State<_ContentRows>
       return false;
     }
 
-    final mediaBarState = widget.mediaBarViewModel.state;
+    final mediaBarState = widget.mediaBarViewModel!.state;
     return mediaBarState is MediaBarLoading ||
         mediaBarState is MediaBarError ||
         (mediaBarState is MediaBarReady && mediaBarState.items.isNotEmpty);
   }
 
   bool _isHomeRouteActive() {
+    // Other hosts are pushed over Home, and a push leaves the router's
+    // location on Home's path, so only their own route can tell.
+    final hostIsHome = widget.hostRoute == Destinations.home;
     final path = appRouter.routerDelegate.currentConfiguration.uri.path;
     final onHomePath =
-        path == Destinations.home || path.startsWith('${Destinations.home}/');
-    if (!onHomePath || !mounted) return false;
+        path == widget.hostRoute || path.startsWith('${widget.hostRoute}/');
+    if ((hostIsHome && !onHomePath) || !mounted) return false;
     final route = ModalRoute.of(context);
     return route?.isCurrent ?? true;
   }
@@ -2857,13 +2907,7 @@ class _ContentRowsState extends State<_ContentRows>
         _rowPeekHeader = measured;
       });
     });
-    _rowPeekCover = header +
-        (5.0 * metadataScale) +
-        _focusHeadroom(
-          imageHeight,
-          prefs.get(UserPreferences.cardFocusExpansion),
-        ) +
-        imageHeight / 2;
+    _rowPeekCover = header + (5.0 * metadataScale) + imageHeight / 2;
     _rowPeek = extraTopPadding + _rowPeekCover;
     // FLUXER: sin dejar la barra en nada con los pósteres grandes.
     if (fluxerSlider) {
@@ -2952,25 +2996,28 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   bool _isBookshelfMode() {
+    if (widget.mediaBarViewModel == null) return false;
     final mode = drawnMediaBarMode(widget.prefs, effective: true);
     return mode == UserPreferences.mediaBarModeBookshelf ||
         mode == UserPreferences.mediaBarModeGallery;
   }
 
   bool _isBannerMode() {
+    if (widget.mediaBarViewModel == null) return false;
     final mode = drawnMediaBarMode(widget.prefs, effective: true);
     return mode == UserPreferences.mediaBarModeBanner;
   }
 
   bool _isFluxerMode() => // FLUXER:
-      UserPreferences.normalizeMediaBarMode(widget.prefs.get(UserPreferences.mediaBarMode)) ==
+      drawnMediaBarMode(widget.prefs) ==
       UserPreferences.mediaBarModeFluxer;
 
   bool _isFluxerSliderMode() => // FLUXER:
-      UserPreferences.normalizeMediaBarMode(widget.prefs.get(UserPreferences.mediaBarMode)) ==
+      drawnMediaBarMode(widget.prefs) ==
       UserPreferences.mediaBarModeFluxerSlider;
 
   bool _isAyaMode() {
+    if (widget.mediaBarViewModel == null) return false;
     final mode = drawnMediaBarMode(widget.prefs, effective: true);
     return mode == UserPreferences.mediaBarModeAya;
   }
@@ -3026,8 +3073,16 @@ class _ContentRowsState extends State<_ContentRows>
         ),
       );
     }
+    final onUpFromTop = widget.onUpFromTop;
+    if (onUpFromTop != null) {
+      onUpFromTop();
+      return;
+    }
     _requestFocusToNavbar();
   }
+
+  /// Focus back on the rows, on the row and card they last had.
+  void focusRows() => _focusContentFromNavbar();
 
   void _focusContentFromNavbar() {
     if (!_mayRestoreHomeFocus()) return;
@@ -3314,20 +3369,32 @@ class _ContentRowsState extends State<_ContentRows>
     _maybeLoadMoreForRow(rowId, controller);
   }
 
-  void _maybeLoadMoreForRow(String rowId, ScrollController controller) {
-    if (!controller.hasClients) return;
+  bool _maybeLoadMoreForRow(String rowId, ScrollController controller) {
+    if (!controller.hasClients) return false;
     final rowIndex = widget.viewModel.rows.indexWhere((r) => r.id == rowId);
-    if (rowIndex < 0) return;
-    if (!widget.viewModel.rows[rowIndex].hasMore) return;
+    if (rowIndex < 0) return false;
+    if (!widget.viewModel.rows[rowIndex].hasMore) return false;
     final remaining = controller.position.maxScrollExtent - controller.offset;
-    if (remaining <= _loadMoreTriggerDistance) {
-      widget.viewModel.loadMoreForRow(rowIndex);
-    }
+    if (remaining > _loadMoreTriggerDistance) return false;
+    widget.viewModel.loadMoreForRow(rowIndex);
+    return true;
   }
 
   void _checkAllRowsFillViewport() {
+    final rows = widget.viewModel.rows;
     for (final entry in _rowHorizontalControllers.entries) {
-      _maybeLoadMoreForRow(entry.key, entry.value);
+      final controller = entry.value;
+      final count = rows.where((r) => r.id == entry.key).firstOrNull?.items.length;
+      if (!controller.hasClients || count == null) continue;
+      // A row kept out of sight isn't laid out again, so its width can still
+      // be the one from before the page it asked for arrived. Asking again on
+      // that width pages it without end.
+      final extent = controller.position.maxScrollExtent;
+      final asked = _fillCheckAsks[entry.key];
+      if (asked != null && asked.$1 == extent && count > asked.$2) continue;
+      if (_maybeLoadMoreForRow(entry.key, controller)) {
+        _fillCheckAsks[entry.key] = (extent, count);
+      }
     }
   }
 
@@ -3409,11 +3476,7 @@ class _ContentRowsState extends State<_ContentRows>
         row.rowType == HomeRowType.watchParties ||
         row.rowType == HomeRowType.libraryTilesSmall) {
       final squarePosterSide = _squarePosterSide(posterSize);
-      final headroom = _focusHeadroom(
-        squarePosterSide,
-        prefs.get(UserPreferences.cardFocusExpansion),
-      );
-      childHeight = squarePosterSide + (56 * metadataScale) + headroom;
+      childHeight = squarePosterSide + (56 * metadataScale);
     } else {
       final isSeerrRowOverride = isSeerrFilterRow(row);
       final rowImageType = isSeerrRowOverride
@@ -3446,10 +3509,12 @@ class _ContentRowsState extends State<_ContentRows>
         maxCardHeight += _classicRowPadding(row, prefs);
       }
       maxCardHeight += _fluxerBandExtent(row, posterSize, prefs); // FLUXER
-      final headroom = _focusHeadroom(
-        maxImageHeight,
-        prefs.get(UserPreferences.cardFocusExpansion),
-      );
+      final headroom = _modernSpacing(row)
+          ? 0.0
+          : _focusHeadroom(
+              maxImageHeight + _fluxerBandExtent(row, posterSize, prefs), // FLUXER: con la banda
+              prefs.get(UserPreferences.cardFocusExpansion),
+            );
       childHeight = maxCardHeight + (10 * metadataScale) + headroom;
     }
 
@@ -3724,6 +3789,10 @@ class _ContentRowsState extends State<_ContentRows>
       _returnFocusToNavbar = false;
       return;
     }
+    if (_returnFocusToHost) {
+      _returnFocusToHost = false;
+      return;
+    }
 
     if (_returnFocusToMediaBar) {
       if (_isMediaBarIncluded()) {
@@ -3771,14 +3840,22 @@ class _ContentRowsState extends State<_ContentRows>
 
   /// Runs before the pushed route's focus change lands, so the outgoing focus
   /// still reads true here.
-  void noteLeavingHome() {
+  void _noteLeavingHome() {
     final fromNavbar = TopToolbar.isFocusedNotifier.value;
+    _returnFocusToHost =
+        widget.onUpFromTop != null &&
+        !fromNavbar &&
+        _activeFocusedRowIndex == null;
     _returnFocusToNavbar =
         fromNavbar && routeLifecycleObserver.lastPushed is PopupRoute;
     // Leaving from the top navbar for a page returns to the media bar, like
-    // pressing down from it does.
+    // pressing down from it does, and so does leaving through the sidebar
+    // after entering it from the bar.
     _returnFocusToMediaBar =
-        !_returnFocusToNavbar && (_mediaBarFocusNode.hasFocus || fromNavbar);
+        !_returnFocusToNavbar &&
+        (_mediaBarFocusNode.hasFocus ||
+            fromNavbar ||
+            _holdMediaBarWhileSidebarFocused);
     _returnScrollRowId = null;
     _returnScrollRowShift = null;
     // The media bar return path scrolls itself back to the top, and a navbar
@@ -3805,7 +3882,8 @@ class _ContentRowsState extends State<_ContentRows>
   /// Points the navbar to content focus bridge back at this live instance,
   /// since an out of order route teardown can leave it targeting a torn-down
   /// home.
-  void reassertNavigationCallbacks() {
+  void _reassertNavigationCallbacks() {
+    if (widget.hostRoute != Destinations.home) return;
     NavigationLayout.focusContentFromNavbarNotifier.value =
         _focusContentFromNavbar;
   }
@@ -3891,7 +3969,7 @@ class _ContentRowsState extends State<_ContentRows>
       return;
     }
     final isDesktop = !PlatformDetection.isTV && !PlatformDetection.useMobileUi;
-    if (isDesktop) {
+    if (isDesktop && !widget.autofocusFirstRow) {
       _initialFocusResolved = true;
       return;
     }
@@ -3904,7 +3982,7 @@ class _ContentRowsState extends State<_ContentRows>
     if (!_mayRestoreHomeFocus()) return;
 
     final mediaBarEnabled = _isMediaBarEnabledByMode();
-    final mediaBarState = widget.mediaBarViewModel.state;
+    final mediaBarState = widget.mediaBarViewModel?.state;
     final firstRowIndex = rows.indexWhere(_rowHasFocusableItems);
 
     if (firstRowIndex > 0 && rows.take(firstRowIndex).any((r) => r.isLoading)) {
@@ -3947,6 +4025,11 @@ class _ContentRowsState extends State<_ContentRows>
         if (_scrollController.hasClients && _scrollController.offset > 0) {
           _scrollController.jumpTo(0);
         }
+        // Taken now rather than next frame, since the route would focus a row
+        // in between and a row selection pauses the bar for 15 seconds.
+        if (_mediaBarFocusNode.context != null) {
+          _mediaBarFocusNode.requestFocus();
+        }
         _requestMediaBarFocus();
         return;
       }
@@ -3979,7 +4062,7 @@ class _ContentRowsState extends State<_ContentRows>
     });
   }
 
-  String _hubKeyForRow(HomeRow row) => 'home_${row.id}';
+  String _hubKeyForRow(HomeRow row) => '${widget.focusMemoryPrefix}${row.id}';
 
   Future<void> _focusAdjacentRowItem(
     List<HomeRow> rows,
@@ -4104,7 +4187,6 @@ class _ContentRowsState extends State<_ContentRows>
 
   bool _onRowVerticalNavigation({
     required int rowIndex,
-    required List<HomeRow> rows,
     required bool isUp,
   }) {
     _markUserGesture();
@@ -4116,10 +4198,10 @@ class _ContentRowsState extends State<_ContentRows>
           _navigateFromMediaBarToNavbar();
         }
       } else {
-        unawaited(_focusAdjacentRowItem(rows, rowIndex, -1));
+        unawaited(_focusAdjacentRowItem(widget.viewModel.rows, rowIndex, -1));
       }
     } else {
-      unawaited(_focusAdjacentRowItem(rows, rowIndex, 1));
+      unawaited(_focusAdjacentRowItem(widget.viewModel.rows, rowIndex, 1));
     }
     return true;
   }
@@ -4212,9 +4294,7 @@ class _ContentRowsState extends State<_ContentRows>
     // A Back still scrolling up to an unbuilt top row hasn't arrived yet.
     final returning = _returnHoldFocusNode.canRequestFocus;
     final atStart = !scrolledPast && !belowTopRow && !returning;
-    if (atStart != _isScrolledToTop) {
-      widget.onScrolledToTopChanged?.call(atStart);
-    }
+    widget.isScrolledToTopNotifier.value = atStart;
   }
 
   void returnToTop() {
@@ -4520,13 +4600,28 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   // True when nothing is focused, focus collapsed to a bare scope after a
-  // node was disposed, or the focused node is detached.
+  // node was disposed, the focused node is detached, or a wheel scroll
+  // parked focus on the app's shortcut node above every route.
   bool _focusIsGenuinelyLost() {
     final primary = FocusManager.instance.primaryFocus;
     return primary == null ||
         primary is FocusScopeNode ||
+        identical(primary, globalShortcutFocusNode) ||
         primary.context == null;
   }
+
+  // A d-pad press with focus lost is caught before the focus tree sees it.
+  // Otherwise traversal from the bare scope can land on a screen this one
+  // covers, like Home's rows under Discover.
+  KeyEventResult _handleEarlyKey(KeyEvent event) =>
+      event.logicalKey.isDirectional && _handleGlobalHardwareKey(event)
+      ? KeyEventResult.handled
+      : KeyEventResult.ignored;
+
+  bool _handleLateHardwareKey(KeyEvent event) =>
+      !(event.logicalKey.isDirectional &&
+          FocusManager.instance.primaryFocus != null) &&
+      _handleGlobalHardwareKey(event);
 
   bool _handleGlobalHardwareKey(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
@@ -4620,10 +4715,12 @@ class _ContentRowsState extends State<_ContentRows>
                 (_classicCardMetadataFor(row) * metadataScale) +
                 _classicRowPadding(row, prefs);
       final maxCardHeightWithBand = maxCardHeight + _fluxerBandExtent(row, posterSize, prefs); // FLUXER
-      final headroom = _focusHeadroom(
-        maxImageHeight,
-        prefs.get(UserPreferences.cardFocusExpansion),
-      );
+      final headroom = _modernSpacing(row)
+          ? 0.0
+          : _focusHeadroom(
+              maxImageHeight + _fluxerBandExtent(row, posterSize, prefs), // FLUXER: con la banda
+              prefs.get(UserPreferences.cardFocusExpansion),
+            );
       final subtitle = _rowSubtitle(row, AppLocalizations.of(context));
       final hasSubtitle = subtitle != null && subtitle.isNotEmpty;
       final subtitleHeight = hasSubtitle
@@ -4650,7 +4747,7 @@ class _ContentRowsState extends State<_ContentRows>
     if (fullScreenRows) {
       final desktopScale = _desktopUiScaleFactor();
       final viewportHeight = MediaQuery.sizeOf(context).height;
-      final safeTop = MediaQuery.paddingOf(context).top;
+      final safeTop = _safeTop;
       final isRowsV2 = isHomeRowModern(row, prefs);
 
       final navbarIsTop =
@@ -4667,7 +4764,10 @@ class _ContentRowsState extends State<_ContentRows>
         // or Carousel row, and kept the old overlay switch's room there, so
         // updating doesn't resize them.
         final stillInModern =
-            prefs.homeRowsSettings.kindFor(homeRowSection(row, prefs)) !=
+            homeRowsSettingsFor(
+              row,
+              prefs.homeRowsSettings,
+            ).kindFor(homeRowSection(row, prefs)) !=
             HomeRowKind.classic;
         if (_rowShowsBand(rowIndex) ||
             (stillInModern && prefs.get(UserPreferences.homeRowInfoOverlay))) {
@@ -4679,7 +4779,7 @@ class _ContentRowsState extends State<_ContentRows>
           );
           topOffset = infoTopPadding + infoAreaHeight + 8.0;
         } else {
-          topOffset = safeTop + 56.0;
+          topOffset = _classicRowsTop;
         }
       }
 
@@ -4871,19 +4971,23 @@ class _ContentRowsState extends State<_ContentRows>
               fit: StackFit.expand,
               children: [...previous, ?current],
             ),
-            child: CarouselPanel(
+            child: OutsideTitleDetails(
               key: ValueKey(itemKey),
               item: item,
-              desktopScale: desktopScale,
-              backdropUrl: _carouselBackdropUrl(item),
-              ratings: CarouselPanel.homeRatings(
-                item,
-                widget.prefs,
-                additionalRatings: data.$1 ?? const {},
+              builder: (context, item, _) => CarouselPanel(
+                item: item,
+                desktopScale: desktopScale,
+                backdropUrl: _carouselBackdropUrl(item),
+                ratings: CarouselPanel.homeRatings(
+                  item,
+                  widget.prefs,
+                  additionalRatings: data.$1 ?? const {},
+                ),
+                showOverview: !widget.prefs.get(
+                  UserPreferences.hideHomeMediaDescription,
+                ),
+                mediaBadges: data.$2 ?? const [],
               ),
-              showOverview:
-                  !widget.prefs.get(UserPreferences.hideHomeMediaDescription),
-              mediaBadges: data.$2 ?? const [],
             ),
           ),
         );
@@ -4947,6 +5051,11 @@ class _ContentRowsState extends State<_ContentRows>
   /// since their grid sizes itself and padding there overlaps the next row.
   double _classicRowPadding(HomeRow row, UserPreferences prefs) {
     if (expandedHomeRows(prefs) || _isLibraryRow(row)) return 0.0;
+    // Tile rows keep Classic cards on a Modern page but sit as close to the
+    // rows around them as Modern rows do.
+    if (HomeRowLook.of(row, prefs).modernSpacing) {
+      return modernLabelRowPadding(prefs);
+    }
     return classicRowPadding(prefs);
   }
 
@@ -5042,6 +5151,7 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   String? _rowSubtitle(HomeRow row, AppLocalizations l10n) {
+    if (!widget.showRowSubtitles) return null;
     if (row.subtitle != null && row.subtitle!.isNotEmpty) {
       return row.subtitle;
     }
@@ -5094,7 +5204,7 @@ class _ContentRowsState extends State<_ContentRows>
     required UserPreferences prefs,
     required PosterSize posterSize,
   }) {
-    final safeTop = MediaQuery.of(context).padding.top;
+    final safeTop = _safeTop;
     final pageModern = _pageUsesModernLayout();
     final navbarIsTop =
         prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
@@ -5162,6 +5272,60 @@ class _ContentRowsState extends State<_ContentRows>
 
   @override
   Widget build(BuildContext context) {
+    final list = _buildRows(context);
+    final topBar = widget.topBar;
+    if (topBar == null) return list;
+    return Stack(
+      children: [
+        // Rows that scroll past the top go out of sight under the host's bar.
+        Positioned.fill(
+          child: ClipRect(
+            clipper: _OverlayTopClipper(_infoTopPadding()),
+            child: list,
+          ),
+        ),
+        Positioned(
+          top: _infoTopPadding() - widget.topBarExtent,
+          left: 0,
+          right: 0,
+          height: widget.topBarExtent,
+          child: topBar,
+        ),
+      ],
+    );
+  }
+
+  /// The room the navbar takes above the info band and the first row.
+  double _rowsNavbarHeight() {
+    final fullScreenRows =
+        !PlatformDetection.useMobileUi &&
+        widget.prefs.get(UserPreferences.fullScreenRows);
+    final navbarIsTop =
+        widget.prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
+    return PlatformDetection.isTV
+        ? (fullScreenRows ? 95.0 : (navbarIsTop ? 45.0 : 15.0))
+        : (navbarIsTop
+              ? (PlatformDetection.useMobileUi ? 60.0 : 80.0)
+              : (fullScreenRows ? 0.0 : 80.0));
+  }
+
+  double _infoTopPadding() {
+    final navbarHeight = _rowsNavbarHeight();
+    final infoTopBasePadding =
+        (!PlatformDetection.useMobileUi && navbarHeight == 0) ? 14.0 : 8.0;
+    return _safeTop + navbarHeight + infoTopBasePadding;
+  }
+
+  /// Where Classic rows start with no band above them. A host's top bar hangs
+  /// below the navbar, so there they start under it.
+  double get _classicRowsTop => widget.topBar == null
+      ? _safeTop + 56
+      : math.max(_safeTop + 56, _infoTopPadding());
+
+  Widget _buildRows(BuildContext context) {
+    final rowsOnlyChanged = _rowsOnlyChanged && !_rowsStale;
+    _rowsOnlyChanged = _rowsStale = false;
+    if (!rowsOnlyChanged) _builtRows.clear();
     final rows = widget.viewModel.rows;
     // Guard against a stale focused-row index pointing past the end of the
     // (potentially shorter) new row list
@@ -5203,18 +5367,14 @@ class _ContentRowsState extends State<_ContentRows>
     // screen.
     final rowsFadeForTrailer = mediaBarRowPeek > 0;
     final showInfoOverlay = _showHomeRowDetails();
-    final safeTop = MediaQuery.of(context).padding.top;
+    final safeTop = _safeTop;
     final fullScreenRows =
         !PlatformDetection.useMobileUi &&
         prefs.get(UserPreferences.fullScreenRows);
     final navbarIsTop =
         widget.prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
     final navbarIsLeft = !navbarIsTop;
-    final navbarHeight = PlatformDetection.isTV
-        ? (fullScreenRows ? 95.0 : (navbarIsTop ? 45.0 : 15.0))
-        : (navbarIsTop
-              ? (PlatformDetection.useMobileUi ? 60.0 : 80.0)
-              : (fullScreenRows ? 0.0 : 80.0));
+    final navbarHeight = _rowsNavbarHeight();
     final firstRowBand = _rowShowsBand(0);
     final listTopPadding = includeMediaBar || firstRowBand
         ? 0.0
@@ -5222,7 +5382,7 @@ class _ContentRowsState extends State<_ContentRows>
         ? (fullScreenRows
               ? (safeTop + navbarHeight + 8.0).clamp(56.0, double.infinity)
               : safeTop + navbarHeight + 8)
-        : safeTop + 56;
+        : _classicRowsTop;
     final tvTopNavbarInset =
         navbarIsTop && PlatformDetection.isTV && !PlatformDetection.useMobileUi
         ? tvTopNavbarRowInset
@@ -5232,9 +5392,7 @@ class _ContentRowsState extends State<_ContentRows>
             ? 56.0
             : tvTopNavbarInset) +
         (!PlatformDetection.useMobileUi ? 16.0 : 0.0);
-    final infoTopBasePadding =
-        (!PlatformDetection.useMobileUi && navbarHeight == 0) ? 14.0 : 8.0;
-    final infoTopPadding = safeTop + navbarHeight + infoTopBasePadding;
+    final infoTopPadding = _infoTopPadding();
     // Reserve the info band height up-front so revealing/hiding the InfoArea
     // overlay (a Stack child) does not shift row positions in the ListView.
     // _updateOffsets works it out.
@@ -5253,6 +5411,25 @@ class _ContentRowsState extends State<_ContentRows>
     final rowTopOffsets = _rowTopOffsets;
     final rowExtents = _rowExtents;
     final headerCount = (includeMediaBar ? 1 : 0) + 1;
+    // The tops past the first follow from the extents, apart from the focused
+    // row's spacing, and rows only read their tops where there is none.
+    final rowsInputs = (
+      _layoutPrefsVersion,
+      rowTopOffsets.firstOrNull,
+      rowExtents,
+      overlayBottom,
+      showInfoOverlay,
+      rowsFadeForTrailer,
+      rowLeftInset,
+      headerCount,
+    );
+    final reuseRows = rowsOnlyChanged && rowsInputs == _builtRowsInputs;
+    if (!reuseRows) _builtRows.clear();
+    _builtRowsInputs = rowsInputs;
+    Widget keepRow(HomeRow row, int index, Widget built) {
+      _builtRows[row.id] = (row: row, index: index, widget: built);
+      return built;
+    }
 
     final minBottomPadding = _pageUsesModernLayout() ? 24.0 : 32.0;
     final double neededBottomPadding;
@@ -5283,6 +5460,8 @@ class _ContentRowsState extends State<_ContentRows>
     _ensureInitialHomeFocus(rows);
 
     if (!widget.viewModel.isLoading && rows.isEmpty && !includeMediaBar) {
+      final emptyBuilder = widget.emptyBuilder;
+      if (emptyBuilder != null) return emptyBuilder(context);
       final l10n = AppLocalizations.of(context);
       return Center(
         child: Column(
@@ -5397,9 +5576,11 @@ class _ContentRowsState extends State<_ContentRows>
                                               _screensaverVisible.value;
 
                                           final bar = RepaintBoundary(
-                                            child: bannerMode
+                                            child: bannerMode &&
+                                                    activeMediaBarLayout(prefs) ==
+                                                        null
                                               ? BannerMediaBar(
-                                                  viewModel: widget.mediaBarViewModel,
+                                                  viewModel: widget.mediaBarViewModel!,
                                                   prefs: prefs,
                                                   height: mediaBarHeight,
                                                   externallyPaused:
@@ -5413,15 +5594,11 @@ class _ContentRowsState extends State<_ContentRows>
                                                       ? _navigateFromMediaBarToNavbar
                                                       : null,
                                                   onOpen: (item) => context.push(
-                                                    Destinations.item(
-                                                      item.itemId,
-                                                      serverId: item.serverId,
-                                                    ),
+                                                    MediaBar.destinationFor(item),
                                                   ),
                                                   onPlay: (item) => context.push(
-                                                    Destinations.item(
-                                                      item.itemId,
-                                                      serverId: item.serverId,
+                                                    MediaBar.destinationFor(
+                                                      item,
                                                       autoPlay: true,
                                                     ),
                                                   ),
@@ -5430,7 +5607,7 @@ class _ContentRowsState extends State<_ContentRows>
                                               ? FluxerMediaBar(
                                                   key: ValueKey(_isFluxerSliderMode()),
                                                   slider: _isFluxerSliderMode(),
-                                                  viewModel: widget.mediaBarViewModel,
+                                                  viewModel: widget.mediaBarViewModel!,
                                                   prefs: prefs,
                                                   height: mediaBarHeight,
                                                   externallyPaused:
@@ -5445,7 +5622,7 @@ class _ContentRowsState extends State<_ContentRows>
                                                       : null,
                                                 )
                                               : MediaBar(
-                                                  viewModel: widget.mediaBarViewModel,
+                                                  viewModel: widget.mediaBarViewModel!,
                                                   prefs: prefs,
                                                   externallyPaused:
                                                       barPaused ||
@@ -5496,6 +5673,13 @@ class _ContentRowsState extends State<_ContentRows>
                     }
                     final row = rows[index - headerCount];
                     final rowIndex = index - headerCount;
+                    final kept = _builtRows[row.id];
+                    if (reuseRows &&
+                        kept != null &&
+                        identical(kept.row, row) &&
+                        kept.index == rowIndex) {
+                      return kept.widget;
+                    }
                     final l10n = AppLocalizations.of(context);
                     late final Widget rowChild;
                     if (row.isLoading) {
@@ -5506,14 +5690,13 @@ class _ContentRowsState extends State<_ContentRows>
                       );
                     } else if (FluxerAd.ofRow(row) case final ad?) {
                       // FLUXER: publicidad, del tamaño de una fila.
-                      rowChild = _fluxerBuildAdRow(row, ad, focusColor, rowIndex: rowIndex, rows: rows);
+                      rowChild = _fluxerBuildAdRow(row, ad, focusColor, rowIndex: rowIndex);
                     } else if (row.rowType == HomeRowType.watchParties) {
                       rowChild = _buildWatchPartiesRow(
                         row,
                         focusColor,
                         posterSize: posterSize,
                         rowIndex: rowIndex,
-                        rows: rows,
                       );
                     } else if (isGameHomeRow(row)) {
                       rowChild = _buildGamesRow(
@@ -5522,7 +5705,6 @@ class _ContentRowsState extends State<_ContentRows>
                         cardExpansion,
                         posterSize: posterSize,
                         rowIndex: rowIndex,
-                        rows: rows,
                       );
                     } else if (row.rowType == HomeRowType.liveTv) {
                       rowChild = _buildLiveTvRow(
@@ -5531,7 +5713,6 @@ class _ContentRowsState extends State<_ContentRows>
                         cardExpansion,
                         posterSize: posterSize,
                         rowIndex: rowIndex,
-                        rows: rows,
                       );
                     } else if (row.rowType == HomeRowType.libraryTilesSmall) {
                       rowChild = _buildLibraryButtonsRow(
@@ -5540,13 +5721,11 @@ class _ContentRowsState extends State<_ContentRows>
                         cardExpansion,
                         posterSize: posterSize,
                         rowIndex: rowIndex,
-                        rows: rows,
                       );
                     } else {
                       rowChild = _buildMediaRow(
                         row: row,
                         rowIndex: rowIndex,
-                        rows: rows,
                         prefs: prefs,
                         posterSize: posterSize,
                         watchedBehavior: watchedBehavior,
@@ -5665,16 +5844,16 @@ class _ContentRowsState extends State<_ContentRows>
                     );
                     if (lockRowHeight && PlatformDetection.useMobileUi) {
                       // The rows below slide with a card a tap grows.
-                      return AnimatedContainer(
+                      return keepRow(row, rowIndex, AnimatedContainer(
                         duration: prefs
                             .get(UserPreferences.modernCardTransitionSpeed)
                             .duration,
                         curve: Curves.easeInOutCubic,
                         height: rowExtents[rowIndex],
                         child: itemWidget,
-                      );
+                      ));
                     }
-                    return itemWidget;
+                    return keepRow(row, rowIndex, itemWidget);
                   },
                 )),
               ),
@@ -5726,7 +5905,6 @@ class _ContentRowsState extends State<_ContentRows>
     bool cardExpansion, {
     required PosterSize posterSize,
     required int rowIndex,
-    required List<HomeRow> rows,
   }) {
     final l10n = AppLocalizations.of(context);
     final metadataScale = _desktopUiScaleFactor();
@@ -5773,7 +5951,6 @@ class _ContentRowsState extends State<_ContentRows>
           onFocusChange: (has) => _onRowFocusTracked(rowIndex, has),
           onVerticalNavigation: (isUp) => _onRowVerticalNavigation(
             rowIndex: rowIndex,
-            rows: rows,
             isUp: isUp,
           ),
           onLeftEdge: _onRowLeftEdge,
@@ -5824,7 +6001,8 @@ class _ContentRowsState extends State<_ContentRows>
     return 4 + line * 3 + 24 * _desktopUiScaleFactor();
   }
 
-  /// The cards with their titles, plus room above for a focused card to grow.
+  /// The cards with their titles, plus room under them for a focused card to
+  /// grow into.
   double _gameCardsHeight(PosterSize posterSize, bool cardExpansion) {
     final artHeight = _squarePosterSide(posterSize);
     return artHeight +
@@ -5851,7 +6029,6 @@ class _ContentRowsState extends State<_ContentRows>
     bool cardExpansion, {
     required PosterSize posterSize,
     required int rowIndex,
-    required List<HomeRow> rows,
   }) {
     final metadataScale = _desktopUiScaleFactor();
     final artHeight = _squarePosterSide(posterSize);
@@ -5862,7 +6039,6 @@ class _ContentRowsState extends State<_ContentRows>
         RetroArtworkShape.cellFor(gameItemBoxartAspect(item)),
     ];
     final gamesApi = GetIt.instance<MediaServerClient>().gamesApi;
-    final edgeGlow = AppColorScheme.edgeGlow;
     final showDescription = _showsGameDescription(row);
 
     void open(AggregatedItem item) => context.push(
@@ -5879,7 +6055,7 @@ class _ContentRowsState extends State<_ContentRows>
       itemExtentOf: (index) => cardWidth * cells[index].width,
       itemSpacing: _rowItemSpacing(cardWidth, cardExpansion),
       clipBehavior: cardExpansion ? Clip.none : Clip.hardEdge,
-      padding: EdgeInsets.fromLTRB(_kHomeRowLabelInset, 5 + headroom, 20, 5),
+      padding: EdgeInsets.fromLTRB(_kHomeRowLabelInset, 5, 20, 5 + headroom),
       onIndexChanged: (_, item) {
         _focusedGame.value = (row.id, item);
         _onHomeRowTileFocused(item);
@@ -5890,7 +6066,6 @@ class _ContentRowsState extends State<_ContentRows>
       },
       onVerticalNavigation: (isUp) => _onRowVerticalNavigation(
         rowIndex: rowIndex,
-        rows: rows,
         isUp: isUp,
       ),
       onLeftEdge: _onRowLeftEdge,
@@ -5909,7 +6084,7 @@ class _ContentRowsState extends State<_ContentRows>
         externalIsFocused: isFocused,
         focusColor: focusColor,
         cardFocusExpansion: cardExpansion,
-        suppressFocusGlow: edgeGlow,
+        focusGrowsDown: true,
         onTap: () => open(item),
       ),
     );
@@ -5975,7 +6150,6 @@ class _ContentRowsState extends State<_ContentRows>
     FluxerAd ad,
     Color focusColor, {
     required int rowIndex,
-    required List<HomeRow> rows,
   }) {
     final height = _staticRowHeight(rowIndex);
     const padding = _fluxerAdPadding;
@@ -6006,7 +6180,7 @@ class _ContentRowsState extends State<_ContentRows>
               padding: padding,
               onIndexChanged: (_, _) => _onHomeRowTileFocused(null),
               onFocusChange: (has) => _onRowFocusTracked(rowIndex, has),
-              onVerticalNavigation: (isUp) => _onRowVerticalNavigation(rowIndex: rowIndex, rows: rows, isUp: isUp),
+              onVerticalNavigation: (isUp) => _onRowVerticalNavigation(rowIndex: rowIndex, isUp: isUp),
               onLeftEdge: _onRowLeftEdge,
               onTap: (_, item) => unawaited(item.open()),
               // El tamaño exacto del hueco: sin él, una imagen toma el alto y
@@ -6028,7 +6202,6 @@ class _ContentRowsState extends State<_ContentRows>
     Color focusColor, {
     required PosterSize posterSize,
     required int rowIndex,
-    required List<HomeRow> rows,
   }) {
     final l10n = AppLocalizations.of(context);
     final metadataScale = _desktopUiScaleFactor();
@@ -6087,7 +6260,6 @@ class _ContentRowsState extends State<_ContentRows>
         onFocusChange: (has) => _onRowFocusTracked(rowIndex, has),
         onVerticalNavigation: (isUp) => _onRowVerticalNavigation(
           rowIndex: rowIndex,
-          rows: rows,
           isUp: isUp,
         ),
         onLeftEdge: _onRowLeftEdge,
@@ -6154,13 +6326,11 @@ class _ContentRowsState extends State<_ContentRows>
     bool cardExpansion, {
     required PosterSize posterSize,
     required int rowIndex,
-    required List<HomeRow> rows,
   }) {
     final l10n = AppLocalizations.of(context);
     final metadataScale = _desktopUiScaleFactor();
     final squarePosterSide = _squarePosterSide(posterSize);
-    final headroom = _focusHeadroom(squarePosterSide, cardExpansion);
-    final rowHeight = squarePosterSide + (56 * metadataScale) + headroom;
+    final rowHeight = squarePosterSide + (56 * metadataScale);
     return _buildTitledRow(
       key: _rowContainerKey(rowIndex),
       title: _localizedRowTitle(row, l10n),
@@ -6178,19 +6348,13 @@ class _ContentRowsState extends State<_ContentRows>
           itemSpacing: _rowItemSpacing(squarePosterSide, cardExpansion),
           leadingPadding: 0, // FLUXER: la tarjeta enfocada no se va a la izquierda del título
           clipBehavior: cardExpansion ? Clip.none : Clip.hardEdge,
-          padding: EdgeInsets.fromLTRB(
-            _kHomeRowLabelInset,
-            5 + headroom,
-            20,
-            5,
-          ),
+          padding: const EdgeInsets.fromLTRB(_kHomeRowLabelInset, 5, 20, 5),
           onIndexChanged: (_, item) {
             _onHomeRowTileFocused(item);
           },
           onFocusChange: (has) => _onRowFocusTracked(rowIndex, has),
           onVerticalNavigation: (isUp) => _onRowVerticalNavigation(
             rowIndex: rowIndex,
-            rows: rows,
             isUp: isUp,
           ),
           onLeftEdge: _onRowLeftEdge,
@@ -6237,7 +6401,6 @@ class _ContentRowsState extends State<_ContentRows>
   Widget _buildMediaRow({
     required HomeRow row,
     required int rowIndex,
-    required List<HomeRow> rows,
     required UserPreferences prefs,
     required PosterSize posterSize,
     required WatchedIndicatorBehavior watchedBehavior,
@@ -6246,7 +6409,6 @@ class _ContentRowsState extends State<_ContentRows>
     required bool useSeriesThumbs,
     required AppLocalizations l10n,
   }) {
-    final suppressFocusGlow = ThemeRegistry.active.borders.focusGlow.isNotEmpty;
     final hideWatchProgress = prefs.get(UserPreferences.hideHomeWatchProgress);
     final hideUnwatchedCount = prefs.get(UserPreferences.hideHomeUnwatchedCount);
     final showMediaTypeBadges = showsMediaTypeBadges(
@@ -6352,9 +6514,13 @@ class _ContentRowsState extends State<_ContentRows>
 
     maxCardHeight += _fluxerBandExtent(row, posterSize, prefs); // FLUXER
     final rowPadding = 5.0 * metadataScale;
-    final topPadding =
-        rowPadding + _focusHeadroom(maxImageHeight, cardExpansion);
-    final lockedRowHeight = maxCardHeight + topPadding + rowPadding;
+    final headroom = look.modernSpacing
+        ? 0.0
+        : _focusHeadroom(
+            maxImageHeight + _fluxerBandExtent(row, posterSize, prefs), // FLUXER: con la banda
+            cardExpansion,
+          );
+    final lockedRowHeight = maxCardHeight + headroom + 2 * rowPadding;
 
     final subtitle = _rowSubtitle(row, l10n);
     final hasSubtitle = subtitle != null && subtitle.isNotEmpty;
@@ -6423,14 +6589,13 @@ class _ContentRowsState extends State<_ContentRows>
           clipBehavior: (isRowsV2 || cardExpansion) ? Clip.none : Clip.hardEdge,
           padding: EdgeInsets.fromLTRB(
             _kHomeRowLabelInset,
-            topPadding,
-            _kHomeRowTrailingInset,
             rowPadding,
+            _kHomeRowTrailingInset,
+            rowPadding + headroom,
           ),
           onFocusChange: (has) => _onRowFocusTracked(rowIndex, has),
           onVerticalNavigation: (isUp) => _onRowVerticalNavigation(
             rowIndex: rowIndex,
-            rows: rows,
             isUp: isUp,
           ),
           onLeftEdge: _onRowLeftEdge,
@@ -6516,8 +6681,7 @@ class _ContentRowsState extends State<_ContentRows>
               isFocused: isFocused,
               isRowsV2: isRowsV2,
               focusColor: focusColor,
-              cardExpansion: cardExpansion,
-              suppressFocusGlow: suppressFocusGlow,
+              cardExpansion: cardExpansion && !look.modernSpacing,
             );
           }
           final requestScale = artworkDevicePixelRatio(
@@ -6593,6 +6757,35 @@ class _ContentRowsState extends State<_ContentRows>
             width = image.width;
             imageUrl = image.url;
           }
+          // A My Media card with no poster of its own shows the library's
+          // wide art.
+          final libraryArt =
+              row.rowType == HomeRowType.libraryTiles &&
+                  (isRowsV2 && !isModernMyMediaStatic
+                          ? v2PosterUrl
+                          : imageUrl) ==
+                      null
+              ? LibraryCardArt(
+                  item: item,
+                  imageUrl:
+                      resolvePrimaryImageUrl(
+                        item,
+                        imageApi,
+                        maxWidth: artworkRequestWidth(
+                          width / ar * 16 / 9,
+                          requestScale,
+                          ArtworkShape.landscape,
+                        ),
+                      ) ??
+                      _resolveV2FocusedImageUrl(
+                        item,
+                        imageApi,
+                        width / ar,
+                        false,
+                        requestScale,
+                      ),
+                )
+              : null;
 
           final canPreview = _supportsPreview(
             item,
@@ -6633,12 +6826,7 @@ class _ContentRowsState extends State<_ContentRows>
                   final Widget? cardSubtitleWidget;
 
           if (item.type == 'Episode') {
-            final s = item.parentIndexNumber;
-            final e = item.indexNumber;
-            final episodeInfo = switch ((s, e)) {
-              (final season?, final episode?) => 'S$season:E$episode',
-              _ => null,
-            };
+            final episodeInfo = item.seasonEpisodeCode;
             cardTitle = item.seriesName ?? item.name;
             if (isRowsV2 && effectiveV2Focused) {
               cardSubtitle = null;
@@ -6733,10 +6921,14 @@ class _ContentRowsState extends State<_ContentRows>
                         : item.id,
                     recordingItemId: (isSeerrGenreCard || isWatchingNow) ? null : item.id,
                     // Carousel cards carry no name, not even over missing art,
-                    // since the panel under the row shows it.
+                    // since the panel under the row shows it. Genre, studio and
+                    // network tiles keep it, since their art is the name.
                     title: isWatchingNow
                         ? item.name
-                        : (isCarousel && row.rowType != HomeRowType.genres
+                        : (isCarousel &&
+                                  row.rowType != HomeRowType.genres &&
+                                  item.type != 'Network' &&
+                                  item.type != 'Studio'
                               ? null
                               : cardTitle),
                     showLabel: !isWatchingNow && !isCarousel,
@@ -6775,6 +6967,7 @@ class _ContentRowsState extends State<_ContentRows>
                     subtitle: cardSubtitle,
                     subtitleWidget: cardSubtitleWidget,
                     imageUrl: imageUrl,
+                    art: libraryArt,
                     width: width,
                     aspectRatio: ar,
                     // Safe to compare doubles here, since ar is assigned
@@ -6782,6 +6975,7 @@ class _ContentRowsState extends State<_ContentRows>
                     // already get a different ratio.
                     isBanner: ar == kBannerAspectRatio,
                     classicHomeLabel: !isRowsV2,
+                    focusGrowsDown: true,
                     isFavorite: item.isFavorite,
                     isPlayed: item.isPlayed,
                     unplayedCount: hideUnwatchedCount ? null : item.unplayedItemCount,
@@ -6802,7 +6996,6 @@ class _ContentRowsState extends State<_ContentRows>
                     cardFocusExpansion: _modernSpacing(row) ? false : cardExpansion && !showPreviewVideo,
                     externalIsFocused: v2Highlighted,
                     suppressImageFocusBorder: showPreviewVideo,
-                    suppressFocusGlow: suppressFocusGlow,
                     onHoverStart: () {
                       unawaited(
                         _revealAndScrollToPinnedInfo(fromMouseHover: true),
@@ -6929,11 +7122,12 @@ class _ContentRowsState extends State<_ContentRows>
               expansion: _v2Expansion,
               cardKey: previewKey,
               index: idx,
+              isFocused: isFocused,
               prefs: prefs,
-              builder: (ctx, open, hovered) =>
-                  buildCard(ctx, open, isFocused || hovered),
+              builder: buildCard,
             );
           }
+          final pointerLive = isRowsV2 && InputModeTracker.pointerIsLive(ctx);
           return SelectorBuilder<bool>(
             listenable: _v2Expansion.listenable,
             select: () => isRowsV2
@@ -6941,6 +7135,7 @@ class _ContentRowsState extends State<_ContentRows>
                     previewKey,
                     isFocused: isFocused,
                     isTouch: isV2MobileTouch,
+                    pointerLive: pointerLive,
                   )
                 : isFocused,
             builder: (ctx, effectiveV2Focused) =>
@@ -7363,7 +7558,6 @@ class _ContentRowsState extends State<_ContentRows>
     required bool isRowsV2,
     required Color focusColor,
     required bool cardExpansion,
-    required bool suppressFocusGlow,
   }) {
     return MediaCard(
       title: l10n.seeAll,
@@ -7371,10 +7565,10 @@ class _ContentRowsState extends State<_ContentRows>
       width: width,
       aspectRatio: aspectRatio,
       classicHomeLabel: !isRowsV2,
+      focusGrowsDown: true,
       focusColor: focusColor,
-      cardFocusExpansion: isRowsV2 ? false : cardExpansion,
+      cardFocusExpansion: cardExpansion,
       externalIsFocused: isFocused,
-      suppressFocusGlow: suppressFocusGlow,
       imageOverlays: [
         // MediaCard centers the title as placeholder text, so the icon sits
         // a fixed distance above the middle to stay clear of it on short cards.
@@ -7953,7 +8147,7 @@ class _CurveFrom extends Curve {
 }
 
 /// An animated scroll that leaves pointers enabled. See
-/// [_ContentRowsState._animateRowScroll].
+/// [HomeRowListState._animateRowScroll].
 class _PointerFriendlyScrollActivity extends DrivenScrollActivity {
   _PointerFriendlyScrollActivity(
     super.delegate, {

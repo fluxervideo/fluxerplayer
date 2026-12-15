@@ -1336,7 +1336,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     // On mobile, secondary buttons are labeled vertical tiles 66 wide. The
     // spacing and content padding below mirror the real layout exactly so the
     // row packs as many tiles as physically fit before the rest fold into More.
-    final buttonWidth = compact ? 66.0 : 108.0 * desktopScale;
+    final buttonWidth = compact ? _kMobileActionTileWidth : 108.0 * desktopScale;
     final spacing = compact ? 4.0 : 8.0 * desktopScale;
     final horizontalPadding = compact ? 40.0 : 64.0;
 
@@ -1554,6 +1554,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     _autoPlayTriggered = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final fromStart =
+          GoRouterState.of(context).uri.queryParameters['fromStart'] == 'true';
 
       // Consume autoPlay from the current detail route so back navigation
       // doesn't re-trigger playback. The browsed season has to survive the
@@ -1568,7 +1570,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
 
       final isPhoto = item.type == 'Photo';
       final ws = watchStateOf(item);
-      _play(context, item, resume: !isPhoto && ws.hasProgress);
+      _play(context, item, resume: !fromStart && !isPhoto && ws.hasProgress);
     });
   }
 
@@ -1710,16 +1712,17 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       final compact = _isCompact(context);
       // Marquee's person page lists the Seerr credits itself.
       final hasSeerrButton =
-          compact &&
-          !widget.marqueeStyle &&
-          (item.tmdbId?.isNotEmpty ?? false) &&
-          GetIt.instance<PluginSyncService>().seerrAvailable;
+          compact && !widget.marqueeStyle && viewModel.canOpenSeerrPersonPage;
       final favoriteFocusNode = widget.tvPlayFocusNode ?? _primaryFocusNode(0);
       // Autofocus alone tries once, and misses while the row is still held
       // back. With no heart Display has this node, so it needs the same help.
       if (autofocusPlay) {
         _ensureTvPlayFocus(item.id, node: favoriteFocusNode);
       }
+      // With no heart, Display takes over its focus.
+      final displayFocusNode = canFavorite
+          ? _primaryFocusNode(1)
+          : favoriteFocusNode;
       final normalizedPrimaryButtons = [
         if (canFavorite)
           _DetailActionButton(
@@ -1745,10 +1748,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         _DetailActionButton(
           label: l10n.display,
           icon: Icons.tune,
-          // With no heart, Display takes over its focus.
-          focusNode: canFavorite
-              ? _primaryFocusNode(1)
-              : widget.tvPlayFocusNode ?? _primaryFocusNode(0),
+          focusNode: displayFocusNode,
           autofocus: !canFavorite && autofocusPlay,
           onPressed: () {
             showFocusRestoringDialog(
@@ -1791,7 +1791,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                 ? _focusUpTarget
                 : null,
             onArrowDown: widget.downTarget != null ? _focusDownTarget : null,
-            onArrowLeft: () => _primaryFocusNode(1).requestFocus(),
+            onArrowLeft: () => displayFocusNode.requestFocus(),
             onArrowRight: widget.onArrowRightAtEnd ?? () {},
           ),
       ];
@@ -3041,6 +3041,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         } else {
           // Primary row keeps the More/Less button pinned at its end. The extra
           // buttons reveal in a second wrap below, so More/Less never moves.
+          final rowCircles =
+              primaryButtons.length + (primaryAction == null ? 1 : 0);
           rowContent = Align(
             alignment: widget.centerRow || (widget.marqueeStyle && compact)
                 ? Alignment.center
@@ -3050,9 +3052,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Wrap(
-                  spacing: circleSpacing(
-                    primaryButtons.length + (primaryAction == null ? 1 : 0),
-                  ),
+                  spacing: circleSpacing(rowCircles),
                   runSpacing: buttonRunSpacing,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   // On mobile the collapsed row is full (overflow is active), so
@@ -3069,17 +3069,69 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                   // the collapsed row it has no full-width Play pill to stretch it.
                   SizedBox(
                     width: double.infinity,
-                    child: Wrap(
-                      spacing: circleSpacing(extraButtons.length),
-                      runSpacing: buttonRunSpacing,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      // Match the collapsed row: justify the revealed tiles edge
-                      // to edge on mobile instead of piling space on the right.
-                      alignment: compact
-                          ? WrapAlignment.spaceBetween
-                          : WrapAlignment.start,
-                      children: normalizedExtraButtons,
-                    ),
+                    child:
+                        compact &&
+                            widget.fullWidthPrimary &&
+                            !widget.frosted &&
+                            rowCircles > 0
+                        // A Wrap would break the revealed tiles wherever they
+                        // fit, not where the row above breaks. Lay them out in
+                        // those columns, padding a short last line with blank
+                        // tiles so spaceBetween can't spread it out.
+                        ? LayoutBuilder(
+                            builder: (context, constraints) {
+                              final gap = circleSpacing(rowCircles);
+                              final fit =
+                                  ((constraints.maxWidth + gap) ~/
+                                          (_kMobileActionTileWidth + gap))
+                                      .clamp(1, rowCircles);
+                              final count = normalizedExtraButtons.length;
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (
+                                    var start = 0;
+                                    start < count;
+                                    start += fit
+                                  )
+                                    Padding(
+                                      padding: EdgeInsets.only(
+                                        top: start == 0 ? 0 : buttonRunSpacing,
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          for (
+                                            var i = start;
+                                            i < start + fit;
+                                            i++
+                                          )
+                                            i < count
+                                                ? normalizedExtraButtons[i]
+                                                : const SizedBox(
+                                                    width:
+                                                        _kMobileActionTileWidth,
+                                                  ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
+                          )
+                        : Wrap(
+                            spacing: circleSpacing(extraButtons.length),
+                            runSpacing: buttonRunSpacing,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            // Match the collapsed row: justify the revealed
+                            // tiles edge to edge on mobile instead of piling
+                            // space on the right.
+                            alignment: compact
+                                ? WrapAlignment.spaceBetween
+                                : WrapAlignment.start,
+                            children: normalizedExtraButtons,
+                          ),
                   ),
                 ],
               ],

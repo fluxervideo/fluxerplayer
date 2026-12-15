@@ -622,7 +622,6 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
             focusColor: _focusColor,
             focusNode: focusNode,
             cardFocusExpansion: _prefs.get(UserPreferences.cardFocusExpansion),
-            suppressFocusGlow: ThemeRegistry.active.borders.focusGlow.isNotEmpty,
             isPlayed: item.isPlayed,
             unplayedCount: item.unplayedItemCount,
             playedPercentage: item.playedPercentage,

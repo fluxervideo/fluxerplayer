@@ -153,6 +153,7 @@ abstract class LayoutPageState<T extends LayoutDetailContent>
         root: widget.root,
         blocks: blocks,
         fill: detailsFillBlocks,
+        reportBounds: true,
       ),
     );
 
@@ -255,6 +256,7 @@ abstract class LayoutPageState<T extends LayoutDetailContent>
       widget.backdropUrl,
       landscape: landscape,
       scrim: layoutScrimOf(widget.root.block('backdrop'), LayoutScrim.flat),
+      alignment: layoutPositionOf(widget.root.block('backdrop')),
     ),
   );
 }
@@ -282,7 +284,14 @@ class _LayoutDetailContentState extends LayoutPageState<LayoutDetailContent> {
               : null,
         ),
       ],
-      'facts': [?factsSection(item, sections)],
+      'facts': [
+        ?factsSection(
+          item,
+          sections,
+          onLeftEdge: () => leaveBlock('facts', TraversalDirection.left),
+          onRightEdge: () => leaveBlock('facts', TraversalDirection.right),
+        ),
+      ],
       'episodes': [?_episodesSection(item, sections, l10n, landscape)],
       'collection': collectionRows(l10n),
       'cast': [?castSection(item, sections, l10n)],
@@ -364,6 +373,9 @@ class _LayoutDetailContentState extends LayoutPageState<LayoutDetailContent> {
       landscape: landscape,
       onLeftEdge: landscape
           ? () => leaveBlock('episodes', TraversalDirection.left)
+          : null,
+      onRightEdge: landscape
+          ? () => leaveBlock('episodes', TraversalDirection.right)
           : null,
     );
   }
