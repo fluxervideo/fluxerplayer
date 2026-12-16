@@ -22,7 +22,7 @@ abstract final class FluxerKids {
   /// Si la cuenta activa es de Fluxer Kids.
   static bool get isKidsAccount {
     final getIt = GetIt.instance;
-    if (!getIt.isRegistered<UserPreferences>()) return false;
+    if (!getIt.isRegistered<UserPreferences>() || !getIt.isRegistered<PreferenceStore>()) return false;
     final scope = getIt<UserPreferences>().activeProfileScopeSuffix();
     return scope != null && isKidsScope(getIt<PreferenceStore>(), scope);
   }

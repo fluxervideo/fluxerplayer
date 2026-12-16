@@ -57,6 +57,7 @@ void main() {
     final store = PreferenceStore();
     await store.init();
     prefs = UserPreferences(store);
+    FluxerGaming.available = true;
     GetIt.instance
       ..registerSingleton<PreferenceStore>(store)
       ..registerSingleton<UserPreferences>(prefs);
@@ -95,6 +96,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Omitir'));
     await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     expect(find.text('inicio'), findsOneWidget);
     expect(fluxerSetupRedirect(Destinations.home), isNull);
     expect(FluxerGaming.enabled, isTrue);

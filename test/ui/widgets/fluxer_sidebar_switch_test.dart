@@ -103,6 +103,7 @@ void main() {
     final store = PreferenceStore();
     await store.init();
     final prefs = UserPreferences(store);
+    FluxerGaming.available = true;
     await prefs.set(FluxerGaming.preference, true);
     final getIt = GetIt.instance;
     getIt.registerSingleton<PreferenceStore>(store);
