@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 1.8.0 — Barra lateral, fichas y temas
+
+- Barra lateral más sencilla y clara, con tu nombre y tu grupo arriba.
+- Fichas renovadas.
+- La tienda de temas muestra arriba los temas exclusivos de Fluxer, y el tema Fluxer viene ya en la app.
+- Los pósteres y los destacados se ven mejor al elegirlos con el mando o el ratón.
+- Las actualizaciones automáticas no se instalan mientras usas la app o ves algo. Se pueden desactivar en Ajustes → Acerca de.
+- Si nos pides ayuda, el equipo de Fluxer puede abrirte la recarga de saldo, poner lo que quieras ver y más.
+
 ## 1.8.0-beta.8 — Actualizaciones sin interrumpir
 
 - Las actualizaciones automáticas ya no se instalan mientras usas la app o ves algo. Se pueden desactivar en Ajustes → Acerca de.
