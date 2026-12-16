@@ -28,10 +28,8 @@ abstract final class FluxerFeatures {
   /// Logros, amigos y chat.
   static const achievements = false;
 
-  /// Logros de Fluxer (lib/fluxer/achievements): el selector y el menú de la
-  /// barra lateral, el logro junto al nombre, el botón del móvil y su pantalla
-  /// en Ajustes. Apagados hasta rehacerlos.
-  static const fluxerAchievements = false;
+  /// Modo Gaming (lib/fluxer/gaming): se ofrece en el asistente y en Ajustes.
+  static const gaming = true;
 
   /// Lector de libros y cómics, y las opciones de libros de Ajustes.
   static const books = false;
@@ -93,7 +91,7 @@ bool fluxerBlockedPath(String path) {
   }
   if (!FluxerFeatures.books && (under('/books') || under('/player/book'))) return true;
   if (!FluxerFeatures.seerr && under('/seerr')) return true;
-  if (!FluxerFeatures.fluxerAchievements && under('/fluxer/achievements')) return true;
+  if (!FluxerFeatures.gaming && under('/fluxer/achievements')) return true;
   return false;
 }
 

@@ -1,0 +1,159 @@
+// FluxerPlayer: logros y avatares del usuario. Todo viene del Hub (qué hay,
+// cómo se gana y qué tiene): la app solo lo enseña y guarda lo que se pone.
+
+import 'package:flutter/foundation.dart';
+
+import '../hub/fluxer_hub_client.dart';
+
+class FluxerRewardState {
+  FluxerRewardState(Map<String, dynamic> json)
+      : owned = json['owned'] == true,
+        isNew = json['new'] == true,
+        current = ((json['progress'] as Map?)?['current'] as num?)?.toInt(),
+        target = ((json['progress'] as Map?)?['target'] as num?)?.toInt();
+
+  final bool owned;
+  final bool isNew;
+  final int? current;
+  final int? target;
+
+  double? get progress => target == null || target! <= 0 ? null : ((current ?? 0) / target!).clamp(0.0, 1.0);
+}
+
+class FluxerAchievement extends FluxerRewardState {
+  FluxerAchievement(super.json)
+      : id = (json['id'] as num).toInt(),
+        groupId = (json['group_id'] as num?)?.toInt(),
+        rarity = json['rarity'] as String?,
+        secret = json['secret'] == true,
+        name = json['name'] as String?,
+        description = json['description'] as String?,
+        title = json['title'] as String?,
+        imageUrl = json['image_url'] as String?;
+
+  final int id;
+  final int? groupId;
+  final String? rarity;
+
+  /// Sin conseguir y secreto: no se sabe cuál es.
+  final bool secret;
+  final String? name;
+  final String? description;
+
+  /// El título que da para llevar junto al nombre.
+  final String? title;
+  final String? imageUrl;
+}
+
+class FluxerRewardAvatar extends FluxerRewardState {
+  FluxerRewardAvatar(super.json)
+      : id = (json['id'] as num).toInt(),
+        name = (json['name'] ?? '').toString(),
+        how = json['how'] as String?,
+        imageUrl = (json['image_url'] ?? '').toString();
+
+  final int id;
+  final String name;
+
+  /// Cómo se gana, ya escrito por el Hub. Null: no se gana viendo nada.
+  final String? how;
+  final String imageUrl;
+}
+
+/// Lo que lleva puesto.
+class FluxerEquipped {
+  FluxerEquipped(Map<String, dynamic> json)
+      : avatarId = (json['avatar_id'] as num?)?.toInt(),
+        titleId = (json['title_id'] as num?)?.toInt(),
+        title = json['title'] as String?,
+        badges = [
+          for (final b in ((json['badges'] as List?) ?? const []).whereType<Map>())
+            (id: (b['id'] as num).toInt(), name: '${b['name']}', rarity: b['rarity'] as String?, imageUrl: b['image_url'] as String?),
+        ];
+
+  static const maxBadges = 3;
+
+  final int? avatarId;
+  final int? titleId;
+  final String? title;
+  final List<({int id, String name, String? rarity, String? imageUrl})> badges;
+}
+
+class FluxerRewardsData {
+  FluxerRewardsData(Map<String, dynamic> json)
+      : syncing = json['syncing'] == true,
+        equipped = FluxerEquipped(_map(json['equipped'])),
+        frames = {for (final r in _list(json['rarities'])) '${r['key']}': r['frame_url'] as String?},
+        groups = [for (final g in _list(json['groups'])) (id: (g['id'] as num).toInt(), name: '${g['name']}')],
+        achievements = [for (final a in _list(json['achievements'])) FluxerAchievement(a)],
+        packs = [
+          for (final p in _list(json['packs']))
+            (
+              name: '${p['name']}',
+              description: p['description'] as String?,
+              avatars: [for (final a in _list(p['avatars'])) FluxerRewardAvatar(a)],
+            ),
+        ];
+
+  /// El Hub aún está leyendo lo que ha visto (la primera vez).
+  final bool syncing;
+  final FluxerEquipped equipped;
+
+  /// El marco de cada rareza.
+  final Map<String, String?> frames;
+  final List<({int id, String name})> groups;
+  final List<FluxerAchievement> achievements;
+  final List<({String name, String? description, List<FluxerRewardAvatar> avatars})> packs;
+
+  static Map<String, dynamic> _map(Object? value) => value is Map ? value.cast<String, dynamic>() : const {};
+
+  static List<Map<String, dynamic>> _list(Object? value) =>
+      value is List ? [for (final v in value.whereType<Map>()) v.cast<String, dynamic>()] : const [];
+}
+
+class FluxerRewards {
+  FluxerRewards._();
+
+  /// Lo que lleva puesto cada usuario («servidor:usuario»), de lo último que
+  /// dijo el Hub: para el menú y la cuenta, sin pedir nada aparte.
+  static final equipped = ValueNotifier<Map<String, FluxerEquipped>>(const {});
+
+  /// Recompensas nuevas que aún no ha visto, por usuario.
+  static final unseen = <String, int>{};
+
+  /// Con cada «me» del Hub.
+  static void remember(String? owner, Object? json) {
+    if (owner == null) return;
+    if (json is! Map) {
+      if (equipped.value.containsKey(owner)) equipped.value = {...equipped.value}..remove(owner);
+      unseen.remove(owner);
+      return;
+    }
+    final map = json.cast<String, dynamic>();
+    if (map['unseen'] case final num n) unseen[owner] = n.toInt();
+    equipped.value = {...equipped.value, owner: FluxerEquipped(map)};
+  }
+
+  /// Null sin conexión o sin vincular.
+  static Future<FluxerRewardsData?> load() async {
+    final owner = FluxerHubClient.activeOwner;
+    final json = await FluxerHubClient.instance.rewards();
+    if (json == null) return null;
+    remember(owner, json['equipped']);
+    return FluxerRewardsData(json);
+  }
+
+  /// Solo lo que venga en [body] (avatar_id, achievement_id, badges); null lo quita.
+  static Future<bool> equip(Map<String, dynamic> body) async {
+    final owner = FluxerHubClient.activeOwner;
+    final json = await FluxerHubClient.instance.equipReward(body);
+    if (json == null) return false;
+    remember(owner, json['equipped']);
+    return true;
+  }
+
+  static Future<void> markSeen() async {
+    final owner = FluxerHubClient.activeOwner;
+    if (await FluxerHubClient.instance.rewardsSeen() && owner != null) unseen[owner] = 0;
+  }
+}

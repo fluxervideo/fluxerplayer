@@ -1,0 +1,53 @@
+// FluxerPlayer: Ajustes → FluxerPlayer. Lo que no tiene Moonfin, junto.
+
+import 'package:flutter/material.dart';
+
+import '../../ui/navigation/home_refresh_bus.dart';
+import '../../ui/screens/settings/settings_app_bar.dart';
+import '../../ui/widgets/adaptive/adaptive_list_section.dart';
+import '../../ui/widgets/settings/preference_tiles.dart';
+import '../ads/fluxer_banners.dart';
+import '../fluxer_strings.dart';
+import '../gaming/fluxer_gaming.dart';
+import '../widgets/fluxer_tile.dart';
+import 'fluxer_setup_screen.dart';
+
+class FluxerOwnSettingsScreen extends StatelessWidget {
+  const FluxerOwnSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    return Scaffold(
+      appBar: buildSettingsAppBar(context, const Text('FluxerPlayer')),
+      body: ListView(
+        children: [
+          adaptiveListSection(
+            children: [
+              if (FluxerGaming.offered)
+                SwitchPreferenceTile(
+                  preference: FluxerGaming.preference,
+                  title: s.gamingMode,
+                  subtitle: s.gamingModeHint,
+                  icon: Icons.emoji_events_rounded,
+                ),
+              SwitchPreferenceTile(
+                preference: FluxerBanners.preference,
+                title: s.banners,
+                subtitle: s.bannersHint,
+                icon: Icons.campaign_outlined,
+                onChanged: homeRefreshBus.requestNow,
+              ),
+              FluxerTile(
+                leading: const Icon(Icons.auto_awesome),
+                title: Text(s.setupAgain),
+                subtitle: Text(s.setupAgainSubtitle),
+                onTap: () => openFluxerSetup(context),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
