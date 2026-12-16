@@ -35,6 +35,9 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   final _releasePicks = GetIt.instance<UserPreferences>().get(FluxerQuiz.releasePicks);
   final _keys = FocusNode(debugLabel: 'quiz');
 
+  /// El botón principal del resultado o del fallo.
+  final _button = FocusNode(debugLabel: 'quizButton');
+
   /// La dirección que está apretada; al soltarla se elige, si lo tiene así.
   LogicalKeyboardKey? _held;
 
@@ -51,6 +54,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   void dispose() {
     _session.dispose();
     _keys.dispose();
+    _button.dispose();
     super.dispose();
   }
 
@@ -61,6 +65,11 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
       // Pregunta nueva.
       _held = null;
       _keys.requestFocus();
+    } else if (_session.phase == QuizPhase.finished || _session.phase == QuizPhase.failed) {
+      // El foco sigue en la zona de las preguntas: `autofocus` no lo mueve.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _keys.hasPrimaryFocus) _button.requestFocus();
+      });
     }
   }
 
@@ -76,13 +85,19 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
                   : null;
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    final choice = _choiceOf(event.logicalKey);
     final asking = switch (_session.phase) {
       QuizPhase.asking => true,
       QuizPhase.checking || QuizPhase.answered => false,
       _ => null,
     };
-    if (asking == null) return KeyEventResult.ignored;
-    final choice = _choiceOf(event.logicalKey);
+    if (asking == null) {
+      // Si el botón se queda sin el foco, la siguiente tecla se lo devuelve.
+      if (event is! KeyDownEvent || !_keys.hasPrimaryFocus || _button.context == null) return KeyEventResult.ignored;
+      if (choice == null && !event.logicalKey.isSelectKey) return KeyEventResult.ignored;
+      _button.requestFocus();
+      return KeyEventResult.handled;
+    }
     if (choice != null) {
       if (asking && event is KeyDownEvent) {
         _held = event.logicalKey;
@@ -159,7 +174,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
           spacing: 16,
           children: [
             Text(_session.error ?? s.quizFailed, textAlign: TextAlign.center, style: quizText(16)),
-            FluxerWizardButton(label: s.retry, filled: true, autofocus: true, onPressed: () => unawaited(_session.next())),
+            FluxerWizardButton(label: s.retry, filled: true, focusNode: _button, onPressed: () => unawaited(_session.next())),
             FluxerWizardButton(label: s.quizLeave, onPressed: () => unawaited(_leave())),
           ],
         ),
@@ -399,8 +414,8 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
             ],
             const SizedBox(height: 8),
             if (!game.daily)
-              FluxerWizardButton(label: s.quizAgain, filled: true, autofocus: true, onPressed: () => Navigator.of(context).pop(true)),
-            FluxerWizardButton(label: s.quizBack, filled: game.daily, autofocus: game.daily, onPressed: () => Navigator.of(context).pop()),
+              FluxerWizardButton(label: s.quizAgain, filled: true, focusNode: _button, onPressed: () => Navigator.of(context).pop(true)),
+            FluxerWizardButton(label: s.quizBack, filled: game.daily, focusNode: game.daily ? _button : null, onPressed: () => Navigator.of(context).pop()),
           ],
         ),
       ),

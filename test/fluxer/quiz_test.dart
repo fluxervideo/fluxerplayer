@@ -194,6 +194,32 @@ void main() {
     }, variant: TargetPlatformVariant.only(platform));
   }
 
+  for (final (how, leave) in [
+    ('OK', (WidgetTester tester) => tester.sendKeyEvent(LogicalKeyboardKey.select)),
+    ('Atrás', (WidgetTester tester) => tester.binding.handlePopRoute()),
+  ]) {
+    testWidgets('con el mando se sale del resultado con $how', (tester) async {
+      await open(tester, InterfaceLayout.tv, const Size(960, 540), home: const Scaffold(body: Text('Inicio')));
+      final navigator = Navigator.of(tester.element(find.text('Inicio')));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => FluxerQuizPlayScreen(game: QuizGame({...hub.game, 'mode': 'daily'}))));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await readAnswer(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.text('0 de 2 aciertos'), findsOneWidget);
+      await leave(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(FluxerQuizPlayScreen), findsNothing);
+      expect(find.text('Inicio'), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
   testWidgets('con la opción, soltar la cruceta ya elige', (tester) async {
     await prefs.set(FluxerQuiz.releasePicks, true);
     await open(tester, InterfaceLayout.tv, const Size(960, 540));
