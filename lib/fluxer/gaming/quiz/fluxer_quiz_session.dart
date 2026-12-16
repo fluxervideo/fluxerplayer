@@ -11,7 +11,12 @@ import 'fluxer_quiz.dart';
 enum QuizPhase { loading, asking, checking, answered, finished, failed }
 
 class FluxerQuizSession extends ChangeNotifier {
-  FluxerQuizSession(this.game);
+  FluxerQuizSession(this.source, {this.prepare}) : game = source.game;
+
+  final QuizSource source;
+
+  /// Carga la imagen y el sonido antes de que corra el tiempo; false, no se puede.
+  final Future<bool> Function(QuizQuestion)? prepare;
 
   static const _tick = Duration(milliseconds: 100);
 
@@ -73,7 +78,12 @@ class FluxerQuizSession extends ChangeNotifier {
     error = null;
     _set(QuizPhase.loading);
     try {
-      final r = await FluxerQuiz.next(game.id);
+      var r = await source.next();
+      if (_disposed) return;
+      while (r.question != null && prepare != null && !await prepare!(r.question!)) {
+        if (_disposed || !source.replace()) break;
+        r = await source.next();
+      }
       if (_disposed) return;
       game = r.game;
       if (r.rewards.isNotEmpty) rewards = r.rewards;
@@ -129,7 +139,7 @@ class FluxerQuizSession extends ChangeNotifier {
     picked = choice;
     _set(QuizPhase.checking);
     try {
-      final r = await FluxerQuiz.answer(game.id, q.id, choice, took);
+      final r = await source.answer(q, choice, took);
       game = r.game;
       result = r.result;
       if (r.rewards.isNotEmpty) rewards = r.rewards;

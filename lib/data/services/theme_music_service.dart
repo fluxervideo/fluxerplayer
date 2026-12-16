@@ -203,6 +203,34 @@ class ThemeMusicService implements AudioOwnable {
     }
   }
 
+  /// FLUXER: la sintonía de [itemId] para Fluxer Quiz: suena entera desde ya,
+  /// aunque la música de las fichas esté quitada. False si no se puede.
+  Future<bool> playForQuiz(String itemId) async {
+    stop();
+    final generation = ++_playGeneration;
+    ThemeAudioPlayer? player;
+    try {
+      final data = await _client.itemsApi.getThemeMedia(itemId);
+      final result = data['ThemeSongsResult'] as Map?;
+      final song = (result?['Items'] as List?)?.whereType<Map>().firstOrNull;
+      if (song == null) return false;
+      final url = await _audioUrl(
+        result?['OwnerId']?.toString() ?? itemId,
+        '${song['Id']}',
+      );
+      if (url == null || generation != _playGeneration) return false;
+      await _audioArbiter.acquire(AudioProducer.themeMusic);
+      if (generation != _playGeneration) return false;
+      player = ThemeAudioPlayer.create();
+      _player = player;
+      await player.setVolume(max(70, _prefs.get(UserPreferences.themeMusicVolume)).toDouble());
+      await player.open(url);
+      if (generation == _playGeneration) return true;
+    } catch (_) {}
+    if (player != null) await _safeDispose(player);
+    return false;
+  }
+
   Future<void> _safeDispose(ThemeAudioPlayer player) async {
     // A load dropped partway can leave its player as the current one, which a
     // fade would otherwise keep driving.

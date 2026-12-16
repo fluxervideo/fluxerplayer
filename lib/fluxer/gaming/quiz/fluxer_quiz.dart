@@ -37,9 +37,16 @@ class QuizGame {
   final bool daily, finished;
 }
 
+/// Las preguntas que hace la app con las fichas del servidor.
+enum QuizKind { theme, image, pixels, tiles, episode, synopsis, year, started, director, cast, absent, mine }
+
 class QuizQuestion {
   QuizQuestion(QuizJson j)
       : id = _int(j['id']),
+        kind = QuizKind.values.asNameMap()[j['kind']],
+        sound = j['sound'] as String?,
+        detail = j['detail'] as String?,
+        answerImages = [for (final i in j['answer_images'] as List? ?? const []) i as String?],
         number = _int(j['number']),
         total = _int(j['total']),
         difficulty = _int(j['difficulty']),
@@ -50,7 +57,22 @@ class QuizQuestion {
         limit = Duration(seconds: _int(j['seconds'])),
         left = Duration(milliseconds: _int(j['left_ms']));
 
-  final int id, number, total;
+  final int id;
+
+  /// Por dónde va la partida.
+  int number, total;
+
+  /// Null: una del Hub.
+  final QuizKind? kind;
+
+  /// La serie de la que suena la sintonía.
+  final String? sound;
+
+  /// Debajo de la pregunta: la sinopsis.
+  final String? detail;
+
+  /// La foto de cada respuesta, si las hay.
+  final List<String?> answerImages;
 
   /// 1 fácil, 2 normal, 3 difícil.
   final int difficulty;
@@ -190,6 +212,36 @@ class QuizStats {
   final List<({String name, int answered, int correct})> categories;
 }
 
+typedef QuizNext = ({QuizGame game, QuizQuestion? question, List<QuizReward> rewards});
+typedef QuizAnswered = ({QuizGame game, QuizResult result, List<QuizReward> rewards});
+
+/// De dónde salen las preguntas de una partida y quién lleva la cuenta.
+abstract class QuizSource {
+  QuizGame get game;
+
+  /// La pregunta que toca; sin ella, se ha acabado.
+  Future<QuizNext> next();
+
+  /// [choice] null: se le ha acabado el tiempo.
+  Future<QuizAnswered> answer(QuizQuestion question, int? choice, Duration took);
+
+  /// La que toca no se puede enseñar (no carga): pone otra, si puede.
+  bool replace() => false;
+}
+
+class QuizHubSource extends QuizSource {
+  QuizHubSource(this.game);
+
+  @override
+  final QuizGame game;
+
+  @override
+  Future<QuizNext> next() => FluxerQuiz.next(game.id);
+
+  @override
+  Future<QuizAnswered> answer(QuizQuestion question, int? choice, Duration took) => FluxerQuiz.answer(game.id, question.id, choice, took);
+}
+
 /// Lo que se le pide al Hub. Todo lanza [FluxerHubMessage] si no se puede.
 abstract final class FluxerQuiz {
   /// Con la cruceta, soltar la dirección ya elige.
@@ -221,7 +273,7 @@ abstract final class FluxerQuiz {
   static Future<QuizGame> _start(QuizJson body) async => QuizGame(_map((await send('POST', '/games', body))['game']));
 
   /// La pregunta que toca (su tiempo empieza a contar); sin ella, se ha acabado.
-  static Future<({QuizGame game, QuizQuestion? question, List<QuizReward> rewards})> next(int game) async {
+  static Future<QuizNext> next(int game) async {
     final j = await send('POST', '/games/$game/next', null);
     return (
       game: QuizGame(_map(j['game'])),
@@ -231,7 +283,7 @@ abstract final class FluxerQuiz {
   }
 
   /// [choice] null: se le ha acabado el tiempo.
-  static Future<({QuizGame game, QuizResult result, List<QuizReward> rewards})> answer(int game, int question, int? choice, Duration took) async {
+  static Future<QuizAnswered> answer(int game, int question, int? choice, Duration took) async {
     final j = await send('POST', '/games/$game/answer', {'question_id': question, 'choice': choice, 'ms': took.inMilliseconds});
     return (game: QuizGame(_map(j['game'])), result: QuizResult(j), rewards: [for (final r in _list(j['rewards'])) QuizReward(r)]);
   }

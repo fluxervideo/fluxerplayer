@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
+import 'package:server_core/server_core.dart';
 
 import '../../../auth/repositories/user_repository.dart';
 import '../../../preference/user_preferences.dart';
@@ -18,6 +19,7 @@ import '../../server_message/fluxer_server_message.dart';
 import '../../widgets/fluxer_tile.dart';
 import '../../widgets/fluxer_wizard_button.dart';
 import '../fluxer_gaming_page.dart';
+import 'fluxer_library_quiz.dart';
 import 'fluxer_quiz.dart';
 import 'fluxer_quiz_play_screen.dart';
 import 'fluxer_quiz_widgets.dart';
@@ -44,16 +46,16 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
     _category = null;
   });
 
-  Future<void> _play(Future<QuizGame> Function() start, {bool daily = false}) async {
+  Future<void> _play(Future<QuizSource> Function() start, {bool daily = false}) async {
     if (_starting) return;
     setState(() => _starting = true);
     final s = FluxerStrings.of(context);
     try {
       var again = true;
       while (again && mounted) {
-        final game = await start();
+        final source = await start();
         if (!mounted) return;
-        again = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FluxerQuizPlayScreen(game: game))) ?? false;
+        again = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FluxerQuizPlayScreen(source: source))) ?? false;
       }
     } on FluxerHubMessage catch (e) {
       showFluxerServerMessage(text: e.message ?? s.quizFailed);
@@ -148,7 +150,7 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
             label: playing ? s.quizResume : s.quizPlay,
             size: size,
             autofocus: true,
-            onPressed: _starting ? null : () => unawaited(_play(FluxerQuiz.startDaily, daily: true)),
+            onPressed: _starting ? null : () => unawaited(_play(() async => QuizHubSource(await FluxerQuiz.startDaily()), daily: true)),
           );
     final text = Column(
       mainAxisSize: MainAxisSize.min,
@@ -238,7 +240,7 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(s.quizFree, style: quizText(22 * k, bold: true)),
-            Text(s.quizFreeHint(home.freeQuestions), style: quizText(math.max(13, 15 * k), alpha: 0.65)),
+            Text(s.quizFreeHint(home.freeQuestions, _category == null ? FluxerMixedQuiz.extra(home.freeQuestions) : 0), style: quizText(math.max(13, 15 * k), alpha: 0.65)),
           ],
         ),
         options(s.quizCategory, [
@@ -273,7 +275,12 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
           ? null
           : () {
               final (category, difficulty) = (_category?.id, _difficulty);
-              unawaited(_play(() => FluxerQuiz.startFree(category: category, difficulty: difficulty)));
+              unawaited(_play(
+                // Con una categoría elegida, solo las del Hub: las otras no la tienen.
+                () => category == null && GetIt.instance.isRegistered<MediaServerClient>()
+                    ? FluxerMixedQuiz.start(GetIt.instance<MediaServerClient>(), s, count: home.freeQuestions, difficulty: difficulty)
+                    : FluxerQuiz.startFree(category: category, difficulty: difficulty).then(QuizHubSource.new),
+              ));
             },
     );
     return _Panel(
@@ -283,8 +290,6 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [setup, play]),
     );
   }
-
-  /// Las categorías las pone el Hub: el icono sale de su nombre.
 }
 
 /// El recuadro de cada modo; [strong], con más color.

@@ -151,7 +151,7 @@ void main() {
         locale: const Locale('es'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: home ?? FluxerQuizPlayScreen(game: QuizGame(hub.game)),
+        home: home ?? FluxerQuizPlayScreen(source: QuizHubSource(QuizGame(hub.game))),
       ),
     ));
     await tester.pump();
@@ -204,7 +204,7 @@ void main() {
     testWidgets('con el mando se sale del resultado con $how', (tester) async {
       await open(tester, InterfaceLayout.tv, const Size(960, 540), home: const Scaffold(body: Text('Inicio')));
       final navigator = Navigator.of(tester.element(find.text('Inicio')));
-      navigator.push(MaterialPageRoute<void>(builder: (_) => FluxerQuizPlayScreen(game: QuizGame({...hub.game, 'mode': 'daily'}))));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => FluxerQuizPlayScreen(source: QuizHubSource(QuizGame({...hub.game, 'mode': 'daily'})))));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       for (var i = 0; i < 2; i++) {
@@ -388,7 +388,7 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   test('sin conexión al contestar, reintentar sigue donde iba', () async {
-    final session = FluxerQuizSession(QuizGame(hub.game));
+    final session = FluxerQuizSession(QuizHubSource(QuizGame(hub.game)));
     addTearDown(session.dispose);
     await session.next();
     hub.offline = true;

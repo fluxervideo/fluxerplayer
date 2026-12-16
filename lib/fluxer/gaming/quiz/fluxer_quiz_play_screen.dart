@@ -3,11 +3,13 @@
 
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../../data/services/theme_music_service.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../ui/widgets/offline_aware_image.dart';
 import '../../../ui/widgets/overlay_sheet.dart';
@@ -23,16 +25,16 @@ import 'fluxer_quiz_widgets.dart';
 
 /// Se cierra con true si quiere otra partida.
 class FluxerQuizPlayScreen extends StatefulWidget {
-  const FluxerQuizPlayScreen({super.key, required this.game});
+  const FluxerQuizPlayScreen({super.key, required this.source});
 
-  final QuizGame game;
+  final QuizSource source;
 
   @override
   State<FluxerQuizPlayScreen> createState() => _FluxerQuizPlayScreenState();
 }
 
 class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
-  late final _session = FluxerQuizSession(widget.game)..addListener(_changed);
+  late final _session = FluxerQuizSession(widget.source, prepare: _prepare)..addListener(_changed);
   final _releasePicks = GetIt.instance<UserPreferences>().get(FluxerQuiz.releasePicks);
   final _keys = FocusNode(debugLabel: 'quiz');
 
@@ -51,8 +53,29 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     unawaited(_session.next());
   }
 
+  /// Solo las de la app esperan: en las del Hub el tiempo ya corre.
+  Future<bool> _prepare(QuizQuestion q) async {
+    if (_playing) _themes.stop();
+    _playing = false;
+    if (q.kind == null || !mounted) return true;
+    if (q.sound case final id?) return _playing = await _themes.playForQuiz(id);
+    var ok = true;
+    for (final url in q.answerImages.nonNulls) {
+      // Sin la foto queda el nombre.
+      unawaited(precacheImage(CachedNetworkImageProvider(url), context, onError: (_, _) {}));
+    }
+    if (q.imageUrl case final url?) {
+      await precacheImage(CachedNetworkImageProvider(url), context, onError: (_, _) => ok = false).timeout(const Duration(seconds: 6), onTimeout: () => ok = false);
+    }
+    return ok;
+  }
+
+  ThemeMusicService get _themes => GetIt.instance<ThemeMusicService>();
+  bool _playing = false;
+
   @override
   void dispose() {
+    if (_playing) _themes.stop();
     _session.dispose();
     _keys.dispose();
     _button.dispose();
@@ -67,6 +90,8 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
       _held = null;
       _keys.requestFocus();
     } else if (_session.phase == QuizPhase.finished || _session.phase == QuizPhase.failed) {
+      if (_playing) _themes.stop();
+      _playing = false;
       // El foco sigue en la zona de las preguntas: `autofocus` no lo mueve.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _keys.hasPrimaryFocus) _button.requestFocus();
@@ -251,8 +276,26 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
           border: Border.all(color: AppColorScheme.accent.withValues(alpha: 0.6), width: 2),
         ),
         clipBehavior: Clip.antiAlias,
-        child: OfflineAwareImage(imageUrl: _session.question!.imageUrl!, fit: BoxFit.contain),
+        child: switch (_session.question!) {
+          // Al contestar, entera.
+          QuizQuestion(kind: final kind && (QuizKind.pixels || QuizKind.tiles), :final imageUrl?, :final id) when _session.result == null =>
+            QuizHiddenCover(image: CachedNetworkImageProvider(imageUrl), left: _session.left, pixels: kind == QuizKind.pixels, seed: id),
+          QuizQuestion(:final kind, :final imageUrl) => OfflineAwareImage(imageUrl: imageUrl!, fit: kind == null ? BoxFit.contain : BoxFit.cover),
+        },
       );
+
+  /// La imagen o, si suena algo, que se vea que suena.
+  Widget? _media({required bool phone}) {
+    final q = _session.question!;
+    if (q.sound != null) {
+      return QuizSound(width: phone ? double.infinity : 230, height: phone ? 130 : 230, playing: _session.phase != QuizPhase.loading);
+    }
+    if (q.imageUrl == null) return null;
+    // La de una película, apaisada; los pósteres, de pie.
+    if (q.kind case QuizKind.image || QuizKind.episode) return phone ? AspectRatio(aspectRatio: 16 / 9, child: _image(double.infinity, double.infinity)) : _image(336, 189);
+    if (phone) return _image(q.kind == null ? double.infinity : 147, q.kind == null ? 200 : 220);
+    return _image(q.kind == null ? 230 : 214, 320);
+  }
 
   /// El recuadro de la pregunta, con el icono de su categoría.
   Widget _question(FluxerStrings s, double size) {
@@ -266,7 +309,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         child: Row(
           spacing: 18,
           children: [
-            Icon(quizIcon(q.category ?? ''), size: size * 1.7, color: AppColorScheme.accent),
+            Icon(quizKindIcon(q.kind) ?? quizIcon(q.category ?? ''), size: size * 1.7, color: AppColorScheme.accent),
             VerticalDivider(width: 2, thickness: 2, color: AppColorScheme.onSurface.withValues(alpha: 0.25)),
             Expanded(
               child: Column(
@@ -286,6 +329,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
                     ],
                   ),
                   Text(q.text, textAlign: TextAlign.center, style: quizText(long ? size * 0.8 : size, bold: true)),
+                  if (q.detail case final detail?) Text(detail, textAlign: TextAlign.center, style: quizText(size * 0.74, alpha: 0.9)),
                 ],
               ),
             ),
@@ -316,7 +360,8 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
             quarterTurns: const [0, 3, 1, 2][i],
             child: CustomPaint(size: const Size(16, 10), painter: _ArrowPainter(strong ? text : accent)),
           );
-    final label = Text(
+    final photo = _session.question!.answerImages.elementAtOrNull(i);
+    final name = Text(
       answers[i],
       textAlign: TextAlign.center,
       maxLines: 4,
@@ -328,6 +373,25 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         fontWeight: FontWeight.w700,
       ),
     );
+    final label = photo == null
+        ? name
+        : Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 12,
+            children: [
+              ClipOval(
+                child: OfflineAwareImage(
+                  imageUrl: photo,
+                  width: 54,
+                  height: 54,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  errorWidget: (_, _, _) => Icon(Icons.person, size: 40, color: text),
+                ),
+              ),
+              Flexible(child: name),
+            ],
+          );
     return GestureDetector(
       onTap: () => unawaited(_session.answer(i)),
       child: AnimatedOpacity(
@@ -439,7 +503,8 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   Widget _crossQuestion(FluxerStrings s) => LayoutBuilder(
         builder: (context, box) {
           final k = (box.maxHeight / 500).clamp(1.0, 1.5);
-          final image = _session.question!.imageUrl != null;
+          final media = _media(phone: false);
+          final image = media != null;
           final side = image ? 12.0 : 24.0;
           Widget slim(int i) => FractionallySizedBox(widthFactor: image ? 0.56 : 0.46, child: _answer(i));
           final cross = Column(
@@ -477,8 +542,8 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
                         // Que no toque el borde la luz.
                         child: Padding(
                           padding: const EdgeInsets.all(4),
-                          child: image
-                              ? Row(spacing: 20, children: [_image(230, 320), Expanded(child: cross)])
+                          child: media != null
+                              ? Row(spacing: 20, children: [media, Expanded(child: cross)])
                               : cross,
                         ),
                       ),
@@ -513,7 +578,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 12,
                   children: [
-                    if (_session.question!.imageUrl != null) _image(double.infinity, 200),
+                    ?_media(phone: true),
                     _question(s, 19),
                     for (var i = 0; i < _session.question!.answers.length; i++) _answer(i, compact: true),
                   ],

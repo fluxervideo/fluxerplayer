@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../fluxer_strings.dart';
+import 'fluxer_quiz.dart';
 import 'fluxer_quiz_widgets.dart';
 
 /// El borde con un poco de luz de los recuadros de la partida.
@@ -186,4 +187,179 @@ class QuizDpad extends StatelessWidget {
       ),
     );
   }
+}
+
+/// El icono de las preguntas que hace la app; null, una del Hub.
+IconData? quizKindIcon(QuizKind? kind) => switch (kind) {
+      null => null,
+      QuizKind.theme => Icons.music_note_rounded,
+      QuizKind.image => Icons.image_outlined,
+      QuizKind.pixels || QuizKind.tiles => Icons.image_search_rounded,
+      QuizKind.episode => Icons.live_tv_rounded,
+      QuizKind.synopsis => Icons.menu_book_rounded,
+      QuizKind.mine => Icons.history_rounded,
+      QuizKind.absent => Icons.person_off_outlined,
+      QuizKind.year || QuizKind.started => Icons.calendar_month_rounded,
+      QuizKind.director => Icons.movie_creation_outlined,
+      QuizKind.cast => Icons.theater_comedy_outlined,
+    };
+
+/// Una portada que se va viendo mejor según pasa el tiempo: en cuadros cada vez
+/// más pequeños ([pixels]) o destapándose a trozos.
+class QuizHiddenCover extends StatelessWidget {
+  const QuizHiddenCover({super.key, required this.image, required this.left, required this.pixels, required this.seed});
+
+  final ImageProvider image;
+
+  /// De 1 a 0.
+  final ValueListenable<double> left;
+  final bool pixels;
+
+  /// Para que los trozos no salten de sitio al repintar.
+  final int seed;
+
+  /// Cuadros de ancho en cada momento.
+  static const _widths = [6, 9, 13, 19, 28, 42, 70];
+  static const _columns = 4, _rows = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    if (pixels) {
+      return ValueListenableBuilder(
+        valueListenable: left,
+        builder: (_, left, _) => Image(
+          image: ResizeImage(image, width: _widths[((1 - left) * _widths.length).floor().clamp(0, _widths.length - 1)]),
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          filterQuality: FilterQuality.none,
+          gaplessPlayback: true,
+        ),
+      );
+    }
+    final order = [for (var i = 0; i < _columns * _rows; i++) i]..shuffle(Random(seed));
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image(image: image, fit: BoxFit.cover),
+        ValueListenableBuilder(
+          valueListenable: left,
+          builder: (_, left, _) {
+            // Uno ya destapado al empezar; al acabar el tiempo quedan unos pocos.
+            final open = {...order.take(1 + ((1 - left) * order.length * 0.8).floor())};
+            return Column(
+              children: [
+                for (var y = 0; y < _rows; y++)
+                  Expanded(
+                    child: Row(
+                      children: [
+                        for (var x = 0; x < _columns; x++)
+                          Expanded(
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 250),
+                              opacity: open.contains(y * _columns + x) ? 0 : 1,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColorScheme.surface,
+                                  border: Border.all(color: AppColorScheme.accent.withValues(alpha: 0.25), width: 0.5),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Que se vea que está sonando: un altavoz y barras que se mueven.
+class QuizSound extends StatefulWidget {
+  const QuizSound({super.key, required this.width, required this.height, required this.playing});
+
+  final double width, height;
+  final bool playing;
+
+  @override
+  State<QuizSound> createState() => _QuizSoundState();
+}
+
+class _QuizSoundState extends State<QuizSound> with SingleTickerProviderStateMixin {
+  late final _moving = AnimationController(vsync: this, duration: const Duration(seconds: 2));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.playing) _moving.repeat();
+  }
+
+  @override
+  void didUpdateWidget(QuizSound old) {
+    super.didUpdateWidget(old);
+    if (widget.playing != old.playing) widget.playing ? _moving.repeat() : _moving.stop();
+  }
+
+  @override
+  void dispose() {
+    _moving.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: quizGlow(),
+        clipBehavior: Clip.antiAlias,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _WavePainter(_moving, AppColorScheme.accent),
+            child: Center(
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColorScheme.surface,
+                  border: Border.all(color: AppColorScheme.accent, width: 3),
+                ),
+                child: Icon(Icons.volume_up_rounded, size: 42, color: AppColorScheme.onSurface),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _WavePainter extends CustomPainter {
+  _WavePainter(this.time, this.color) : super(repaint: time);
+
+  final Animation<double> time;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const step = 9.0;
+    final bars = (size.width - 16) ~/ step;
+    final paint = Paint()
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < bars; i++) {
+      final x = (size.width - (bars - 1) * step) / 2 + i * step;
+      // Más altas hacia el centro, y cada una a su ritmo.
+      final near = sin(pi * (i + 0.5) / bars);
+      final beat = 0.55 + 0.45 * sin(2 * pi * (time.value * (1 + i % 3) + i * 0.37));
+      final half = max(2.0, size.height * 0.4 * near * beat);
+      paint.color = color.withValues(alpha: 0.35 + 0.65 * near);
+      canvas.drawLine(Offset(x, size.height / 2 - half), Offset(x, size.height / 2 + half), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) => old.color != color;
 }
