@@ -20,7 +20,10 @@ import '../update/fluxer_background_update.dart';
 import '../update/fluxer_update_gate.dart';
 
 class FluxerSidebarVersion extends StatelessWidget {
-  const FluxerSidebarVersion({super.key, required this.expanded});
+  const FluxerSidebarVersion({super.key, required this.expanded, this.onlyNotices = false});
+
+  /// Solo los avisos: en el modo Gaming la versión va junto a «Ajustes».
+  final bool onlyNotices;
 
   /// Barra abierta: con la barra cerrada solo queda el icono si hay versión nueva.
   final bool expanded;
@@ -43,6 +46,7 @@ class FluxerSidebarVersion extends StatelessWidget {
         if (update != null) {
           return _UpdateButton(update: update, expanded: expanded);
         }
+        if (onlyNotices) return const SizedBox.shrink();
         String version;
         try {
           version = AppBeta.label(GetIt.instance<DeviceInfo>().appVersion);

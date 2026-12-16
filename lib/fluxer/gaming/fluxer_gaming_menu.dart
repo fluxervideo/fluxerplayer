@@ -1,0 +1,873 @@
+// FluxerPlayer: la barra lateral del modo Gaming. «Bibliotecas», «Mis logros» y
+// «Mi cuenta» se deslizan a su propio menú; al cerrar la barra se vuelve al principal.
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get_it/get_it.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:moonfin_design/moonfin_design.dart';
+import 'package:server_core/server_core.dart';
+
+import '../../data/models/aggregated_library.dart';
+import '../../l10n/app_localizations.dart';
+import '../../ui/navigation/destinations.dart';
+import '../../util/app_beta.dart';
+import '../../util/focus/dpad_keys.dart';
+import '../../util/focus/input_mode_tracker.dart';
+import '../../util/game_library.dart';
+import '../../util/platform_detection.dart';
+import '../fluxer_strings.dart';
+import '../hub/fluxer_servers.dart';
+import '../platforms/fluxer_platforms_screen.dart';
+import '../topics/fluxer_topics.dart';
+import '../topics/fluxer_topics_screen.dart';
+import 'fluxer_avatars_screen.dart';
+import 'fluxer_rewards_screen.dart';
+import 'fluxer_rewards_summary_screen.dart';
+import 'quiz/fluxer_quiz.dart';
+import 'quiz/fluxer_quiz_screen.dart';
+
+enum _Page { main, libraries, achievements, account }
+
+const _gold = Color(0xFFFFC83C);
+const _purple = Color(0xFFB777FF);
+
+bool get _desktop => !PlatformDetection.isTV && !PlatformDetection.useMobileUi;
+
+class FluxerGamingMenu extends StatefulWidget {
+  const FluxerGamingMenu({
+    super.key,
+    required this.showLabels,
+    required this.homeFocus,
+    required this.settingsFocus,
+    required this.isActive,
+    required this.onHome,
+    required this.onOpen,
+    required this.onLibrary,
+    required this.onSettings,
+    required this.onSubscription,
+    required this.onProfiles,
+    required this.onSpeedTest,
+    this.libraries = const [],
+    this.onSurprise,
+    this.genres = true,
+    this.favorites = true,
+    this.moreContent = const [],
+    this.moreAccount = const [],
+  });
+
+  /// El color de los iconos, el mismo para todos salvo logros y quiz.
+  static Color get iconColor => Color.lerp(Colors.white, AppColorScheme.accent, 0.3)!;
+
+  /// Con la barra cerrada solo salen los iconos, en el mismo sitio.
+  final bool showLabels;
+
+  /// El primero de cada menú: «Inicio», o la flecha para volver.
+  final FocusNode homeFocus;
+  final FocusNode settingsFocus;
+  final bool Function(String route) isActive;
+  final VoidCallback onHome;
+  final ValueChanged<String> onOpen;
+  final ValueChanged<AggregatedLibrary> onLibrary;
+  final VoidCallback onSettings;
+  final VoidCallback onSubscription;
+  final VoidCallback onProfiles;
+  final VoidCallback onSpeedTest;
+
+  /// Sin ninguna, no sale «Bibliotecas».
+  final List<AggregatedLibrary> libraries;
+
+  /// Null: no sale «Sorpréndeme».
+  final VoidCallback? onSurprise;
+  final bool genres;
+  final bool favorites;
+
+  /// Lo demás que tenga encendido (TV en directo, calendario…).
+  final List<Widget> moreContent;
+  final List<Widget> moreAccount;
+
+  @override
+  State<FluxerGamingMenu> createState() => _FluxerGamingMenuState();
+}
+
+class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
+  _Page _page = _Page.main;
+
+  /// Aún no se ha movido nada: sin deslizar al abrir la barra.
+  bool _moved = false;
+
+  final _search = FocusNode(debugLabel: 'FluxerMenuSearch');
+  final _favorites = FocusNode(debugLabel: 'FluxerMenuFavorites');
+  final _libraries = FocusNode(debugLabel: 'FluxerMenuLibraries');
+  final _achievements = FocusNode(debugLabel: 'FluxerMenuAchievements');
+  final _account = FocusNode(debugLabel: 'FluxerMenuAccount');
+
+  /// El primero de un submenú, y los dos de debajo de «Mis logros».
+  final _first = FocusNode(debugLabel: 'FluxerMenuFirst');
+  final _summary = FocusNode(debugLabel: 'FluxerMenuSummary');
+  final _rewards = FocusNode(debugLabel: 'FluxerMenuRewards');
+
+  @override
+  void didUpdateWidget(FluxerGamingMenu old) {
+    super.didUpdateWidget(old);
+    if ((old.showLabels && !widget.showLabels) || (_page == _Page.libraries && widget.libraries.isEmpty)) {
+      _page = _Page.main;
+      _moved = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final node in [_search, _favorites, _libraries, _achievements, _account, _first, _summary, _rewards]) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void _go(_Page page) {
+    final from = _page;
+    final keys = FocusManager.instance.primaryFocus;
+    final focused = keys != null && keys.context?.findAncestorStateOfType<_FluxerGamingMenuState>() == this;
+    // Mientras cambia, en el que está en los dos: si se quedara sin foco, la barra se cerraría.
+    if (focused) widget.homeFocus.requestFocus();
+    setState(() {
+      _page = page;
+      _moved = true;
+    });
+    if (!focused) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _page != page) return;
+      final node = page != _Page.main
+          ? _first
+          : switch (from) {
+              _Page.libraries => _libraries,
+              _Page.achievements => _achievements,
+              _ => _account,
+            };
+      if (node.context != null) node.requestFocus();
+    });
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (_page == _Page.main || !event.isActionable) return KeyEventResult.ignored;
+    if (!event.logicalKey.isBackKey && !event.logicalKey.isLeftKey) return KeyEventResult.ignored;
+    if (event is KeyDownEvent) _go(_Page.main);
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    final items = switch (_page) {
+      _Page.main => _main(s),
+      _Page.libraries => _librariesPage(s),
+      _Page.achievements => _achievementsPage(s),
+      _Page.account => _accountPage(s),
+    };
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _onKey,
+      child: ClipRect(
+        child: TweenAnimationBuilder<double>(
+          key: ValueKey(_page),
+          tween: Tween(begin: _moved ? (_page == _Page.main ? -1 : 1) : 0, end: 0),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          builder: (_, dx, child) => FractionalTranslation(translation: Offset(dx, 0), child: child),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(
+    String id,
+    IconData? icon,
+    String label,
+    VoidCallback onPressed, {
+    Color? color,
+    Widget Function(double size, Color color)? iconBuilder,
+    FocusNode? focusNode,
+    bool submenu = false,
+    String? route,
+    VoidCallback? onUp,
+    Widget? trailing,
+  }) => _MenuRow(
+    key: ValueKey('fluxer-menu-$id'),
+    icon: icon,
+    iconBuilder: iconBuilder,
+    iconColor: color,
+    label: label,
+    showLabel: widget.showLabels,
+    focusNode: focusNode,
+    active: route != null && widget.isActive(route),
+    onPressed: onPressed,
+    onUp: onUp,
+    trailing: trailing ?? (submenu ? Icon(Icons.chevron_right_rounded, size: 22, color: FluxerGamingMenu.iconColor) : null),
+  );
+
+  Widget _link(String id, IconData icon, String label, String route, {Color? color, FocusNode? focusNode, VoidCallback? onUp, Widget? trailing}) =>
+      _row(id, icon, label, () => widget.onOpen(route), route: route, color: color, focusNode: focusNode, onUp: onUp, trailing: trailing);
+
+  List<Widget> _main(FluxerStrings s) {
+    final l10n = AppLocalizations.of(context);
+    final labels = widget.showLabels;
+    return [
+      _MenuButton(
+        key: const ValueKey('sidebar-home'),
+        icon: Icons.home_outlined,
+        label: l10n.home,
+        showLabel: labels,
+        primary: true,
+        active: widget.isActive(Destinations.home),
+        focusNode: widget.homeFocus,
+        onPressed: widget.onHome,
+        onDown: _search.requestFocus,
+      ),
+      Row(
+        children: [
+          Expanded(
+            child: _MenuButton(
+              key: const ValueKey('sidebar-search'),
+              icon: Icons.search_rounded,
+              label: l10n.search,
+              showLabel: labels,
+              active: widget.isActive(Destinations.search),
+              focusNode: _search,
+              onPressed: () => widget.onOpen(Destinations.search),
+              onUp: widget.homeFocus.requestFocus,
+              onRight: labels && widget.favorites ? _favorites.requestFocus : null,
+              endMargin: labels && widget.favorites ? 4 : null,
+            ),
+          ),
+          if (labels && widget.favorites)
+            Expanded(
+              child: _MenuButton(
+                key: const ValueKey('sidebar-favorites'),
+                icon: Icons.favorite_border_rounded,
+                label: l10n.favorites,
+                showLabel: labels,
+                active: widget.isActive(Destinations.allFavorites),
+                focusNode: _favorites,
+                onPressed: () => widget.onOpen(Destinations.allFavorites),
+                onUp: widget.homeFocus.requestFocus,
+                onLeft: _search.requestFocus,
+                startMargin: 4,
+              ),
+            ),
+        ],
+      ),
+      _Section(s.menuContent, showLabel: labels),
+      if (FluxerServers.activeIsFluxer) _link('platforms', Icons.layers_outlined, s.platforms, FluxerPlatformsScreen.route),
+      if (widget.libraries.isNotEmpty)
+        _row(
+          'libraries',
+          null,
+          l10n.libraries,
+          () => _go(_Page.libraries),
+          iconBuilder: (size, color) => Image.asset('assets/icons/clapperboard.png', width: size, height: size, color: color, fit: BoxFit.contain),
+          focusNode: _libraries,
+          submenu: true,
+        ),
+      if (FluxerTopics.available) _link('topics', Icons.grid_view_outlined, s.menuTopics, FluxerTopicsScreen.route),
+      if (widget.genres) _link('genres', Icons.theater_comedy_outlined, l10n.genres, Destinations.allGenres),
+      if (widget.onSurprise case final surprise?) _row('surprise', Symbols.deployed_code_rounded, l10n.shufflePickSurprise, surprise),
+      ...widget.moreContent,
+      _Section(s.menuGames, showLabel: labels),
+      _row(
+        'achievements',
+        Icons.emoji_events_outlined,
+        s.myAchievements,
+        () => _go(_Page.achievements),
+        color: _gold,
+        focusNode: _achievements,
+        submenu: true,
+      ),
+      if (FluxerQuiz.offered)
+        _link('quiz', Icons.sports_esports_outlined, s.quiz, FluxerQuizScreen.route, color: _purple, trailing: const _QuizTail()),
+      _Section(null, showLabel: labels),
+      _row('account', Icons.person_outline_rounded, s.myAccount, () => _go(_Page.account), focusNode: _account, submenu: true),
+      ...widget.moreAccount,
+      _Section(null, showLabel: labels),
+      _row('settings', Icons.settings_outlined, l10n.settings, widget.onSettings, focusNode: widget.settingsFocus, trailing: const _Version()),
+    ];
+  }
+
+  Widget _back(String title) => _BackRow(
+    title: title,
+    focusNode: widget.homeFocus,
+    onPressed: () => _go(_Page.main),
+    onDown: _first.requestFocus,
+  );
+
+  List<Widget> _librariesPage(FluxerStrings s) => [
+    _back(AppLocalizations.of(context).libraries),
+    for (final (i, lib) in widget.libraries.indexed)
+      _MenuRow(
+        // Dos servidores pueden repetir el id.
+        key: ObjectKey(lib),
+        icon: libraryIcon(lib),
+        label: lib.name,
+        showLabel: true,
+        focusNode: i == 0 ? _first : null,
+        onUp: i == 0 ? widget.homeFocus.requestFocus : null,
+        onPressed: () => widget.onLibrary(lib),
+      ),
+  ];
+
+  List<Widget> _achievementsPage(FluxerStrings s) => [
+    _back(s.achievements),
+    _AchievementsCard(
+      label: s.myAchievements,
+      focusNode: _first,
+      onPressed: () => widget.onOpen(FluxerRewardsScreen.route),
+      onUp: widget.homeFocus.requestFocus,
+      onDown: _summary.requestFocus,
+    ),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: _Tile(
+              icon: Icons.donut_large_rounded,
+              color: AppColorScheme.accent,
+              label: s.rewardsSummary,
+              focusNode: _summary,
+              onPressed: () => widget.onOpen(FluxerRewardsSummaryScreen.route),
+              onUp: _first.requestFocus,
+              onRight: _rewards.requestFocus,
+            ),
+          ),
+          Expanded(
+            child: _Tile(
+              icon: Icons.redeem_rounded,
+              color: _purple,
+              label: s.rewardsMenu,
+              focusNode: _rewards,
+              onPressed: () => widget.onOpen(FluxerAvatarsScreen.route),
+              onUp: _first.requestFocus,
+              onLeft: _summary.requestFocus,
+            ),
+          ),
+        ],
+      ),
+    ),
+    const _Section(null, showLabel: true),
+    _row(
+      'progress',
+      Icons.movie_outlined,
+      s.rewardsByTitle,
+      () => widget.onOpen(FluxerRewardsProgressScreen.route),
+      onUp: _summary.requestFocus,
+      submenu: true,
+    ),
+    if (FluxerQuiz.offered) ...[
+      _row('ranking', Icons.leaderboard_outlined, s.quizRanking, () => widget.onOpen(FluxerQuizRankingScreen.route), submenu: true),
+      _row('stats', Symbols.finance_mode_rounded, s.menuStats, () => widget.onOpen(FluxerQuizStatsScreen.route), submenu: true),
+    ],
+  ];
+
+  List<Widget> _accountPage(FluxerStrings s) => [
+    _back(s.myAccount),
+    _row('subscription', Icons.card_membership_rounded, s.mySubscription, widget.onSubscription, focusNode: _first, onUp: widget.homeFocus.requestFocus),
+    _row('profiles', Icons.switch_account_outlined, s.switchProfile, widget.onProfiles),
+    _link('avatars', Icons.face_rounded, s.myAvatars, FluxerAvatarsScreen.route),
+    _row('speed', Icons.speed_rounded, s.speedTest, widget.onSpeedTest),
+  ];
+}
+
+/// Lo que se puede pulsar o enfocar. Las flechas sin destino siguen su camino.
+class _Pressable extends StatefulWidget {
+  const _Pressable({
+    required this.label,
+    required this.builder,
+    required this.onPressed,
+    this.focusNode,
+    this.onUp,
+    this.onDown,
+    this.onLeft,
+    this.onRight,
+  });
+
+  final String label;
+
+  /// [focused], con el mando o el teclado; [lit], también con el ratón encima.
+  final Widget Function(BuildContext context, bool focused, bool lit) builder;
+  final VoidCallback onPressed;
+  final FocusNode? focusNode;
+  final VoidCallback? onUp;
+  final VoidCallback? onDown;
+  final VoidCallback? onLeft;
+  final VoidCallback? onRight;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _focused = false;
+  bool _hovered = false;
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (isActivateKey(event)) {
+      widget.onPressed();
+      return KeyEventResult.handled;
+    }
+    if (!event.isActionable) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final move = key.isUpKey
+        ? widget.onUp
+        : key.isDownKey
+        ? widget.onDown
+        : key.isLeftKey
+        ? widget.onLeft
+        : key.isRightKey
+        ? widget.onRight
+        : null;
+    if (move == null) return KeyEventResult.ignored;
+    move();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = InputModeTracker.showFocusVisuals(context, _focused);
+    return Semantics(
+      button: true,
+      label: widget.label,
+      excludeSemantics: true,
+      onTap: widget.onPressed,
+      child: Focus(
+        focusNode: widget.focusNode,
+        onKeyEvent: _onKey,
+        onFocusChange: (f) {
+          setState(() => _focused = f);
+          if (f) Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 150));
+        },
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onPressed,
+            child: widget.builder(context, focused, focused || (_desktop && _hovered)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+double get _iconSize => _desktop ? 26 : 24;
+double get _fontSize => _desktop ? 15 : 14;
+
+/// El icono en el mismo sitio con la barra abierta y cerrada.
+const _iconLeft = 18.0;
+const _iconSlot = 32.0;
+
+Widget _label(String text, Color color, {FontWeight weight = FontWeight.w500, double? size}) => FittedBox(
+  fit: BoxFit.scaleDown,
+  alignment: Alignment.centerLeft,
+  child: Text(
+    text,
+    maxLines: 1,
+    style: TextStyle(color: color, fontSize: size ?? _fontSize, fontWeight: weight),
+  ),
+);
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    super.key,
+    required this.label,
+    required this.showLabel,
+    required this.onPressed,
+    this.icon,
+    this.iconBuilder,
+    this.iconColor,
+    this.focusNode,
+    this.active = false,
+    this.onUp,
+    this.trailing,
+  });
+
+  final String label;
+  final bool showLabel;
+  final VoidCallback onPressed;
+  final IconData? icon;
+  final Widget Function(double size, Color color)? iconBuilder;
+  final Color? iconColor;
+  final FocusNode? focusNode;
+
+  /// Es la pantalla abierta.
+  final bool active;
+  final VoidCallback? onUp;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => _Pressable(
+    label: label,
+    focusNode: focusNode,
+    onPressed: onPressed,
+    onUp: onUp,
+    builder: (context, focused, lit) {
+      final white = focused && PlatformDetection.isTV;
+      final color = white ? Colors.black : iconColor ?? FluxerGamingMenu.iconColor;
+      return Container(
+        height: _desktop ? 42 : 40,
+        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        padding: const EdgeInsets.only(left: _iconLeft - 6, right: 8),
+        decoration: BoxDecoration(
+          color: white
+              ? Colors.white
+              : lit
+              ? AppColorScheme.accent.withValues(alpha: 0.22)
+              : active
+              ? AppColorScheme.accent.withValues(alpha: 0.14)
+              : Colors.transparent,
+          borderRadius: AppRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: _iconSlot,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: iconBuilder?.call(_iconSize, color) ?? Icon(icon, size: _iconSize, color: color),
+              ),
+            ),
+            if (showLabel) ...[
+              const SizedBox(width: 8),
+              // Con cola, el texto ocupa lo suyo; sin ella, todo.
+              if (trailing is _QuizTail) ...[
+                _label(label, white ? Colors.black : Colors.white),
+                Expanded(child: white ? const SizedBox.shrink() : trailing!),
+              ] else ...[
+                Expanded(child: _label(label, white ? Colors.black : Colors.white)),
+                if (trailing != null) white ? IconTheme(data: const IconThemeData(color: Colors.black), child: trailing!) : trailing!,
+              ],
+            ],
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// «Inicio», «Buscar» y «Favoritos».
+class _MenuButton extends StatelessWidget {
+  const _MenuButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.showLabel,
+    required this.active,
+    required this.focusNode,
+    required this.onPressed,
+    this.primary = false,
+    this.onUp,
+    this.onDown,
+    this.onLeft,
+    this.onRight,
+    this.startMargin,
+    this.endMargin,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool showLabel;
+  final bool active;
+  final bool primary;
+  final FocusNode focusNode;
+  final VoidCallback onPressed;
+  final VoidCallback? onUp;
+  final VoidCallback? onDown;
+  final VoidCallback? onLeft;
+  final VoidCallback? onRight;
+  final double? startMargin;
+  final double? endMargin;
+
+  @override
+  Widget build(BuildContext context) => _Pressable(
+    label: label,
+    focusNode: focusNode,
+    onPressed: onPressed,
+    onUp: onUp,
+    onDown: onDown,
+    onLeft: onLeft,
+    onRight: onRight,
+    builder: (context, focused, lit) {
+      final accent = AppColorScheme.accent;
+      final white = focused && PlatformDetection.isTV;
+      // En otra pantalla, «Inicio» se queda más apagado.
+      final strong = primary && active;
+      final fg = white
+          ? Colors.black
+          : strong
+          ? AppColorScheme.onAccent
+          : Colors.white;
+      return Container(
+        height: primary ? 42 : 38,
+        margin: EdgeInsets.fromLTRB(startMargin ?? 10, 4, endMargin ?? 10, 4),
+        padding: const EdgeInsets.only(left: _iconLeft - 10, right: 8),
+        decoration: BoxDecoration(
+          color: white ? Colors.white : null,
+          gradient: white
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: strong
+                      ? [Color.lerp(accent, Colors.white, lit ? 0.3 : 0.15)!, Color.lerp(accent, Colors.black, 0.15)!]
+                      : [
+                          accent.withValues(alpha: (primary ? 0.45 : 0.2) + (lit ? 0.2 : 0)),
+                          accent.withValues(alpha: (primary ? 0.3 : 0.1) + (lit ? 0.2 : 0)),
+                        ],
+                ),
+          borderRadius: AppRadius.circular(14),
+          border: Border.all(
+            color: white
+                ? Colors.white
+                : active || lit
+                ? Color.lerp(accent, Colors.white, 0.45)!
+                : Colors.white.withValues(alpha: 0.14),
+          ),
+        ),
+        child: Row(
+          children: [
+            if (showLabel)
+              Icon(icon, size: primary ? 24 : 21, color: fg)
+            else
+              // Cerrada no cabe más que el icono.
+              Expanded(child: Align(alignment: Alignment.centerLeft, child: Icon(icon, size: primary ? 24 : 21, color: fg))),
+            if (showLabel) ...[SizedBox(width: primary ? 12 : 8), Expanded(child: _label(label, fg, weight: FontWeight.w600))],
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// El nombre de una parte del menú con su línea; sin nombre, solo la línea.
+class _Section extends StatelessWidget {
+  const _Section(this.title, {required this.showLabel});
+
+  final String? title;
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = FluxerGamingMenu.iconColor;
+    final title = this.title;
+    return Container(
+      height: title == null ? 17 : 30,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        children: [
+          if (title != null && showLabel) ...[
+            Text(
+              title.toUpperCase(),
+              style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 1.4),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(child: Container(height: 1, color: color.withValues(alpha: 0.4))),
+        ],
+      ),
+    );
+  }
+}
+
+class _BackRow extends StatelessWidget {
+  const _BackRow({required this.title, required this.focusNode, required this.onPressed, required this.onDown});
+
+  final String title;
+  final FocusNode focusNode;
+  final VoidCallback onPressed;
+  final VoidCallback onDown;
+
+  @override
+  Widget build(BuildContext context) => _Pressable(
+    label: AppLocalizations.of(context).back,
+    focusNode: focusNode,
+    onPressed: onPressed,
+    onDown: onDown,
+    builder: (context, focused, lit) {
+      final white = focused && PlatformDetection.isTV;
+      final color = white ? Colors.black : Color.lerp(AppColorScheme.accent, Colors.white, 0.35)!;
+      return Container(
+        key: const ValueKey('fluxer-menu-back'),
+        height: 42,
+        margin: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: white
+              ? Colors.white
+              : lit
+              ? AppColorScheme.accent.withValues(alpha: 0.22)
+              : Colors.transparent,
+          borderRadius: AppRadius.circular(12),
+        ),
+        child: Row(
+          spacing: 12,
+          children: [
+            Icon(Icons.arrow_back_rounded, size: 22, color: color),
+            Text(
+              title.toUpperCase(),
+              style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 2),
+            ),
+            Expanded(child: Container(height: 1, color: color.withValues(alpha: 0.6))),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// «Mis logros», con su imagen.
+class _AchievementsCard extends StatelessWidget {
+  const _AchievementsCard({required this.label, required this.focusNode, required this.onPressed, required this.onUp, required this.onDown});
+
+  final String label;
+  final FocusNode focusNode;
+  final VoidCallback onPressed;
+  final VoidCallback onUp;
+  final VoidCallback onDown;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 10),
+    child: _Pressable(
+      label: label,
+      focusNode: focusNode,
+      onPressed: onPressed,
+      onUp: onUp,
+      onDown: onDown,
+      builder: (context, focused, lit) => Container(
+        foregroundDecoration: BoxDecoration(
+          borderRadius: AppRadius.circular(14),
+          border: Border.all(color: lit ? Colors.white : AppColorScheme.accent, width: lit ? 2.5 : 1.5),
+        ),
+        child: ClipRRect(
+          borderRadius: AppRadius.circular(14),
+          child: AspectRatio(
+            aspectRatio: 900 / 471,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset('assets/fluxer/gaming/mis_logros.webp', fit: BoxFit.cover),
+                Align(
+                  alignment: const Alignment(-0.77, -0.08),
+                  child: FractionallySizedBox(
+                    widthFactor: 0.47,
+                    child: _label(label, Colors.white, weight: FontWeight.w700, size: 22),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.focusNode,
+    required this.onPressed,
+    this.onUp,
+    this.onLeft,
+    this.onRight,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final FocusNode focusNode;
+  final VoidCallback onPressed;
+  final VoidCallback? onUp;
+  final VoidCallback? onLeft;
+  final VoidCallback? onRight;
+
+  @override
+  Widget build(BuildContext context) => _Pressable(
+    label: label,
+    focusNode: focusNode,
+    onPressed: onPressed,
+    onUp: onUp,
+    onLeft: onLeft,
+    onRight: onRight,
+    builder: (context, focused, lit) {
+      final white = focused && PlatformDetection.isTV;
+      return Container(
+        height: 78,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: white ? Colors.white : AppColorScheme.accent.withValues(alpha: lit ? 0.28 : 0.1),
+          borderRadius: AppRadius.circular(12),
+          border: Border.all(color: lit ? Colors.white : Colors.white.withValues(alpha: 0.16)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 6,
+          children: [
+            Icon(icon, size: 32, color: white ? Colors.black : color),
+            _label(label, white ? Colors.black : Colors.white, weight: FontWeight.w600),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// El brillo del final de «Fluxer Quiz».
+class _QuizTail extends StatelessWidget {
+  const _QuizTail();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const SizedBox(width: 8),
+      Expanded(
+        child: Container(
+          height: 1.5,
+          decoration: BoxDecoration(gradient: LinearGradient(colors: [_purple.withValues(alpha: 0), _purple])),
+        ),
+      ),
+      const SizedBox(width: 4),
+      const Icon(Icons.auto_awesome, size: 13, color: _purple),
+      const Text(
+        '?',
+        style: TextStyle(color: _purple, fontSize: 19, fontWeight: FontWeight.w700),
+      ),
+      const Padding(
+        padding: EdgeInsets.only(bottom: 8),
+        child: Text(
+          '?',
+          style: TextStyle(color: _purple, fontSize: 12, fontWeight: FontWeight.w700),
+        ),
+      ),
+    ],
+  );
+}
+
+class _Version extends StatelessWidget {
+  const _Version();
+
+  @override
+  Widget build(BuildContext context) {
+    final getIt = GetIt.instance;
+    if (!getIt.isRegistered<DeviceInfo>()) return const SizedBox.shrink();
+    return Text(
+      'v${AppBeta.label(getIt<DeviceInfo>().appVersion)}',
+      style: TextStyle(color: IconTheme.of(context).color == Colors.black ? Colors.black : Colors.white.withValues(alpha: 0.75), fontSize: 11),
+    );
+  }
+}

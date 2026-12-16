@@ -68,14 +68,12 @@ import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_gaming.dart'; // FLUXER:
-import '../../fluxer/gaming/fluxer_avatars_screen.dart'; // FLUXER:
-import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
+import '../../fluxer/gaming/fluxer_gaming_menu.dart'; // FLUXER:
+import '../../fluxer/hub/fluxer_account_screen.dart'; // FLUXER:
+import '../../fluxer/hub/fluxer_speed_test_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/quiz/fluxer_quiz.dart'; // FLUXER:
-import '../../fluxer/gaming/quiz/fluxer_quiz_screen.dart'; // FLUXER:
-import '../../fluxer/setup/fluxer_own_settings_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
-import '../../fluxer/widgets/fluxer_sidebar_switch.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_user_tags.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
@@ -126,15 +124,6 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   );
   final _friendsFocusNode = FocusNode(debugLabel: 'LeftSidebarFriends');
   final _profileFocusNode = FocusNode(debugLabel: 'LeftSidebarProfile');
-  // FLUXER: las dos opciones del selector.
-  final _fluxerMoviesFocus = FocusNode(debugLabel: 'LeftSidebarFluxerMovies');
-  final _fluxerAchievementsFocus = FocusNode(debugLabel: 'LeftSidebarFluxerAchievements');
-
-  /// FLUXER: la opción elegida del selector, o null si no se ve.
-  FocusNode? get _fluxerSwitchFocus {
-    final node = FluxerSidebarSwitch.achievements.value ? _fluxerAchievementsFocus : _fluxerMoviesFocus;
-    return node.context == null ? null : node;
-  }
   final _musicCardFocusNode = FocusNode(debugLabel: 'SidebarMusicCard');
   final _mosaicRestFocus = FocusNode(debugLabel: 'MosaicMenuButton');
   final Map<String, FocusNode> _tileFocus = {};
@@ -177,8 +166,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   @override
   void initState() {
     super.initState();
-    FluxerSidebarSwitch.achievements.addListener(_onFluxerSwitch); // FLUXER:
-    FluxerQuiz.available.addListener(_onFluxerSwitch); // FLUXER:
+    FluxerQuiz.available.addListener(_onFluxerQuiz); // FLUXER:
     _currentTime = ValueNotifier<String>('');
     _focusNavbarCallback = () {
       if (!mounted) return;
@@ -293,8 +281,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     if (PlatformDetection.isTV || (PlatformDetection.isDesktop || (PlatformDetection.isWeb && !PlatformDetection.useMobileUi))) {
       _sidebarFocus.removeListener(_onSidebarFocusNodeChanged);
     }
-    FluxerSidebarSwitch.achievements.removeListener(_onFluxerSwitch); // FLUXER:
-    FluxerQuiz.available.removeListener(_onFluxerSwitch); // FLUXER:
+    FluxerQuiz.available.removeListener(_onFluxerQuiz); // FLUXER:
     _clockTimer?.cancel();
     _labelTimer?.cancel();
     _focusExpandGateTimer?.cancel();
@@ -305,8 +292,6 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     _serverMessagesFocusNode.dispose();
     _friendsFocusNode.dispose();
     _profileFocusNode.dispose();
-    _fluxerMoviesFocus.dispose();
-    _fluxerAchievementsFocus.dispose();
     _musicCardFocusNode.dispose();
     _mosaicRestFocus.dispose();
     for (final node in _tileFocus.values) {
@@ -608,9 +593,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       }
       if (event.logicalKey == LogicalKeyboardKey.arrowUp &&
           _homeFocusNode.hasFocus) {
-        if (_fluxerSwitchFocus case final node?) { // FLUXER: antes del perfil, el selector
-          node.requestFocus();
-        } else if (_profileFocusNode.context != null) {
+        if (_profileFocusNode.context != null) {
           _profileFocusNode.requestFocus();
         }
         return KeyEventResult.handled;
@@ -723,7 +706,10 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     return _buildStyledLayout(style);
   }
 
-  SidebarStyle get _style => _prefs.get(UserPreferences.sidebarStyle);
+  // FLUXER: el modo Gaming tiene su propio menú.
+  SidebarStyle get _style => _fluxerGaming ? SidebarStyle.classic : _prefs.get(UserPreferences.sidebarStyle);
+
+  bool get _fluxerGaming => FluxerGaming.enabled && !_kidsMode;
 
   FocusNode _tileFocusFor(String id) =>
       _tileFocus.putIfAbsent(id, () => FocusNode(debugLabel: 'MosaicTile $id'));
@@ -1203,7 +1189,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       return _buildTvLayout();
     }
     final expandedWidth = _isMobile
-        ? _kExpandedWidthMobile
+        ? _fluxerGaming // FLUXER: más ancha, como su diseño
+              ? math.min(300.0, MediaQuery.sizeOf(context).width * 0.85)
+              : _kExpandedWidthMobile
         : _kExpandedWidthDesktop;
     final edgeGlow = AppColorScheme.edgeGlow;
     final solid = _overlayColor().withValues(alpha: _overlayOpacity());
@@ -1532,6 +1520,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     final showClock =
         clockBehavior == ClockBehavior.always ||
         clockBehavior == ClockBehavior.inMenus;
+    final gaming = _fluxerGaming; // FLUXER:
     final fluxerBacking = AppColorScheme.navFill( // FLUXER:
       _overlayColor().withValues(alpha: _overlayOpacity()),
       keepsBacking: true,
@@ -1539,7 +1528,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     final fluxerBand = fluxerBacking.withValues(alpha: (fluxerBacking.a * 2).clamp(0.0, 1.0));
     return Column(
       children: [
-        // FLUXER: la cabecera (usuario y selector), de borde a borde y con el
+        // FLUXER: la cabecera (el usuario), de borde a borde y con el
         // fondo de la barra el doble de opaco.
         AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -1560,14 +1549,6 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 maintainState: true,
                 child: _buildUserSection(),
               ),
-              if (!kidsMode && FluxerGaming.enabled) // FLUXER: «Películas y series» o «Logros»
-                FluxerSidebarSwitch(
-                  moviesFocus: _fluxerMoviesFocus,
-                  achievementsFocus: _fluxerAchievementsFocus,
-                  showLabels: _showLabels,
-                  onUp: _profileFocusNode.requestFocus,
-                  onDown: _homeFocusNode.requestFocus,
-                ),
             ],
           ),
         ),
@@ -1589,8 +1570,8 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
               }
 
               final items = <Widget>[
-                if (!kidsMode && FluxerGaming.enabled && FluxerSidebarSwitch.achievements.value) // FLUXER: el menú de «Logros»
-                  ..._fluxerAchievementItems(nextMainSidebarColor)
+                if (gaming) // FLUXER: el menú del modo Gaming
+                  _fluxerGamingMenu(navLibraries: showLibraries ? navLibraries : const [])
                 else ...[
                 _SidebarItem(
                   key: const ValueKey('sidebar-home'),
@@ -1902,7 +1883,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                     minHeight: math.max(0, constraints.maxHeight - 8),
                   ),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: gaming ? MainAxisAlignment.start : MainAxisAlignment.center, // FLUXER:
                     children: items,
                   ),
                 ),
@@ -1920,17 +1901,17 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           width: double.infinity,
           padding: const EdgeInsets.only(top: 6),
           decoration: BoxDecoration(
-            color: _isExpanded ? fluxerBand : Colors.transparent,
+            color: _isExpanded && !gaming ? fluxerBand : Colors.transparent,
             border: Border(
               top: BorderSide(
-                color: _isExpanded ? Colors.white.withValues(alpha: 0.08) : Colors.transparent,
+                color: _isExpanded && !gaming ? Colors.white.withValues(alpha: 0.08) : Colors.transparent,
               ),
             ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              FluxerSidebarVersion(expanded: _showLabels), // FLUXER: versión y aviso de actualizar
+              FluxerSidebarVersion(expanded: _showLabels, onlyNotices: gaming), // FLUXER: versión y aviso de actualizar
               if (showClock)
                 Visibility(
                   visible: _showLabels,
@@ -1970,11 +1951,12 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     );
   }
 
-  /// FLUXER: el menú de «Logros». De momento solo abren «Resumen»
-  /// y «Ajustes»;
-  /// las demás salen apagadas.
-  List<Widget> _fluxerAchievementItems(Color? Function() nextColor) {
-    final s = FluxerStrings.of(context);
+  /// FLUXER: el menú del modo Gaming, con las mismas opciones encendidas que el de siempre.
+  Widget _fluxerGamingMenu({required List<AggregatedLibrary> navLibraries}) {
+    final l10n = AppLocalizations.of(context);
+    final sync = GetIt.instance<PluginSyncService>();
+    final color = FluxerGamingMenu.iconColor;
+
     void open(String route) {
       _onNavigate();
       if (_isActive(route)) {
@@ -1985,51 +1967,85 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       context.navigateTopLevel(route);
     }
 
-    return [
-      _SidebarItem(
-        key: const ValueKey('sidebar-fluxer-achievements'),
-        icon: Icons.emoji_events_rounded,
-        label: s.achievements,
-        baseColor: nextColor(),
-        focusNode: _homeFocusNode,
-        showLabel: _showLabels,
-        onPressed: () => open(FluxerRewardsScreen.route),
-      ),
-      _SidebarItem(
-        key: const ValueKey('sidebar-fluxer-avatars'),
-        icon: Icons.face_rounded,
-        label: s.avatars,
-        baseColor: nextColor(),
-        showLabel: _showLabels,
-        onPressed: () => open(FluxerAvatarsScreen.route),
-      ),
-      if (FluxerQuiz.offered)
-        _SidebarItem(
-          key: const ValueKey('sidebar-fluxer-quiz'),
-          icon: Icons.quiz_rounded,
-          label: s.quiz,
-          baseColor: nextColor(),
-          showLabel: _showLabels,
-          onPressed: () => open(FluxerQuizScreen.route),
-        ),
-      _SidebarItem(
-        key: const ValueKey('sidebar-fluxer-achievements-settings'),
-        icon: Icons.settings_rounded,
-        label: AppLocalizations.of(context).settings,
-        baseColor: nextColor(),
-        focusNode: _settingsFocusNode,
-        showLabel: _showLabels,
-        onPressed: () async {
-          _onNavigate();
-          await SettingsPanel.open(context, const SettingsSidePanel(initialCategory: FluxerOwnSettingsScreen.title));
-          if (!mounted) return;
-          _settingsFocusNode.requestFocus();
-        },
-      ),
-    ];
+    Future<void> openPanel(Widget panel) async {
+      _onNavigate();
+      await SettingsPanel.open(context, panel);
+      if (mounted) _settingsFocusNode.requestFocus();
+    }
+
+    Widget more(String id, IconData? icon, String label, VoidCallback onPressed, {Widget Function(double, Color)? iconBuilder}) => _SidebarItem(
+      key: ValueKey('sidebar-$id'),
+      icon: icon,
+      iconBuilder: iconBuilder,
+      label: label,
+      baseColor: color,
+      showLabel: _showLabels,
+      onPressed: onPressed,
+    );
+
+    return FluxerGamingMenu(
+      showLabels: _showLabels,
+      homeFocus: _homeFocusNode,
+      settingsFocus: _settingsFocusNode,
+      isActive: _isActive,
+      onHome: () {
+        _onNavigate();
+        if (_isActive(Destinations.home)) {
+          homeRefreshBus.request(newMediaBar: true);
+          _exitSidebarToContent();
+          return;
+        }
+        homeRefreshBus.requestAfterNavigation();
+        _markNavigationAwayFromSidebar();
+        context.go(Destinations.home);
+      },
+      onOpen: open,
+      onLibrary: _openLibrary,
+      onSettings: () => unawaited(openPanel(const SettingsSidePanel())),
+      onSubscription: () => unawaited(openPanel(const FluxerAccountScreen())),
+      onSpeedTest: () => unawaited(openPanel(const FluxerSpeedTestScreen())),
+      onProfiles: () {
+        _onNavigate();
+        showUserMenu(context);
+      },
+      libraries: navLibraries,
+      genres: _prefs.get(UserPreferences.showGenresButton),
+      favorites: _prefs.get(UserPreferences.showFavoritesButton),
+      onSurprise: _prefs.get(UserPreferences.showShuffleButton)
+          ? () {
+              _onNavigate();
+              showShuffleOverlay(context);
+            }
+          : null,
+      moreContent: [
+        if (_showLiveTvButton) more('livetv', Icons.live_tv_rounded, l10n.liveTv, () => open(Destinations.liveTvGuide)),
+        if (_prefs.get(UserPreferences.syncPlayEnabled) && _prefs.get(UserPreferences.showSyncPlayButton))
+          more('syncplay', Icons.groups_rounded, l10n.watchParties, () {
+            _onNavigate();
+            _markNavigationAwayFromSidebar();
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => watchTogetherScreen()));
+          }),
+        if (_prefs.get(UserPreferences.showSeerrButton) && sync.seerrEntryAvailable)
+          more(
+            'seerr',
+            null,
+            GetIt.instance<SeerrPreferences>().labelOrDefault(l10n.seerr),
+            () => open(Destinations.seerrDiscover),
+            iconBuilder: (size, color) => SeerrIcon(size: size, color: color),
+          ),
+        if (_prefs.get(UserPreferences.showCalendarButton) && sync.calendarAvailable)
+          more('calendar', Icons.calendar_month_rounded, l10n.calendar, () => open(Destinations.calendar)),
+        if (DownloadsNavSlot.isOffered()) _downloadsSidebarItem(navColor: color, label: l10n.savedMedia),
+      ],
+      moreAccount: [
+        if (FriendsNavSlot.isOffered() && _friendsAvailable) _friendsSidebarItem(navColor: color, label: l10n.friends),
+        if (_prefs.get(UserPreferences.showServerMessagesButton))
+          _serverMessagesSidebarItem(navColor: color, label: l10n.serverMessages),
+      ],
+    );
   }
 
-  void _onFluxerSwitch() {
+  void _onFluxerQuiz() {
     if (mounted) setState(() {});
   }
 
@@ -2116,7 +2132,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
               return KeyEventResult.handled;
             }
             if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-              (_fluxerSwitchFocus ?? _homeFocusNode).requestFocus(); // FLUXER: el selector
+              _homeFocusNode.requestFocus();
               return KeyEventResult.handled;
             }
           }

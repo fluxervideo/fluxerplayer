@@ -120,9 +120,9 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
               QuizChoice(
                 label: s.quizRanking,
                 selected: false,
-                onPressed: () => _open(_RankingPage(listed: home.public)),
+                onPressed: () => _open(FluxerQuizRankingScreen(listed: home.public)),
               ),
-              QuizChoice(label: s.quizStats, selected: false, onPressed: () => _open(const _StatsPage())),
+              QuizChoice(label: s.quizStats, selected: false, onPressed: () => _open(const FluxerQuizStatsScreen())),
               QuizChoice(
                 label: home.public && home.name != null ? s.quizNameIs(home.name!) : s.quizNameNone,
                 selected: false,
@@ -299,16 +299,19 @@ class _NameDialogState extends State<_NameDialog> {
   }
 }
 
-class _RankingPage extends StatefulWidget {
-  const _RankingPage({required this.listed});
+class FluxerQuizRankingScreen extends StatefulWidget {
+  const FluxerQuizRankingScreen({super.key, this.listed = true});
 
+  static const route = '${FluxerQuizScreen.route}/ranking';
+
+  /// Si él sale en la clasificación; si no, se avisa.
   final bool listed;
 
   @override
-  State<_RankingPage> createState() => _RankingPageState();
+  State<FluxerQuizRankingScreen> createState() => _FluxerQuizRankingScreenState();
 }
 
-class _RankingPageState extends State<_RankingPage> {
+class _FluxerQuizRankingScreenState extends State<FluxerQuizRankingScreen> {
   var _period = QuizPeriod.week;
   late Future<QuizRanking> _ranking = FluxerQuiz.ranking(_period);
 
@@ -394,14 +397,16 @@ class _RankRow extends StatelessWidget {
   );
 }
 
-class _StatsPage extends StatefulWidget {
-  const _StatsPage();
+class FluxerQuizStatsScreen extends StatefulWidget {
+  const FluxerQuizStatsScreen({super.key});
+
+  static const route = '${FluxerQuizScreen.route}/stats';
 
   @override
-  State<_StatsPage> createState() => _StatsPageState();
+  State<FluxerQuizStatsScreen> createState() => _FluxerQuizStatsScreenState();
 }
 
-class _StatsPageState extends State<_StatsPage> {
+class _FluxerQuizStatsScreenState extends State<FluxerQuizStatsScreen> {
   late Future<QuizStats> _stats = FluxerQuiz.stats();
 
   static String _hits(int correct, int answered) => answered == 0 ? '—' : '$correct / $answered (${(100 * correct / answered).round()} %)';

@@ -19,7 +19,21 @@ class FluxerStrings {
   String _t(String es, String en) => _es ? es : en;
 
   // Modo Gaming: logros y avatares.
-  String get moviesAndSeries => _t('Películas y series', 'Movies & series');
+  String get menuContent => _t('Contenido', 'Content');
+  String get menuGames => _t('Logros y juegos', 'Achievements & games');
+  String get menuTopics => _t('Recomendaciones temáticas', 'Themed picks');
+  String get myAchievements => _t('Mis logros', 'My achievements');
+  String get rewardsSummary => _t('Resumen', 'Summary');
+  String get rewardsMenu => _t('Recompensas', 'Rewards');
+  String get rewardsByTitle => _t('Progreso por títulos', 'Progress by title');
+  String get rewardsByTitleNone => _t('Aún no hay nada por aquí.', 'Nothing here yet.');
+  String get menuStats => _t('Estadísticas', 'Stats');
+  String get mySubscription => _t('Mi suscripción', 'My subscription');
+  String get switchProfile => _t('Cambiar de perfil', 'Switch profile');
+  String get wearingNow => _t('Llevas puesto', 'Wearing now');
+  String get wearingNothing => _t('Nada todavía. Elige en Mis logros o en Mis avatares.', 'Nothing yet. Pick in My achievements or My avatars.');
+  String get almostThere => _t('A punto de conseguir', 'Almost there');
+  String get completed => _t('Completo', 'Completed');
   String get achievements => _t('Logros', 'Achievements');
   String get avatars => _t('Avatares', 'Avatars');
   String get gamingMode => _t('Modo Gaming', 'Gaming mode');

@@ -19,7 +19,10 @@ import 'package:moonfin/fluxer/gaming/fluxer_avatars_screen.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_rewards.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_rewards_screen.dart';
-import 'package:moonfin/fluxer/widgets/fluxer_sidebar_switch.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_rewards_summary_screen.dart';
+import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz.dart';
+import 'package:moonfin/fluxer/hub/fluxer_hub_client.dart';
+import 'package:moonfin/fluxer/widgets/fluxer_sidebar_user_tags.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/seerr_preferences.dart';
 import 'package:moonfin/preference/user_preferences.dart';
@@ -61,7 +64,9 @@ class _FakePluginSyncService extends ChangeNotifier
 
 class _FakeSessionRepository extends Fake implements SessionRepository {
   @override
-  String? get activeUserId => null;
+  String? get activeUserId => 'u1';
+  @override
+  String? get activeServerId => 's1';
 }
 
 class _FakeGameLibraryRegistry extends Fake implements GameLibraryRegistry {
@@ -83,13 +88,56 @@ class _FakeClientFactory extends Fake implements MediaServerClientFactory {}
 final _libraries = [for (var i = 0; i < 20; i++) AggregatedLibrary(id: '$i', name: 'Lib $i', collectionType: 'movies', serverId: 's1')];
 
 
+final _boundary = GlobalKey();
+final _shots = Platform.environment['FLUXER_SHOTS'];
+
 Widget _host(Widget chrome) {
-  final router = GoRouter(routes: [GoRoute(path: '/', builder: (_, _) => Scaffold(body: chrome))]);
-  return MaterialApp.router(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    routerConfig: router,
+  final router = GoRouter(
+    initialLocation: '/home',
+    routes: [GoRoute(path: '/home', builder: (_, _) => Scaffold(backgroundColor: const Color(0xFF04102A), body: chrome))],
   );
+  return RepaintBoundary(
+    key: _boundary,
+    child: MaterialApp.router(
+      key: UniqueKey(),
+      theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Roboto'),
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: router,
+    ),
+  );
+}
+
+Future<void> _loadFonts() async {
+  if (_shots == null) return;
+  final symbols = Directory('${Platform.environment['HOME']}/.pub-cache/hosted/pub.dev')
+      .listSync()
+      .firstWhere((d) => d.path.contains('/material_symbols_icons-'))
+      .path;
+  for (final (family, path) in [
+    ('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
+    ('MaterialIcons', '/home/devilgaia/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+    ('packages/material_symbols_icons/MaterialSymbolsRounded', '$symbols/lib/fonts/MaterialSymbolsRounded.ttf'),
+  ]) {
+    if (!File(path).existsSync()) continue;
+    await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())))).load();
+  }
+}
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  if (_shots == null) return;
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.runAsync(() async {
+    final image = await (_boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_shots/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
 }
 
 FocusNode _focusOf(WidgetTester tester, Key key) => tester
@@ -108,6 +156,7 @@ void main() {
     final getIt = GetIt.instance;
     getIt.registerSingleton<PreferenceStore>(store);
     getIt.registerSingleton<UserPreferences>(prefs);
+    getIt.registerSingleton<SessionRepository>(_FakeSessionRepository());
     getIt.registerSingleton<UserRepository>(_FakeUserRepository());
     getIt.registerSingleton<UserViewsRepository>(_FakeUserViewsRepository());
     getIt.registerSingleton<PluginSyncService>(_FakePluginSyncService());
@@ -122,48 +171,153 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  // Abrir las bibliotecas no rehace los menús (el foco se quedaba en la barra)
-  // y al bajar con el mando la lista acompaña al foco.
-  for (final layout in [InterfaceLayout.tv, InterfaceLayout.desktop]) {
-    testWidgets('el selector de logros recibe el foco ($layout)', (tester) async {
+  testWidgets('el grupo del cliente sale aunque llegue después', (tester) async {
+    FluxerHubClient.groups.value = const {};
+    addTearDown(() => FluxerHubClient.groups.value = const {});
+    await tester.pumpWidget(_host(const FluxerSidebarUserTags(userId: 'u1')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Miembro'), findsNothing);
+    FluxerHubClient.groups.value = {'s1:u1': 'Miembro'};
+    await tester.pump();
+    expect(find.text('Miembro'), findsOneWidget);
+  });
+
+  for (final (layout, size) in [
+    (InterfaceLayout.tv, const Size(960, 540)),
+    (InterfaceLayout.desktop, const Size(1600, 900)),
+  ]) {
+    testWidgets('el menú se recorre con el mando y sus submenús se deslizan (${layout.name})', (tester) async {
       PlatformDetection.setInterfaceLayout(layout);
-      FluxerSidebarSwitch.achievements.value = false;
-      tester.view.physicalSize = const Size(1920, 1080);
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      FluxerQuiz.available.value = {'s1:u1'};
+      addTearDown(() => FluxerQuiz.available.value = const {});
+      await tester.runAsync(_loadFonts);
       await tester.pumpWidget(_host(const LeftSidebar()));
       await tester.pump(const Duration(seconds: 1));
+      await _shot(tester, 'menu_closed_${layout.name}');
       _focusOf(tester, const ValueKey('sidebar-home')).requestFocus();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
       String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
       Future<void> press(LogicalKeyboardKey key) async {
         await tester.sendKeyEvent(key);
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
       }
 
-      await press(LogicalKeyboardKey.arrowUp);
-      expect(focused(), 'LeftSidebarFluxerMovies');
-      await press(LogicalKeyboardKey.arrowRight);
-      expect(focused(), 'LeftSidebarFluxerAchievements');
-      expect(FluxerSidebarSwitch.achievements.value, isTrue);
-      expect(focused(), 'LeftSidebarFluxerAchievements');
-      await press(LogicalKeyboardKey.arrowDown);
+      const down = LogicalKeyboardKey.arrowDown, up = LogicalKeyboardKey.arrowUp;
+      const left = LogicalKeyboardKey.arrowLeft, right = LogicalKeyboardKey.arrowRight;
       expect(focused(), 'LeftSidebarHome');
-      await press(LogicalKeyboardKey.arrowDown); // Avatares
-      await press(LogicalKeyboardKey.arrowDown);
-      expect(focused(), 'LeftSidebarSettings');
-      await press(LogicalKeyboardKey.arrowUp);
-      await press(LogicalKeyboardKey.arrowUp);
-      await press(LogicalKeyboardKey.arrowUp);
-      expect(focused(), 'LeftSidebarFluxerAchievements');
-      await press(LogicalKeyboardKey.arrowLeft);
-      expect(FluxerSidebarSwitch.achievements.value, isFalse);
-      await press(LogicalKeyboardKey.arrowUp);
+      await _shot(tester, 'menu_${layout.name}');
+      await press(up);
       expect(focused(), 'LeftSidebarProfile');
-      await press(LogicalKeyboardKey.arrowDown);
-      expect(focused(), 'LeftSidebarFluxerMovies');
+      await press(down);
+      await press(down);
+      expect(focused(), 'FluxerMenuSearch');
+      await press(right);
+      expect(focused(), 'FluxerMenuFavorites');
+      await press(left);
+      expect(focused(), 'FluxerMenuSearch');
+      await press(down);
+      expect(focused(), 'FluxerMenuLibraries');
+      await press(LogicalKeyboardKey.enter);
+      expect(focused(), 'FluxerMenuFirst');
+      expect(find.text('Lib 0'), findsOneWidget);
+      await _shot(tester, 'menu_libraries_${layout.name}');
+      await press(left);
+      expect(focused(), 'FluxerMenuLibraries');
+
+      for (var i = 0; i < 8 && focused() != 'FluxerMenuAchievements'; i++) {
+        await press(down);
+      }
+      expect(focused(), 'FluxerMenuAchievements');
+      await press(LogicalKeyboardKey.enter);
+      expect(focused(), 'FluxerMenuFirst');
+      await _shot(tester, 'menu_achievements_${layout.name}');
+      await press(down);
+      expect(focused(), 'FluxerMenuSummary');
+      await press(right);
+      expect(focused(), 'FluxerMenuRewards');
+      await press(down);
+      await press(up);
+      expect(focused(), 'FluxerMenuSummary');
+      await press(up);
+      await press(up);
+      expect(focused(), 'LeftSidebarHome');
+      await press(LogicalKeyboardKey.enter);
+      expect(focused(), 'FluxerMenuAchievements');
+
+      for (var i = 0; i < 8 && focused() != 'FluxerMenuAccount'; i++) {
+        await press(down);
+      }
+      await press(LogicalKeyboardKey.enter);
+      expect(focused(), 'FluxerMenuFirst');
+      await _shot(tester, 'menu_account_${layout.name}');
+      await press(left);
+      expect(focused(), 'FluxerMenuAccount');
+      for (var i = 0; i < 4 && focused() != 'LeftSidebarSettings'; i++) {
+        await press(down);
+      }
+      expect(focused(), 'LeftSidebarSettings');
+      await _shot(tester, 'menu_end_${layout.name}');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
     }, variant: TargetPlatformVariant.only(layout == InterfaceLayout.tv ? TargetPlatform.android : TargetPlatform.linux));
+  }
+
+  testWidgets('en el móvil los submenús se abren y se vuelve', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    FluxerQuiz.available.value = {'s1:u1'};
+    addTearDown(() => FluxerQuiz.available.value = const {});
+    await tester.runAsync(_loadFonts);
+    await tester.pumpWidget(_host(const LeftSidebar()));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byIcon(Icons.menu));
+    Future<void> settle() async {
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    await settle();
+    await _shot(tester, 'menu_phone');
+    for (final id in ['libraries', 'achievements', 'account']) {
+      await tester.tap(find.byKey(ValueKey('fluxer-menu-$id')));
+      await settle();
+      await _shot(tester, 'menu_${id}_phone');
+      await tester.tap(find.byKey(const ValueKey('fluxer-menu-back')));
+      await settle();
+      expect(find.byKey(const ValueKey('sidebar-home')), findsOneWidget);
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  for (final (layout, size) in [(InterfaceLayout.tv, const Size(960, 540)), (InterfaceLayout.phone, const Size(390, 844))]) {
+    testWidgets('resumen y progreso (${layout.name})', (tester) async {
+      PlatformDetection.setInterfaceLayout(layout);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final fetch = FluxerRewards.fetch;
+      addTearDown(() => FluxerRewards.fetch = fetch);
+      FluxerRewards.fetch = () async => _rewards;
+      await tester.runAsync(_loadFonts);
+      for (final (name, screen) in [('summary', const FluxerRewardsSummaryScreen()), ('progress', const FluxerRewardsProgressScreen())]) {
+        await tester.pumpWidget(_host(KeyedSubtree(key: ValueKey(name), child: screen)));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        await _shot(tester, '${name}_${layout.name}');
+        expect(find.text(name == 'summary' ? 'Maratón de medianoche' : 'Básicos'), findsOneWidget);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   }
 
   for (final (layout, size) in [

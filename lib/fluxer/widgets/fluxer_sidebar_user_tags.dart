@@ -25,9 +25,6 @@ class FluxerSidebarUserTags extends StatefulWidget {
 }
 
 class _FluxerSidebarUserTagsState extends State<FluxerSidebarUserTags> {
-  // El último grupo de cada usuario: cada pantalla tiene su barra y así no parpadea.
-  static final _last = <String?, String?>{};
-
   @override
   void initState() {
     super.initState();
@@ -40,33 +37,32 @@ class _FluxerSidebarUserTagsState extends State<FluxerSidebarUserTags> {
     if (old.userId != widget.userId) _load();
   }
 
+  // Si ahora no contesta, el Hub se vuelve a mirar solo cada poco y la etiqueta sale entonces.
   Future<void> _load() async {
-    final userId = widget.userId;
     try {
-      final me = await FluxerHubClient.instance.me();
-      if (me == null) return;
-      final groups = ((me['customer'] as Map?)?['groups'] as List?) ?? const [];
-      _last[userId] = groups.whereType<String>().firstOrNull;
-      if (mounted) setState(() {});
+      await FluxerHubClient.instance.me();
     } catch (_) {}
   }
 
   @override
-  Widget build(BuildContext context) {
-    final group = _last[widget.userId];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(height: 2),
-        FluxerAchievementLabel(onLight: widget.onLight),
-        if (group != null) ...[
-          const SizedBox(height: 4),
-          FluxerGroupBadge(group, onLight: widget.onLight),
-        ],
-      ],
-    );
-  }
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: FluxerHubClient.groups,
+        builder: (context, _, _) {
+          final group = FluxerHubClient.groupOf(FluxerHubClient.activeOwner);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 2),
+              FluxerAchievementLabel(onLight: widget.onLight),
+              if (group != null) ...[
+                const SizedBox(height: 4),
+                FluxerGroupBadge(group, onLight: widget.onLight),
+              ],
+            ],
+          );
+        },
+      );
 }
 
 /// El título y los trofeos que lleva puestos, en modo Gaming. Sin nada que

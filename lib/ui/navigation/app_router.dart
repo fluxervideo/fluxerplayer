@@ -2,6 +2,7 @@ import '../../fluxer/favorites/fluxer_favorites_screen.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_avatars_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
+import '../../fluxer/gaming/fluxer_rewards_summary_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/quiz/fluxer_quiz_screen.dart'; // FLUXER:
 import '../../fluxer/setup/fluxer_setup_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
@@ -501,6 +502,11 @@ final appRouter = GoRouter(
       path: FluxerQuizScreen.route,
       builder: (context, state) => const FluxerQuizScreen(),
     ),
+    // FLUXER: las del menú del modo Gaming.
+    GoRoute(path: FluxerQuizRankingScreen.route, builder: (context, state) => const FluxerQuizRankingScreen()),
+    GoRoute(path: FluxerQuizStatsScreen.route, builder: (context, state) => const FluxerQuizStatsScreen()),
+    GoRoute(path: FluxerRewardsSummaryScreen.route, builder: (context, state) => const FluxerRewardsSummaryScreen()),
+    GoRoute(path: FluxerRewardsProgressScreen.route, builder: (context, state) => const FluxerRewardsProgressScreen()),
     // FLUXER: «Temáticas» del menú.
     GoRoute(
       path: FluxerTopicsScreen.route,

@@ -2,8 +2,10 @@
 // aspecto se cambia aquí.
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../../ui/navigation/destinations.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../fluxer_strings.dart';
 import '../../widgets/fluxer_wizard_button.dart';
@@ -145,7 +147,10 @@ class QuizSubpage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FluxerGamingPage(
         title: title,
-        onBack: () => Navigator.of(context).pop(),
+        onBack: () {
+          final navigator = Navigator.of(context);
+          navigator.canPop() ? navigator.pop() : context.go(Destinations.home);
+        },
         builder: (_, size) => Padding(
           padding: EdgeInsets.fromLTRB(size.side, 12, size.side, 16),
           child: Column(

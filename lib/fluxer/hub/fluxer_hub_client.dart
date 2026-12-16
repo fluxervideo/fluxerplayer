@@ -1,9 +1,11 @@
 // FluxerPlayer: Cliente de la API de la app en la cuenta de Fluxer (token propio).
 
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart';
 
 import '../../auth/repositories/session_repository.dart';
 import '../fluxer_build_info.dart';
@@ -138,6 +140,7 @@ class FluxerHubClient {
     _meCache = data == null || current == null ? null : (current, DateTime.now(), data);
     if (data != null) {
       FluxerRewards.remember(owner, data['rewards']);
+      _rememberGroup(owner, data['customer']);
       FluxerQuiz.remember(owner, data['quiz']);
     }
     if (data != null && owner == _activeOwner) {
@@ -148,6 +151,30 @@ class FluxerHubClient {
   }
 
   (String, DateTime, Map<String, dynamic>)? _meCache;
+
+  /// El primer grupo del cliente de cada usuario, de lo último que dijo el
+  /// Hub; se guarda para enseñarlo también sin conexión.
+  static final groups = ValueNotifier<Map<String, String?>>(const {});
+
+  static String _groupKey(String owner) => 'fluxer_group_$owner';
+
+  static String? groupOf(String? owner) {
+    if (owner == null) return null;
+    if (groups.value.containsKey(owner)) return groups.value[owner];
+    final getIt = GetIt.instance;
+    final saved = getIt.isRegistered<PreferenceStore>() ? getIt<PreferenceStore>().getString(_groupKey(owner)) : null;
+    return saved == null || saved.isEmpty ? null : saved;
+  }
+
+  static void _rememberGroup(String? owner, Object? customer) {
+    if (owner == null || customer is! Map) return;
+    final group = (customer['groups'] as List? ?? const []).whereType<String>().firstOrNull;
+    if (groups.value.containsKey(owner) && groups.value[owner] == group) return;
+    groups.value = {...groups.value, owner: group};
+    if (GetIt.instance.isRegistered<PreferenceStore>()) {
+      unawaited(GetIt.instance<PreferenceStore>().setString(_groupKey(owner), group ?? ''));
+    }
+  }
 
   Future<void> acknowledgeNotice(int id) async {
     await _request((options) => _dio.post<dynamic>('notices/$id/acknowledge', options: options));
