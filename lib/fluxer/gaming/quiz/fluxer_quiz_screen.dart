@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../../auth/repositories/user_repository.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../ui/widgets/overlay_sheet.dart';
 import '../../../util/platform_detection.dart';
@@ -221,24 +222,44 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
 }
 
 /// Con qué nombre sale en la clasificación, o si no quiere salir.
+/// Con qué nombre sale en la clasificación: el suyo de la app, si no ha
+/// elegido otro, y un botón para cambiarlo.
 class _NameDialog extends StatefulWidget {
   const _NameDialog({this.name});
 
+  /// El que ya eligió.
   final String? name;
+
+  /// El de la app, si vale para la clasificación (un correo, por ejemplo, no).
+  static String? get _userName {
+    final getIt = GetIt.instance;
+    final name = getIt.isRegistered<UserRepository>() ? getIt<UserRepository>().currentUser?.name.trim() : null;
+    return name != null && RegExp(r'^[\p{L}\p{N} ._-]{3,20}$', unicode: true).hasMatch(name) ? name : null;
+  }
 
   @override
   State<_NameDialog> createState() => _NameDialogState();
 }
 
 class _NameDialogState extends State<_NameDialog> {
-  late final _name = TextEditingController(text: widget.name);
+  late final _name = TextEditingController(text: widget.name ?? _NameDialog._userName);
+  late bool _editing = _name.text.isEmpty;
+  final _field = FocusNode(debugLabel: 'quizName');
   String? _error;
   bool _busy = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _field.dispose();
     super.dispose();
+  }
+
+  void _edit() {
+    setState(() => _editing = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _field.requestFocus();
+    });
   }
 
   Future<void> _save({required bool public}) async {
@@ -258,6 +279,8 @@ class _NameDialogState extends State<_NameDialog> {
           _busy = false;
           _error = e.message ?? s.quizFailed;
         });
+        // El Hub no admite ese nombre (o ya lo tiene otro): a cambiarlo.
+        if (e.message != null) _edit();
       }
     }
   }
@@ -274,22 +297,34 @@ class _NameDialogState extends State<_NameDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
+          if (!_editing) Text(_name.text, textAlign: TextAlign.center, style: quizText(24, bold: true)),
           Text(s.quizNameHint),
-          FluxerTvTextFieldEscape(
-            enabled: PlatformDetection.isTV,
-            child: TextField(
-              controller: _name,
-              maxLength: 20,
-              autofocus: !PlatformDetection.isTV,
-              decoration: InputDecoration(errorText: _error, errorMaxLines: 3),
-              onSubmitted: (_) => unawaited(_save(public: true)),
+          if (_editing)
+            FluxerTvTextFieldEscape(
+              enabled: PlatformDetection.isTV,
+              child: TextField(
+                controller: _name,
+                focusNode: _field,
+                maxLength: 20,
+                autofocus: true,
+                decoration: InputDecoration(errorText: _error, errorMaxLines: 3),
+                onSubmitted: (_) => unawaited(_save(public: true)),
+              ),
             ),
+          FluxerWizardButton(
+            label: s.quizNameSave,
+            filled: true,
+            autofocus: !_editing,
+            onPressed: _busy ? null : () => unawaited(_save(public: true)),
           ),
-          FluxerWizardButton(label: s.quizNameSave, filled: true, onPressed: _busy ? null : () => unawaited(_save(public: true))),
+          if (!_editing && _error != null) Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: QuizColors.wrong)),
+          if (!_editing)
+            Align(
+              child: FluxerWizardButton(label: s.quizNameChange, onPressed: _busy ? null : _edit),
+            ),
           Align(
             child: FluxerWizardButton(
               label: s.quizNameHide,
-              autofocus: PlatformDetection.isTV,
               onPressed: _busy ? null : () => unawaited(_save(public: false)),
             ),
           ),

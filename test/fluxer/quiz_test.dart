@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:moonfin/auth/models/user.dart';
+import 'package:moonfin/auth/repositories/user_repository.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_play_screen.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_screen.dart';
@@ -127,7 +129,8 @@ void main() {
     prefs = UserPreferences(store);
     GetIt.instance
       ..registerSingleton<PreferenceStore>(store)
-      ..registerSingleton<UserPreferences>(prefs);
+      ..registerSingleton<UserPreferences>(prefs)
+      ..registerSingleton<UserRepository>(UserRepository()..setCurrentUser(const PublicUser(id: 'u', name: 'Marina', serverId: 's', hasPassword: true)));
     hub = _Hub();
     FluxerQuiz.send = hub.call;
   });
@@ -320,6 +323,11 @@ void main() {
         await settle();
         expect(find.text('Nombre en la clasificación'), asks ? findsOneWidget : findsNothing);
         if (!asks) break;
+        // Sale su nombre de la app; para poner otro, el botón.
+        expect(find.text('Marina'), findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+        await _shot(tester, '${layout.name}_name_default');
+        await tap(find.text('Cambiar nombre'));
         await tester.enterText(find.byType(TextField), 'admin');
         await tap(find.text('Salir con este nombre'));
         expect(find.text('Ese nombre no se puede usar.'), findsOneWidget);

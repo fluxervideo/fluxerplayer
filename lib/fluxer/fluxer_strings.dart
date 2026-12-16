@@ -140,7 +140,11 @@ class FluxerStrings {
   String get quizNoRanking => _t('Todavía no hay nadie.', 'Nobody here yet.');
   String get quizNotListed => _t('No sales aquí: elige tu nombre para aparecer.', 'You are not listed: choose a name to appear.');
   String get quizName => _t('Nombre en la clasificación', 'Name in the ranking');
-  String get quizNameHint => _t('Lo verán los demás clientes. Puedes no salir y jugar igual.', 'Other customers will see it. You can play without appearing.');
+  String get quizNameHint => _t(
+        'Este nombre lo verán los demás usuarios en la clasificación. Puedes no salir y jugar igual.',
+        'Other users will see this name in the ranking. You can play without appearing.',
+      );
+  String get quizNameChange => _t('Cambiar nombre', 'Change name');
   String get quizNameSave => _t('Salir con este nombre', 'Appear with this name');
   String get quizNameHide => _t('No salir', 'Do not appear');
   String get quizNameNone => _t('No sales en la clasificación', 'You are not in the ranking');
