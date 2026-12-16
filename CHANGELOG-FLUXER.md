@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0-beta.3 — Avatares y logros al momento
+
+- Pantalla nueva «Mis avatares» y logros más claros.
+- Los logros y avatares llegan al momento, con un aviso pequeño que se puede ocultar durante un vídeo en Ajustes.
+- El modo Gaming viene activado; se puede cambiar en Ajustes → FluxerPlayer.
+- Fluxer Quiz pasa solo a la siguiente pregunta.
+- Inicio más limpio, sin títulos repetidos.
+- Mejoras de Moonfin.
+
 ## 1.9.0-beta.2 — Fluxer Quiz
 
 - Fluxer Quiz, en el modo Gaming: un reto al día igual para todos, partidas libres por categoría y dificultad, clasificación y estadísticas. Se irá activando poco a poco.
