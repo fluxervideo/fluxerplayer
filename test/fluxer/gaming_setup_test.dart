@@ -76,6 +76,33 @@ void main() {
     expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.top);
   });
 
+  testWidgets('quien se salta el asistente se queda en modo Gaming', (tester) async {
+    final controller = AppThemeController.fromPreferences(prefs);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(AppThemeScope(
+      controller: controller,
+      child: MaterialApp.router(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: GoRouter(
+          initialLocation: fluxerSetupPath,
+          routes: [fluxerSetupRoute, GoRoute(path: Destinations.home, builder: (_, _) => const Text('inicio'))],
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    await tester.tap(find.text('Omitir'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('inicio'), findsOneWidget);
+    expect(fluxerSetupRedirect(Destinations.home), isNull);
+    expect(FluxerGaming.enabled, isTrue);
+    expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.left);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   for (final (layout, size, platform) in [
     (InterfaceLayout.tv, const Size(960, 540), TargetPlatform.android),
     (InterfaceLayout.desktop, const Size(1280, 720), TargetPlatform.linux),
@@ -117,8 +144,13 @@ void main() {
 
       var step = 0;
       Future<void> shot() => _shot(tester, '${layout.name}_${step++}');
+      await tester.pump(const Duration(seconds: 5));
       await shot();
       await tap('Empezar');
+      // El modo Gaming viene elegido; en el clásico se elige el menú.
+      expect(find.text('Posición del menú'), findsNothing);
+      await tester.ensureVisible(find.text('Modo clásico'));
+      await tap('Modo clásico');
       expect(find.text('Posición del menú'), findsOneWidget);
       await shot();
       await tester.ensureVisible(find.text('Modo Gaming'));

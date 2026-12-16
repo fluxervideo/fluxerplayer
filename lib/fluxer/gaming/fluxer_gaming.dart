@@ -13,8 +13,9 @@ import '../fluxer_features.dart';
 import '../kids/fluxer_kids.dart';
 
 abstract final class FluxerGaming {
-  /// Se elige al empezar y en Ajustes → FluxerPlayer.
-  static final preference = Preference<bool>(key: 'fluxer_gaming_mode', defaultValue: false);
+  /// Encendido mientras no se elija otra cosa (también si se salta el
+  /// asistente). Se cambia al empezar y en Ajustes → FluxerPlayer.
+  static final preference = Preference<bool>(key: 'fluxer_gaming_mode', defaultValue: true);
 
   @visibleForTesting
   static bool available = FluxerFeatures.gaming;

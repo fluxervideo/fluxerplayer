@@ -43,7 +43,11 @@ const String fluxerSetupPath = '/fluxer-setup';
 const _version = 4;
 final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
 
-final GoRoute fluxerSetupRoute = GoRoute(path: fluxerSetupPath, builder: (context, state) => const FluxerSetupScreen());
+/// Sin animación: sale en cuanto se pide, y lo que falte se carga ya dentro.
+final GoRoute fluxerSetupRoute = GoRoute(
+  path: fluxerSetupPath,
+  pageBuilder: (context, state) => NoTransitionPage<void>(key: state.pageKey, name: fluxerSetupPath, child: const FluxerSetupScreen()),
+);
 
 void openFluxerSetup(BuildContext context) => context.navigateTopLevel(fluxerSetupPath);
 
@@ -91,6 +95,10 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   int _index = 0;
   bool _busy = false;
 
+  /// La primera pantalla espera a lo de las vistas previas, como mucho esto.
+  static const _maxWait = Duration(seconds: 4);
+  bool _ready = false;
+
   late bool _gaming = _prefs.get(FluxerGaming.preference);
   late NavbarPosition _navbar = FluxerGaming.classicNavbar;
   late String _mediaBar = UserPreferences.normalizeMediaBarMode(_prefs.get(UserPreferences.mediaBarMode));
@@ -119,13 +127,26 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
       if (free(FluxerScreensaver.preference)) _Step.screensaver,
       _Step.updates,
     ];
-    unawaited(SetupPreviewData.ensureLoaded());
-    // Los vídeos del salvapantallas, por si aún no han llegado del Hub.
-    if (GetIt.instance.isRegistered<SessionRepository>()) {
-      unawaited(FluxerScreensaverVideos.refresh().then((_) {
-        if (mounted) setState(() {});
-      }, onError: (_) {}));
+    // Después de pintarse, para que cargar no retrase que aparezca.
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_load()));
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    for (final name in const ['mode_classic', 'mode_gaming']) {
+      unawaited(precacheImage(AssetImage(_asset(name)), context, onError: (_, _) {}));
     }
+    final loads = [
+      SetupPreviewData.ensureLoaded(),
+      // Los vídeos del salvapantallas, por si aún no han llegado del Hub.
+      if (GetIt.instance.isRegistered<SessionRepository>()) FluxerScreensaverVideos.refresh(),
+    ];
+    try {
+      await Future.wait(loads).timeout(_maxWait);
+    } catch (_) {
+      // Lo que no llegue a tiempo sale luego, en su paso.
+    }
+    if (mounted) setState(() => _ready = true);
   }
 
   @override
@@ -279,10 +300,16 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
                   style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.75), fontSize: 15),
                 ),
                 const SizedBox(height: 24),
-                fluxerWizardButtonRow(
-                  secondary: [FluxerWizardButton(label: s.skip, onPressed: _busy ? null : () => unawaited(_leave()))],
-                  primary: FluxerWizardButton(label: s.setupStart, filled: true, autofocus: true, onPressed: _busy ? null : () => unawaited(_next())),
-                ),
+                if (!_ready)
+                  SizedBox(
+                    height: 48,
+                    child: Center(child: CircularProgressIndicator(color: AppColorScheme.accent)),
+                  )
+                else
+                  fluxerWizardButtonRow(
+                    secondary: [FluxerWizardButton(label: s.skip, onPressed: _busy ? null : () => unawaited(_leave()))],
+                    primary: FluxerWizardButton(label: s.setupStart, filled: true, autofocus: true, onPressed: _busy ? null : () => unawaited(_next())),
+                  ),
               ],
             ),
           ),
