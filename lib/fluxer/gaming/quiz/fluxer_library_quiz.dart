@@ -54,19 +54,24 @@ class QuizTitle {
       ? null
       : ids.entries.where((e) => '${e.key}'.toLowerCase() == 'tmdb' && '${e.value}'.isNotEmpty).map((e) => '${e.value}').firstOrNull;
 
-  void readPeople(Object? people) {
+  /// En nuestro alfabeto: lo escrito en japonés, coreano, ruso… no se pregunta,
+  /// que ni se entiende ni todos los aparatos tienen las letras.
+  static bool readable(String text) => !text.contains(RegExp(r'[^\u0000-\u024F\u0300-\u036F\u1E00-\u1EFF\u2000-\u214F]'));
+
+  void readPeople(Object? all) {
+    final people = [for (final p in (all as List? ?? const []).whereType<Map>()) if (readable('${p['Name']}')) p];
     List<String> of(String type) => [
-          for (final p in (people as List? ?? const []).whereType<Map>())
+          for (final p in people)
             if (p['Type'] == type && '${p['Name'] ?? ''}'.isNotEmpty) '${p['Name']}',
         ];
     directors = of('Director');
     cast = of('Actor');
     faces = [
-      for (final p in (people as List? ?? const []).whereType<Map>())
+      for (final p in people)
         if (p case {'Type': 'Actor', 'Name': final String name, 'Id': final Object id, 'PrimaryImageTag': final String tag}) (name: name, id: '$id', tag: tag, role: _role(p['Role'])),
     ];
     roles = [
-      for (final p in (people ?? const []).whereType<Map>())
+      for (final p in people)
         if (p['Type'] == 'Actor') ?_role(p['Role']),
     ];
   }
@@ -75,7 +80,7 @@ class QuizTitle {
   /// preguntar: hace varios o de sí mismo.
   static String? _role(Object? role) {
     final text = '${role ?? ''}'.replaceAll(RegExp(r'\([^)]*\)'), '').trim();
-    if (text.length < 2 || text.length > 40 || text.contains(RegExp(r'[/,;]'))) return null;
+    if (text.length < 2 || text.length > 40 || !readable(text) || text.contains(RegExp(r'[/,;]'))) return null;
     return RegExp(r'^(self|himself|herself|él mismo|ella misma|narrador|narrator)\b', caseSensitive: false).hasMatch(text) ? null : text;
   }
 
@@ -85,7 +90,7 @@ class QuizTitle {
     for (final title in {name, name.split(RegExp(r'[:(]')).first.trim()}) {
       if (title.length > 2) text = text.replaceAll(RegExp('(?<![\\p{L}\\p{N}])${RegExp.escape(title)}(?![\\p{L}\\p{N}])', caseSensitive: false, unicode: true), '…');
     }
-    if (text.length < 80) return null;
+    if (text.length < 80 || !readable(text)) return null;
     if (text.length <= 260) return text;
     final cut = text.substring(0, 260);
     return '${cut.substring(0, cut.lastIndexOf(' '))}…';
@@ -428,7 +433,7 @@ class FluxerLibraryQuiz extends QuizSource {
       final seen = <String>{};
       return [
         for (final j in (response['Items'] as List? ?? const []).whereType<Map>())
-          if (QuizTitle(j.cast<String, dynamic>()) case final t when t.name.isNotEmpty && seen.add(t.key)) t,
+          if (QuizTitle(j.cast<String, dynamic>()) case final t when t.name.isNotEmpty && QuizTitle.readable(t.name) && seen.add(t.key)) t,
       ];
     }
 
@@ -514,7 +519,7 @@ class FluxerLibraryQuiz extends QuizSource {
             )
             .then((r) => (name: '${j['Name']}', hours: list(r).fold(0, (sum, e) => sum + ticks(e)) / hour)),
     ]);
-    return out.where((w) => w.hours > 0).toList()..sort((a, b) => b.hours.compareTo(a.hours));
+    return out.where((w) => w.hours > 0 && QuizTitle.readable(w.name)).toList()..sort((a, b) => b.hours.compareTo(a.hours));
   }
 
   bool get _finished => _answered >= _questions.length;

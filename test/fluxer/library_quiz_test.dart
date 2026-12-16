@@ -255,6 +255,20 @@ void main() {
     expect((duel.result.points, four.result.points), (100, 210));
   });
 
+  test('lo que no está en nuestro alfabeto no se pregunta', () {
+    expect(['Amélie', '¿Qué…?', 'WALL·E', 'Señor «X» – 2½', 'Łódź', 'Việt'].every(QuizTitle.readable), isTrue);
+    expect(['千と千尋の神隠し', 'ナルト', '기생충', 'Брат', 'Naruto ナルト'].any(QuizTitle.readable), isFalse);
+    final t = QuizTitle({'Id': 1, 'Name': 'Naruto'})
+      ..readPeople([
+        {'Name': '竹内順子', 'Type': 'Actor', 'Id': 1, 'PrimaryImageTag': 'f', 'Role': 'Naruto'},
+        {'Name': 'Junko', 'Type': 'Actor', 'Id': 2, 'PrimaryImageTag': 'f', 'Role': 'うずまき'},
+      ])
+      ..overview = 'ナルト ' * 60;
+    expect(t.cast, ['Junko']);
+    expect([t.faces.single.role, t.synopsis], [null, null]);
+    expect(t.roles, isEmpty);
+  });
+
   testWidgets('la serie más vista sale del historial', (tester) async {
     await strings(tester);
     final found = <String>{};
