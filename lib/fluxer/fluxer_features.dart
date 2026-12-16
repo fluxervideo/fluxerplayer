@@ -91,7 +91,7 @@ bool fluxerBlockedPath(String path) {
   }
   if (!FluxerFeatures.books && (under('/books') || under('/player/book'))) return true;
   if (!FluxerFeatures.seerr && under('/seerr')) return true;
-  if (!FluxerFeatures.gaming && under('/fluxer/achievements')) return true;
+  if (!FluxerFeatures.gaming && (under('/fluxer/achievements') || under('/fluxer/quiz'))) return true;
   return false;
 }
 

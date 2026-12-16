@@ -10,6 +10,7 @@ import '../fluxer_build_info.dart';
 import '../fluxer_config.dart';
 import 'fluxer_companions.dart';
 import '../gaming/fluxer_rewards.dart';
+import '../gaming/quiz/fluxer_quiz.dart';
 import 'fluxer_direct_paths.dart';
 import 'fluxer_install.dart';
 import '../widgets/fluxer_row_title.dart';
@@ -135,7 +136,10 @@ class FluxerHubClient {
     );
     final data = response?.data;
     _meCache = data == null || current == null ? null : (current, DateTime.now(), data);
-    if (data != null) FluxerRewards.remember(owner, data['rewards']);
+    if (data != null) {
+      FluxerRewards.remember(owner, data['rewards']);
+      FluxerQuiz.remember(owner, data['quiz']);
+    }
     if (data != null && owner == _activeOwner) {
       await FluxerDirectPaths.save((data['server'] as Map?)?.cast<String, dynamic>());
       await fluxerSaveServerColors((data['server'] as Map?)?.cast<String, dynamic>());
@@ -396,6 +400,20 @@ class FluxerHubClient {
   /// Ya ha visto lo nuevo.
   Future<bool> rewardsSeen() async =>
       await _request((options) => _dio.post<dynamic>('rewards/seen', options: options)) != null;
+
+  /// Fluxer Quiz (fluxer_quiz.dart). [FluxerHubMessage] si no se puede, sin
+  /// texto cuando no hay conexión.
+  Future<Map<String, dynamic>> quiz(String method, String path, Map<String, dynamic>? data) async {
+    try {
+      final response = await _request(
+        (options) => _dio.request<Map<String, dynamic>>('quiz$path', data: data, options: options.copyWith(method: method)),
+        rethrowErrors: true,
+      );
+      return response?.data ?? (throw const FluxerHubMessage(null));
+    } on DioException catch (e) {
+      throw FluxerHubMessage(_message(e));
+    }
+  }
 
   /// «Tendencias de hoy» del servidor de la app: ids de Emby en orden.
   Future<List<String>> trendingIds() async {

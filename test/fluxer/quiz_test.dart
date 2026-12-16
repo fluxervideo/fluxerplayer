@@ -1,0 +1,315 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz.dart';
+import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_play_screen.dart';
+import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_screen.dart';
+import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_session.dart';
+import 'package:moonfin/fluxer/hub/fluxer_hub_client.dart';
+import 'package:moonfin/l10n/app_localizations.dart';
+import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/util/platform_detection.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Con FLUXER_SHOTS=<carpeta> guarda cada paso como imagen.
+final _shots = Platform.environment['FLUXER_SHOTS'];
+final _boundary = GlobalKey();
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  if (_shots == null) return;
+  await tester.runAsync(() async {
+    final image = await (_boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_shots/quiz_$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+/// Un Hub de mentira con dos preguntas; la correcta es siempre la 2.
+class _Hub {
+  int answered = 0, correct = 0;
+  final sent = <Map<String, dynamic>>[];
+  bool offline = false;
+
+  Map<String, dynamic> get game => {
+        'id': 7, 'mode': 'free', 'total': 2, 'answered': answered, 'correct': correct, 'score': correct * 150,
+        'streak': correct, 'best_streak': correct, 'finished': answered == 2,
+      };
+
+  String daily = 'new';
+
+  Future<Map<String, dynamic>> call(String method, String path, Map<String, dynamic>? data) async {
+    if (offline) throw const FluxerHubMessage(null);
+    if (path == '') {
+      return {
+        'seconds': 20,
+        'profile': {'name': null, 'public': false, 'asked': false},
+        'daily': {'date': '2026-12-16', 'total': 30, 'status': daily, 'game': daily == 'new' ? null : game},
+        'free': {
+          'questions': 10, 'min_questions': 5, 'total': 715, 'by_difficulty': {'1': 246, '2': 330, '3': 139},
+          'categories': [
+            for (final (i, name) in ['Cine', 'Televisión', 'Anime y manga', 'Dibujos animados y animación'].indexed)
+              {'id': i + 1, 'name': name, 'total': 100, 'by_difficulty': {'1': 50, '2': 47, '3': 3}},
+          ],
+        },
+      };
+    }
+    if (path == '/games') {
+      sent.add(data!);
+      return {'game': {...game, 'mode': data['mode']}};
+    }
+    if (path == '/profile') {
+      if (data!['name'] == 'admin') throw const FluxerHubMessage('Ese nombre no se puede usar.');
+      sent.add(data);
+      return {};
+    }
+    if (path == '/stats') {
+      return {
+        'games': 3, 'daily': 1, 'perfect': 0, 'best_score': 1500, 'answered': 50, 'correct': 31, 'best_streak': 8, 'avg_ms': 4200,
+        'categories': [{'name': 'Cine', 'answered': 50, 'correct': 31}],
+      };
+    }
+    if (path.startsWith('/ranking')) {
+      return {
+        'rows': [for (var i = 1; i < 6; i++) {'position': i, 'name': 'Persona $i', 'score': 9000 - i * 700, 'correct': 20, 'me': i == 3}],
+        'me': null,
+      };
+    }
+    if (path.endsWith('/next')) {
+      return {
+        'game': game,
+        'question': answered == 2
+            ? null
+            : {
+                'id': 100 + answered, 'number': answered + 1, 'total': 2, 'difficulty': 1, 'category': 'Cine', 'image_url': null,
+                'text': '¿En qué película protagonizada por Bruce Willis se dice «En ocasiones veo muertos»?',
+                'answers': ['El quinto elemento', 'Jungla de cristal', 'El sexto sentido', 'Armageddon'],
+                'seconds': 20, 'left_ms': 20000,
+              },
+        'rewards': <Object>[],
+      };
+    }
+    sent.add(data!);
+    answered++;
+    final right = data['choice'] == 2;
+    if (right) correct++;
+    return {
+      'game': game, 'correct': right, 'correct_choice': 2, 'points': right ? 150 : 0,
+      'explanation': 'La dirigió M. Night Shyamalan en 1999.',
+      'rewards': answered == 2 ? [{'type': 'achievement', 'id': 1, 'name': 'Primera partida', 'rarity': 'common', 'image_url': null}] : <Object>[],
+    };
+  }
+}
+
+void main() {
+  late _Hub hub;
+  late UserPreferences prefs;
+
+  setUpAll(() async {
+    if (_shots == null) return;
+    for (final (family, path) in [
+      ('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
+      ('MaterialIcons', '${Platform.environment['FLUTTER_ROOT'] ?? '/home/devilgaia/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+    ]) {
+      final bytes = File(path).readAsBytesSync();
+      await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+    }
+  });
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    final store = PreferenceStore();
+    await store.init();
+    prefs = UserPreferences(store);
+    GetIt.instance
+      ..registerSingleton<PreferenceStore>(store)
+      ..registerSingleton<UserPreferences>(prefs);
+    hub = _Hub();
+    FluxerQuiz.send = hub.call;
+  });
+  tearDown(() async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
+    await GetIt.instance.reset();
+  });
+
+  Future<void> open(WidgetTester tester, InterfaceLayout layout, Size size, {Widget? home}) async {
+    PlatformDetection.setInterfaceLayout(layout);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(RepaintBoundary(
+      key: _boundary,
+      child: MaterialApp(
+        theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Roboto'),
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: home ?? FluxerQuizPlayScreen(game: QuizGame(hub.game)),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  Future<void> readAnswer(WidgetTester tester) async {
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 600)));
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  for (final (layout, size, platform) in [
+    (InterfaceLayout.tv, const Size(960, 540), TargetPlatform.android),
+    (InterfaceLayout.desktop, const Size(1280, 720), TargetPlatform.linux),
+  ]) {
+    testWidgets('la cruceta marca y OK confirma (${layout.name})', (tester) async {
+      await open(tester, layout, size);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(hub.sent, isEmpty);
+      await _shot(tester, '${layout.name}_1');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await readAnswer(tester);
+      expect(hub.sent.single['choice'], 2);
+      expect(find.textContaining('¡Correcto!'), findsOneWidget);
+      await _shot(tester, '${layout.name}_2');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await readAnswer(tester);
+      expect(hub.sent.last['choice'], 0);
+      await _shot(tester, '${layout.name}_3');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('1 de 2 aciertos'), findsOneWidget);
+      expect(find.text('Primera partida'), findsOneWidget);
+      await _shot(tester, '${layout.name}_4');
+    }, variant: TargetPlatformVariant.only(platform));
+  }
+
+  testWidgets('con la opción, soltar la cruceta ya elige', (tester) async {
+    await prefs.set(FluxerQuiz.releasePicks, true);
+    await open(tester, InterfaceLayout.tv, const Size(960, 540));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(hub.sent, isEmpty);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(hub.sent.single['choice'], 3);
+  });
+
+  testWidgets('en el móvil se toca, y salir pregunta antes', (tester) async {
+    await open(tester, InterfaceLayout.phone, const Size(390, 844));
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('¿Salir de la partida?'), findsOneWidget);
+    await _shot(tester, 'phone_0');
+    await tester.tap(find.text('Seguir jugando'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _shot(tester, 'phone_1');
+    await tester.tap(find.text('Armageddon'));
+    await readAnswer(tester);
+    expect(hub.sent.single['choice'], 3);
+    await _shot(tester, 'phone_2');
+    await tester.tap(find.text('Siguiente'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Pregunta 2 de 2'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  for (final (layout, size, platform) in [
+    (InterfaceLayout.tv, const Size(960, 540), TargetPlatform.android),
+    (InterfaceLayout.phone, const Size(390, 844), TargetPlatform.android),
+  ]) {
+    testWidgets('el inicio, la clasificación y las estadísticas (${layout.name})', (tester) async {
+      Future<void> settle() async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pump();
+        await tester.tap(finder);
+        await settle();
+      }
+
+      await open(tester, layout, size, home: const Scaffold(body: FluxerQuizHomeView()));
+      await settle();
+      await _shot(tester, '${layout.name}_home');
+      await tap(find.text('Clasificación'));
+      expect(find.text('Persona 3'), findsOneWidget);
+      await _shot(tester, '${layout.name}_ranking');
+      await tap(find.text('Volver'));
+      await tap(find.text('Mis estadísticas'));
+      expect(find.text('31 / 50 (62 %)'), findsNWidgets(2));
+      await _shot(tester, '${layout.name}_stats');
+      await tap(find.text('Volver'));
+
+      // Difícil en Cine no llega a cinco preguntas.
+      await tap(find.text('Cine'));
+      await tap(find.text('Difícil'));
+      await tap(find.text('Fácil'));
+      await tap(find.byKey(const ValueKey('quiz-free')));
+      expect(hub.sent.single, {'mode': 'free', 'category_id': 1, 'difficulty': 1});
+      Navigator.of(tester.element(find.byType(FluxerQuizPlayScreen))).pop();
+      await settle();
+
+      // Al acabar el primer reto, pregunta por la clasificación una vez.
+      for (final asks in [true, false]) {
+        await tap(find.byKey(const ValueKey('quiz-daily')));
+        hub.daily = 'done';
+        Navigator.of(tester.element(find.byType(FluxerQuizPlayScreen))).pop();
+        await settle();
+        expect(find.text('Nombre en la clasificación'), asks ? findsOneWidget : findsNothing);
+        if (!asks) break;
+        await tester.enterText(find.byType(TextField), 'admin');
+        await tap(find.text('Salir con este nombre'));
+        expect(find.text('Ese nombre no se puede usar.'), findsOneWidget);
+        await _shot(tester, '${layout.name}_name');
+        hub.daily = 'new';
+        await tap(find.text('No salir'));
+        expect(hub.sent.last['public'], isFalse);
+      }
+      await _shot(tester, '${layout.name}_done');
+    }, variant: TargetPlatformVariant.only(platform));
+  }
+
+  test('sin conexión al contestar, reintentar sigue donde iba', () async {
+    final session = FluxerQuizSession(QuizGame(hub.game));
+    addTearDown(session.dispose);
+    await session.next();
+    hub.offline = true;
+    await session.answer(1);
+    expect(session.phase, QuizPhase.failed);
+    hub.offline = false;
+    await session.next();
+    expect(session.phase, QuizPhase.asking);
+    expect(session.picked, isNull);
+  });
+
+  test('el inicio solo deja jugar con bastantes preguntas', () {
+    final home = QuizHome({
+      'profile': {'name': null, 'public': false, 'asked': false},
+      'daily': null,
+      'free': {
+        'questions': 10, 'min_questions': 5, 'total': 9, 'by_difficulty': {'1': 6, '2': 3, '3': 0},
+        'categories': [{'id': 1, 'name': 'Cine', 'total': 5, 'by_difficulty': {'1': 2, '2': 3, '3': 0}}],
+      },
+    });
+    expect(home.canPlay(), isTrue);
+    expect(home.canPlay(difficulty: 2), isFalse);
+    expect(home.canPlay(category: home.categories.single), isTrue);
+    expect(home.canPlay(category: home.categories.single, difficulty: 1), isFalse);
+  });
+}

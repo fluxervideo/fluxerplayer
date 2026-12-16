@@ -69,6 +69,8 @@ import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_gaming.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
+import '../../fluxer/gaming/quiz/fluxer_quiz.dart'; // FLUXER:
+import '../../fluxer/gaming/quiz/fluxer_quiz_screen.dart'; // FLUXER:
 import '../../fluxer/setup/fluxer_own_settings_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
@@ -175,6 +177,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   void initState() {
     super.initState();
     FluxerSidebarSwitch.achievements.addListener(_onFluxerSwitch); // FLUXER:
+    FluxerQuiz.available.addListener(_onFluxerSwitch); // FLUXER:
     _currentTime = ValueNotifier<String>('');
     _focusNavbarCallback = () {
       if (!mounted) return;
@@ -290,6 +293,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       _sidebarFocus.removeListener(_onSidebarFocusNodeChanged);
     }
     FluxerSidebarSwitch.achievements.removeListener(_onFluxerSwitch); // FLUXER:
+    FluxerQuiz.available.removeListener(_onFluxerSwitch); // FLUXER:
     _clockTimer?.cancel();
     _labelTimer?.cancel();
     _focusExpandGateTimer?.cancel();
@@ -1998,6 +2002,15 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         showLabel: _showLabels,
         onPressed: () => open(FluxerRewardsScreen.avatarsRoute),
       ),
+      if (FluxerQuiz.offered)
+        _SidebarItem(
+          key: const ValueKey('sidebar-fluxer-quiz'),
+          icon: Icons.quiz_rounded,
+          label: s.quiz,
+          baseColor: nextColor(),
+          showLabel: _showLabels,
+          onPressed: () => open(FluxerQuizScreen.route),
+        ),
       _SidebarItem(
         key: const ValueKey('sidebar-fluxer-achievements-settings'),
         icon: Icons.settings_rounded,

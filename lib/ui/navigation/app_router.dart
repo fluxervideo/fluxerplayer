@@ -1,6 +1,7 @@
 import '../../fluxer/favorites/fluxer_favorites_screen.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
+import '../../fluxer/gaming/quiz/fluxer_quiz_screen.dart'; // FLUXER:
 import '../../fluxer/setup/fluxer_setup_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
@@ -277,6 +278,7 @@ final appRouter = GoRouter(
             // FLUXER: Plataformas y Temáticas, tampoco en modo niños.
             path.startsWith(FluxerPlatformsScreen.route) ||
             path.startsWith(FluxerRewardsScreen.route) ||
+            path.startsWith(FluxerQuizScreen.route) ||
             path.startsWith(FluxerTopicsScreen.route))) {
       return Destinations.home;
     }
@@ -493,6 +495,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: FluxerRewardsScreen.avatarsRoute,
       builder: (context, state) => const FluxerRewardsScreen(avatars: true),
+    ),
+    GoRoute(
+      path: FluxerQuizScreen.route,
+      builder: (context, state) => const FluxerQuizScreen(),
     ),
     // FLUXER: «Temáticas» del menú.
     GoRoute(

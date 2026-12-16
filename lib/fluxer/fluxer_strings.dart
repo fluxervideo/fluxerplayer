@@ -49,6 +49,70 @@ class FluxerStrings {
       );
   String get rewardsView => _t('Ver', 'View');
 
+  // Fluxer Quiz.
+  String get quiz => 'Fluxer Quiz';
+  String get quizFailed => _t('No se ha podido conectar.', 'Could not connect.');
+  String get quizDaily => _t('Reto de hoy', "Today's challenge");
+  String quizDailyHint(int n) => _t(
+        '$n preguntas, las mismas para todos. Solo tienes un intento.',
+        '$n questions, the same for everyone. You only get one try.',
+      );
+  String get quizDailyPlaying => _t('Lo dejaste a medias. La pregunta que tenías delante sigue corriendo.', 'You left it halfway. The question you were on is still running.');
+  String get quizDailyDone => _t('Hecho. Mañana hay otro.', 'Done. There is a new one tomorrow.');
+  String get quizNoDaily => _t('Hoy no hay reto.', 'There is no challenge today.');
+  String get quizPlay => _t('Jugar', 'Play');
+  String get quizResume => _t('Seguir', 'Resume');
+  String get quizFree => _t('Partida libre', 'Free play');
+  String quizFreeHint(int n) => _t('$n preguntas. No cuenta para la clasificación.', '$n questions. It does not count for the ranking.');
+  String get quizNotEnough => _t('Todavía no hay bastantes preguntas así.', 'There are not enough questions like that yet.');
+  String get quizAllCategories => _t('Todo', 'Everything');
+  String get quizAnyDifficulty => _t('Cualquier dificultad', 'Any difficulty');
+  String quizDifficulty(int d) => switch (d) { 1 => _t('Fácil', 'Easy'), 2 => _t('Normal', 'Normal'), _ => _t('Difícil', 'Hard') };
+  String get quizRanking => _t('Clasificación', 'Ranking');
+  String get quizStats => _t('Mis estadísticas', 'My stats');
+  String get quizReleasePicks => _t('Elegir al soltar la cruceta', 'Pick when releasing the arrow');
+  String quizQuestion(int n, int total) => _t('Pregunta $n de $total', 'Question $n of $total');
+  String quizPoints(int n) => _t(n == 1 ? '1 punto' : '$n puntos', n == 1 ? '1 point' : '$n points');
+  String quizStreak(int n) => _t('Racha de $n', 'Streak of $n');
+  String get quizKeysHint => _t('Marca con la cruceta y pulsa OK', 'Choose with the arrows and press OK');
+  String get quizKeysReleaseHint => _t('Marca con la cruceta y suelta para elegir', 'Choose with the arrows and release to pick');
+  String get quizRight => _t('¡Correcto!', 'Correct!');
+  String get quizWrong => _t('Incorrecto', 'Wrong');
+  String get quizTimeUp => _t('Se acabó el tiempo', "Time's up");
+  String get quizNext => _t('Siguiente', 'Next');
+  String get quizSeeResult => _t('Ver resultado', 'See result');
+  String get quizLeaveTitle => _t('¿Salir de la partida?', 'Leave the game?');
+  String quizLeaveDaily({required bool running}) => [
+        if (running) _t('El tiempo de esta pregunta sigue corriendo.', 'The clock for this question keeps running.'),
+        _t('Puedes seguir el reto hasta medianoche.', 'You can resume the challenge until midnight.'),
+      ].join(' ');
+  String get quizLeaveFree => _t('Esta partida se pierde.', 'This game will be lost.');
+  String get quizLeave => _t('Salir', 'Leave');
+  String get quizKeepPlaying => _t('Seguir jugando', 'Keep playing');
+  String get quizResult => _t('Resultado', 'Result');
+  String quizHits(int n, int total) => _t('$n de $total aciertos', '$n of $total correct');
+  String get quizBestStreak => _t('Mejor racha', 'Best streak');
+  String get quizWon => _t('Has conseguido', 'You have earned');
+  String get quizAgain => _t('Otra partida', 'Play again');
+  String get quizBack => _t('Volver', 'Back');
+  String get quizWeek => _t('Semana', 'Week');
+  String get quizMonth => _t('Mes', 'Month');
+  String get quizAllTime => _t('Siempre', 'All time');
+  String get quizNoRanking => _t('Todavía no hay nadie.', 'Nobody here yet.');
+  String get quizNotListed => _t('No sales aquí: elige tu nombre para aparecer.', 'You are not listed: choose a name to appear.');
+  String get quizName => _t('Nombre en la clasificación', 'Name in the ranking');
+  String get quizNameHint => _t('Lo verán los demás clientes. Puedes no salir y jugar igual.', 'Other customers will see it. You can play without appearing.');
+  String get quizNameSave => _t('Salir con este nombre', 'Appear with this name');
+  String get quizNameHide => _t('No salir', 'Do not appear');
+  String get quizNameNone => _t('No sales en la clasificación', 'You are not in the ranking');
+  String quizNameIs(String name) => _t('Sales como «$name»', 'You appear as "$name"');
+  String get quizGames => _t('Partidas', 'Games');
+  String get quizDailies => _t('Retos diarios', 'Daily challenges');
+  String get quizPerfect => _t('Sin fallos', 'Perfect');
+  String get quizBestScore => _t('Mejor puntuación', 'Best score');
+  String get quizCorrect => _t('Aciertos', 'Correct answers');
+  String get quizAverage => _t('Media al acertar', 'Average when correct');
+
   // Asistente del principio y Ajustes → FluxerPlayer.
   String get fluxerPlayerSettingsSubtitle => _t('Modo Gaming, banners y asistente inicial', 'Gaming mode, banners and setup assistant');
   String get setupTitle => _t('Pon FluxerPlayer a tu gusto', 'Make FluxerPlayer yours');
