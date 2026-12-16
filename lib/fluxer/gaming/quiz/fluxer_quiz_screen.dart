@@ -314,6 +314,7 @@ class _NameDialogState extends State<_NameDialog> {
           FluxerWizardButton(
             label: s.quizNameSave,
             filled: true,
+            expand: true,
             autofocus: !_editing,
             onPressed: _busy ? null : () => unawaited(_save(public: true)),
           ),
