@@ -1955,7 +1955,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   Widget _fluxerGamingMenu({required List<AggregatedLibrary> navLibraries}) {
     final l10n = AppLocalizations.of(context);
     final sync = GetIt.instance<PluginSyncService>();
-    final color = FluxerGamingMenu.iconColor;
+    final color = _showLabels ? FluxerGamingMenu.iconColor : FluxerGamingMenu.closedColor(false);
 
     void open(String route) {
       _onNavigate();

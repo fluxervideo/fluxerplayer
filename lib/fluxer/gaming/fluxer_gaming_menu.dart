@@ -59,6 +59,9 @@ class FluxerGamingMenu extends StatefulWidget {
   /// El color de los iconos, el mismo para todos salvo logros y quiz.
   static Color get iconColor => Color.lerp(Colors.white, AppColorScheme.accent, 0.3)!;
 
+  /// Con la barra cerrada, los iconos normales: blancos, y más claro el de la pantalla abierta.
+  static Color closedColor(bool active) => Colors.white.withValues(alpha: active ? 1 : 0.7);
+
   /// Con la barra cerrada solo salen los iconos, en el mismo sitio.
   final bool showLabels;
 
@@ -515,7 +518,11 @@ class _MenuRow extends StatelessWidget {
     onUp: onUp,
     builder: (context, focused, lit) {
       final white = focused && PlatformDetection.isTV;
-      final color = white ? Colors.black : iconColor ?? FluxerGamingMenu.iconColor;
+      final color = white
+          ? Colors.black
+          : showLabel
+          ? iconColor ?? FluxerGamingMenu.iconColor
+          : FluxerGamingMenu.closedColor(active);
       return Container(
         height: _desktop ? 42 : 40,
         margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -523,6 +530,8 @@ class _MenuRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: white
               ? Colors.white
+              : !showLabel
+              ? Colors.white.withValues(alpha: lit ? 0.1 : 0)
               : lit
               ? AppColorScheme.accent.withValues(alpha: 0.22)
               : active
@@ -606,6 +615,8 @@ class _MenuButton extends StatelessWidget {
       final strong = primary && active;
       final fg = white
           ? Colors.black
+          : !showLabel
+          ? FluxerGamingMenu.closedColor(active)
           : strong
           ? AppColorScheme.onAccent
           : Colors.white;
@@ -614,8 +625,12 @@ class _MenuButton extends StatelessWidget {
         margin: EdgeInsets.fromLTRB(startMargin ?? 10, 4, endMargin ?? 10, 4),
         padding: const EdgeInsets.only(left: _iconLeft - 10, right: 8),
         decoration: BoxDecoration(
-          color: white ? Colors.white : null,
-          gradient: white
+          color: white
+              ? Colors.white
+              : showLabel
+              ? null
+              : Colors.white.withValues(alpha: lit ? 0.1 : 0),
+          gradient: white || !showLabel
               ? null
               : LinearGradient(
                   begin: Alignment.topCenter,
@@ -631,6 +646,8 @@ class _MenuButton extends StatelessWidget {
           border: Border.all(
             color: white
                 ? Colors.white
+                : !showLabel
+                ? Colors.transparent
                 : active || lit
                 ? Color.lerp(accent, Colors.white, 0.45)!
                 : Colors.white.withValues(alpha: 0.14),
@@ -642,7 +659,7 @@ class _MenuButton extends StatelessWidget {
               Icon(icon, size: primary ? 24 : 21, color: fg)
             else
               // Cerrada no cabe más que el icono.
-              Expanded(child: Align(alignment: Alignment.centerLeft, child: Icon(icon, size: primary ? 24 : 21, color: fg))),
+              Expanded(child: Align(alignment: Alignment.centerLeft, child: Icon(icon, size: _iconSize, color: fg))),
             if (showLabel) ...[SizedBox(width: primary ? 12 : 8), Expanded(child: _label(label, fg, weight: FontWeight.w600))],
           ],
         ),
@@ -660,7 +677,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = FluxerGamingMenu.iconColor;
+    final color = showLabel ? FluxerGamingMenu.iconColor : Colors.white.withValues(alpha: 0.6);
     final title = this.title;
     return Container(
       height: title == null ? 17 : 30,
