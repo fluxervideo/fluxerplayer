@@ -181,8 +181,9 @@ List<AggregatedItem> normalizeLatestMediaItems(
 /// they were.
 Future<List<AggregatedItem>> withSeriesDetails(
   List<AggregatedItem> cards,
-  ItemsApi? Function(String serverId) itemsApiFor,
-) async {
+  ItemsApi? Function(String serverId) itemsApiFor, {
+  bool fluxerPath = false, // FLUXER: con la carpeta de la serie
+}) async {
   // A card built from an episode or season keeps that item's SeriesId, while
   // a show the server sent as a series already has its own counts.
   final idsByServer = <String, List<String>>{};
@@ -195,7 +196,7 @@ Future<List<AggregatedItem>> withSeriesDetails(
   await Future.wait([
     for (final MapEntry(key: serverId, value: ids) in idsByServer.entries)
       if (itemsApiFor(serverId) case final api?)
-        _seriesDetails(api, ids).then((found) {
+        _seriesDetails(api, ids, fluxerPath).then((found) {
           for (final MapEntry(:key, :value) in found.entries) {
             details['$serverId|$key'] = value;
           }
@@ -220,10 +221,11 @@ Future<List<AggregatedItem>> withSeriesDetails(
 Future<Map<String, Map<String, dynamic>>> _seriesDetails(
   ItemsApi api,
   List<String> ids,
+  bool fluxerPath, // FLUXER:
 ) async {
   try {
     final response = await api
-        .getItems(ids: ids, fields: 'UserData,ProviderIds')
+        .getItems(ids: ids, fields: fluxerPath ? 'UserData,ProviderIds,Path' : 'UserData,ProviderIds') // FLUXER:
         .timeout(const Duration(seconds: 6));
     return {
       for (final item in response['Items'] as List? ?? const [])
@@ -233,6 +235,7 @@ Future<Map<String, Map<String, dynamic>>> _seriesDetails(
               'UserData': Map<String, dynamic>.from(data),
             if (item['ProviderIds'] case final Map ids when ids.isNotEmpty)
               'ProviderIds': Map<String, dynamic>.from(ids),
+            if (fluxerPath && item['Path'] is String) 'Path': item['Path'], // FLUXER:
           },
     }..removeWhere((_, found) => found.isEmpty);
   } catch (_) {

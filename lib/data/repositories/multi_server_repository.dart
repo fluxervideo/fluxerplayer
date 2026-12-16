@@ -1506,6 +1506,7 @@ class MultiServerRepository {
     required bool hideWatched,
     required ItemsApi? Function(String serverId) itemsApiFor,
     required bool widen,
+    bool fluxerPath = false, // FLUXER:
   }) => withSeriesDetails(
     normalizeLatestMediaItems(
       items,
@@ -1514,6 +1515,7 @@ class MultiServerRepository {
       hideWatched: hideWatched,
     ),
     itemsApiFor,
+    fluxerPath: fluxerPath, // FLUXER:
   );
 
   /// [items] without other servers' copies of titles played on the signed-in
@@ -1791,7 +1793,7 @@ class MultiServerRepository {
     final rows = <HomeRow>[];
     for (final MapEntry(key: key, value: group) in groups.entries) {
       final single = group.lists.length == 1;
-      final items = await _recentCards(
+      final cards = await _recentCards(
         _withoutPlayedOnHome(
           single
               ? group.lists.first.items
@@ -1801,8 +1803,12 @@ class MultiServerRepository {
         collectionType: group.type,
         hideWatched: hideWatched,
         itemsApiFor: _itemsApiAmong(sessions),
-        widen: false,
+        widen: !single,
+        fluxerPath: !single,
       );
+      // Otra vez con las tarjetas hechas: dos episodios distintos de una serie
+      // en dos servidores son la misma tarjeta.
+      final items = single ? cards : FluxerSameFile.fold(cards).take(_defaultLimit).toList();
       if (items.isEmpty) continue;
       final first = group.lists.first;
       // La de un solo servidor, como Moonfin (con su id carga más al llegar

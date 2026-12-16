@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:moonfin/data/models/aggregated_item.dart';
+import 'package:moonfin/data/utils/merged_copies.dart';
 import 'package:moonfin/fluxer/hub/fluxer_same_file.dart';
 import 'package:moonfin/fluxer/hub/fluxer_twins.dart';
 
@@ -54,6 +56,38 @@ void main() {
       ]),
       [1],
     );
+  });
+
+  test('el mismo archivo en dos acompañantes, una vez', () {
+    // Con la copia del servidor de la cuenta y sin ella.
+    expect(kept([movie(net), movie(companion), movie(companion)]), [1]);
+    expect(kept([null, movie(companion, 20000000), movie('/otro/4k/2011/Uno/Uno.mkv', 20000000)]), [0, 1]);
+    Map<String, dynamic> series(String path) => {'Type': 'Series', 'Path': path};
+    expect(
+      kept([series('/red/series/1974/Heidi'), series('/media/series/1974/Heidi'), series('/media/series/1974/Heidi')]),
+      [1],
+    );
+    expect(kept([null, series('/media/series/1974/Heidi'), series('/media/series/1976/Marco')]), [0, 1, 2]);
+  });
+
+  test('otra calidad en otro acompañante se queda', () {
+    expect(kept([null, movie(companion, 20000000), movie(other, 5000000)]), [0, 1, 2]);
+  });
+
+  test('las copias distintas de un título, en una tarjeta', () {
+    AggregatedItem card(String id, String server, String tmdb) => AggregatedItem(
+          id: id,
+          serverId: server,
+          rawData: {'Id': id, 'Type': 'Series', 'Path': '/$server/$id', 'ProviderIds': {'Tmdb': tmdb}},
+        );
+    final folded = FluxerSameFile.fold([
+      card('a', 'uno', '1'),
+      card('b', 'dos', '1'),
+      card('c', 'uno', '1'), // la misma serie en otro idioma: aparte
+      card('d', 'dos', '2'),
+    ]);
+    expect(folded.map((item) => item.id), ['a', 'c', 'd']);
+    expect(serverCountOf(folded.first), 2);
   });
 
   test('la copia que se reproduce', () {

@@ -106,7 +106,11 @@ class FluxerHomeLayout {
             'list' => await _listItems(client, (query['list'] ?? '').toString()),
             _ => await _platformItems(client, skip: seenNames),
           };
-          if ((row['Items'] as List).isNotEmpty) result.add((session.server.id, row));
+          final items = (row['Items'] as List).whereType<Map>();
+          if (items.isEmpty) continue;
+          result.add((session.server.id, row));
+          // Lo de este acompañante tampoco se repite en el siguiente.
+          seenNames.addAll(items.map((it) => (it['Name'] as String? ?? '').trim().toLowerCase()));
         } catch (_) {
           // Un acompañante caído no rompe la fila: sale lo de los demás.
         }
