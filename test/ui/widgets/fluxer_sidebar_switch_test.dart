@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -12,6 +16,8 @@ import 'package:moonfin/data/repositories/user_views_repository.dart';
 import 'package:moonfin/data/services/media_server_client_factory.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_rewards.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_rewards_screen.dart';
 import 'package:moonfin/fluxer/widgets/fluxer_sidebar_switch.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/seerr_preferences.dart';
@@ -157,4 +163,101 @@ void main() {
       expect(focused(), 'LeftSidebarFluxerMovies');
     }, variant: TargetPlatformVariant.only(layout == InterfaceLayout.tv ? TargetPlatform.android : TargetPlatform.linux));
   }
+
+  for (final (layout, size) in [(InterfaceLayout.tv, const Size(960, 540)), (InterfaceLayout.phone, const Size(390, 844))]) {
+    testWidgets('logros y avatares: se ven, y cada uno se abre (${layout.name})', (tester) async {
+      PlatformDetection.setInterfaceLayout(layout);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final fetch = FluxerRewards.fetch;
+      addTearDown(() => FluxerRewards.fetch = fetch);
+      FluxerRewards.fetch = () async => _rewards;
+      final shots = Platform.environment['FLUXER_SHOTS'];
+      if (shots != null) {
+        await tester.runAsync(() async {
+          for (final (family, path) in [
+            ('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
+            ('MaterialIcons', '/home/devilgaia/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+          ]) {
+            await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())))).load();
+          }
+        });
+      }
+      final boundary = GlobalKey();
+      Future<void> shot(String name) async {
+        if (shots == null) return;
+        await tester.runAsync(() async {
+          final image = await (boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('$shots/${name}_${layout.name}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
+      }
+
+      for (final avatars in [false, true]) {
+        final router = GoRouter(routes: [GoRoute(path: '/', builder: (_, _) => FluxerRewardsScreen(avatars: avatars))]);
+        await tester.pumpWidget(RepaintBoundary(
+          key: boundary,
+          child: MaterialApp.router(
+            key: ValueKey(avatars),
+            theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Roboto'),
+            locale: const Locale('es'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: router,
+          ),
+        ));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        final name = avatars ? 'avatars' : 'achievements';
+        await shot(name);
+        if (layout == InterfaceLayout.tv) {
+          // Con el mando: el foco empieza en el primero.
+          if (avatars) await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+          await tester.pump(const Duration(milliseconds: 300));
+          await shot('${name}_focus');
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        } else {
+          await tester.tap(find.text(avatars ? 'Cazador' : 'Primera película').first);
+        }
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text(avatars ? 'Ve 3 películas de la saga' : 'Llevar el título «Novato»'), findsOneWidget);
+        await shot('${name}_open');
+        if (layout == InterfaceLayout.tv && avatars) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        } else {
+          await tester.tap(find.text('Cerrar'));
+        }
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Cerrar'), findsNothing);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
 }
+
+final _rewards = <String, dynamic>{
+  'syncing': false,
+  'equipped': {'avatar_id': 1, 'title_id': null, 'title': null, 'badges': <Object>[]},
+  'rarities': [{'key': 'gold', 'frame_url': null}],
+  'groups': [{'id': 1, 'name': 'Películas'}],
+  'achievements': [
+    {'id': 1, 'group_id': 1, 'rarity': 'bronze', 'name': 'Primera película', 'description': 'Ve una película', 'title': 'Novato', 'owned': true},
+    {'id': 2, 'group_id': 1, 'rarity': 'gold', 'name': 'Maratón de medianoche', 'description': 'Ve cien películas', 'owned': false, 'progress': {'current': 37, 'target': 100}},
+    {'id': 3, 'group_id': null, 'secret': true, 'owned': false},
+  ],
+  'packs': [
+    {
+      'name': 'Básicos',
+      'description': 'Los de empezar',
+      'avatars': [
+        {'id': 1, 'name': 'Luna', 'owned': true, 'image_url': ''},
+        {'id': 2, 'name': 'Cazador', 'how': 'Ve 3 películas de la saga', 'owned': false, 'image_url': '', 'progress': {'current': 1, 'target': 3}},
+        {'id': 3, 'name': 'Robot', 'owned': true, 'new': true, 'image_url': ''},
+      ],
+    },
+  ],
+};

@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../auth/repositories/session_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../preference/media_bar_style.dart';
 import '../../preference/preference_constants.dart';
@@ -119,6 +120,12 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
       _Step.updates,
     ];
     unawaited(SetupPreviewData.ensureLoaded());
+    // Los vídeos del salvapantallas, por si aún no han llegado del Hub.
+    if (GetIt.instance.isRegistered<SessionRepository>()) {
+      unawaited(FluxerScreensaverVideos.refresh().then((_) {
+        if (mounted) setState(() {});
+      }, onError: (_) {}));
+    }
   }
 
   @override
@@ -227,7 +234,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     final s = FluxerStrings.of(context);
     final l10n = AppLocalizations.of(context);
     if (_step == _Step.theme) {
-      return FluxerThemePickerScreen(onDone: () => unawaited(_next()), onBack: _back);
+      return FluxerThemePickerScreen(step: s.setupStepOf(_index, _steps.length - 1), onDone: () => unawaited(_next()), onBack: _back);
     }
     final body = switch (_step) {
       _Step.intro => _intro(s),
@@ -352,7 +359,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
             Center(
               child: ConstrainedBox(
                 // Que quepa entero, con la posición del menú debajo.
-                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).height * 1.5),
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).height * (PlatformDetection.isTV ? 1 : 1.15)),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 24,
@@ -413,9 +420,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         },
         selected: _effect,
         onPick: (value) => _effect = value,
-        preview: (effect) => AspectRatio(
-          aspectRatio: setupPreviewSize().aspectRatio,
-          child: Stack(
+        preview: (effect) => Stack(
             fit: StackFit.expand,
             children: [
               settingsHomePreview(),
@@ -435,7 +440,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
               ),
             ],
           ),
-        ),
       );
 
   /// Las opciones en una lista y, al lado (en el móvil, encima), cómo queda la
@@ -468,7 +472,10 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     final shown = ExcludeSemantics(
       child: ExcludeFocus(
         child: IgnorePointer(
-          child: ClipRRect(borderRadius: BorderRadius.circular(14), child: preview(_peek ?? selected)),
+          child: AspectRatio(
+            aspectRatio: setupPreviewSize().aspectRatio,
+            child: SetupPreview(child: preview(_peek ?? selected)),
+          ),
         ),
       ),
     );

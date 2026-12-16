@@ -119,9 +119,11 @@ void main() {
       Future<void> shot() => _shot(tester, '${layout.name}_${step++}');
       await shot();
       await tap('Empezar');
+      expect(find.text('Posición del menú'), findsOneWidget);
       await shot();
       await tester.ensureVisible(find.text('Modo Gaming'));
       await tap('Modo Gaming');
+      if (layout != InterfaceLayout.phone) expect(find.text('Posición del menú'), findsNothing);
       await tap('Continuar');
       expect(prefs.get(FluxerGaming.preference), isTrue);
       await shot();

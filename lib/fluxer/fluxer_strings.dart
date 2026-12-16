@@ -22,8 +22,8 @@ class FluxerStrings {
   String get avatars => _t('Avatares', 'Avatars');
   String get gamingMode => _t('Modo Gaming', 'Gaming mode');
   String get gamingModeHint => _t(
-        'Gana logros y avatares con lo que ves. El menú va siempre a la izquierda.',
-        'Earn achievements and avatars with what you watch. The menu always stays on the left.',
+        'Logros y avatares con lo que ves. Menú siempre a la izquierda.',
+        'Achievements and avatars as you watch. Menu always on the left.',
       );
   String get classicMode => _t('Modo clásico', 'Classic mode');
   String get classicModeHint => _t('Solo películas y series, con el menú donde quieras.', 'Just movies and series, with the menu wherever you like.');

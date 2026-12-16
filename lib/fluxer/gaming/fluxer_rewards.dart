@@ -134,10 +134,13 @@ class FluxerRewards {
     equipped.value = {...equipped.value, owner: FluxerEquipped(map)};
   }
 
+  @visibleForTesting
+  static Future<Map<String, dynamic>?> Function() fetch = () => FluxerHubClient.instance.rewards();
+
   /// Null sin conexión o sin vincular.
   static Future<FluxerRewardsData?> load() async {
     final owner = FluxerHubClient.activeOwner;
-    final json = await FluxerHubClient.instance.rewards();
+    final json = await fetch();
     if (json == null) return null;
     remember(owner, json['equipped']);
     return FluxerRewardsData(json);

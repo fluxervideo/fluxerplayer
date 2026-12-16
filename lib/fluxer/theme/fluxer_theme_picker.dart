@@ -38,7 +38,10 @@ String fluxerThemeName(AppLocalizations l10n, ThemeSpec spec) => switch (spec.id
     };
 
 class FluxerThemePickerScreen extends StatefulWidget {
-  const FluxerThemePickerScreen({super.key, this.onDone, this.onBack});
+  const FluxerThemePickerScreen({super.key, this.step, this.onDone, this.onBack});
+
+  /// «Paso 2 de 6», en el asistente.
+  final String? step;
 
   /// En el asistente: seguir (con el tema ya puesto, si se ha elegido) y
   /// volver al paso anterior. Sin ellos, al salir se va al inicio.
@@ -183,6 +186,8 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (widget.step case final step?)
+                  Text(step, style: TextStyle(color: AppColorScheme.accent, fontSize: 13, fontWeight: FontWeight.w700)),
                 Text(
                   s.pickThemeTitle,
                   style: TextStyle(color: AppColorScheme.onBackground, fontSize: wide ? 30 : 24, fontWeight: FontWeight.w800),

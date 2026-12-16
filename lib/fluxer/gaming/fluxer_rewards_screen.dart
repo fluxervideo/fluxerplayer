@@ -436,12 +436,20 @@ class _Progress extends StatelessWidget {
   }
 }
 
+/// A gris sin tocar lo transparente.
+const _grey = ColorFilter.matrix([
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0, 0, 0, 1, 0,
+]);
+
 /// Sin conseguir, en gris.
 Widget _faded(FluxerRewardState state, Widget child) => state.owned
     ? child
     : Opacity(
         opacity: 0.45,
-        child: ColorFiltered(colorFilter: const ColorFilter.mode(Colors.grey, BlendMode.saturation), child: child),
+        child: ColorFiltered(colorFilter: _grey, child: child),
       );
 
 class _Avatar extends StatelessWidget {
@@ -449,6 +457,9 @@ class _Avatar extends StatelessWidget {
 
   final FluxerRewardAvatar avatar;
   final double size;
+
+  Widget get _placeholder =>
+      ColoredBox(color: AppColorScheme.surfaceVariant, child: Icon(Icons.person, size: size * 0.5, color: Colors.white54));
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
@@ -459,11 +470,9 @@ class _Avatar extends StatelessWidget {
             ClipOval(
               child: _faded(
                 avatar,
-                OfflineAwareImage(
-                  imageUrl: avatar.imageUrl,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, _, _) => ColoredBox(color: AppColorScheme.surfaceVariant, child: const Icon(Icons.person, color: Colors.white54)),
-                ),
+                avatar.imageUrl.isEmpty
+                    ? _placeholder
+                    : OfflineAwareImage(imageUrl: avatar.imageUrl, fit: BoxFit.cover, errorWidget: (_, _, _) => _placeholder),
               ),
             ),
             if (!avatar.owned) const Center(child: Icon(Icons.lock_rounded, color: Colors.white, size: 28, shadows: [Shadow(blurRadius: 8)])),
