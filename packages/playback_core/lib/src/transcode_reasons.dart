@@ -94,6 +94,17 @@ List<String> mergeTranscodeReasons({
   return reasons;
 }
 
+/// Whether the server turned [resolution] down over the kind of video it is,
+/// its codec, profile or bit depth, so this device has no decoder for it.
+bool videoNeedsSoftwareDecoding(StreamResolutionResult resolution) =>
+    resolution.transcodingReasons.any(
+      (reason) => const {
+        'videocodecnotsupported',
+        'videoprofilenotsupported',
+        'videobitdepthnotsupported',
+      }.contains(reason.toLowerCase()),
+    );
+
 List<Map<String, dynamic>> _subtitleProfiles(
   Map<String, dynamic>? deviceProfile,
 ) {

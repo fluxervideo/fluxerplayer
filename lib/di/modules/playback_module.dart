@@ -630,6 +630,14 @@ void registerPlaybackModule() {
     if (currentBackend is MediaKitPlayerBackend) return currentBackend;
     return _getIt<MediaKitPlayerBackend>();
   });
+  // On phones and tablets mpv decodes in software what the device's own
+  // decoders can't. Televisions are left out: most are too slow for it.
+  manager.setUndecodableVideoFallback((resolution, currentBackend) {
+    if (!PlatformDetection.isAndroid || PlatformDetection.isTV) return null;
+    if (currentBackend is! Media3PlayerBackend) return null;
+    if (!videoNeedsSoftwareDecoding(resolution)) return null;
+    return _getIt<MediaKitPlayerBackend>();
+  });
   manager.setTranscodeSelector(
     (resolution) => dolbyVisionTranscodeReason(resolution, prefs),
   );

@@ -181,6 +181,16 @@ class PlaybackManager implements AudioOwnable {
     PlayerBackend currentBackend,
   )?
   _backendSelector;
+  /// The player to use instead when this device can't decode a title's video,
+  /// or null to leave things as they are.
+  PlayerBackend? Function(
+    StreamResolutionResult resolution,
+    PlayerBackend currentBackend,
+  )?
+  _undecodableVideoFallback;
+  /// The player [_undecodableVideoFallback] stood in for, put back when the
+  /// next title starts.
+  PlayerBackend? _backendBeforeFallback;
   /// Returns the reason this client refused direct play, or null to let
   /// the resolution stand. A reason is needed because a client-side
   /// refusal leaves the server's transcodingReasons empty, so a report
@@ -1422,6 +1432,16 @@ class PlaybackManager implements AudioOwnable {
     selector,
   ) {
     _backendSelector = selector;
+  }
+
+  void setUndecodableVideoFallback(
+    PlayerBackend? Function(
+      StreamResolutionResult resolution,
+      PlayerBackend currentBackend,
+    )?
+    fallback,
+  ) {
+    _undecodableVideoFallback = fallback;
   }
 
   PlaybackArbiter? _arbiter;
@@ -3363,6 +3383,17 @@ class PlaybackManager implements AudioOwnable {
       return;
     }
 
+    // The stand-in player was for one title. It goes back before the profile is
+    // built, or the next title would be resolved for one player and opened in
+    // the other.
+    final beforeFallback = _backendBeforeFallback;
+    if (beforeFallback != null &&
+        (!reopening || !_backendSelectionLockedForSession)) {
+      _backendBeforeFallback = null;
+      _resetBackendSelectionLock();
+      setBackend(beforeFallback, disposePrevious: false);
+    }
+
     final lockedBackend = _sessionLockedBackend;
     if (_backendSelectionLockedForSession &&
         lockedBackend != null &&
@@ -3420,22 +3451,27 @@ class PlaybackManager implements AudioOwnable {
         : null;
 
     final forceTranscode = !enableDirectPlay && !enableDirectStream;
-    final profile = _backend!.getDeviceProfile(
-      useProgressiveTranscode: forceTranscode,
-    );
-    stripVetoedAudioCodecs(profile, _vetoedAudioCodecs);
-    if (withholdExternalPgs) {
-      withholdExternalPgsSubtitles(profile);
+    Map<String, dynamic> buildProfile() {
+      final profile = _backend!.getDeviceProfile(
+        useProgressiveTranscode: forceTranscode,
+      );
+      stripVetoedAudioCodecs(profile, _vetoedAudioCodecs);
+      if (withholdExternalPgs) {
+        withholdExternalPgsSubtitles(profile);
+      }
+      if (deinterlaceLiveTvOnServer && _isLiveTvItem(item)) {
+        profile['CodecProfiles'] = [
+          ...?profile['CodecProfiles'] as List?,
+          ...deinterlaceCodecProfiles(),
+        ];
+      }
+      if (_maxBitrateOverrideMbps != null) {
+        profile['MaxStreamingBitrate'] = _maxBitrateOverrideMbps! * 1000000;
+      }
+      return profile;
     }
-    if (deinterlaceLiveTvOnServer && _isLiveTvItem(item)) {
-      profile['CodecProfiles'] = [
-        ...?profile['CodecProfiles'] as List?,
-        ...deinterlaceCodecProfiles(),
-      ];
-    }
-    if (_maxBitrateOverrideMbps != null) {
-      profile['MaxStreamingBitrate'] = _maxBitrateOverrideMbps! * 1000000;
-    }
+
+    var profile = buildProfile();
     var maxBitrate = profile['MaxStreamingBitrate'] as int?;
     final autoBitrate = maxBitrate == null && autoBitrateProvider != null;
     int? measuredBitrate;
@@ -3611,6 +3647,34 @@ class PlaybackManager implements AudioOwnable {
       return;
     }
     autoPlay = autoPlayIntent?.call() ?? autoPlay;
+
+    // A video this device has no decoder for comes back as the same video in
+    // HLS, which fails just the same. Another player that can decode it gets
+    // the title instead, asked for again with what that player supports.
+    if (enableDirectPlay && resolution.liveStreamId == null) {
+      final current = _backend!;
+      final fallback = _undecodableVideoFallback?.call(resolution, current);
+      if (fallback != null && !identical(fallback, current)) {
+        _diagnosticLogger?.call(
+          'This device cannot decode the video '
+          '(${resolution.transcodingReasons.join(', ')}), '
+          'playing it with ${_traceBackendName(fallback)}',
+        );
+        _backendBeforeFallback = current;
+        setBackend(fallback, disposePrevious: false);
+        _sessionLockedBackend = fallback;
+        _backendSelectionLockedForSession = true;
+        profile = buildProfile();
+        if (maxBitrate != null) profile['MaxStreamingBitrate'] = maxBitrate;
+        final again = await resolveAgain(maxBitrate);
+        if (again == null) return;
+        resolution = again;
+        if (sessionToken != _playbackSessionToken) {
+          _cleanupPreemptedSession(item, resolution, startPosition);
+          return;
+        }
+      }
+    }
 
     // Unless the request names the source as well, the server judges the
     // audio by its own default track whatever track was asked for, and with
