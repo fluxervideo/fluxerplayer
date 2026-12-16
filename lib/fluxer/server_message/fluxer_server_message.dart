@@ -53,7 +53,7 @@ bool showFluxerServerMessage({
 }
 
 /// Hay un reproductor en pantalla (vídeo, tele en directo, tráiler, juego…).
-bool _playerOnScreen() {
+bool fluxerPlayerOnScreen() {
   if (PlayerRouteObserver.instance.isPlayerActive.value) return true;
   final config = appRouter.routerDelegate.currentConfiguration;
   return Destinations.isPlayerRoute(config.uri.path) ||
@@ -62,10 +62,10 @@ bool _playerOnScreen() {
 
 /// Espera a que no haya reproductor, y unos segundos más para que la
 /// tarjeta no salga justo al cerrar el vídeo.
-Future<void> _waitForNoPlayer() async {
-  while (_playerOnScreen()) {
+Future<void> fluxerWaitForNoPlayer() async {
+  while (fluxerPlayerOnScreen()) {
     await Future<void>.delayed(const Duration(seconds: 2));
-    if (!_playerOnScreen()) await Future<void>.delayed(const Duration(seconds: 3));
+    if (!fluxerPlayerOnScreen()) await Future<void>.delayed(const Duration(seconds: 3));
   }
 }
 
@@ -80,8 +80,8 @@ Future<bool>? showFluxerCard({
   IconData icon = Icons.campaign_outlined,
   bool replaceCurrent = false,
 }) {
-  if (_playerOnScreen()) {
-    return _waitForNoPlayer().then((_) =>
+  if (fluxerPlayerOnScreen()) {
+    return fluxerWaitForNoPlayer().then((_) =>
         showFluxerCard(
           title: title,
           text: text,

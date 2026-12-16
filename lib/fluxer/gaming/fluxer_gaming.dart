@@ -17,6 +17,9 @@ abstract final class FluxerGaming {
   /// asistente). Se cambia al empezar y en Ajustes → FluxerPlayer.
   static final preference = Preference<bool>(key: 'fluxer_gaming_mode', defaultValue: true);
 
+  /// Con un vídeo puesto, el aviso de recompensas espera a que se cierre.
+  static final quietInVideo = Preference<bool>(key: 'fluxer_rewards_quiet_in_video', defaultValue: false);
+
   @visibleForTesting
   static bool available = FluxerFeatures.gaming;
 

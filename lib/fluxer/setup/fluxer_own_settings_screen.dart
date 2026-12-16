@@ -33,6 +33,13 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                   subtitle: s.gamingModeHint,
                   icon: Icons.emoji_events_rounded,
                 ),
+              if (FluxerGaming.offered)
+                SwitchPreferenceTile(
+                  preference: FluxerGaming.quietInVideo,
+                  title: s.rewardsQuiet,
+                  subtitle: s.rewardsQuietHint,
+                  icon: Icons.notifications_off_outlined,
+                ),
               SwitchPreferenceTile(
                 preference: FluxerBanners.preference,
                 title: s.banners,

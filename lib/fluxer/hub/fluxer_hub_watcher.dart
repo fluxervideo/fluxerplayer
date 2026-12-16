@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../auth/repositories/session_repository.dart';
+import '../../preference/user_preferences.dart';
 import '../../ui/navigation/app_router.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
@@ -33,6 +34,7 @@ class FluxerHubWatcher {
 
   static Timer? _timer;
   static bool _running = false;
+  static int _waitingRewards = 0;
 
   /// Arranca la vigilancia (una sola vez).
   static void start() {
@@ -160,7 +162,21 @@ class FluxerHubWatcher {
       (await SharedPreferences.getInstance()).setInt('$_rewardsToldKey$owner', 0);
 
   /// Pequeño y arriba a la derecha, como los mensajes: no quita el foco.
+  /// Con [FluxerGaming.quietInVideo], las de durante un vídeo salen juntas al cerrarlo.
   static void _tellRewards(int count) {
+    if (_waitingRewards > 0) {
+      _waitingRewards += count;
+      return;
+    }
+    if (GetIt.instance<UserPreferences>().get(FluxerGaming.quietInVideo) && fluxerPlayerOnScreen()) {
+      _waitingRewards = count;
+      unawaited(fluxerWaitForNoPlayer().then((_) {
+        final waited = _waitingRewards;
+        _waitingRewards = 0;
+        _tellRewards(waited);
+      }));
+      return;
+    }
     final context = appRouter.routerDelegate.navigatorKey.currentContext;
     if (context == null || !context.mounted) return;
     final s = FluxerStrings.of(context);

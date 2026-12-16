@@ -63,6 +63,9 @@ class FluxerStrings {
         n == 1 ? 'You have earned a reward.' : 'You have earned $n rewards.',
       );
 
+  String get rewardsQuiet => _t('Ocultar avisos de logros durante un vídeo', 'Hide achievement pop-ups during a video');
+  String get rewardsQuietHint => _t('Salen al cerrar el vídeo.', 'They show once you close the video.');
+
   // Fluxer Quiz.
   String get quiz => 'Fluxer Quiz';
   String get quizFailed => _t('No se ha podido conectar.', 'Could not connect.');
