@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0-beta.4 — Menú nuevo y plataformas
+
+- Menú lateral nuevo en el modo Gaming, más claro y con submenús.
+- Cada plataforma tiene su propia pantalla.
+- En los grupos de avatares se ve si quedan avatares ocultos por descubrir.
+- Fluxer Quiz te propone tu nombre para la clasificación, y puedes cambiarlo.
+- Mejoras de Moonfin y arreglos.
+
 ## 1.9.0-beta.3 — Avatares y logros al momento
 
 - Pantalla nueva «Mis avatares» y logros más claros.
