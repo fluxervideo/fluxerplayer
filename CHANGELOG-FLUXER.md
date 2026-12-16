@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0-beta.2 — Fluxer Quiz
+
+- Fluxer Quiz, en el modo Gaming: un reto al día igual para todos, partidas libres por categoría y dificultad, clasificación y estadísticas. Se irá activando poco a poco.
+- Los logros se ven mejor, y elegir qué medallas salen junto a tu nombre es más claro.
+
 ## 1.9.0-beta.1 — Modo Gaming y asistente inicial
 
 - Modo Gaming, opcional: gana logros y avatares con lo que ves, y ponte un avatar, un título y tus trofeos junto a tu nombre.
