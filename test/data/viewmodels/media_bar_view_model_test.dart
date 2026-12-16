@@ -152,6 +152,21 @@ void main() {
     viewModel.dispose();
   });
 
+  // FLUXER:
+  test('las tendencias se recargan al abrir los ajustes, no antes de tiempo', () async {
+    when(() => repository.fluxerTrendingItems()).thenAnswer((_) async => const [fresh]);
+    final viewModel = create();
+    unawaited(viewModel.load());
+    loads.single.complete(const MediaBarReady([cached]));
+    await pumpEventQueue();
+
+    await viewModel.fluxerRefreshIfStale(minAge: const Duration(minutes: 1));
+    expect(viewModel.items.single.itemId, 'cached');
+    await viewModel.fluxerRefreshIfStale(minAge: Duration.zero);
+    expect(viewModel.items.single.itemId, 'fresh');
+    viewModel.dispose();
+  });
+
   test('a failed load keeps the saved slides', () async {
     await seedCache();
     final viewModel = create();

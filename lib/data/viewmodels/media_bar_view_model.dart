@@ -265,20 +265,20 @@ class MediaBarViewModel extends ChangeNotifier {
   }
 
   // FLUXER: «Tendencias de hoy» al día sin molestar. Al volver al inicio, si
-  // la lista tiene más de 10 minutos, se pide otra en segundo plano: si no
+  // la lista tiene más de 10 minutos (al abrir los ajustes, 1), se pide otra en segundo plano: si no
   // cambia no se toca nada, y si cambia se cambia sin pantalla de carga (la
   // barra sigue en el mismo título si continúa en la lista).
   static const _fluxerStaleAfter = Duration(minutes: 10);
   DateTime? _fluxerLoadedAt;
   bool _fluxerRefreshing = false;
 
-  Future<void> fluxerRefreshIfStale() async {
+  Future<void> fluxerRefreshIfStale({Duration minAge = _fluxerStaleAfter}) async {
     final loadedAt = _fluxerLoadedAt;
     if (_fluxerRefreshing ||
         _isLoading ||
         _state is! MediaBarReady ||
         loadedAt == null ||
-        DateTime.now().difference(loadedAt) < _fluxerStaleAfter) {
+        DateTime.now().difference(loadedAt) < minAge) {
       return;
     }
     _fluxerRefreshing = true;

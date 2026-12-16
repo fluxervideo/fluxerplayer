@@ -154,6 +154,7 @@ import '../../../fluxer/update/fluxer_beta_channel.dart'; // FLUXER:
 import '../../../data/services/app_update_service.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_link.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
+import '../../../data/viewmodels/media_bar_view_model.dart'; // FLUXER:
 
 part 'panel/settings_panel_infra.dart';
 part 'panel/settings_search_field.dart';
@@ -427,6 +428,9 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   void initState() {
     super.initState();
     unawaited(FluxerHomeLayout.refresh(minAge: const Duration(minutes: 1), sagas: true)); // FLUXER: el inicio del Hub al abrir ajustes
+    if (GetIt.instance.isRegistered<MediaBarViewModel>()) {
+      unawaited(GetIt.instance<MediaBarViewModel>().fluxerRefreshIfStale(minAge: const Duration(minutes: 1))); // FLUXER: y las tendencias
+    }
     SettingsPanel.backHandlers.add(_handleBack);
     _searchController.addListener(_onSearchChanged);
     _pillFocus.addListener(_onPillFocusChanged);

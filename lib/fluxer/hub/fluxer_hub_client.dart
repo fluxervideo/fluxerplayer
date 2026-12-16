@@ -446,11 +446,11 @@ class FluxerHubClient {
     }
   }
 
-  /// «Tendencias de hoy» del servidor de la app: ids de Emby en orden.
-  Future<List<String>> trendingIds() async {
+  /// «Tendencias de hoy», en orden: `items` (cada título con sus copias, la
+  /// del servidor de la app primero) e `ids` (solo los de ese servidor).
+  Future<Map<String, dynamic>> trending() async {
     final response = await _request((options) => _dio.get<Map<String, dynamic>>('trending', options: options));
-    final ids = response?.data?['ids'];
-    return ids is List ? ids.whereType<String>().toList() : const [];
+    return response?.data ?? const {};
   }
 
   /// Saga de una película (por su id de TMDb), con el estado de cada parte

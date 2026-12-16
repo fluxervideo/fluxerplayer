@@ -23,6 +23,7 @@ import '../models/media_bar_slide_item.dart';
 import '../models/media_bar_state.dart';
 import '../services/custom_external_lists_service.dart';
 import '../services/library_scope_service.dart';
+import '../services/media_server_client_factory.dart'; // FLUXER:
 import '../services/plugin_sync_service.dart';
 import '../utils/blocked_ratings.dart';
 import '../utils/bounded_concurrency.dart';
@@ -67,6 +68,12 @@ class MediaBarRepository {
     final items = await fluxerTrendingMediaBarItems(_client, fields: _fields, maxItems: maxItems);
     return FluxerTwins.onSlides(items.map(_toSlideItem).toList());
   }
+
+  // FLUXER: el servidor de un título de la barra (puede ser un acompañante).
+  MediaServerClient _fluxerClientOf(MediaBarSlideItem slide) =>
+      slide.serverId.isNotEmpty && GetIt.instance.isRegistered<MediaServerClientFactory>()
+      ? GetIt.instance<MediaServerClientFactory>().getClientIfExists(slide.serverId) ?? _client
+      : _client;
 
   // FLUXER: cada título, en la copia que se va a reproducir.
   Future<MediaBarState> loadItems() async {
@@ -987,9 +994,10 @@ class MediaBarRepository {
   Future<List<Map<String, dynamic>>> _recentEpisodes({
     String? parentId,
     required int limit,
+    MediaServerClient? client, // FLUXER:
   }) async {
     final days = _prefs.get(UserPreferences.mediaBarNewReleaseDays);
-    final response = await _client.itemsApi
+    final response = await (client ?? _client).itemsApi
         .getItems(
           parentId: parentId,
           includeItemTypes: const ['Episode'],
@@ -1014,8 +1022,8 @@ class MediaBarRepository {
 
   /// Every episode of a season, aired or not, to tell a season released at once
   /// from one whose last few episodes came out together.
-  Future<List<Map<String, dynamic>>> _seasonEpisodes(String seasonId) async {
-    final response = await _client.itemsApi
+  Future<List<Map<String, dynamic>>> _seasonEpisodes(String seasonId, {MediaServerClient? client}) async {
+    final response = await (client ?? _client).itemsApi // FLUXER: client
         .getItems(
           parentId: seasonId,
           includeItemTypes: const ['Episode'],
@@ -1048,9 +1056,11 @@ class MediaBarRepository {
       _sourceConcurrency,
       (series) async {
         try {
+          final client = _fluxerClientOf(series); // FLUXER:
           final recent = await _recentEpisodes(
             parentId: series.itemId,
             limit: 100,
+            client: client, // FLUXER:
           );
           // Only a season with several recent episodes on one day can have
           // come out at once, so only then is the whole season fetched.
@@ -1059,7 +1069,7 @@ class MediaBarRepository {
             recent,
             latestSeason: seasonId == null
                 ? null
-                : await _seasonEpisodes(seasonId),
+                : await _seasonEpisodes(seasonId, client: client), // FLUXER:
             now: now,
             days: days,
           );
@@ -1394,12 +1404,16 @@ class MediaBarRepository {
 
   MediaBarSlideItem _toSlideItem(Map<String, dynamic> data) {
     final itemId = data['Id']?.toString() ?? '';
-    final serverId = data['ServerId']?.toString() ?? '';
+    final owner = fluxerMediaBarOwner(data); // FLUXER: puede ser de un acompañante
+    final imageApi = (owner ?? _client).imageApi; // FLUXER:
+    final serverId = owner != null && owner != _client
+        ? GetIt.instance<MediaServerClientFactory>().serverIdOf(owner) // FLUXER:
+        : data['ServerId']?.toString() ?? '';
     final providerIds = data['ProviderIds'] as Map<String, dynamic>?;
 
     final backdropTags = data['BackdropImageTags'] as List?;
     final backdropUrl = (backdropTags != null && backdropTags.isNotEmpty)
-        ? _client.imageApi.getBackdropImageUrl(
+        ? imageApi.getBackdropImageUrl(
             itemId,
             tag: backdropTags[0] as String,
             maxWidth: _backdropWidth,
@@ -1408,7 +1422,7 @@ class MediaBarRepository {
 
     final thumbTag = (data['ImageTags'] as Map?)?['Thumb'] as String?;
     final thumbUrl = thumbTag != null
-        ? _client.imageApi.getThumbImageUrl(
+        ? imageApi.getThumbImageUrl(
             itemId,
             tag: thumbTag,
             maxWidth: _backdropWidth,
@@ -1417,7 +1431,7 @@ class MediaBarRepository {
 
     final bannerTag = (data['ImageTags'] as Map?)?['Banner'] as String?;
     final bannerUrl = bannerTag != null
-        ? _client.imageApi.getBannerImageUrl(
+        ? imageApi.getBannerImageUrl(
             itemId,
             tag: bannerTag,
             maxWidth: 1280,
@@ -1426,11 +1440,11 @@ class MediaBarRepository {
 
     final logoTag = (data['ImageTags'] as Map?)?['Logo'] as String?;
     final logoUrl = logoTag != null
-        ? _client.imageApi.getLogoImageUrl(itemId, tag: logoTag, maxWidth: 600)
+        ? imageApi.getLogoImageUrl(itemId, tag: logoTag, maxWidth: 600)
         : null;
 
     final primaryTag = (data['ImageTags'] as Map?)?['Primary'] as String?;
-    final posterUrl = _client.imageApi.getPrimaryImageUrl(
+    final posterUrl = imageApi.getPrimaryImageUrl(
       itemId,
       tag: primaryTag,
       maxWidth: 600,
