@@ -9,6 +9,7 @@ import '../../auth/repositories/session_repository.dart';
 import '../fluxer_build_info.dart';
 import '../fluxer_config.dart';
 import 'fluxer_companions.dart';
+import '../gaming/fluxer_rewards.dart';
 import 'fluxer_direct_paths.dart';
 import 'fluxer_install.dart';
 import '../widgets/fluxer_row_title.dart';
@@ -134,6 +135,7 @@ class FluxerHubClient {
     );
     final data = response?.data;
     _meCache = data == null || current == null ? null : (current, DateTime.now(), data);
+    if (data != null) FluxerRewards.remember(owner, data['rewards']);
     if (data != null && owner == _activeOwner) {
       await FluxerDirectPaths.save((data['server'] as Map?)?.cast<String, dynamic>());
       await fluxerSaveServerColors((data['server'] as Map?)?.cast<String, dynamic>());
@@ -371,6 +373,29 @@ class FluxerHubClient {
       throw FluxerHubMessage(_message(e));
     }
   }
+
+  /// Logros y avatares, con lo que tiene y lo que lleva puesto. Null sin
+  /// vincular o sin conexión.
+  Future<Map<String, dynamic>?> rewards() async =>
+      (await _request((options) => _dio.get<Map<String, dynamic>>('rewards', options: options)))?.data;
+
+  /// Ponerse o quitarse un avatar, un título o trofeos. [FluxerHubMessage] si
+  /// el Hub no lo acepta.
+  Future<Map<String, dynamic>?> equipReward(Map<String, dynamic> body) async {
+    try {
+      final response = await _request(
+        (options) => _dio.put<Map<String, dynamic>>('rewards/equipped', data: body, options: options),
+        rethrowErrors: true,
+      );
+      return response?.data;
+    } on DioException catch (e) {
+      throw FluxerHubMessage(_message(e));
+    }
+  }
+
+  /// Ya ha visto lo nuevo.
+  Future<bool> rewardsSeen() async =>
+      await _request((options) => _dio.post<dynamic>('rewards/seen', options: options)) != null;
 
   /// «Tendencias de hoy» del servidor de la app: ids de Emby en orden.
   Future<List<String>> trendingIds() async {

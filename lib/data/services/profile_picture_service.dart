@@ -132,6 +132,8 @@ class ProfilePictureService {
     await _refreshImageTag();
   }
 
+  Future<void> refreshImageTag() => _refreshImageTag(); // FLUXER: la foto la ha cambiado el Hub
+
   Future<void> _refreshImageTag() async {
     try {
       // The client is shared by every user of the server, so the tag is only

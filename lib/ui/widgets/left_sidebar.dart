@@ -67,8 +67,9 @@ import '../../data/services/server_messages_service.dart';
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
-import '../../fluxer/achievements/fluxer_achievements.dart'; // FLUXER:
-import '../../fluxer/achievements/fluxer_achievements_screen.dart'; // FLUXER:
+import '../../fluxer/gaming/fluxer_gaming.dart'; // FLUXER:
+import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
+import '../../fluxer/setup/fluxer_own_settings_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_switch.dart'; // FLUXER:
@@ -1554,7 +1555,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 maintainState: true,
                 child: _buildUserSection(),
               ),
-              if (!kidsMode && FluxerAchievements.enabled) // FLUXER: «Películas y series» o «Logros»
+              if (!kidsMode && FluxerGaming.enabled) // FLUXER: «Películas y series» o «Logros»
                 FluxerSidebarSwitch(
                   moviesFocus: _fluxerMoviesFocus,
                   achievementsFocus: _fluxerAchievementsFocus,
@@ -1583,7 +1584,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
               }
 
               final items = <Widget>[
-                if (!kidsMode && FluxerAchievements.enabled && FluxerSidebarSwitch.achievements.value) // FLUXER: el menú de «Logros»
+                if (!kidsMode && FluxerGaming.enabled && FluxerSidebarSwitch.achievements.value) // FLUXER: el menú de «Logros»
                   ..._fluxerAchievementItems(nextMainSidebarColor)
                 else ...[
                 _SidebarItem(
@@ -1969,66 +1970,48 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   /// las demás salen apagadas.
   List<Widget> _fluxerAchievementItems(Color? Function() nextColor) {
     final s = FluxerStrings.of(context);
-    final entries = <(IconData, String)>[
-      (Icons.bar_chart_rounded, s.achievementsSummary),
-      (Icons.emoji_events_rounded, s.myAchievements),
-      (Icons.sports_esports_rounded, s.titleProgress),
-      (Icons.quiz_rounded, s.cinemaQuiz),
-      (Icons.leaderboard_rounded, s.achievementsRanking),
-      (Icons.pie_chart_rounded, s.achievementsStats),
-      (Icons.settings_rounded, AppLocalizations.of(context).settings),
-    ];
+    void open(String route) {
+      _onNavigate();
+      if (_isActive(route)) {
+        _exitSidebarToContent();
+        return;
+      }
+      _markNavigationAwayFromSidebar();
+      context.navigateTopLevel(route);
+    }
+
     return [
-      for (final (index, (icon, label)) in entries.indexed)
-        if (index == 0)
-          _SidebarItem(
-            key: const ValueKey('sidebar-fluxer-achievements-summary'),
-            icon: icon,
-            label: label,
-            baseColor: nextColor(),
-            focusNode: _homeFocusNode,
-            showLabel: _showLabels,
-            onPressed: () {
-              _onNavigate();
-              if (_isActive(FluxerAchievementsScreen.route)) {
-                _exitSidebarToContent();
-                return;
-              }
-              _markNavigationAwayFromSidebar();
-              context.navigateTopLevel(FluxerAchievementsScreen.route);
-            },
-          )
-        else if (index == entries.length - 1)
-          _SidebarItem(
-            key: const ValueKey('sidebar-fluxer-achievements-settings'),
-            icon: icon,
-            label: label,
-            baseColor: nextColor(),
-            focusNode: _settingsFocusNode,
-            showLabel: _showLabels,
-            onPressed: () async {
-              _onNavigate();
-              await SettingsPanel.open(context, SettingsSidePanel(initialCategory: s.achievements));
-              if (!mounted) return;
-              _settingsFocusNode.requestFocus();
-            },
-          )
-        else
-          ExcludeFocus(
-            key: ValueKey('sidebar-fluxer-achievements-$index'),
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.35,
-                child: _SidebarItem(
-                  icon: icon,
-                  label: label,
-                  baseColor: nextColor(),
-                  showLabel: _showLabels,
-                  onPressed: () {},
-                ),
-              ),
-            ),
-          ),
+      _SidebarItem(
+        key: const ValueKey('sidebar-fluxer-achievements'),
+        icon: Icons.emoji_events_rounded,
+        label: s.achievements,
+        baseColor: nextColor(),
+        focusNode: _homeFocusNode,
+        showLabel: _showLabels,
+        onPressed: () => open(FluxerRewardsScreen.route),
+      ),
+      _SidebarItem(
+        key: const ValueKey('sidebar-fluxer-avatars'),
+        icon: Icons.face_rounded,
+        label: s.avatars,
+        baseColor: nextColor(),
+        showLabel: _showLabels,
+        onPressed: () => open(FluxerRewardsScreen.avatarsRoute),
+      ),
+      _SidebarItem(
+        key: const ValueKey('sidebar-fluxer-achievements-settings'),
+        icon: Icons.settings_rounded,
+        label: AppLocalizations.of(context).settings,
+        baseColor: nextColor(),
+        focusNode: _settingsFocusNode,
+        showLabel: _showLabels,
+        onPressed: () async {
+          _onNavigate();
+          await SettingsPanel.open(context, const SettingsSidePanel(initialCategory: FluxerOwnSettingsScreen.title));
+          if (!mounted) return;
+          _settingsFocusNode.requestFocus();
+        },
+      ),
     ];
   }
 

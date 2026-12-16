@@ -41,8 +41,6 @@ import 'settings/settings_panel.dart';
 import 'profile_carousel.dart';
 import 'focus/menu_action_row.dart';
 import 'focus/focus_theme.dart';
-import '../../fluxer/achievements/fluxer_achievements.dart'; // FLUXER:
-import '../../fluxer/achievements/fluxer_achievements_screen.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_hub_client.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
@@ -579,13 +577,6 @@ class _AccountDialogState extends State<_AccountDialog> {
     );
 
     return [
-      // FLUXER: en el móvil no hay barra lateral, así que «Logros» se abre desde aquí.
-      if (compact && FluxerAchievements.enabled && !FluxerKids.isKidsAccount)
-        action(FluxerStrings.of(context).achievements, () {
-          final router = GoRouter.of(context);
-          Navigator.of(context).pop();
-          unawaited(router.push(FluxerAchievementsScreen.route));
-        }, icon: Icons.emoji_events_rounded),
       // A remote may have no menu key to open the carousel's picture menu.
       if (PlatformDetection.isTV && _avatarsOffered)
         action(

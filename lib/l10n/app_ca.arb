@@ -3383,8 +3383,8 @@
     "@showFavoritesButton": {
         "description": "Setting for showing favorites button"
     },
-    "showLibrariesInToolbar": "Mostra les biblioteques a la barra d'eines",
-    "@showLibrariesInToolbar": {
+    "showLibrariesInButton": "Mostra les biblioteques a la barra d'eines",
+    "@showLibrariesInButton": {
         "description": "Setting for showing libraries in toolbar"
     },
     "navbarOpacity": "Opacitat de la barra de navegació",
@@ -21561,5 +21561,14 @@
     "contextMenuGoToSeason": "Ves a la temporada",
     "@contextMenuGoToSeason": {
         "description": "Context menu action to navigate to the season of an episode"
+    },
+    "detailScreenStyleTreeDescription": "S'utilitza per a la música, els llibres i les llistes de reproducció mentre el disseny de {themeName} està activat",
+    "@detailScreenStyleTreeDescription": {
+        "description": "Explanation under the detail screen style setting while a theme's details layout is on",
+        "placeholders": {
+            "themeName": {
+                "type": "String"
+            }
+        }
     }
 }

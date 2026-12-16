@@ -1,13 +1,15 @@
-// FluxerPlayer: bajo el nombre del usuario en la barra lateral, el logro y el
-// primer grupo del cliente en el Hub.
+// FluxerPlayer: bajo el nombre del usuario en la barra lateral, lo que
+// lleva puesto (modo Gaming) y el primer grupo del cliente en el Hub.
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../preference/user_preferences.dart';
-import '../achievements/fluxer_achievements.dart';
-import '../fluxer_strings.dart';
+import '../../ui/widgets/offline_aware_image.dart';
+import '../gaming/fluxer_gaming.dart';
+import '../gaming/fluxer_rewards.dart';
+import '../gaming/fluxer_rewards_screen.dart' show fluxerRarityColor;
 import '../hub/fluxer_hub_client.dart';
 
 class FluxerSidebarUserTags extends StatefulWidget {
@@ -67,40 +69,56 @@ class _FluxerSidebarUserTagsState extends State<FluxerSidebarUserTags> {
   }
 }
 
-/// El logro del usuario, con su corona dorada. De momento, un texto fijo. Con
-/// los logros desactivados no ocupa nada, tampoco [bottomGap].
+/// El título y los trofeos que lleva puestos, en modo Gaming. Sin nada que
+/// enseñar no ocupa, tampoco [bottomGap].
 class FluxerAchievementLabel extends StatelessWidget {
-  const FluxerAchievementLabel({super.key, this.fontSize = 12, this.bottomGap = 0, this.onLight = false});
+  const FluxerAchievementLabel({super.key, this.owner, this.fontSize = 12, this.bottomGap = 0, this.onLight = false});
 
+  /// «servidor:usuario»; sin él, el usuario activo.
+  final String? owner;
   final double fontSize;
   final double bottomGap;
   final bool onLight;
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: GetIt.instance<UserPreferences>(),
-      builder: (context, _) => FluxerAchievements.enabled
-          ? Padding(padding: EdgeInsets.only(bottom: bottomGap), child: _label(context))
-          : const SizedBox.shrink(),
-    );
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([GetIt.instance<UserPreferences>(), FluxerRewards.equipped]),
+        builder: (context, _) {
+          final worn = FluxerGaming.enabled ? FluxerRewards.equipped.value[owner ?? FluxerHubClient.activeOwner] : null;
+          if (worn == null || (worn.title == null && worn.badges.isEmpty)) return const SizedBox.shrink();
+          return Padding(padding: EdgeInsets.only(bottom: bottomGap), child: _label(worn));
+        },
+      );
 
-  Widget _label(BuildContext context) {
+  Widget _label(FluxerEquipped worn) {
     final gold = onLight ? const Color(0xFF8A6100) : const Color(0xFFFFC83C);
+    final size = fontSize + 6;
+    Widget trophy(String? rarity) => Icon(Icons.emoji_events_rounded, size: size, color: fluxerRarityColor(rarity));
     return Row(
       mainAxisSize: MainAxisSize.min,
+      spacing: 5,
       children: [
-        Icon(Symbols.crown_rounded, size: fontSize + 4, color: gold, fill: 1),
-        const SizedBox(width: 5),
-        Flexible(
-          child: Text(
-            FluxerStrings.of(context).firstSession,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: gold, fontSize: fontSize, fontWeight: FontWeight.w600),
+        if (worn.title case final title?) ...[
+          Icon(Symbols.crown_rounded, size: fontSize + 4, color: gold, fill: 1),
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: gold, fontSize: fontSize, fontWeight: FontWeight.w600),
+            ),
           ),
-        ),
+        ],
+        for (final badge in worn.badges)
+          Tooltip(
+            message: badge.name,
+            child: badge.imageUrl == null
+                ? trophy(badge.rarity)
+                : SizedBox.square(
+                    dimension: size,
+                    child: OfflineAwareImage(imageUrl: badge.imageUrl!, fit: BoxFit.contain, errorWidget: (_, _, _) => trophy(badge.rarity)),
+                  ),
+          ),
       ],
     );
   }

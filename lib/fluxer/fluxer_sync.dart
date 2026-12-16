@@ -13,6 +13,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import '../data/services/synced_fields.dart';
 import '../preference/user_preferences.dart';
 import 'favorites/fluxer_favorites_reset.dart';
+import 'gaming/fluxer_gaming.dart';
 import 'hub/fluxer_hub_client.dart';
 import 'hub/fluxer_hub_rows.dart';
 import 'hub/fluxer_servers.dart';
@@ -68,6 +69,8 @@ Future<void> fluxerPushToHub(Map<String, dynamic> local, String profile) async {
       chosen[entry.key] = entry.value;
     }
   }
+  // En modo Gaming el menú va a la izquierda: se sube el del modo clásico.
+  if (chosen.containsKey('navbarPosition')) chosen['navbarPosition'] = FluxerGaming.classicNavbar.name;
   chosen.removeWhere((key, value) => _never.contains(key) || value == null);
   if (prefs.containsPreference(FluxerPosterInfo.showPreference)) {
     chosen[_bandKey] = prefs.get(FluxerPosterInfo.showPreference);

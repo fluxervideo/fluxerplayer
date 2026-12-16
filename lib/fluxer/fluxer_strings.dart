@@ -16,22 +16,76 @@ class FluxerStrings {
 
   String _t(String es, String en) => _es ? es : en;
 
-  // Selector y menú de «Logros» de la barra lateral.
+  // Modo Gaming: logros y avatares.
   String get moviesAndSeries => _t('Películas y series', 'Movies & series');
   String get achievements => _t('Logros', 'Achievements');
-  String get achievementsSettingsSubtitle => _t('Activar o desactivar los logros', 'Turn achievements on or off');
-  String get achievementsEnable => _t('Activar logros', 'Enable achievements');
-  String get achievementsEnableHint => _t(
-        'Si los desactivas, no se ven el menú de logros ni el logro junto a tu nombre',
-        "When off, the achievements menu and the achievement by your name are hidden",
+  String get avatars => _t('Avatares', 'Avatars');
+  String get gamingMode => _t('Modo Gaming', 'Gaming mode');
+  String get gamingModeHint => _t(
+        'Logros y avatares con lo que ves. Menú siempre a la izquierda.',
+        'Achievements and avatars as you watch. Menu always on the left.',
       );
-  String get firstSession => _t('Primera sesión', 'First session');
-  String get achievementsSummary => _t('Resumen', 'Summary');
-  String get myAchievements => _t('Mis logros', 'My achievements');
-  String get titleProgress => _t('Progreso por títulos', 'Progress by title');
-  String get cinemaQuiz => _t('Cinema Quiz', 'Cinema Quiz');
-  String get achievementsRanking => _t('Clasificación', 'Leaderboard');
-  String get achievementsStats => _t('Estadísticas', 'Statistics');
+  String get classicMode => _t('Modo clásico', 'Classic mode');
+  String get classicModeHint => _t('Solo películas y series, con el menú donde quieras.', 'Just movies and series, with the menu wherever you like.');
+  String get others => _t('Otros', 'Others');
+  String get wearing => _t('Puesto', 'In use');
+  String get rewardNew => _t('Nuevo', 'New');
+  String get avatarWear => _t('Ponerme este avatar', 'Use this avatar');
+  String get avatarTakeOff => _t('Quitarme este avatar', 'Stop using this avatar');
+  String titleWear(String title) => _t('Llevar el título «$title»', 'Use the title "$title"');
+  String get titleTakeOff => _t('Quitarme el título', 'Stop using the title');
+  String get badgeShow => _t('Mostrar junto a mi nombre', 'Show by my name');
+  String get badgeHide => _t('No mostrar junto a mi nombre', 'Hide from my name');
+  String get secretAchievement => _t('Logro secreto', 'Secret achievement');
+  String get secretAchievementHint => _t('Sigue viendo y lo descubrirás.', 'Keep watching and you will find out.');
+  String get rewardNotByWatching => _t('Este avatar lo da Fluxer.', 'This avatar is given by Fluxer.');
+  String get rewardsFailed => _t('No se han podido cargar tus logros y avatares.', 'Your achievements and avatars could not be loaded.');
+  String get rewardsSyncing => _t('Contando lo que ya has visto…', 'Counting what you have already watched…');
+  String rewardsCount(int owned, int total) => _t('$owned de $total conseguidos', '$owned of $total earned');
+  String get rewardsNewTitle => _t('¡Recompensas nuevas!', 'New rewards!');
+  String rewardsNewText(int n) => _t(
+        n == 1 ? 'Has conseguido una recompensa.' : 'Has conseguido $n recompensas.',
+        n == 1 ? 'You have earned a reward.' : 'You have earned $n rewards.',
+      );
+  String get rewardsView => _t('Ver', 'View');
+
+  // Asistente del principio y Ajustes → FluxerPlayer.
+  String get fluxerPlayerSettingsSubtitle => _t('Modo Gaming, banners y asistente inicial', 'Gaming mode, banners and setup assistant');
+  String get setupTitle => _t('Pon FluxerPlayer a tu gusto', 'Make FluxerPlayer yours');
+  String get setupSubtitle => _t(
+        'Son unos pocos pasos, y todo se puede cambiar después en Ajustes.',
+        'Just a few steps, and you can change everything later in Settings.',
+      );
+  String get setupStart => _t('Empezar', 'Start');
+  String get setupFinish => _t('Terminar', 'Finish');
+  String get continueLabel => _t('Continuar', 'Continue');
+  String setupStepOf(int step, int total) => _t('Paso $step de $total', 'Step $step of $total');
+  String get setupMode => _t('¿Cómo quieres usar FluxerPlayer?', 'How do you want to use FluxerPlayer?');
+  String get setupHighlights => _t('Destacados del inicio', 'Home highlights');
+  String get setupHighlightsHint => _t('Lo primero que se ve al abrir la app.', 'The first thing you see when you open the app.');
+  String get setupEffectsHint => _t('Una animación suave sobre el inicio.', 'A gentle animation over the home screen.');
+  String get setupScreensaver => _t('Salvapantallas', 'Screensaver');
+  String get setupScreensaverHint => _t('Cuando no usas la app. En Ajustes hay más.', 'When you are not using the app. There are more in Settings.');
+  String get setupUpdates => _t('Actualizaciones y avisos', 'Updates and notices');
+  String get setupAgain => _t('Repetir el asistente inicial', 'Run the setup assistant again');
+  String get setupAgainSubtitle => _t('Modo, tema, destacados, efectos y salvapantallas', 'Mode, theme, highlights, effects and screensaver');
+  String get menuPosition => _t('Posición del menú', 'Menu position');
+  String get menuLeft => _t('Izquierda', 'Left');
+  String get menuTop => _t('Arriba', 'Top');
+  String get menuBottom => _t('Abajo', 'Bottom');
+  String get banners => _t('Mostrar banners de Fluxer', 'Show Fluxer banners');
+  String get bannersHint => _t('Novedades y avisos entre las filas del inicio', 'News and notices between the home rows');
+  String screensaverName(String id) => switch (id) {
+        'moonfin' => 'Moonfin',
+        'digital_clock' => _t('Reloj digital', 'Digital clock'),
+        'hoguera' => _t('Hoguera', 'Campfire'),
+        'gargantua' => 'Gargantua',
+        'lineas' => _t('Líneas Windows', 'Windows lines'),
+        'natura' => 'Natura',
+        'carta' => _t('Carta de ajuste', 'Test card'),
+        'garden' => 'Garden',
+        _ => id,
+      };
 
   String get platforms => _t('Plataformas', 'Platforms');
 
@@ -178,12 +232,6 @@ class FluxerStrings {
   String get posterTv => _t('Programa TV', 'TV show');
   String get fluxerTrendingSource => _t('Tendencias de Fluxer', 'Fluxer trending');
   String get themeFluxerSubtitle => _t('Los colores de Fluxer y su disposición en cada aparato', 'Fluxer colors and layout on every device');
-  String get themeIntroTitle => _t('Novedad: temas y opciones visuales', 'New: themes and visual options');
-  String get themeIntroSubtitle => _t(
-        '¿Quieres elegir el tema y cómo se ve FluxerPlayer? Puedes cambiarlo cuando quieras en Ajustes → Apariencia.',
-        'Want to choose the theme and how FluxerPlayer looks? You can change it anytime in Settings → Appearance.',
-      );
-  String get themeIntroStart => _t('Elegir tema y opciones visuales', 'Choose theme and visual options');
   String get skip => _t('Omitir', 'Skip');
   String get pickThemeTitle => _t('Elige tu tema', 'Choose your theme');
   String get pickThemeSubtitle => _t(

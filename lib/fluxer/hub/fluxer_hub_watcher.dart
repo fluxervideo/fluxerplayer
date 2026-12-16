@@ -9,6 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../ui/navigation/app_router.dart';
 import '../fluxer_strings.dart';
+import '../gaming/fluxer_gaming.dart';
+import '../gaming/fluxer_rewards.dart';
+import '../gaming/fluxer_rewards_screen.dart';
 import '../kids/fluxer_kids.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../server_message/fluxer_server_message.dart';
@@ -26,6 +29,7 @@ class FluxerHubWatcher {
   static const _planWarnedKey = 'fluxer_plan_warned_day';
   static const _seenMaintenancesKey = 'fluxer_seen_maintenances';
   static const _incidentWarnedKey = 'fluxer_incident_warned_at';
+  static const _rewardsToldKey = 'fluxer_rewards_told_';
   static const _incidentEvery = Duration(hours: 6);
 
   static Timer? _timer;
@@ -66,6 +70,7 @@ class FluxerHubWatcher {
       await _incident(s, prefs, (me['server'] as Map?)?.cast<String, dynamic>());
       await _plan(s, prefs, (me['plan'] as Map?)?.cast<String, dynamic>(), urls['plans'] as String?);
       await _notices(s, prefs, (me['notices'] as List?) ?? const []);
+      await _rewards(s, prefs);
     } catch (_) {
       // Un fallo del Hub nunca debe molestar al cliente: se reintenta luego.
     } finally {
@@ -127,6 +132,25 @@ class FluxerHubWatcher {
         await openFluxerPortal(context, 'plans', title: action);
       }
     }
+  }
+
+  /// Recompensas nuevas (modo Gaming): una vez por cada tanda. La tarjeta
+  /// espera a que no haya vídeo.
+  static Future<void> _rewards(FluxerStrings s, SharedPreferences prefs) async {
+    final owner = FluxerHubClient.activeOwner;
+    if (owner == null || !FluxerGaming.enabled) return;
+    final key = '$_rewardsToldKey$owner';
+    final unseen = FluxerRewards.unseen[owner] ?? 0;
+    final told = prefs.getInt(key) ?? 0;
+    if (unseen != told) await prefs.setInt(key, unseen);
+    if (unseen <= told) return;
+    final open = await showFluxerCard(
+      title: s.rewardsNewTitle,
+      text: s.rewardsNewText(unseen - told),
+      actionLabel: s.rewardsView,
+      icon: Icons.emoji_events_rounded,
+    );
+    if (open == true) unawaited(appRouter.push(FluxerRewardsScreen.route));
   }
 
   static Future<void> _notices(FluxerStrings s, SharedPreferences prefs, List<dynamic> notices) async {

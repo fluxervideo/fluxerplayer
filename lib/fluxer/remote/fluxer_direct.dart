@@ -92,6 +92,9 @@ class FluxerDirect with WidgetsBindingObserver {
     try {
       final channel = WebSocketChannel.connect(uri);
       _channel = channel;
+      // El fallo al conectar llega también por el stream (ahí se reintenta).
+      // Sin atender este, saldría como un error de la app.
+      channel.ready.ignore();
       _sub = channel.stream.listen(_onFrame, onDone: _retry, onError: (_) => _retry(), cancelOnError: true);
     } catch (_) {
       _retry();

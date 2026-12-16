@@ -1,6 +1,7 @@
 import '../../fluxer/favorites/fluxer_favorites_screen.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
-import '../../fluxer/achievements/fluxer_achievements_screen.dart'; // FLUXER:
+import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
+import '../../fluxer/setup/fluxer_setup_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_sagas_screen.dart'; // FLUXER:
@@ -252,8 +253,8 @@ final appRouter = GoRouter(
         _shouldRunSetupWizard()) {
       return Destinations.setup;
     }
-    final fluxerTheme = fluxerThemePickerRedirect(path); // FLUXER: elegir tema, una vez
-    if (fluxerTheme != null) return fluxerTheme;
+    final fluxerSetup = fluxerSetupRedirect(path); // FLUXER: el asistente, una vez
+    if (fluxerSetup != null) return fluxerSetup;
 
     if (path.startsWith('/admin')) {
       final user = getIt<UserRepository>().currentUser;
@@ -275,7 +276,7 @@ final appRouter = GoRouter(
             path.startsWith('/live-tv') ||
             // FLUXER: Plataformas y Temáticas, tampoco en modo niños.
             path.startsWith(FluxerPlatformsScreen.route) ||
-            path.startsWith(FluxerAchievementsScreen.route) ||
+            path.startsWith(FluxerRewardsScreen.route) ||
             path.startsWith(FluxerTopicsScreen.route))) {
       return Destinations.home;
     }
@@ -310,6 +311,7 @@ final appRouter = GoRouter(
     ),
     fluxerLoginRoute, // FLUXER:
     fluxerThemePickerRoute, // FLUXER: elegir tema
+    fluxerSetupRoute, // FLUXER: el asistente del principio
     GoRoute(
       path: Destinations.embyConnect,
       builder: (context, state) => const EmbyConnectScreen(),
@@ -483,10 +485,14 @@ final appRouter = GoRouter(
       path: FluxerPlatformsScreen.route,
       builder: (context, state) => const FluxerPlatformsScreen(),
     ),
-    // FLUXER: «Resumen» del menú de «Logros».
+    // FLUXER: modo Gaming.
     GoRoute(
-      path: FluxerAchievementsScreen.route,
-      builder: (context, state) => const FluxerAchievementsScreen(),
+      path: FluxerRewardsScreen.route,
+      builder: (context, state) => const FluxerRewardsScreen(),
+    ),
+    GoRoute(
+      path: FluxerRewardsScreen.avatarsRoute,
+      builder: (context, state) => const FluxerRewardsScreen(avatars: true),
     ),
     // FLUXER: «Temáticas» del menú.
     GoRoute(

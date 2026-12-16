@@ -136,7 +136,7 @@ import '../playback/osd_buttons.dart';
 import '../watch_party/watch_together_route.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
-import '../../../fluxer/achievements/fluxer_achievements_settings_screen.dart'; // FLUXER:
+import '../../../fluxer/setup/fluxer_own_settings_screen.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../../fluxer/fluxer_locks.dart'; // FLUXER:
 import '../../../fluxer/fluxer_features.dart'; // FLUXER:
@@ -736,11 +736,10 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         l10n.settingsAppearanceSubtitle,
         () => const _AppearanceScreen(),
       ),
-      if (FluxerFeatures.fluxerAchievements) // FLUXER:
-      _SettingsCategory( // FLUXER: activar o desactivar los logros
-        FluxerStrings.of(context).achievements,
-        FluxerStrings.of(context).achievementsSettingsSubtitle,
-        () => const FluxerAchievementsSettingsScreen(),
+      _SettingsCategory( // FLUXER: lo que no tiene Moonfin
+        FluxerOwnSettingsScreen.title,
+        FluxerStrings.of(context).fluxerPlayerSettingsSubtitle,
+        () => const FluxerOwnSettingsScreen(),
         preview: false,
       ),
       _SettingsCategory(
