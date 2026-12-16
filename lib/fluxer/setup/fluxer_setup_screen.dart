@@ -35,6 +35,7 @@ import '../update/fluxer_background_update.dart';
 import '../update/fluxer_beta_channel.dart';
 import '../update/fluxer_update_gate.dart';
 import '../widgets/fluxer_wizard_button.dart';
+import 'fluxer_setup_timeline.dart';
 
 const String fluxerSetupPath = '/fluxer-setup';
 
@@ -90,7 +91,7 @@ class FluxerSetupScreen extends StatefulWidget {
 
 class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   final _prefs = GetIt.instance<UserPreferences>();
-  final _continueFocus = FocusNode(debugLabel: 'fluxer_setup_continue');
+  final _positionFocus = FocusNode(debugLabel: 'fluxer_setup_position');
   late final List<_Step> _steps;
   int _index = 0;
   bool _busy = false;
@@ -151,7 +152,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
 
   @override
   void dispose() {
-    _continueFocus.dispose();
+    _positionFocus.dispose();
     super.dispose();
   }
 
@@ -255,7 +256,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     final s = FluxerStrings.of(context);
     final l10n = AppLocalizations.of(context);
     if (_step == _Step.theme) {
-      return FluxerThemePickerScreen(step: s.setupStepOf(_index, _steps.length - 1), onDone: () => unawaited(_next()), onBack: _back);
+      return FluxerThemePickerScreen(timeline: _timeline(s), onDone: () => unawaited(_next()), onBack: _back);
     }
     final body = switch (_step) {
       _Step.intro => _intro(s),
@@ -278,7 +279,32 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     );
   }
 
-  Widget _intro(FluxerStrings s) => Center(
+  Widget _timeline(FluxerStrings s) => FluxerSetupTimeline(
+        current: _index - 1,
+        steps: [
+          for (final step in _steps.skip(1))
+            switch (step) {
+              _Step.mode => s.setupStepMode,
+              _Step.theme || _Step.intro => s.setupStepTheme,
+              _Step.highlights => s.setupStepHighlights,
+              _Step.effects => s.setupStepEffects,
+              _Step.screensaver => s.setupScreensaver,
+              _Step.updates => s.setupStepUpdates,
+            },
+        ],
+      );
+
+  Widget _intro(FluxerStrings s) {
+    final pad = PlatformDetection.isTV ? 48.0 : 20.0;
+    return Column(
+      children: [
+        Padding(padding: EdgeInsets.fromLTRB(pad, PlatformDetection.isTV ? 24 : 18, pad, 0), child: _timeline(s)),
+        Expanded(child: _welcome(s)),
+      ],
+    );
+  }
+
+  Widget _welcome(FluxerStrings s) => Center(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(_phone ? 20 : 48),
           child: ConstrainedBox(
@@ -286,12 +312,12 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset('assets/icons/app_icon.png', width: 72, height: 72),
+                Image.asset('assets/icons/app_icon.png', width: 104, height: 104),
                 const SizedBox(height: 16),
                 Text(
                   s.setupTitle,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColorScheme.onBackground, fontSize: _phone ? 22 : 28, fontWeight: FontWeight.w800),
+                  style: TextStyle(color: AppColorScheme.onBackground, fontSize: _phone ? 26 : 34, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -306,9 +332,15 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
                     child: Center(child: CircularProgressIndicator(color: AppColorScheme.accent)),
                   )
                 else
-                  fluxerWizardButtonRow(
-                    secondary: [FluxerWizardButton(label: s.skip, onPressed: _busy ? null : () => unawaited(_leave()))],
-                    primary: FluxerWizardButton(label: s.setupStart, filled: true, autofocus: true, onPressed: _busy ? null : () => unawaited(_next())),
+                  SizedBox(
+                    width: 280,
+                    child: Column(
+                      spacing: 12,
+                      children: [
+                        FluxerWizardButton(label: s.setupStart, filled: true, autofocus: true, expand: true, onPressed: _busy ? null : () => unawaited(_next())),
+                        FluxerWizardButton(label: s.skip, onPressed: _busy ? null : () => unawaited(_leave())),
+                      ],
+                    ),
                   ),
               ],
             ),
@@ -320,103 +352,137 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     final pad = PlatformDetection.isTV ? 48.0 : 20.0;
     final last = _index == _steps.length - 1;
     return Padding(
-      padding: EdgeInsets.fromLTRB(pad, pad * 0.7, pad, pad * 0.5),
+      padding: EdgeInsets.fromLTRB(pad, PlatformDetection.isTV ? 24 : 18, pad, pad * 0.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            s.setupStepOf(_index, _steps.length - 1),
-            style: TextStyle(color: AppColorScheme.accent, fontSize: 13, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 2),
-          Text(title, style: TextStyle(color: AppColorScheme.onBackground, fontSize: _phone ? 24 : 30, fontWeight: FontWeight.w800)),
+          _timeline(s),
+          const SizedBox(height: 10),
+          Text(title, style: TextStyle(color: AppColorScheme.onBackground, fontSize: _phone ? 24 : 26, fontWeight: FontWeight.w800)),
           if (subtitle != null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             Text(subtitle, style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.7), fontSize: 14)),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Expanded(child: child),
           const SizedBox(height: 12),
-          fluxerWizardButtonRow(
+          _footer(s, fluxerWizardButtonRow(
             secondary: [FluxerWizardButton(label: s.back, onPressed: _busy ? null : _back)],
+            // Elegir ya pasa al siguiente: aquí solo se deja como está.
             primary: FluxerWizardButton(
-              label: last ? s.setupFinish : s.continueLabel,
-              filled: true,
-              focusNode: _continueFocus,
+              label: last
+                  ? s.setupFinish
+                  : _step == _Step.mode && !_gaming
+                  ? s.continueLabel
+                  : s.skip,
+              filled: last,
               onPressed: _busy ? null : () => unawaited(_next()),
             ),
-          ),
+          )),
         ],
       ),
     );
   }
 
-  /// Elegir con OK deja el foco en «Continuar», como al elegir tema.
-  void _pick(VoidCallback change) {
-    setState(change);
-    if (PlatformDetection.isTV) _continueFocus.requestFocus();
+  Widget _footer(FluxerStrings s, Widget buttons) => _phone
+      ? buttons
+      : Row(
+          children: [
+            Text(s.setupLater, style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.7), fontSize: 13)),
+            Expanded(child: buttons),
+          ],
+        );
+
+  /// Elegir una opción la guarda y pasa al siguiente paso, después de verla
+  /// marcada. En el móvil, sin foco ni ratón, la vista previa sale entonces.
+  Future<void> _accept(VoidCallback change, {bool preview = false}) async {
+    if (_busy) return;
+    setState(() {
+      change();
+      _busy = true;
+    });
+    await Future<void>.delayed(Duration(milliseconds: preview && _phone ? 1200 : 250));
+    if (!mounted) return;
+    _busy = false;
+    await _next();
+  }
+
+  /// En el modo clásico falta elegir dónde va el menú, si se puede.
+  void _classic() {
+    if (FluxerGaming.classic(() => fluxerIsLocked(UserPreferences.navbarPosition.key))) {
+      unawaited(_accept(() => _gaming = false));
+      return;
+    }
+    setState(() => _gaming = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _positionFocus.context != null) _positionFocus.requestFocus();
+    });
   }
 
   Widget _mode(FluxerStrings s) {
-    Widget card(bool gaming) => FluxerSetupCard(
+    Widget card(bool gaming, {bool beside = false}) => FluxerSetupCard(
+          beside: beside,
           image: _asset(gaming ? 'mode_gaming' : 'mode_classic'),
           aspect: 1.57,
           label: gaming ? s.gamingMode : s.classicMode,
           hint: gaming ? s.gamingModeHint : s.classicModeHint,
           selected: _gaming == gaming,
           autofocus: _gaming == gaming,
-          onTap: () => gaming ? _pick(() => _gaming = true) : setState(() => _gaming = false),
+          onTap: () => gaming ? unawaited(_accept(() => _gaming = true)) : _classic(),
         );
     final positions = !_gaming && !FluxerGaming.classic(() => fluxerIsLocked(UserPreferences.navbarPosition.key));
     final names = {NavbarPosition.left: s.menuLeft, NavbarPosition.top: s.menuTop, NavbarPosition.bottom: s.menuBottom};
-    const icons = {
-      NavbarPosition.left: Icons.view_sidebar_outlined,
-      NavbarPosition.top: Icons.web_asset_rounded,
-      NavbarPosition.bottom: Icons.call_to_action_outlined,
-    };
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_phone) ...[
-            card(false),
-            const SizedBox(height: 16),
-            card(true),
-          ] else
-            Center(
-              child: ConstrainedBox(
-                // Que quepa entero, con la posición del menú debajo.
-                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).height * (PlatformDetection.isTV ? 1 : 1.15)),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 24,
-                  children: [Expanded(child: card(false)), Expanded(child: card(true))],
-                ),
-              ),
-            ),
-          if (positions) ...[
-            const SizedBox(height: 20),
-            Text(s.menuPosition, style: TextStyle(color: AppColorScheme.onBackground, fontSize: 17, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final position in NavigationLayout.availableNavbarPositions)
-                  SizedBox(
-                    width: _phone ? double.infinity : 240,
-                    child: FluxerSetupOption(
-                      icon: icons[position],
-                      label: names[position]!,
-                      selected: _navbar == position,
-                      onTap: () => _pick(() => _navbar = position),
+    final options = [
+      for (final position in NavigationLayout.availableNavbarPositions)
+        FluxerSetupOption(
+          leading: _MenuSketch(position),
+          label: names[position]!,
+          selected: _navbar == position,
+          focusNode: _navbar == position ? _positionFocus : null,
+          onTap: () => unawaited(_accept(() => _navbar = position)),
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Las dos tarjetas tan grandes como quepan, con el menú debajo.
+        final height = box.maxHeight - (positions ? 136 : 0) - 78;
+        // En una pantalla baja, con el texto al lado de la imagen.
+        final beside = !_phone && height < 170;
+        final width = beside ? 1240.0 : (height * 1.57 * 2 + 72).clamp(440.0, 1240.0);
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_phone) ...[
+                card(false),
+                const SizedBox(height: 16),
+                card(true),
+              ] else
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: width),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 24,
+                      children: [Expanded(child: card(false, beside: beside)), Expanded(child: card(true, beside: beside))],
                     ),
                   ),
+                ),
+              if (positions) ...[
+                const SizedBox(height: 14),
+                Divider(height: 1, color: AppColorScheme.onBackground.withValues(alpha: 0.15)),
+                const SizedBox(height: 12),
+                Text(s.menuPosition, style: TextStyle(color: AppColorScheme.onBackground, fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                if (_phone)
+                  Column(spacing: 10, children: options)
+                else
+                  Row(spacing: 16, children: [for (final option in options) Expanded(child: option)]),
               ],
-            ),
-          ],
-        ],
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -488,10 +554,10 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
               selected: value == selected,
               autofocus: value == selected,
               onFocus: () => setState(() => _peek = value),
-              onTap: () => _pick(() {
+              onTap: () => unawaited(_accept(preview: true, () {
                 _peek = value;
                 onPick(value);
-              }),
+              })),
             ),
         ],
       ),
@@ -501,7 +567,16 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         child: IgnorePointer(
           child: AspectRatio(
             aspectRatio: setupPreviewSize().aspectRatio,
-            child: SetupPreview(child: preview(_peek ?? selected)),
+            child: Container(
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColorScheme.accent.withValues(alpha: 0.6), width: 2),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SetupPreview(child: preview(_peek ?? selected)),
+              ),
+            ),
           ),
         ),
       ),
@@ -530,7 +605,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     final selected = _saver ?? savers.first;
     return GridView.builder(
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: _phone ? 220 : 320,
+        maxCrossAxisExtent: _phone ? 220 : PlatformDetection.isTV ? 240 : 320,
         mainAxisSpacing: 16,
         crossAxisSpacing: 16,
         childAspectRatio: 1.38,
@@ -544,52 +619,180 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           label: s.screensaverName(saver.image),
           selected: _saver == saver,
           autofocus: saver == selected,
-          onTap: () => _pick(() => _saver = saver),
+          onTap: () => unawaited(_accept(() => _saver = saver)),
         );
       },
     );
   }
 
-  Widget _updates(FluxerStrings s) => SingleChildScrollView(
-        child: Column(
-          spacing: 12,
-          children: [
-            if (FluxerBackgroundUpdate.supported)
-              FluxerSetupOption(
-                label: s.autoInstallUpdates,
-                hint: s.autoInstallUpdatesSubtitle,
-                selected: _autoInstall,
-                toggle: true,
-                autofocus: true,
-                onTap: () => setState(() => _autoInstall = !_autoInstall),
-              ),
-            if (AppDistribution.supportsInAppUpdates)
-              FluxerSetupOption(
-                label: s.betaUpdates,
-                hint: s.betaUpdatesSubtitle,
-                selected: _beta,
-                toggle: true,
-                onTap: () => setState(() => _beta = !_beta),
-              ),
-            FluxerSetupOption(
-              label: s.banners,
-              hint: s.bannersHint,
-              selected: _banners,
-              toggle: true,
-              autofocus: !FluxerBackgroundUpdate.supported,
-              onTap: () => setState(() => _banners = !_banners),
-            ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: AnimatedOpacity(
-                opacity: _banners ? 1 : 0.35,
-                duration: const Duration(milliseconds: 200),
-                child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(_asset('banners'))),
-              ),
-            ),
-          ],
+  Widget _updates(FluxerStrings s) {
+    final picture = AnimatedOpacity(
+      opacity: _banners ? 1 : 0.35,
+      duration: const Duration(milliseconds: 200),
+      child: Container(
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColorScheme.onSurface.withValues(alpha: 0.2)),
         ),
-      );
+        child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(_asset('banners'))),
+      ),
+    );
+    final rows = [
+      if (FluxerBackgroundUpdate.supported)
+        _SwitchRow(
+          label: s.setupAutoUpdates,
+          hint: s.setupAutoUpdatesHint,
+          value: _autoInstall,
+          autofocus: true,
+          onTap: () => setState(() => _autoInstall = !_autoInstall),
+        ),
+      if (AppDistribution.supportsInAppUpdates)
+        _SwitchRow(
+          label: s.betaUpdates,
+          hint: s.betaUpdatesSubtitle,
+          value: _beta,
+          autofocus: !FluxerBackgroundUpdate.supported,
+          onTap: () => setState(() => _beta = !_beta),
+        ),
+      _SwitchRow(
+        label: s.banners,
+        hint: s.bannersHint,
+        value: _banners,
+        picture: picture,
+        autofocus: !FluxerBackgroundUpdate.supported && !AppDistribution.supportsInAppUpdates,
+        onTap: () => setState(() => _banners = !_banners),
+      ),
+    ];
+    final line = Divider(height: 1, color: AppColorScheme.onBackground.withValues(alpha: 0.15));
+    return SingleChildScrollView(
+      child: Column(children: [for (final row in rows) ...[row, line]]),
+    );
+  }
+}
+
+/// Una fila de encender y apagar. Con el foco, fondo suave y una raya a la
+/// izquierda.
+class _SwitchRow extends StatefulWidget {
+  const _SwitchRow({required this.label, required this.hint, required this.value, this.picture, this.autofocus = false, required this.onTap});
+
+  final String label;
+  final String hint;
+  final bool value;
+
+  /// Al lado del texto; en el móvil, debajo.
+  final Widget? picture;
+  final bool autofocus;
+  final VoidCallback onTap;
+
+  @override
+  State<_SwitchRow> createState() => _SwitchRowState();
+}
+
+class _SwitchRowState extends State<_SwitchRow> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = PlatformDetection.useMobileUi;
+    final picture = widget.picture;
+    final text = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(widget.label, style: TextStyle(color: AppColorScheme.onBackground, fontSize: phone ? 16 : 18, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        Text(widget.hint, style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.7), fontSize: 14)),
+      ],
+    );
+    final row = Row(
+      children: [
+        Expanded(flex: 4, child: text),
+        if (picture != null && !phone) ...[const SizedBox(width: 24), Expanded(flex: 5, child: picture)],
+        const SizedBox(width: 24),
+        ExcludeFocus(
+          child: IgnorePointer(
+            child: Switch(
+              value: widget.value,
+              onChanged: (_) {},
+              activeThumbColor: AppColorScheme.onAccent,
+              activeTrackColor: AppColorScheme.accent,
+            ),
+          ),
+        ),
+      ],
+    );
+    return MergeSemantics(
+      child: InkWell(
+        autofocus: widget.autofocus,
+        onFocusChange: (f) {
+          setState(() => _focused = f);
+          if (f) unawaited(Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 150)));
+        },
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: EdgeInsets.fromLTRB(phone ? 12 : 20, 14, phone ? 4 : 16, 14),
+          decoration: BoxDecoration(
+            color: AppColorScheme.accent.withValues(alpha: _focused ? 0.14 : 0),
+            border: Border(left: BorderSide(color: AppColorScheme.accent.withValues(alpha: _focused ? 1 : 0), width: 4)),
+          ),
+          child: picture != null && phone
+              ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [row, picture])
+              : row,
+        ),
+      ),
+    );
+  }
+}
+
+/// Una pantalla con el menú dibujado en su sitio.
+class _MenuSketch extends StatelessWidget {
+  const _MenuSketch(this.position);
+
+  final NavbarPosition position;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppColorScheme.onSurface;
+    final left = position == NavbarPosition.left;
+    final dashes = [
+      for (var i = 0; i < 4; i++)
+        Container(
+          width: left ? 6 : 7,
+          height: 2.5,
+          decoration: BoxDecoration(color: AppColorScheme.accent, borderRadius: BorderRadius.circular(2)),
+        ),
+    ];
+    final side = BorderSide(color: color.withValues(alpha: 0.5));
+    return Container(
+      width: 58,
+      height: 36,
+      alignment: switch (position) {
+        NavbarPosition.left => Alignment.centerLeft,
+        NavbarPosition.top => Alignment.topCenter,
+        _ => Alignment.bottomCenter,
+      },
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.8), width: 2),
+      ),
+      child: Container(
+        width: left ? 14 : double.infinity,
+        height: left ? double.infinity : 10,
+        decoration: BoxDecoration(
+          color: AppColorScheme.accent.withValues(alpha: 0.15),
+          border: switch (position) {
+            NavbarPosition.left => Border(right: side),
+            NavbarPosition.top => Border(bottom: side),
+            _ => Border(top: side),
+          },
+        ),
+        child: left
+            ? Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: dashes)
+            : Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: dashes),
+      ),
+    );
+  }
 }
 
 /// Una opción con imagen.
@@ -600,6 +803,7 @@ class FluxerSetupCard extends StatelessWidget {
     required this.label,
     this.hint,
     this.aspect,
+    this.beside = false,
     required this.selected,
     this.autofocus = false,
     required this.onTap,
@@ -611,6 +815,9 @@ class FluxerSetupCard extends StatelessWidget {
 
   /// Ancho entre alto de la imagen; sin él, llena lo que quede.
   final double? aspect;
+
+  /// El texto, al lado de la imagen en vez de debajo.
+  final bool beside;
   final bool selected;
   final bool autofocus;
   final VoidCallback onTap;
@@ -625,7 +832,15 @@ class FluxerSetupCard extends StatelessWidget {
       selected: selected,
       autofocus: autofocus,
       onTap: onTap,
-      child: Column(
+      child: beside
+          ? Row(
+              spacing: 14,
+              children: [
+                Expanded(child: AspectRatio(aspectRatio: aspect!, child: picture)),
+                Expanded(child: _OptionText(label: label, hint: hint, trailing: _Mark(selected))),
+              ],
+            )
+          : Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -638,41 +853,37 @@ class FluxerSetupCard extends StatelessWidget {
   }
 }
 
-/// Una opción de texto, de elegir una o ([toggle]) de encender y apagar.
+/// Una opción de texto.
 class FluxerSetupOption extends StatelessWidget {
   const FluxerSetupOption({
     super.key,
-    this.icon,
+    this.leading,
     required this.label,
-    this.hint,
     required this.selected,
-    this.toggle = false,
     this.autofocus = false,
+    this.focusNode,
     this.onFocus,
     required this.onTap,
   });
 
-  final IconData? icon;
+  final Widget? leading;
   final String label;
-  final String? hint;
   final bool selected;
-  final bool toggle;
   final bool autofocus;
+  final FocusNode? focusNode;
+
+  /// También al pasar el ratón por encima.
   final VoidCallback? onFocus;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => _Choice(
-        selected: selected && !toggle,
+        selected: selected,
         autofocus: autofocus,
+        focusNode: focusNode,
         onFocus: onFocus,
         onTap: onTap,
-        child: _OptionText(
-          icon: icon,
-          label: label,
-          hint: hint,
-          trailing: toggle ? ExcludeFocus(child: IgnorePointer(child: Switch.adaptive(value: selected, onChanged: (_) {}))) : _Mark(selected),
-        ),
+        child: _OptionText(leading: leading, label: label, trailing: _Mark(selected)),
       );
 }
 
@@ -690,9 +901,9 @@ class _Mark extends StatelessWidget {
 }
 
 class _OptionText extends StatelessWidget {
-  const _OptionText({this.icon, required this.label, this.hint, required this.trailing});
+  const _OptionText({this.leading, required this.label, this.hint, required this.trailing});
 
-  final IconData? icon;
+  final Widget? leading;
   final String label;
   final String? hint;
   final Widget trailing;
@@ -700,13 +911,13 @@ class _OptionText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         children: [
-          if (icon != null) ...[Icon(icon, color: AppColorScheme.onSurface), const SizedBox(width: 12)],
+          if (leading case final leading?) ...[leading, const SizedBox(width: 14)],
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: TextStyle(color: AppColorScheme.onSurface, fontSize: 15, fontWeight: FontWeight.w700)),
+                Text(label, style: TextStyle(color: AppColorScheme.onSurface, fontSize: hint == null ? 15 : 18, fontWeight: FontWeight.w700)),
                 if (hint != null) Text(hint!, style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.7), fontSize: 13)),
               ],
             ),
@@ -718,10 +929,11 @@ class _OptionText extends StatelessWidget {
 }
 
 class _Choice extends StatefulWidget {
-  const _Choice({required this.selected, required this.autofocus, this.onFocus, required this.onTap, required this.child});
+  const _Choice({required this.selected, required this.autofocus, this.focusNode, this.onFocus, required this.onTap, required this.child});
 
   final bool selected;
   final bool autofocus;
+  final FocusNode? focusNode;
   final VoidCallback? onFocus;
   final VoidCallback onTap;
   final Widget child;
@@ -741,7 +953,11 @@ class _ChoiceState extends State<_Choice> {
       selected: widget.selected,
       child: InkWell(
         autofocus: widget.autofocus,
+        focusNode: widget.focusNode,
         borderRadius: BorderRadius.circular(14),
+        onHover: (h) {
+          if (h) widget.onFocus?.call();
+        },
         onFocusChange: (f) {
           setState(() => _focused = f);
           if (!f) return;
@@ -753,7 +969,9 @@ class _ChoiceState extends State<_Choice> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: AppColorScheme.surface,
+            color: widget.selected
+                ? Color.alphaBlend(AppColorScheme.accent.withValues(alpha: 0.12), AppColorScheme.surface)
+                : AppColorScheme.surface,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: _focused

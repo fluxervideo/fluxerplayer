@@ -39,11 +39,11 @@ class FluxerStrings {
   String get avatars => _t('Avatares', 'Avatars');
   String get gamingMode => _t('Modo Gaming', 'Gaming mode');
   String get gamingModeHint => _t(
-        'Logros y avatares con lo que ves. Menú siempre a la izquierda.',
-        'Achievements and avatars as you watch. Menu always on the left.',
+        'Logros, insignias y Fluxer Quiz. Menú fijo a la izquierda.',
+        'Achievements, badges and Fluxer Quiz. Menu fixed on the left.',
       );
   String get classicMode => _t('Modo clásico', 'Classic mode');
-  String get classicModeHint => _t('Solo películas y series, con el menú donde quieras.', 'Just movies and series, with the menu wherever you like.');
+  String get classicModeHint => _t('Menú de Moonfin, sin logros ni juegos.', 'Moonfin menu, no achievements or games.');
   String get others => _t('Otros', 'Others');
   String get wearing => _t('Puesto', 'In use');
   String get rewardNew => _t('Nuevo', 'New');
@@ -99,8 +99,10 @@ class FluxerStrings {
   String get quizFree => _t('Partida libre', 'Free play');
   String quizFreeHint(int n) => _t('$n preguntas. No cuenta para la clasificación.', '$n questions. It does not count for the ranking.');
   String get quizNotEnough => _t('Todavía no hay bastantes preguntas así.', 'There are not enough questions like that yet.');
+  String get quizCategory => _t('Categoría', 'Category');
+  String get quizLevel => _t('Dificultad', 'Difficulty');
   String get quizAllCategories => _t('Todo', 'Everything');
-  String get quizAnyDifficulty => _t('Cualquier dificultad', 'Any difficulty');
+  String get quizAnyDifficulty => _t('Cualquiera', 'Any');
   String quizDifficulty(int d) => switch (d) { 1 => _t('Fácil', 'Easy'), 2 => _t('Normal', 'Normal'), _ => _t('Difícil', 'Hard') };
   String get quizRanking => _t('Clasificación', 'Ranking');
   String get quizStats => _t('Mis estadísticas', 'My stats');
@@ -176,12 +178,26 @@ class FluxerStrings {
   String get setupUpdates => _t('Actualizaciones y avisos', 'Updates and notices');
   String get setupAgain => _t('Repetir el asistente inicial', 'Run the setup assistant again');
   String get setupAgainSubtitle => _t('Modo, tema, destacados, efectos y salvapantallas', 'Mode, theme, highlights, effects and screensaver');
-  String get menuPosition => _t('Posición del menú', 'Menu position');
+  String get menuPosition => _t('Posición del menú en modo clásico', 'Menu position in classic mode');
   String get menuLeft => _t('Izquierda', 'Left');
-  String get menuTop => _t('Arriba', 'Top');
-  String get menuBottom => _t('Abajo', 'Bottom');
+  String get menuTop => _t('Superior', 'Top');
+  String get menuBottom => _t('Inferior', 'Bottom');
   String get banners => _t('Mostrar banners de Fluxer', 'Show Fluxer banners');
-  String get bannersHint => _t('Novedades y avisos entre las filas del inicio', 'News and notices between the home rows');
+  String get bannersHint => _t(
+        'Avisos, novedades y promociones debajo de los destacados en Inicio.',
+        'Notices, news and offers below the highlights on Home.',
+      );
+  String get setupAutoUpdates => _t('Actualizaciones automáticas', 'Automatic updates');
+  String get setupAutoUpdatesHint => _t(
+        'Busca, descarga e instala actualizaciones. Si lo desactivas, solo las buscará.',
+        'Finds, downloads and installs updates. If off, it only looks for them.',
+      );
+  String get setupStepMode => _t('Modo', 'Mode');
+  String get setupStepTheme => _t('Tema', 'Theme');
+  String get setupStepHighlights => _t('Destacados', 'Highlights');
+  String get setupStepEffects => _t('Efectos', 'Effects');
+  String get setupStepUpdates => _t('Actualizaciones', 'Updates');
+  String get setupLater => _t('Puedes cambiarlo más tarde en Ajustes.', 'You can change it later in Settings.');
   String screensaverName(String id) => switch (id) {
         'moonfin' => 'Moonfin',
         'digital_clock' => _t('Reloj digital', 'Digital clock'),
@@ -870,8 +886,8 @@ class FluxerStrings {
       );
   String get betaUpdates => _t('Recibir versiones beta', 'Get beta versions');
   String get betaUpdatesSubtitle => _t(
-        'Novedades antes que nadie; pueden tener fallos',
-        'New features first; they may have bugs',
+        'Prueba las novedades antes que nadie. Pueden tener fallos.',
+        'Try new features first. They may have bugs.',
       );
 
   // Vista de Favoritos de Fluxer.

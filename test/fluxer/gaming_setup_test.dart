@@ -11,6 +11,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
+import 'package:moonfin/preference/media_bar_style.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/navigation/destinations.dart';
@@ -150,21 +151,41 @@ void main() {
       await shot();
       await tap('Empezar');
       // El modo Gaming viene elegido; en el clásico se elige el menú.
-      expect(find.text('Posición del menú'), findsNothing);
+      expect(find.text('Posición del menú en modo clásico'), findsNothing);
       await tester.ensureVisible(find.text('Modo clásico'));
       await tap('Modo clásico');
-      expect(find.text('Posición del menú'), findsOneWidget);
+      expect(find.text('Posición del menú en modo clásico'), findsOneWidget);
       await shot();
       await tester.ensureVisible(find.text('Modo Gaming'));
+      // Elegir ya guarda y pasa al siguiente paso.
       await tap('Modo Gaming');
-      if (layout != InterfaceLayout.phone) expect(find.text('Posición del menú'), findsNothing);
-      await tap('Continuar');
       expect(prefs.get(FluxerGaming.preference), isTrue);
+      expect(find.text('Modo clásico'), findsNothing);
       await shot();
-      await tap('Ahora no');
+      await tap('Volver');
+      await tester.ensureVisible(find.text('Modo clásico'));
+      await tap('Modo clásico');
+      await tester.ensureVisible(find.text('Superior'));
+      await tap('Superior');
+      expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.top);
+      expect(prefs.get(FluxerGaming.preference), isFalse);
+      // El tema que ya tiene: lo acepta y sigue.
+      await tester.tap(find.text('Fluxer'));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Fluxer'), findsNothing);
+      await shot();
+      final before = prefs.get(UserPreferences.mediaBarMode);
+      final other = MediaBarStyle.values.firstWhere((v) => v.name != before);
+      await tester.ensureVisible(find.byKey(ValueKey(other.name)));
+      await tester.tap(find.byKey(ValueKey(other.name)));
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(prefs.get(UserPreferences.mediaBarMode), other.name);
+      expect(find.byKey(ValueKey(other.name)), findsNothing);
       for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
         await shot();
-        await tap('Continuar');
+        await tap('Omitir');
       }
       await shot();
       await tap('Terminar');

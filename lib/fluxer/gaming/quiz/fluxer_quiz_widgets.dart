@@ -78,13 +78,17 @@ class _QuizPressableState extends State<QuizPressable> {
 
 /// Un botón que se queda marcado: categoría, dificultad, periodo, sí o no.
 class QuizChoice extends StatelessWidget {
-  const QuizChoice({super.key, required this.label, required this.selected, required this.onPressed, this.autofocus = false, this.level});
+  const QuizChoice({super.key, required this.label, required this.selected, required this.onPressed, this.autofocus = false, this.leading, this.option = false});
 
   final String label;
   final bool selected, autofocus;
 
-  /// Dificultad, del 1 al 3: sus barras delante del texto.
-  final int? level;
+  /// Delante del texto: un icono, o las barras de la dificultad.
+  final Widget? leading;
+
+  /// Una opción de algo que se lanza con otro botón: marcada, con borde y sin
+  /// rellenar, para que no parezca ese botón.
+  final bool option;
 
   /// Null: no se puede elegir.
   final VoidCallback? onPressed;
@@ -94,43 +98,55 @@ class QuizChoice extends StatelessWidget {
         onPressed: onPressed,
         selected: selected,
         autofocus: autofocus,
-        builder: (focused, hovered) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? AppColorScheme.accent : null,
-            borderRadius: AppRadius.circular(20),
-            border: Border.all(
-              color: focused ? AppColorScheme.onSurface : AppColorScheme.onSurface.withValues(alpha: hovered ? 0.5 : 0.25),
-              width: 2,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              if (level case final level?) QuizLevel(level, onAccent: selected),
-              Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(color: selected ? AppColorScheme.onAccent : AppColorScheme.onSurface, fontSize: 14),
-                ),
+        builder: (focused, hovered) {
+          final on = AppColorScheme.onSurface;
+          final accent = AppColorScheme.accent;
+          final solid = selected && !option;
+          return Container(
+            padding: EdgeInsets.symmetric(horizontal: option ? 12 : 14, vertical: option ? 7 : 9),
+            decoration: BoxDecoration(
+              color: solid
+                  ? accent
+                  : selected
+                  ? accent.withValues(alpha: 0.28)
+                  : null,
+              borderRadius: AppRadius.circular(20),
+              border: Border.all(
+                color: focused
+                    ? on
+                    : selected && option
+                    ? accent
+                    : on.withValues(alpha: hovered ? 0.5 : 0.25),
+                width: 2,
               ),
-            ],
-          ),
-        ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 7,
+              children: [
+                if (selected && option) Icon(Icons.check_rounded, size: 16, color: on) else ?leading,
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(color: solid ? AppColorScheme.onAccent : on, fontSize: 14, fontWeight: selected && option ? FontWeight.w600 : null),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       );
 }
 
 /// Tres barras: verde con una, ámbar con dos y rojo con tres.
 class QuizLevel extends StatelessWidget {
-  const QuizLevel(this.level, {super.key, this.onAccent = false});
+  const QuizLevel(this.level, {super.key});
 
   final int level;
-  final bool onAccent;
 
   @override
   Widget build(BuildContext context) {
-    final on = onAccent ? AppColorScheme.onAccent : const [Color(0xFF43C47A), Color(0xFFF0B429), Color(0xFFEF6A5E)][level - 1];
+    final on = const [Color(0xFF43C47A), Color(0xFFF0B429), Color(0xFFEF6A5E)][level - 1];
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,

@@ -355,18 +355,16 @@ void main() {
     }
 
     expect(text(), 'Jugar');
+    // Al otro «Jugar» directamente; a la izquierda, lo que se puede elegir.
     await press(LogicalKeyboardKey.arrowDown);
-    final seen = <String?>[text()];
-    for (var i = 0; i < 4; i++) {
-      await press(LogicalKeyboardKey.arrowLeft);
-      seen.add(text());
+    expect(text(), 'Jugar');
+    for (var i = 0; i < 8 && text() != 'Cine'; i++) {
+      await press(text() == 'Todo' ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft);
+      if (['Cualquiera', 'Dibujos animados y animación'].contains(text())) await press(LogicalKeyboardKey.arrowUp);
     }
-    expect(seen, ['Dibujos animados y animación', 'Anime y manga', 'Televisión', 'Cine', 'Todo']);
-    await press(LogicalKeyboardKey.arrowRight);
+    expect(text(), 'Cine');
     await press(LogicalKeyboardKey.select);
-    await press(LogicalKeyboardKey.arrowDown);
-    expect(text(), anyOf('Fácil', 'Normal', 'Cualquier dificultad'));
-    for (var i = 0; i < 5 && text() != 'Jugar'; i++) {
+    for (var i = 0; i < 8 && text() != 'Jugar'; i++) {
       await press(LogicalKeyboardKey.arrowRight);
     }
     expect(text(), 'Jugar');
@@ -376,8 +374,10 @@ void main() {
     Navigator.of(tester.element(find.byType(FluxerQuizPlayScreen))).pop();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await press(LogicalKeyboardKey.arrowDown);
-    expect(text(), isNot('Jugar'));
+    for (var i = 0; i < 2; i++) {
+      await press(LogicalKeyboardKey.arrowDown);
+    }
+    expect(text(), anyOf('Elegir al soltar la cruceta', 'No sales en la clasificación'));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   test('sin conexión al contestar, reintentar sigue donde iba', () async {
