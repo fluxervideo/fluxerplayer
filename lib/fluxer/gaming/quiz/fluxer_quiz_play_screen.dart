@@ -38,6 +38,9 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   /// La dirección que está apretada; al soltarla se elige, si lo tiene así.
   LogicalKeyboardKey? _held;
 
+  /// Con la pregunta de salir delante no se pasa sola a la siguiente.
+  bool _leaving = false;
+
   @override
   void initState() {
     super.initState();
@@ -98,6 +101,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   Future<void> _leave() async {
     final s = FluxerStrings.of(context);
     if (_session.phase == QuizPhase.finished) return Navigator.of(context).pop();
+    setState(() => _leaving = true);
     final leave = await showFocusRestoringDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -113,7 +117,9 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         ],
       ),
     );
-    if (leave == true && mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    setState(() => _leaving = false);
+    if (leave == true) Navigator.of(context).pop();
   }
 
   @override
@@ -292,10 +298,11 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         if (result.explanation?.isNotEmpty ?? false)
           Text(result.explanation!, textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: quizText(14, alpha: 0.8)),
         ExcludeFocus(
-          child: FluxerWizardButton(
+          child: _NextButton(
+            key: ValueKey(_session.question!.number),
             label: _session.game.finished ? s.quizSeeResult : s.quizNext,
-            filled: true,
-            onPressed: () => unawaited(_session.goOn()),
+            paused: _leaving,
+            onNext: () => unawaited(_session.goOn()),
           ),
         ),
       ],
@@ -399,4 +406,67 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
       ),
     );
   }
+}
+
+/// «Siguiente», que se va llenando: al completarse, pasa sola.
+class _NextButton extends StatefulWidget {
+  const _NextButton({super.key, required this.label, required this.paused, required this.onNext});
+
+  static const wait = Duration(seconds: 2);
+
+  final String label;
+  final bool paused;
+  final VoidCallback onNext;
+
+  @override
+  State<_NextButton> createState() => _NextButtonState();
+}
+
+class _NextButtonState extends State<_NextButton> with SingleTickerProviderStateMixin {
+  // Con las animaciones quitadas en el sistema, también espera lo suyo.
+  late final _filling = AnimationController(vsync: this, duration: _NextButton.wait, animationBehavior: AnimationBehavior.preserve)
+    ..addStatusListener((status) {
+      if (status.isCompleted) widget.onNext();
+    });
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.paused) _filling.forward();
+  }
+
+  @override
+  void didUpdateWidget(_NextButton old) {
+    super.didUpdateWidget(old);
+    if (widget.paused == old.paused) return;
+    widget.paused ? _filling.stop() : _filling.forward();
+  }
+
+  @override
+  void dispose() {
+    _filling.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: AppRadius.circular(PlatformDetection.useMobileUi ? 12 : 8),
+        child: Stack(
+          children: [
+            FluxerWizardButton(label: widget.label, filled: true, onPressed: widget.onNext),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _filling,
+                  builder: (_, _) => FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: _filling.value,
+                    child: ColoredBox(color: AppColorScheme.onAccent.withValues(alpha: 0.3)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 }

@@ -205,6 +205,27 @@ void main() {
     expect(hub.sent.single['choice'], 3);
   });
 
+  testWidgets('a los 2 segundos de contestar pasa sola, menos al preguntar si sale', (tester) async {
+    await open(tester, InterfaceLayout.phone, const Size(390, 844));
+    await tester.tap(find.text('Armageddon'));
+    await readAnswer(tester);
+    expect(find.text('Siguiente'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 800));
+    await _shot(tester, 'phone_filling');
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Pregunta 1 de 2'), findsOneWidget);
+    await tester.tap(find.text('Seguir jugando'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Pregunta 1 de 2'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Pregunta 2 de 2'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('en el móvil se toca, y salir pregunta antes', (tester) async {
     await open(tester, InterfaceLayout.phone, const Size(390, 844));
     await tester.tap(find.byIcon(Icons.close));
