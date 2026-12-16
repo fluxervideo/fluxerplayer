@@ -22,46 +22,25 @@ TextStyle quizText(double size, {bool bold = false, double alpha = 1}) => TextSt
       fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
     );
 
-/// Un recuadro con título.
-class QuizPanel extends StatelessWidget {
-  const QuizPanel({super.key, required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColorScheme.surface,
-          borderRadius: AppRadius.circular(16),
-          border: Border.all(color: AppColorScheme.onSurface.withValues(alpha: 0.12)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [Text(title, style: quizText(18, bold: true)), ...children],
-        ),
-      );
-}
-
-/// Un botón que se queda marcado: categoría, dificultad, periodo, sí o no.
-class QuizChoice extends StatefulWidget {
-  const QuizChoice({super.key, required this.label, required this.selected, required this.onPressed, this.autofocus = false});
-
-  final String label;
-  final bool selected, autofocus;
+/// Lo que se puede elegir con el mando, el ratón o el dedo.
+class QuizPressable extends StatefulWidget {
+  const QuizPressable({super.key, required this.onPressed, required this.builder, this.selected, this.autofocus = false});
 
   /// Null: no se puede elegir.
   final VoidCallback? onPressed;
 
+  /// [focused], con el foco; [hovered], con el ratón encima.
+  final Widget Function(bool focused, bool hovered) builder;
+  final bool? selected;
+  final bool autofocus;
+
   @override
-  State<QuizChoice> createState() => _QuizChoiceState();
+  State<QuizPressable> createState() => _QuizPressableState();
 }
 
-class _QuizChoiceState extends State<QuizChoice> {
+class _QuizPressableState extends State<QuizPressable> {
   bool _focused = false;
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -75,33 +54,95 @@ class _QuizChoiceState extends State<QuizChoice> {
         onPressed();
         return KeyEventResult.handled;
       },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: Semantics(
-          button: true,
-          selected: widget.selected,
-          enabled: onPressed != null,
-          child: Opacity(
-            opacity: onPressed == null ? 0.35 : 1,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              decoration: BoxDecoration(
-                color: widget.selected ? AppColorScheme.accent : null,
-                borderRadius: AppRadius.circular(20),
-                border: Border.all(
-                  color: _focused ? AppColorScheme.onSurface : AppColorScheme.onSurface.withValues(alpha: 0.25),
-                  width: 2,
-                ),
-              ),
-              child: Text(
-                widget.label,
-                style: TextStyle(color: widget.selected ? AppColorScheme.onAccent : AppColorScheme.onSurface, fontSize: 14),
-              ),
+      child: MouseRegion(
+        cursor: onPressed == null ? MouseCursor.defer : SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: Semantics(
+            button: true,
+            selected: widget.selected,
+            enabled: onPressed != null,
+            child: Opacity(
+              opacity: onPressed == null ? 0.35 : 1,
+              child: widget.builder(_focused, _hovered && onPressed != null),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Un botón que se queda marcado: categoría, dificultad, periodo, sí o no.
+class QuizChoice extends StatelessWidget {
+  const QuizChoice({super.key, required this.label, required this.selected, required this.onPressed, this.autofocus = false, this.level});
+
+  final String label;
+  final bool selected, autofocus;
+
+  /// Dificultad, del 1 al 3: sus barras delante del texto.
+  final int? level;
+
+  /// Null: no se puede elegir.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => QuizPressable(
+        onPressed: onPressed,
+        selected: selected,
+        autofocus: autofocus,
+        builder: (focused, hovered) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? AppColorScheme.accent : null,
+            borderRadius: AppRadius.circular(20),
+            border: Border.all(
+              color: focused ? AppColorScheme.onSurface : AppColorScheme.onSurface.withValues(alpha: hovered ? 0.5 : 0.25),
+              width: 2,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              if (level case final level?) QuizLevel(level, onAccent: selected),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(color: selected ? AppColorScheme.onAccent : AppColorScheme.onSurface, fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Tres barras: verde con una, ámbar con dos y rojo con tres.
+class QuizLevel extends StatelessWidget {
+  const QuizLevel(this.level, {super.key, this.onAccent = false});
+
+  final int level;
+  final bool onAccent;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = onAccent ? AppColorScheme.onAccent : const [Color(0xFF43C47A), Color(0xFFF0B429), Color(0xFFEF6A5E)][level - 1];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: 2,
+      children: [
+        for (var i = 1; i <= 3; i++)
+          Container(
+            width: 4,
+            height: 4.0 + i * 3,
+            decoration: BoxDecoration(color: i <= level ? on : on.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(1)),
+          ),
+      ],
     );
   }
 }

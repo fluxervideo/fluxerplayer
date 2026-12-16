@@ -1,6 +1,7 @@
 // FluxerPlayer: la entrada de Fluxer Quiz, y su clasificación y estadísticas.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -87,141 +88,346 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
     builder: (context, snapshot) => FluxerGamingPage(
       title: FluxerStrings.of(context).quiz,
       ready: snapshot.connectionState == ConnectionState.done,
-      builder: (_, size) => QuizLoader(future: _home, onRetry: _reload, builder: (home) => _content(home, size.side)),
+      builder: (_, size) => QuizLoader(future: _home, onRetry: _reload, builder: (home) => _content(home, size)),
     ),
   );
 
-  Widget _content(QuizHome home, double side) {
+  Widget _content(QuizHome home, FluxerPageSize size) {
     final s = FluxerStrings.of(context);
-    final phone = PlatformDetection.useMobileUi;
-    final daily = _daily(home, s);
-    final free = home.hasFree ? _free(home, s) : null;
+    final k = size.s;
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(side, 16, side, 40),
+      padding: EdgeInsets.fromLTRB(size.side, 14 * k, size.side, 32 * k),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 16,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (phone || free == null) ...[
-            daily,
-            ?free,
-          ] else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 16,
-              children: [
-                Expanded(flex: 2, child: daily),
-                Expanded(flex: 3, child: free),
-              ],
-            ),
+          _daily(home, s, size),
+          if (home.hasFree) ..._free(home, s, size),
+          SizedBox(height: 22 * k),
+          Divider(height: 1, color: AppColorScheme.onBackground.withValues(alpha: 0.25)),
+          SizedBox(height: 10 * k),
           Wrap(
-            spacing: 12,
-            runSpacing: 12,
+            spacing: 6,
+            runSpacing: 4,
             children: [
-              QuizChoice(
-                label: s.quizRanking,
-                selected: false,
-                onPressed: () => _open(FluxerQuizRankingScreen(listed: home.public)),
+              _Action(Icons.leaderboard_outlined, s.quizRanking, () => _open(FluxerQuizRankingScreen(listed: home.public))),
+              _Action(Icons.bar_chart_rounded, s.quizStats, () => _open(const FluxerQuizStatsScreen())),
+              _Action(
+                Icons.person_outline_rounded,
+                home.public && home.name != null ? s.quizNameIs(home.name!) : s.quizNameNone,
+                () => unawaited(_editName(home)),
               ),
-              QuizChoice(label: s.quizStats, selected: false, onPressed: () => _open(const FluxerQuizStatsScreen())),
-              QuizChoice(
-                label: home.public && home.name != null ? s.quizNameIs(home.name!) : s.quizNameNone,
-                selected: false,
-                onPressed: () => unawaited(_editName(home)),
-              ),
-              if (!phone)
-                QuizChoice(
-                  label: s.quizReleasePicks,
-                  selected: _prefs.get(FluxerQuiz.releasePicks),
-                  onPressed: () async {
+              if (!PlatformDetection.useMobileUi)
+                _Action(
+                  _prefs.get(FluxerQuiz.releasePicks) ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                  s.quizReleasePicks,
+                  () async {
                     await _prefs.set(FluxerQuiz.releasePicks, !_prefs.get(FluxerQuiz.releasePicks));
                     if (mounted) setState(() {});
                   },
                 ),
             ],
           ),
+          SizedBox(height: 10 * k),
           Text(s.quizSource, style: quizText(11, alpha: 0.5)),
         ],
       ),
     );
   }
 
-  Widget _daily(QuizHome home, FluxerStrings s) {
+  Widget _daily(QuizHome home, FluxerStrings s, FluxerPageSize size) {
+    final k = size.s;
     final total = home.dailyTotal;
     final game = home.dailyGame;
+    final done = home.dailyStatus == QuizDailyStatus.done;
     final playing = home.dailyStatus == QuizDailyStatus.playing;
-    return QuizPanel(
-      title: s.quizDaily,
-      children: [
-        if (total == null)
-          Text(s.quizNoDaily, style: quizText(14, alpha: 0.75))
-        else if (home.dailyStatus == QuizDailyStatus.done) ...[
-          if (game != null) Text('${s.quizPoints(game.score)} · ${s.quizHits(game.correct, game.total)}', style: quizText(18, bold: true)),
-          Text(s.quizDailyDone, style: quizText(14, alpha: 0.75)),
-        ] else ...[
-          Text(playing ? s.quizDailyPlaying : s.quizDailyHint(total), style: quizText(14, alpha: 0.75)),
-          FluxerWizardButton(
+    final body = math.max(13.0, 16 * k);
+    final button = total == null || done
+        ? null
+        : FluxerWizardButton(
             key: const ValueKey('quiz-daily'),
             label: playing ? s.quizResume : s.quizPlay,
             filled: true,
+            expand: !size.wide,
             autofocus: true,
             onPressed: _starting ? null : () => unawaited(_play(FluxerQuiz.startDaily, daily: true)),
-          ),
-        ],
+          );
+    final text = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6 * k,
+      children: [
+        Text(s.quizDaily, style: quizText(22 * k, bold: true)),
+        if (done && game != null) Text(_points(s, game.score), style: quizText(30 * k, bold: true).copyWith(height: 1.15)),
+        Text(
+          total == null
+              ? s.quizNoDaily
+              : done
+              ? s.quizDailyDone
+              : playing
+              ? s.quizDailyPlaying
+              : s.quizDailyHint(total),
+          style: quizText(body, alpha: 0.8),
+        ),
       ],
+    );
+    // Lo acertado; sin terminar, lo que lleva; sin empezar, el trofeo.
+    final ring = _Ring(
+      size: 104 * k,
+      part: game == null || game.total == 0 ? null : (done ? game.correct : game.answered) / game.total,
+      child: game == null || game.total == 0
+          ? Icon(Icons.emoji_events_rounded, size: 52 * k, color: const Color(0xFFFFC83C))
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('${done ? game.correct : game.answered}/${game.total}', style: quizText(21 * k, bold: true).copyWith(height: 1.1)),
+                if (done) Text(s.quizCorrect, style: quizText(math.max(10, 12 * k), alpha: 0.8)),
+              ],
+            ),
+    );
+    final accent = AppColorScheme.accent;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 22 * k, vertical: 16 * k),
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.circular(16 * k),
+        border: Border.all(color: accent.withValues(alpha: 0.4)),
+        gradient: LinearGradient(
+          colors: [
+            Color.alphaBlend(accent.withValues(alpha: 0.34), AppColorScheme.background),
+            Color.alphaBlend(accent.withValues(alpha: 0.07), AppColorScheme.background),
+          ],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [
+          Row(
+            spacing: 22 * k,
+            children: [
+              if (size.wide) ring,
+              Expanded(child: text),
+              if (size.wide) ?button else ring,
+            ],
+          ),
+          if (!size.wide) ?button,
+        ],
+      ),
     );
   }
 
-  Widget _free(QuizHome home, FluxerStrings s) {
+  String _points(FluxerStrings s, int n) => s.quizPoints(n).replaceFirst('$n', MaterialLocalizations.of(context).formatDecimal(n));
+
+  List<Widget> _free(QuizHome home, FluxerStrings s, FluxerPageSize size) {
+    final k = size.s;
+    final gap = size.wide ? 12 * k : 10.0;
     final can = home.canPlay(category: _category, difficulty: _difficulty);
     final dailyOpen = home.dailyTotal != null && home.dailyStatus != QuizDailyStatus.done;
-    return QuizPanel(
-      title: s.quizFree,
+    final tiles = [
+      for (final c in [null, ...home.categories])
+        _CategoryTile(
+          icon: _icon(c),
+          label: c?.name ?? s.quizAllCategories,
+          selected: _category == c,
+          wide: size.wide,
+          scale: k,
+          onPressed: home.canPlay(category: c) ? () => setState(() => _category = c) : null,
+        ),
+    ];
+    // En una fila si caben; si no, en las que hagan falta, iguales.
+    final columns = size.wide ? (tiles.length <= 6 ? tiles.length : (tiles.length / 2).ceil().clamp(1, 6)) : 2;
+    final levels = Wrap(
+      spacing: 8,
+      runSpacing: 8,
       children: [
-        Text(s.quizFreeHint(home.freeQuestions), style: quizText(14, alpha: 0.75)),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final c in [null, ...home.categories])
-              QuizChoice(
-                label: c?.name ?? s.quizAllCategories,
-                selected: _category == c,
-                onPressed: home.canPlay(category: c) ? () => setState(() => _category = c) : null,
-              ),
-          ],
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final d in const [null, 1, 2, 3])
-              QuizChoice(
-                label: d == null ? s.quizAnyDifficulty : s.quizDifficulty(d),
-                selected: _difficulty == d,
-                onPressed: home.canPlay(category: _category, difficulty: d) ? () => setState(() => _difficulty = d) : null,
-              ),
-          ],
-        ),
-        if (!can) Text(s.quizNotEnough, style: quizText(14, alpha: 0.75)),
-        FluxerWizardButton(
-          key: const ValueKey('quiz-free'),
-          label: s.quizPlay,
-          filled: true,
-          autofocus: !dailyOpen,
-          onPressed: !can || _starting
-              ? null
-              : () {
-                  final (category, difficulty) = (_category?.id, _difficulty);
-                  unawaited(_play(() => FluxerQuiz.startFree(category: category, difficulty: difficulty)));
-                },
-        ),
+        for (final d in const [null, 1, 2, 3])
+          QuizChoice(
+            label: d == null ? s.quizAnyDifficulty : s.quizDifficulty(d),
+            level: d,
+            selected: _difficulty == d,
+            onPressed: home.canPlay(category: _category, difficulty: d) ? () => setState(() => _difficulty = d) : null,
+          ),
       ],
     );
+    final play = FluxerWizardButton(
+      key: const ValueKey('quiz-free'),
+      label: s.quizPlay,
+      filled: true,
+      expand: !size.wide,
+      autofocus: !dailyOpen,
+      onPressed: !can || _starting
+          ? null
+          : () {
+              final (category, difficulty) = (_category?.id, _difficulty);
+              unawaited(_play(() => FluxerQuiz.startFree(category: category, difficulty: difficulty)));
+            },
+    );
+    return [
+      SizedBox(height: 22 * k),
+      Row(
+        spacing: 12,
+        children: [
+          Text(s.quizFree, style: quizText(size.wide ? 19 * k : 18, bold: true)),
+          Flexible(
+            flex: 0,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: size.wide ? 480 : size.width - size.side * 2 - 130),
+              child: Text(s.quizFreeHint(home.freeQuestions), style: quizText(math.max(12, 14 * k), alpha: 0.65)),
+            ),
+          ),
+          if (size.wide) Expanded(child: Container(height: 1, color: AppColorScheme.onBackground.withValues(alpha: 0.25))),
+        ],
+      ),
+      SizedBox(height: 12 * k),
+      for (var i = 0; i < tiles.length; i += columns) ...[
+        if (i > 0) SizedBox(height: gap),
+        Row(
+          spacing: gap,
+          children: [
+            for (var j = i; j < i + columns; j++)
+              if (j < tiles.length) Expanded(child: tiles[j]) else if (size.wide) const Spacer(),
+          ],
+        ),
+      ],
+      SizedBox(height: 16 * k),
+      if (size.wide)
+        Row(spacing: 16, children: [Expanded(child: levels), play])
+      else ...[
+        levels,
+        const SizedBox(height: 16),
+        play,
+      ],
+      if (!can)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(s.quizNotEnough, style: quizText(14, alpha: 0.75)),
+        ),
+    ];
+  }
+
+  /// Las categorías las pone el Hub: el icono sale de su nombre.
+  static IconData _icon(QuizCategory? category) {
+    if (category == null) return Icons.grid_view_rounded;
+    final name = category.name.toLowerCase();
+    bool has(List<String> words) => words.any(name.contains);
+    if (has(['anime', 'manga'])) return Icons.bolt_rounded;
+    if (has(['dibujos', 'animac', 'infantil'])) return Icons.animation_rounded;
+    if (has(['telev', 'series'])) return Icons.live_tv_rounded;
+    if (has(['cine', 'pel'])) return Icons.movie_outlined;
+    if (has(['música', 'music', 'banda'])) return Icons.music_note_rounded;
+    if (has(['juego'])) return Icons.sports_esports_outlined;
+    return Icons.quiz_outlined;
   }
 }
 
-/// Con qué nombre sale en la clasificación, o si no quiere salir.
+/// Una categoría: su icono y su nombre.
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({required this.icon, required this.label, required this.selected, required this.wide, required this.scale, required this.onPressed});
+
+  final IconData icon;
+  final String label;
+  final bool selected, wide;
+  final double scale;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => QuizPressable(
+    onPressed: onPressed,
+    selected: selected,
+    builder: (focused, hovered) {
+      final accent = AppColorScheme.accent;
+      final on = AppColorScheme.onBackground;
+      final picture = Icon(icon, size: wide ? 34 * scale : 24, color: selected ? on : Color.lerp(on, accent, 0.35));
+      final text = Text(
+        label,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: wide ? TextAlign.center : TextAlign.start,
+        style: quizText(math.max(13, 15 * scale), bold: selected).copyWith(height: 1.2),
+      );
+      return Container(
+        height: wide ? 108 * scale : 60,
+        padding: EdgeInsets.symmetric(horizontal: wide ? 10 * scale : 12),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: selected ? 0.38 : hovered ? 0.2 : 0.1),
+          borderRadius: AppRadius.circular(14),
+          border: Border.all(
+            color: focused
+                ? on
+                : selected
+                ? accent
+                : on.withValues(alpha: 0.12),
+            width: 2,
+          ),
+        ),
+        child: wide
+            ? Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 6 * scale, children: [picture, text])
+            : Row(
+                spacing: 10,
+                children: [picture, Expanded(child: text)],
+              ),
+      );
+    },
+  );
+}
+
+/// Un aro con lo que lleva; sin [part], solo su contenido en un círculo.
+class _Ring extends StatelessWidget {
+  const _Ring({required this.size, required this.part, required this.child});
+
+  final double size;
+  final double? part;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        CircularProgressIndicator(
+          value: part ?? 0,
+          strokeWidth: size * 0.075,
+          strokeCap: StrokeCap.round,
+          color: const Color(0xFFFFC83C),
+          backgroundColor: AppColorScheme.onBackground.withValues(alpha: 0.15),
+        ),
+        Center(child: child),
+      ],
+    ),
+  );
+}
+
+/// Lo de abajo: icono y texto, sin caja hasta que tiene el foco.
+class _Action extends StatelessWidget {
+  const _Action(this.icon, this.label, this.onPressed);
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => QuizPressable(
+    onPressed: onPressed,
+    builder: (focused, hovered) => Container(
+      constraints: const BoxConstraints(minHeight: 40),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: hovered ? AppColorScheme.accent.withValues(alpha: 0.18) : null,
+        borderRadius: AppRadius.circular(10),
+        border: Border.all(color: focused ? AppColorScheme.onBackground : Colors.transparent, width: 2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Icon(icon, size: 20, color: AppColorScheme.onBackground.withValues(alpha: 0.85)),
+          Flexible(child: Text(label, style: quizText(14, alpha: 0.9))),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Con qué nombre sale en la clasificación: el suyo de la app, si no ha
 /// elegido otro, y un botón para cambiarlo.
 class _NameDialog extends StatefulWidget {

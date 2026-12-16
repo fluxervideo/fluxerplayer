@@ -278,6 +278,7 @@ void main() {
 
   for (final (layout, size, platform) in [
     (InterfaceLayout.tv, const Size(960, 540), TargetPlatform.android),
+    (InterfaceLayout.desktop, const Size(1600, 900), TargetPlatform.linux),
     (InterfaceLayout.phone, const Size(390, 844), TargetPlatform.android),
   ]) {
     testWidgets('el inicio, la clasificación y las estadísticas (${layout.name})', (tester) async {
@@ -339,6 +340,45 @@ void main() {
       await _shot(tester, '${layout.name}_done');
     }, variant: TargetPlatformVariant.only(platform));
   }
+
+  testWidgets('el inicio se recorre con el mando', (tester) async {
+    await open(tester, InterfaceLayout.tv, const Size(960, 540), home: const FluxerQuizScreen());
+    await tester.pump(const Duration(milliseconds: 400));
+    String? text() => find
+        .descendant(of: find.byElementPredicate((e) => e == FocusManager.instance.primaryFocus?.context), matching: find.byType(Text))
+        .evaluate()
+        .map((e) => (e.widget as Text).data)
+        .firstOrNull;
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    expect(text(), 'Jugar');
+    await press(LogicalKeyboardKey.arrowDown);
+    final seen = <String?>[text()];
+    for (var i = 0; i < 4; i++) {
+      await press(LogicalKeyboardKey.arrowLeft);
+      seen.add(text());
+    }
+    expect(seen, ['Dibujos animados y animación', 'Anime y manga', 'Televisión', 'Cine', 'Todo']);
+    await press(LogicalKeyboardKey.arrowRight);
+    await press(LogicalKeyboardKey.select);
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(text(), anyOf('Fácil', 'Normal', 'Cualquier dificultad'));
+    for (var i = 0; i < 5 && text() != 'Jugar'; i++) {
+      await press(LogicalKeyboardKey.arrowRight);
+    }
+    expect(text(), 'Jugar');
+    await press(LogicalKeyboardKey.select);
+    expect(hub.sent.single, {'mode': 'free', 'category_id': 1, 'difficulty': null});
+    await tester.pump(const Duration(milliseconds: 500));
+    Navigator.of(tester.element(find.byType(FluxerQuizPlayScreen))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(text(), isNot('Jugar'));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   test('sin conexión al contestar, reintentar sigue donde iba', () async {
     final session = FluxerQuizSession(QuizGame(hub.game));
