@@ -73,6 +73,7 @@ import '../fluxer_build_info.dart';
 import '../fluxer_locks.dart';
 import '../home/fluxer_home_layout.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../hub/fluxer_hub_watcher.dart';
 import '../hub/fluxer_servers.dart';
 import 'fluxer_assist_dialogs.dart';
 import 'fluxer_direct.dart';
@@ -90,7 +91,7 @@ class FluxerRemote {
 
   /// Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha
   /// dicho (hello).
-  static const protocol = 7;
+  static const protocol = 8;
 
   /// El argumento del SendString que lleva la orden.
   static const argument = 'FluxerRemote';
@@ -182,6 +183,14 @@ class FluxerRemote {
     }
     final id = command['id']?.toString();
     final op = command['op'];
+    // Protocolo 8: han cambiado sus logros o avatares. No hay nada que responder.
+    if (op == 'rewards') {
+      await FluxerHubWatcher.rewardsChanged(
+        won: (command['new'] as num?)?.toInt() ?? 0,
+        unseen: (command['unseen'] as num?)?.toInt() ?? 0,
+      );
+      return;
+    }
     String? error;
     var withSystem = false;
     var withLists = false;

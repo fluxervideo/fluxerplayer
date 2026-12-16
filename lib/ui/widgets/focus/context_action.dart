@@ -33,6 +33,7 @@ import '../change_artwork_dialog.dart';
 import '../identify_dialog.dart';
 import '../merged_copy_picker.dart';
 import '../overlay_sheet.dart';
+import '../../../fluxer/gaming/fluxer_rewards.dart'; // FLUXER:
 
 class ItemContextAction {
   final IconData icon;
@@ -177,6 +178,7 @@ Future<void> _changeEveryCopy(
     }
   }
   if (refused.length < copies.length) {
+    if (played != null) FluxerRewards.watchedChanged(); // FLUXER: logros y avatares, al momento
     userDataSync.publish(
       item.id,
       played != null

@@ -32,11 +32,15 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
   @override
   void initState() {
     super.initState();
+    FluxerRewards.changed.addListener(_reload);
     unawaited(_load());
   }
 
+  void _reload() => unawaited(_load());
+
   @override
   void dispose() {
+    FluxerRewards.changed.removeListener(_reload);
     _retry?.cancel();
     super.dispose();
   }
@@ -50,6 +54,7 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
     });
     if (data == null) return;
     if (data.syncing && _retries++ < _maxRetries) {
+      _retry?.cancel();
       _retry = Timer(_retryEvery, () => unawaited(_load()));
     } else if (data.achievements.any((a) => a.isNew) || data.packs.any((p) => p.avatars.any((a) => a.isNew))) {
       unawaited(FluxerRewards.markSeen());

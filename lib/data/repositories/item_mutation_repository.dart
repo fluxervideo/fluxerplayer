@@ -3,6 +3,7 @@ import 'package:server_core/server_core.dart';
 
 import '../../preference/user_preferences.dart';
 import '../services/user_data_sync.dart';
+import '../../fluxer/gaming/fluxer_rewards.dart'; // FLUXER:
 
 class ItemMutationRepository {
   final MediaServerClient _client;
@@ -77,6 +78,7 @@ class ItemMutationRepository {
       'PlayedPercentage': null,
       'PlaybackPositionTicks': 0,
     });
+    FluxerRewards.watchedChanged(); // FLUXER: logros y avatares, al momento
   }
 
   /// Asks the server to drop [itemId] from its resume list, leaving the played

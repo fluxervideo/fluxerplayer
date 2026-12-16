@@ -62,6 +62,9 @@ class FluxerDirect with WidgetsBindingObserver {
     _connect();
   }
 
+  /// Con la conexión abierta y escuchando.
+  bool get isConnected => _subscribed != null;
+
   /// Conectada sin sesión, por el canal de la instalación (fluxer_install.dart).
   bool get isAnonymous => _key != null && _owner == null;
 

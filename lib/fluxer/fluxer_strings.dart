@@ -62,7 +62,6 @@ class FluxerStrings {
         n == 1 ? 'Has conseguido una recompensa.' : 'Has conseguido $n recompensas.',
         n == 1 ? 'You have earned a reward.' : 'You have earned $n rewards.',
       );
-  String get rewardsView => _t('Ver', 'View');
 
   // Fluxer Quiz.
   String get quiz => 'Fluxer Quiz';

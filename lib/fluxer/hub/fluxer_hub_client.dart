@@ -397,6 +397,10 @@ class FluxerHubClient {
     }
   }
 
+  /// Acaba de ver o marcar algo: el Hub lo mira ya.
+  Future<bool> rewardsRefresh() async =>
+      await _request((options) => _dio.post<dynamic>('rewards/refresh', options: options)) != null;
+
   /// Ya ha visto lo nuevo.
   Future<bool> rewardsSeen() async =>
       await _request((options) => _dio.post<dynamic>('rewards/seen', options: options)) != null;

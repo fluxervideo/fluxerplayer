@@ -11,7 +11,6 @@ import '../../ui/navigation/app_router.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
 import '../gaming/fluxer_rewards.dart';
-import '../gaming/fluxer_rewards_screen.dart';
 import '../kids/fluxer_kids.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../server_message/fluxer_server_message.dart';
@@ -40,6 +39,7 @@ class FluxerHubWatcher {
     if (_timer != null) return;
     FluxerDirectPaths.install();
     FluxerHubHome.restore();
+    FluxerRewards.install();
     Timer(const Duration(seconds: 8), check);
     _timer = Timer.periodic(_interval, (_) => check());
   }
@@ -70,7 +70,7 @@ class FluxerHubWatcher {
       await _incident(s, prefs, (me['server'] as Map?)?.cast<String, dynamic>());
       await _plan(s, prefs, (me['plan'] as Map?)?.cast<String, dynamic>(), urls['plans'] as String?);
       await _notices(s, prefs, (me['notices'] as List?) ?? const []);
-      await _rewards(s, prefs);
+      await _rewards(prefs);
     } catch (_) {
       // Un fallo del Hub nunca debe molestar al cliente: se reintenta luego.
     } finally {
@@ -134,9 +134,41 @@ class FluxerHubWatcher {
     }
   }
 
-  /// Recompensas nuevas (modo Gaming): una vez por cada tanda. La tarjeta
-  /// espera a que no haya vídeo.
-  static Future<void> _rewards(FluxerStrings s, SharedPreferences prefs) async {
+  /// El Hub avisa al momento: [won], las que acaba de conseguir (0: solo hay
+  /// que recargar lo que esté en pantalla); [unseen], todas las que no ha visto.
+  static Future<void> rewardsChanged({required int won, required int unseen}) async {
+    final owner = FluxerHubClient.activeOwner;
+    if (owner == null || !FluxerGaming.enabled) return;
+    FluxerRewards.unseen[owner] = unseen;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('$_rewardsToldKey$owner', unseen);
+    if (won > 0) _tellRewards(won);
+    FluxerRewards.changed.value++;
+  }
+
+  /// Sin la conexión directa: pregunta al Hub si hay alguna nueva.
+  static Future<void> rewardsCheck() async {
+    final owner = FluxerHubClient.activeOwner;
+    final before = FluxerRewards.unseen[owner];
+    if (owner == null || await FluxerHubClient.instance.me() == null) return;
+    await _rewards(await SharedPreferences.getInstance());
+    if (FluxerRewards.unseen[owner] != before) FluxerRewards.changed.value++;
+  }
+
+  /// Ya las ha visto: la próxima tanda se cuenta desde cero.
+  static Future<void> rewardsSeen(String owner) async =>
+      (await SharedPreferences.getInstance()).setInt('$_rewardsToldKey$owner', 0);
+
+  /// Pequeño y arriba a la derecha, como los mensajes: no quita el foco.
+  static void _tellRewards(int count) {
+    final context = appRouter.routerDelegate.navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    final s = FluxerStrings.of(context);
+    showFluxerServerMessage(header: s.rewardsNewTitle, text: s.rewardsNewText(count));
+  }
+
+  /// Recompensas nuevas (modo Gaming): una vez por cada tanda.
+  static Future<void> _rewards(SharedPreferences prefs) async {
     final owner = FluxerHubClient.activeOwner;
     if (owner == null || !FluxerGaming.enabled) return;
     final key = '$_rewardsToldKey$owner';
@@ -144,13 +176,7 @@ class FluxerHubWatcher {
     final told = prefs.getInt(key) ?? 0;
     if (unseen != told) await prefs.setInt(key, unseen);
     if (unseen <= told) return;
-    final open = await showFluxerCard(
-      title: s.rewardsNewTitle,
-      text: s.rewardsNewText(unseen - told),
-      actionLabel: s.rewardsView,
-      icon: Icons.emoji_events_rounded,
-    );
-    if (open == true) unawaited(appRouter.push(FluxerRewardsScreen.route));
+    _tellRewards(unseen - told);
   }
 
   static Future<void> _notices(FluxerStrings s, SharedPreferences prefs, List<dynamic> notices) async {

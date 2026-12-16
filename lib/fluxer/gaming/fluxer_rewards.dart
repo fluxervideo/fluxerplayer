@@ -1,9 +1,15 @@
 // FluxerPlayer: logros y avatares del usuario. Todo viene del Hub (qué hay,
 // cómo se gana y qué tiene): la app solo lo enseña y guarda lo que se pone.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../../ui/navigation/app_router.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../hub/fluxer_hub_watcher.dart';
+import '../remote/fluxer_direct.dart';
+import 'fluxer_gaming.dart';
 
 class FluxerRewardState {
   FluxerRewardState(Map<String, dynamic> json)
@@ -131,6 +137,37 @@ class FluxerRewards {
   /// Recompensas nuevas que aún no ha visto, por usuario.
   static final unseen = <String, int>{};
 
+  /// Sube cuando el Hub dice que han cambiado: las pantallas abiertas vuelven
+  /// a pedirlos.
+  static final changed = ValueNotifier<int>(0);
+
+  static Timer? _watchedTimer;
+  static final List<Timer> _askAgain = [];
+
+  /// Al cerrar un vídeo puede haber visto algo entero.
+  static void install() => PlayerRouteObserver.instance.isPlayerActive.addListener(() {
+    if (!PlayerRouteObserver.instance.isPlayerActive.value) watchedChanged();
+  });
+
+  /// Ha marcado o visto algo: el Hub lo mira ya y, si gana algo, avisa por la
+  /// conexión directa. Sin ella (la web), se le pregunta un poco después.
+  static void watchedChanged() {
+    if (!FluxerGaming.enabled || FluxerHubClient.activeOwner == null) return;
+    // Varios seguidos, una vez; y tiempo a que el servidor lo guarde.
+    _watchedTimer?.cancel();
+    _watchedTimer = Timer(const Duration(seconds: 2), () async {
+      if (!await FluxerHubClient.instance.rewardsRefresh() || FluxerDirect.instance.isConnected) return;
+      for (final timer in _askAgain) {
+        timer.cancel();
+      }
+      _askAgain
+        ..clear()
+        ..addAll([
+          for (final seconds in const [6, 20]) Timer(Duration(seconds: seconds), () => unawaited(FluxerHubWatcher.rewardsCheck())),
+        ]);
+    });
+  }
+
   /// Con cada «me» del Hub.
   static void remember(String? owner, Object? json) {
     if (owner == null) return;
@@ -167,6 +204,8 @@ class FluxerRewards {
 
   static Future<void> markSeen() async {
     final owner = FluxerHubClient.activeOwner;
-    if (await FluxerHubClient.instance.rewardsSeen() && owner != null) unseen[owner] = 0;
+    if (!await FluxerHubClient.instance.rewardsSeen() || owner == null) return;
+    unseen[owner] = 0;
+    await FluxerHubWatcher.rewardsSeen(owner);
   }
 }
