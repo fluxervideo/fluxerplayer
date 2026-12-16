@@ -95,6 +95,19 @@ class FluxerEquipped {
   final List<({int id, String name, String? rarity, String? imageUrl})> badges;
 }
 
+typedef FluxerRewardPack = ({String name, String? description, List<FluxerRewardAvatar> avatars, bool more});
+
+extension FluxerRewardPackCount on FluxerRewardPack {
+  int get owned => avatars.where((a) => a.owned).length;
+
+  bool get completed => !more && owned == avatars.length;
+
+  /// Con ocultos sin conseguir, el total no se sabe: «1/??».
+  String get count => '$owned/${more ? '??' : avatars.length}';
+
+  double get part => owned / (avatars.length + (more ? 1 : 0));
+}
+
 class FluxerRewardsData {
   FluxerRewardsData(Map<String, dynamic> json)
       : syncing = json['syncing'] == true,
@@ -108,6 +121,7 @@ class FluxerRewardsData {
               name: '${p['name']}',
               description: p['description'] as String?,
               avatars: [for (final a in _list(p['avatars'])) FluxerRewardAvatar(a)],
+              more: p['more'] == true,
             ),
         ];
 
@@ -119,7 +133,9 @@ class FluxerRewardsData {
   final Map<String, String?> frames;
   final List<({int id, String name})> groups;
   final List<FluxerAchievement> achievements;
-  final List<({String name, String? description, List<FluxerRewardAvatar> avatars})> packs;
+  /// [FluxerRewardPack.more]: tiene otros ocultos que aún no ha conseguido; no
+  /// se dice cuántos.
+  final List<FluxerRewardPack> packs;
 
   static Map<String, dynamic> _map(Object? value) => value is Map ? value.cast<String, dynamic>() : const {};
 

@@ -8,6 +8,8 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart' hide ImageType;
 
+import '../../data/models/aggregated_item.dart';
+import '../../data/services/media_server_client_factory.dart';
 import '../../l10n/app_localizations.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
@@ -205,7 +207,13 @@ class _FluxerPlatformsScreenState extends State<FluxerPlatformsScreen> {
               itemType: 'BoxSet',
               cardFocusExpansion: expansion,
               autofocus: index == 0,
-              onTap: () => context.push(Destinations.item(item['Id'] as String)),
+              onTap: () {
+                final serverId = GetIt.instance<MediaServerClientFactory>().serverIdOf(_client);
+                context.push(
+                  Destinations.item(item['Id'] as String, serverId: serverId),
+                  extra: AggregatedItem(id: item['Id'] as String, serverId: serverId, rawData: item),
+                );
+              },
             ),
             );
           },

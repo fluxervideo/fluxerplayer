@@ -131,7 +131,7 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
     final wide = size.wide;
     final k = size.s;
     if (_show == _Show.secret && !all.any((a) => a.secret)) _show = _Show.all;
-    final rows = [for (final p in data.packs) (pack: p, owned: p.avatars.where((a) => a.owned).length, row: _rowOf(p.name, p.avatars))]
+    final rows = [for (final p in data.packs) (pack: p, row: _rowOf(p.name, p.avatars))]
       ..removeWhere((r) => r.row.avatars.isEmpty);
 
     final shown = [for (final r in rows) ...r.row.avatars.map((a) => (avatar: a, pack: r.pack.name))];
@@ -167,12 +167,12 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
             padding: EdgeInsets.only(bottom: 40 * k),
             itemCount: rows.length,
             itemBuilder: (context, r) {
-              final (:pack, :owned, :row) = rows[r];
+              final (:pack, :row) = rows[r];
               final last = row.avatars.length - 1;
               return _PackRow(
                 key: ValueKey('pack-${pack.name}'),
                 name: pack.name,
-                count: '$owned/${pack.avatars.length}',
+                count: pack.count,
                 description: pack.description,
                 size: size,
                 height: circle + (wide ? 0 : 20),

@@ -3,7 +3,6 @@
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,11 +14,10 @@ import '../../preference/preference_constants.dart';
 import '../../ui/widgets/bounded_network_image.dart';
 import '../../ui/widgets/focus/focusable_toolbar_button.dart';
 import '../../ui/widgets/focus/request_initial_focus.dart';
-import '../../ui/widgets/media_card.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/key_event_utils.dart';
 import '../fluxer_strings.dart';
-import '../posters/fluxer_poster_info.dart';
+import '../widgets/fluxer_poster_page.dart';
 import 'fluxer_topics.dart';
 
 class FluxerTopicsView extends StatefulWidget {
@@ -103,7 +101,6 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
   FluxerSubtopic get _sub => _current.subtopics[_subtopic];
   List<AggregatedItem> get _items => _titles?.items ?? const [];
   FluxerStrings get _s => FluxerStrings.of(context);
-  Color get _bg => AppColorScheme.background;
   Color _ink([double alpha = 1]) => AppColorScheme.onBackground.withValues(alpha: alpha);
 
   @override
@@ -361,7 +358,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
           SliverToBoxAdapter(
             child: SizedBox(
               height: topics,
-              child: _Strip(
+              child: FluxerStrip(
                 key: const ValueKey('topics'),
                 count: widget.topics.length,
                 index: _topic,
@@ -381,7 +378,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
           SliverToBoxAdapter(
             child: SizedBox(
               height: subtopics,
-              child: _Strip(
+              child: FluxerStrip(
                 key: ValueKey('subtopics-${_current.id}'),
                 count: _current.subtopics.length,
                 index: _subtopic,
@@ -409,60 +406,11 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
     final topic = _current;
     final first = _items.firstOrNull;
     final url = topic.heroImage ?? (first == null ? null : widget.backdropOf(first));
-    final clear = _bg.withValues(alpha: 0);
-    Widget fade(Alignment from, Alignment to, List<Color> colors, List<double> stops) => Positioned(
-          // Un poco más grande que la imagen, para que no se vea su borde.
-          left: -1,
-          right: 0,
-          top: 0,
-          bottom: -1,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(gradient: LinearGradient(begin: from, end: to, colors: colors, stops: stops)),
-            ),
-          ),
-        );
     return Stack(
       fit: StackFit.expand,
       clipBehavior: Clip.none,
       children: [
-        Positioned.fill(
-          left: wide ? MediaQuery.sizeOf(context).width * 0.34 : 0,
-          child: Stack(
-            fit: StackFit.expand,
-            clipBehavior: Clip.none,
-            children: [
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 400),
-                layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
-                child: url == null
-                    ? ColoredBox(key: const ValueKey(''), color: _bg)
-                    : BoundedNetworkImage(
-                        key: ValueKey(url),
-                        imageUrl: url,
-                        alignment: const Alignment(0, -0.4),
-                        minWidth: 640,
-                        maxWidth: 1280,
-                        errorBuilder: (_, _, _) => ColoredBox(color: _bg),
-                      ),
-              ),
-              fade(Alignment.topCenter, Alignment.bottomCenter, [_bg.withValues(alpha: 0.5), clear], const [0, 0.3]),
-              fade(
-                Alignment.bottomCenter,
-                Alignment.topCenter,
-                [_bg, _bg.withValues(alpha: wide ? 0.45 : 0.75), clear],
-                wide ? const [0, 0.25, 0.6] : const [0, 0.4, 0.85],
-              ),
-              if (wide)
-                fade(
-                  Alignment.centerLeft,
-                  Alignment.centerRight,
-                  [_bg, _bg.withValues(alpha: 0.6), clear],
-                  const [0, 0.25, 0.6],
-                ),
-            ],
-          ),
-        ),
+        FluxerHeroImage(url: url, wide: wide),
         Positioned(
           left: side - 8,
           top: safeTop + (wide ? 16 * s : 8),
@@ -529,7 +477,6 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
   }
 
   Widget _grid(BoxConstraints box, double side, double s, {required double top, required bool wide}) {
-    const aspect = 2 / 3;
     final titles = _titles;
     if (titles != null && titles.items.isEmpty) {
       return SliverToBoxAdapter(
@@ -550,53 +497,34 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
         ),
       );
     }
-    final room = box.maxWidth - side * 2;
-    final spacing = MediaCard.focusGap(widget.posterWidth, minimum: wide ? 18 * s : 12);
-    final columns = ((room + spacing) / (widget.posterWidth + spacing)).floor().clamp(3, 1000);
-    final cardWidth = (room - spacing * (columns - 1)) / columns;
-    // La banda bajo el póster hace la tarjeta más alta: la fila la reserva.
-    final cardHeight = MediaCard.layoutHeight(context, width: cardWidth, aspectRatio: aspect, hasSubtitle: true) +
-        (FluxerPosterInfo.enabled ? FluxerPosterBand.heightForImage(cardWidth / aspect) : 0.0);
-    final headroom =
-        MediaCard.focusHeadroom(cardWidth / aspect, expansion: widget.expansion) + MediaCard.focusRingOutset;
-    final imageWidth = (cardWidth * MediaQuery.devicePixelRatioOf(context)).round().clamp(200, 1400);
-    _columns = columns;
+    final grid = FluxerPosterGrid.of(
+      context,
+      room: box.maxWidth - side * 2,
+      posterWidth: widget.posterWidth,
+      minSpacing: wide ? 18 * s : 12,
+      expansion: widget.expansion,
+    );
+    _columns = grid.columns;
     _gridTop = top;
-    _rowExtent = cardHeight + spacing + headroom;
+    _rowExtent = grid.rowExtent;
     final inGrid = _at(_Zone.grid);
     final items = _items;
-    final band = FluxerPosterInfo.enabled;
     return SliverPadding(
-      padding: EdgeInsets.fromLTRB(side, 8 + headroom, side, 40 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(side, 8 + grid.headroom, side, 40 + MediaQuery.paddingOf(context).bottom),
       sliver: SliverGrid.builder(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          crossAxisSpacing: spacing,
-          mainAxisSpacing: spacing + headroom,
-          childAspectRatio: cardWidth / cardHeight,
-        ),
-        itemCount: titles == null ? columns * 2 : items.length,
+        gridDelegate: grid.delegate,
+        itemCount: titles == null ? grid.columns * 2 : items.length,
         itemBuilder: (context, i) {
-          if (titles == null) return _placeholder(aspect);
+          if (titles == null) return const FluxerTitlePlaceholder();
           final item = items[i];
-          return MediaCard(
-            key: ValueKey('${item.serverId}|${item.id}'),
-            title: item.name,
-            subtitle: item.productionYear?.toString(),
-            imageUrl: widget.imageOf(item, imageWidth),
-            width: double.infinity,
-            aspectRatio: aspect,
-            itemType: item.type,
-            isPlayed: item.isPlayed,
-            isFavorite: item.isFavorite,
-            unplayedCount: item.unplayedItemCount,
-            playedPercentage: item.playedPercentage,
+          return FluxerTitleCard(
+            item: item,
+            width: grid.cardWidth,
+            imageUrl: widget.imageOf(item, grid.imageWidth),
+            focused: inGrid && i == _cursor,
+            expansion: widget.expansion,
             watchedBehavior: widget.watchedBehavior,
-            posterBadgeItemId: item.id,
-            fluxerInfoItemId: band ? item.id : null,
-            cardFocusExpansion: widget.expansion,
-            externalIsFocused: inGrid && i == _cursor,
-            onLongPress: () => widget.onMenu(item, _changed),
+            onMenu: () => widget.onMenu(item, _changed),
             onTap: () {
               // Al volver, el mando sigue en él.
               _cursor = i;
@@ -608,125 +536,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
       ),
     );
   }
-
-  Widget _placeholder(double aspect) => Align(
-        alignment: Alignment.topCenter,
-        child: AspectRatio(
-          aspectRatio: aspect,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: _ink(0.07), borderRadius: BorderRadius.circular(8)),
-          ),
-        ),
-      );
 }
-
-/// Una fila que se desliza; lo elegido siempre queda a la vista.
-class _Strip extends StatefulWidget {
-  const _Strip({
-    super.key,
-    required this.count,
-    required this.index,
-    required this.side,
-    required this.gap,
-    required this.vertical,
-    required this.builder,
-  });
-
-  final int count;
-  final int index;
-  final double side;
-  final double gap;
-  final double vertical;
-  final Widget Function(int index) builder;
-
-  @override
-  State<_Strip> createState() => _StripState();
-}
-
-class _StripState extends State<_Strip> {
-  late var _keys = _makeKeys();
-
-  List<GlobalKey> _makeKeys() => [for (var i = 0; i < widget.count; i++) GlobalKey()];
-
-  @override
-  void didUpdateWidget(_Strip old) {
-    super.didUpdateWidget(old);
-    if (old.count != widget.count) _keys = _makeKeys();
-    if (old.index != widget.index) WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
-  }
-
-  void _reveal() {
-    final context = mounted ? _keys[widget.index].currentContext : null;
-    final box = context?.findRenderObject();
-    if (context == null || box == null) return;
-    // Solo esta fila: la pantalla no se mueve.
-    Scrollable.of(context).position.ensureVisible(
-      box,
-      alignment: 0.5,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(
-          scrollbars: false,
-          dragDevices: PointerDeviceKind.values.toSet(),
-        ),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          padding: EdgeInsets.symmetric(horizontal: widget.side, vertical: widget.vertical),
-          child: Row(
-            spacing: widget.gap,
-            children: [
-              for (var i = 0; i < widget.count; i++) KeyedSubtree(key: _keys[i], child: widget.builder(i)),
-            ],
-          ),
-        ),
-      );
-}
-
-class _Tappable extends StatelessWidget {
-  const _Tappable({
-    required this.label,
-    required this.selected,
-    required this.focused,
-    required this.onTap,
-    required this.child,
-  });
-
-  final String label;
-  final bool selected;
-  final bool focused;
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: onTap,
-            child: AnimatedScale(
-              scale: focused ? 1.06 : 1,
-              duration: const Duration(milliseconds: 150),
-              child: child,
-            ),
-          ),
-        ),
-      );
-}
-
-List<BoxShadow>? _glow(bool focused) => focused
-    ? [BoxShadow(color: AppColorScheme.accent.withValues(alpha: 0.5), blurRadius: 14, spreadRadius: 1)]
-    : null;
 
 class _TopicCard extends StatelessWidget {
   const _TopicCard({
@@ -767,7 +577,7 @@ class _TopicCard extends StatelessWidget {
         ),
       ),
     );
-    return _Tappable(
+    return FluxerTappable(
       label: topic.name,
       selected: selected,
       focused: focused,
@@ -775,7 +585,7 @@ class _TopicCard extends StatelessWidget {
       child: Container(
         width: width,
         height: width * 9 / 16,
-        decoration: BoxDecoration(borderRadius: radius, boxShadow: _glow(focused)),
+        decoration: BoxDecoration(borderRadius: radius, boxShadow: fluxerGlow(focused)),
         foregroundDecoration: BoxDecoration(
           borderRadius: radius,
           border: Border.all(
@@ -850,7 +660,7 @@ class _SubtopicChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = selected ? AppColorScheme.onAccent : AppColorScheme.onButtonNormal;
     final radius = BorderRadius.circular(height);
-    return _Tappable(
+    return FluxerTappable(
       label: label,
       selected: selected,
       focused: focused,
@@ -865,7 +675,7 @@ class _SubtopicChip extends StatelessWidget {
             color: AppColorScheme.onBackground.withValues(alpha: focused ? 1 : (selected ? 0 : 0.2)),
             width: focused ? 2 : 1,
           ),
-          boxShadow: _glow(focused),
+          boxShadow: fluxerGlow(focused),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

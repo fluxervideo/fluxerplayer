@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../preference/preference_constants.dart';
+import 'platforms/fluxer_platform.dart';
 
 class FluxerStrings {
   FluxerStrings._(this._es);
@@ -210,6 +211,24 @@ class FluxerStrings {
   String get topicsLoadFailed => _t('No se han podido cargar las temáticas.', 'The themes could not be loaded.');
   String get topicTitlesFailed => _t('No se han podido cargar los títulos.', 'The titles could not be loaded.');
   String get noTopicTitles => _t('No hay títulos ahora mismo.', 'No titles right now.');
+  String platformTab(FluxerPlatformTab tab) => switch (tab) {
+        FluxerPlatformTab.all => _t('Todo', 'All'),
+        FluxerPlatformTab.movies => _t('Películas', 'Movies'),
+        FluxerPlatformTab.series => _t('Series', 'Series'),
+        FluxerPlatformTab.documentaries => _t('Documentales', 'Documentaries'),
+      };
+  String get sort => _t('Ordenar', 'Sort');
+  String platformSort(FluxerPlatformSort sort) => switch (sort) {
+        FluxerPlatformSort.added => _t('Añadidos recientemente', 'Recently added'),
+        FluxerPlatformSort.name => _t('Nombre', 'Name'),
+        FluxerPlatformSort.year => _t('Año', 'Year'),
+        FluxerPlatformSort.rating => _t('Valoración', 'Rating'),
+      };
+  String topRatedIn(String platform) => _t('Mejor valorados en $platform', 'Top rated on $platform');
+  String get recentlyAdded => _t('Añadidos recientemente', 'Recently added');
+  String get allTitles => _t('Todos los títulos', 'All titles');
+  String searchIn(String platform) => _t('Buscar en $platform', 'Search $platform');
+  String get nothingWithFilters => _t('No hay nada con esos filtros.', 'Nothing matches those filters.');
   String get noPlatforms => _t('No hay plataformas ahora mismo.', 'No platforms right now.');
   String titlesCount(int n) => _t(n == 1 ? '1 título' : '$n títulos', n == 1 ? '1 title' : '$n titles');
   String get signInWithFluxer => _t('Entrar con Fluxer', 'Sign in with Fluxer');

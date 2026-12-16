@@ -1,4 +1,5 @@
 import '../../fluxer/favorites/fluxer_favorites_screen.dart'; // FLUXER:
+import '../../fluxer/platforms/fluxer_platform_screen.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_avatars_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
@@ -642,7 +643,8 @@ final appRouter = GoRouter(
     // Item details
     GoRoute(
       path: Destinations.itemDetail,
-      pageBuilder: (_, state) => _detailPage(state, ({quickLook = false}) {
+      // FLUXER: una plataforma tiene su propia pantalla.
+      pageBuilder: (_, state) => FluxerPlatformScreen.pageFor(state) ?? _detailPage(state, ({quickLook = false}) {
         final itemId = state.pathParameters['itemId']!;
         final serverId = state.uri.queryParameters['serverId'];
         final autoPlay = state.uri.queryParameters['autoPlay'] == 'true';

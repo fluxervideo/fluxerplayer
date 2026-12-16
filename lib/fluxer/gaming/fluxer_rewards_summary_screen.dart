@@ -135,18 +135,17 @@ class _FluxerRewardsProgressScreenState extends State<FluxerRewardsProgressScree
     // Los empezados primero, de más a menos; los completos, al final.
     final packs = [
       for (final p in data.packs)
-        if (p.avatars.isNotEmpty) (pack: p, owned: p.avatars.where((a) => a.owned).length, next: _next(p.avatars)),
+        if (p.avatars.isNotEmpty) (pack: p, next: _next(p.avatars)),
     ];
-    double rank(({FluxerRewardAvatar? next, int owned, ({List<FluxerRewardAvatar> avatars, String? description, String name}) pack}) p) =>
-        p.owned == p.pack.avatars.length ? -1 : p.owned / p.pack.avatars.length + (p.next?.progress ?? 0) / p.pack.avatars.length;
+    double rank(({FluxerRewardAvatar? next, FluxerRewardPack pack}) p) =>
+        p.pack.completed ? -1 : p.pack.part + (p.next?.progress ?? 0) / p.pack.avatars.length;
     packs.sort((a, b) => rank(b).compareTo(rank(a)));
     if (packs.isEmpty) return Center(child: Text(s.rewardsByTitleNone, style: _text(15, alpha: 0.75)));
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(size.side, 16, size.side, 48),
       itemCount: packs.length,
       itemBuilder: (context, i) {
-        final (:pack, :owned, :next) = packs[i];
-        final total = pack.avatars.length;
+        final (:pack, :next) = packs[i];
         final picture = pack.avatars.where((a) => a.owned).firstOrNull ?? pack.avatars.where((a) => !a.secret).firstOrNull;
         final progress = next?.target == null ? '' : ' (${next!.current ?? 0}/${next.target})';
         return Padding(
@@ -163,13 +162,13 @@ class _FluxerRewardsProgressScreenState extends State<FluxerRewardsProgressScree
                 Expanded(
                   child: _Progress(
                     name: pack.name,
-                    detail: owned == total
+                    detail: pack.completed
                         ? s.completed
                         : next?.how == null
                         ? null
                         : '${next!.how}$progress',
-                    part: owned / total,
-                    count: '$owned/$total',
+                    part: pack.part,
+                    count: pack.count,
                   ),
                 ),
               ],

@@ -314,6 +314,8 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         await _shot(tester, '${name}_${layout.name}');
         expect(find.text(name == 'summary' ? 'Maratón de medianoche' : 'Básicos'), findsOneWidget);
+        // Con avatares ocultos no se dice cuántos hay.
+        if (name == 'progress') expect(find.text('1/??'), findsOneWidget);
       }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
@@ -505,6 +507,7 @@ final _rewards = <String, dynamic>{
     for (final (name, first, owned) in [('Ciencia ficción', 10, 0), ('Fantasía', 30, 1), ('Terror', 50, 1), ('Completo', 70, 10)])
       {
         'name': name,
+        'more': name == 'Fantasía',
         'avatars': [
           for (var i = first; i < first + (owned == 10 ? 10 : owned == 0 ? 18 : 13); i++)
             {'id': i, 'name': '$name $i', 'how': 'Ve 5 películas', 'owned': i < first + owned, 'source': 'rule', 'image_url': ''},

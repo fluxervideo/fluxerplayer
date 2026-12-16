@@ -182,6 +182,8 @@ import '../../../fluxer/sagas/fluxer_saga_grid.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
+import '../../../fluxer/platforms/fluxer_platform.dart'; // FLUXER:
+import '../../../fluxer/platforms/fluxer_platform_screen.dart'; // FLUXER:
 
 part 'item_detail/classic_detail_content.dart';
 part 'item_detail/classic_header.dart';
@@ -829,6 +831,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
 
   @override
   Widget build(BuildContext context) {
+    // FLUXER: una plataforma tiene su propia pantalla (sin la tarjeta no se
+    // sabía que lo era al abrirla).
+    if (_viewModel.item case final item?
+        when !widget.quickLook && _viewModel.state == ItemDetailState.ready && FluxerPlatform.isPlatform(item)) {
+      return FluxerPlatformScreen(platform: item);
+    }
     final type = _viewModel.item?.type;
     final useTargetNode = type != null && type != 'Photo';
     final node = useTargetNode ? _ensureInitialFocusNode() : null;
