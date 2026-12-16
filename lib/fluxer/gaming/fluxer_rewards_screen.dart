@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:moonfin_design/moonfin_design.dart';
 
-import '../../ui/widgets/navigation_layout.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../util/focus/dpad_keys.dart';
@@ -14,6 +13,7 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../widgets/fluxer_wizard_button.dart';
 import 'fluxer_achievement_image.dart';
+import 'fluxer_gaming_page.dart';
 import 'fluxer_rewards.dart';
 import 'fluxer_rewards_loader.dart';
 
@@ -39,14 +39,14 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
       title: a.name ?? s.secretAchievement,
       text: a.secret ? s.secretAchievementHint : a.description,
       state: a,
-      actions: [
-        if (a.owned && a.title != null) (wearsTitle ? s.titleTakeOff : s.titleWear(a.title!), 'title'),
-      ],
+      actions: [if (a.owned && a.title != null) (wearsTitle ? s.titleTakeOff : s.titleWear(a.title!), 'title')],
       check: a.owned && (shown || badges.length < FluxerEquipped.maxBadges) ? (s.badgeShow, shown, (v) => show = v) : null,
     );
     if (action == 'title') await equipReward({'achievement_id': wearsTitle ? null : a.id});
     // Se guarda al cerrar.
-    if (show != shown) await equipReward({'badges': shown ? (badges..remove(a.id)) : [...badges, a.id]});
+    if (show != shown) {
+      await equipReward({'badges': shown ? (badges..remove(a.id)) : [...badges, a.id]});
+    }
   }
 
   Future<String?> _showReward({
@@ -84,10 +84,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
                     style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.75), fontSize: 14),
                   ),
                 ],
-                if (!state.owned && state.progress != null) ...[
-                  const SizedBox(height: 16),
-                  FluxerRewardProgress(state),
-                ],
+                if (!state.owned && state.progress != null) ...[const SizedBox(height: 16), FluxerRewardProgress(state)],
                 if (check case (final label, final value, final onChanged)) ...[
                   const SizedBox(height: 16),
                   _Check(label: label, value: value, onChanged: onChanged),
@@ -116,92 +113,75 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
   Widget build(BuildContext context) {
     final data = rewards;
     final s = FluxerStrings.of(context);
-    return Scaffold(
-      backgroundColor: AppColorScheme.background,
-      body: NavigationLayout(
-        activeRoute: FluxerRewardsScreen.route,
-        showBackButton: PlatformDetection.useMobileUi,
-        child: data == null
-            ? rewardsWaiting(s)
-            : _content(data, s),
-      ),
+    final all = data?.achievements ?? const [];
+    final owned = all.where((a) => a.owned).length;
+    return FluxerGamingPage(
+      title: s.achievements,
+      ready: data != null || rewardsFailed,
+      trailing: data == null
+          ? null
+          : (size) => FluxerGamingCount(
+              label: data.syncing ? s.rewardsSyncing : s.rewardsCount(owned, all.length),
+              part: data.syncing || all.isEmpty ? null : owned / all.length,
+              scale: size.s,
+            ),
+      builder: (context, size) => data == null ? rewardsWaiting(s) : _content(data, s, size),
     );
   }
 
-  Widget _content(FluxerRewardsData data, FluxerStrings s) {
-    final phone = PlatformDetection.useMobileUi;
-    // Hueco de la barra lateral cerrada.
-    final left = phone ? 16.0 : 104.0;
-    final right = phone ? 16.0 : 48.0;
+  Widget _content(FluxerRewardsData data, FluxerStrings s, FluxerPageSize page) {
+    final (:side, :wide, s: k, width: _, height: _) = page;
     final all = data.achievements;
     final sections = [
       for (final g in data.groups) (g.name, [...all.where((a) => a.groupId == g.id)]),
       (s.others, [...all.where((a) => !data.groups.any((g) => g.id == a.groupId))]),
     ];
     var first = true;
-    return SafeArea(
-      child: CustomScrollView(
-        // Con el mando hay que tener hecha la fila a la que se baja.
-        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(left, phone ? 72 : 40, right, 8),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.achievements,
-                    style: TextStyle(color: AppColorScheme.onBackground, fontSize: phone ? 24 : 30, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    data.syncing ? s.rewardsSyncing : s.rewardsCount(all.where((r) => r.owned).length, all.length),
-                    style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.7), fontSize: 14),
-                  ),
-                ],
+    return CustomScrollView(
+      // Con el mando hay que tener hecha la fila a la que se baja.
+      scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+      slivers: [
+        for (final (name, items) in sections)
+          if (items.isNotEmpty) ...[
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(side, 16 * k, side, 10 * k),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  name,
+                  style: TextStyle(color: AppColorScheme.onBackground, fontSize: wide ? 19 * k : 18, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
-          ),
-          for (final (name, items) in sections)
-            if (items.isNotEmpty) ...[
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(left, 20, right, 12),
-                sliver: SliverToBoxAdapter(
-                  child: Text(name, style: TextStyle(color: AppColorScheme.onBackground, fontSize: 18, fontWeight: FontWeight.w700)),
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: side),
+              sliver: SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: wide ? 140 * k.clamp(0.85, 1.6) : 130,
+                  mainAxisExtent: wide ? 88 * k + 92 : 176,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
                 ),
+                itemCount: items.length,
+                itemBuilder: (context, i) {
+                  final item = items[i];
+                  final autofocus = first && i == 0;
+                  if (i == 0) first = false;
+                  final size = wide ? 88 * k : 84.0;
+                  return _RewardTile(
+                    key: ValueKey('achievement-${item.id}'),
+                    image: _Badge(item, frame: data.frames[item.rarity], size: size),
+                    label: item.name ?? s.secretAchievement,
+                    state: item,
+                    note: data.equipped.titleId == item.id ? s.wearing : null,
+                    autofocus: autofocus,
+                    onTap: () => unawaited(_openAchievement(item)),
+                  );
+                },
               ),
-              SliverPadding(
-                padding: EdgeInsets.only(left: left, right: right),
-                sliver: SliverGrid.builder(
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: phone ? 130 : 170,
-                    mainAxisExtent: phone ? 176 : 208,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                  ),
-                  itemCount: items.length,
-                  itemBuilder: (context, i) {
-                    final item = items[i];
-                    final autofocus = first && i == 0;
-                    if (i == 0) first = false;
-                    final size = phone ? 84.0 : 110.0;
-                    return _RewardTile(
-                      key: ValueKey('achievement-${item.id}'),
-                      image: _Badge(item, frame: data.frames[item.rarity], size: size),
-                      label: item.name ?? s.secretAchievement,
-                      state: item,
-                      note: data.equipped.titleId == item.id ? s.wearing : null,
-                      autofocus: autofocus,
-                      onTap: () => unawaited(_openAchievement(item)),
-                    );
-                  },
-                ),
-              ),
-            ],
-          const SliverToBoxAdapter(child: SizedBox(height: 48)),
-        ],
-      ),
+            ),
+          ],
+        const SliverToBoxAdapter(child: SizedBox(height: 48)),
+      ],
     );
   }
 }
@@ -269,7 +249,10 @@ class _RewardTileState extends State<_RewardTile> {
             ),
             const Spacer(),
             if (note != null)
-              Text(note, style: TextStyle(color: AppColorScheme.accent, fontSize: 11, fontWeight: FontWeight.w700))
+              Text(
+                note,
+                style: TextStyle(color: AppColorScheme.accent, fontSize: 11, fontWeight: FontWeight.w700),
+              )
             else if (!state.owned && state.progress != null)
               FluxerRewardProgress(state, compact: true),
           ],
@@ -280,13 +263,13 @@ class _RewardTileState extends State<_RewardTile> {
 }
 
 Color fluxerRarityColor(String? rarity) => switch (rarity) {
-      'bronze' => const Color(0xFFB8733A),
-      'silver' => const Color(0xFFC0C5CE),
-      'gold' => const Color(0xFFF2B632),
-      'platinum' => const Color(0xFF8FD3F4),
-      'diamond' => const Color(0xFF5B8CFF),
-      _ => const Color(0xFF7A7F8C),
-    };
+  'bronze' => const Color(0xFFB8733A),
+  'silver' => const Color(0xFFC0C5CE),
+  'gold' => const Color(0xFFF2B632),
+  'platinum' => const Color(0xFF8FD3F4),
+  'diamond' => const Color(0xFF5B8CFF),
+  _ => const Color(0xFF7A7F8C),
+};
 
 /// La imagen del logro con el marco de su rareza encima; sin imagen, un trofeo.
 /// Una opción que se marca y se desmarca sin cerrar la ventana.
@@ -312,38 +295,40 @@ class _CheckState extends State<_Check> {
 
   @override
   Widget build(BuildContext context) => Focus(
-        onFocusChange: (v) => setState(() => _focused = v),
-        onKeyEvent: (_, event) {
-          if (!isActivateKey(event)) return KeyEventResult.ignored;
-          _toggle();
-          return KeyEventResult.handled;
-        },
-        child: Semantics(
-          checked: _value,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _toggle,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                borderRadius: AppRadius.circular(8),
-                border: Border.all(color: _focused ? AppColorScheme.onSurface : Colors.transparent, width: 2),
+    onFocusChange: (v) => setState(() => _focused = v),
+    onKeyEvent: (_, event) {
+      if (!isActivateKey(event)) return KeyEventResult.ignored;
+      _toggle();
+      return KeyEventResult.handled;
+    },
+    child: Semantics(
+      checked: _value,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _toggle,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.circular(8),
+            border: Border.all(color: _focused ? AppColorScheme.onSurface : Colors.transparent, width: 2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 10,
+            children: [
+              Icon(
+                _value ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                color: _value ? AppColorScheme.accent : AppColorScheme.onSurface,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 10,
-                children: [
-                  Icon(
-                    _value ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                    color: _value ? AppColorScheme.accent : AppColorScheme.onSurface,
-                  ),
-                  Flexible(child: Text(widget.label, style: TextStyle(color: AppColorScheme.onSurface, fontSize: 15))),
-                ],
+              Flexible(
+                child: Text(widget.label, style: TextStyle(color: AppColorScheme.onSurface, fontSize: 15)),
               ),
-            ),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _Badge extends StatelessWidget {
@@ -378,7 +363,8 @@ class _Badge extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (image == null) trophy else FluxerAchievementImage(image, fallback: trophy),
-            if (image != null && frame != null) OfflineAwareImage(imageUrl: frame!, fit: BoxFit.contain, errorWidget: (_, _, _) => const SizedBox.shrink()),
+            if (image != null && frame != null)
+              OfflineAwareImage(imageUrl: frame!, fit: BoxFit.contain, errorWidget: (_, _, _) => const SizedBox.shrink()),
           ],
         ),
       ),

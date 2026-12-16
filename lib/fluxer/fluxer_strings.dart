@@ -36,13 +36,16 @@ class FluxerStrings {
   String get avatarsPending => _t('Pendientes', 'To earn');
   String get avatarsSecret => _t('Secretos', 'Secret');
   String get avatarsNone => _t('Aquí no hay ninguno.', 'Nothing here.');
+  String avatarsMore(int n) => _t(
+        n == 1 ? '1 avatar más sin conseguir' : '$n avatares más sin conseguir',
+        n == 1 ? '1 more avatar to earn' : '$n more avatars to earn',
+      );
   String get avatarSecret => _t('Avatar secreto', 'Secret avatar');
   String avatarPack(String name) => _t('Pack · $name', 'Pack · $name');
   String get avatarHowEarned => _t('Cómo lo conseguiste', 'How you earned it');
   String get avatarHowToEarn => _t('Cómo se consigue', 'How to earn it');
   String get avatarFromGift => _t('Te tocó en el regalo de bienvenida.', 'It came in your welcome gift.');
   String get avatarFromFluxer => _t('Te lo dio Fluxer.', 'Fluxer gave it to you.');
-  String avatarEarnedOn(String date) => _t('Conseguido el $date', 'Earned on $date');
   String get avatarWear => _t('Usar como avatar', 'Use as avatar');
   String get avatarTakeOff => _t('Quitarme este avatar', 'Stop using this avatar');
   String titleWear(String title) => _t('Llevar el título «$title»', 'Use the title "$title"');

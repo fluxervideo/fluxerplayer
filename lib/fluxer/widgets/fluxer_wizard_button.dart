@@ -16,6 +16,7 @@ class FluxerWizardButton extends StatefulWidget {
     this.filled = false,
     this.focusNode,
     this.autofocus = false,
+    this.expand = false,
   });
 
   final String label;
@@ -23,6 +24,9 @@ class FluxerWizardButton extends StatefulWidget {
   final bool filled;
   final FocusNode? focusNode;
   final bool autofocus;
+
+  /// A todo el ancho.
+  final bool expand;
 
   @override
   State<FluxerWizardButton> createState() => _FluxerWizardButtonState();
@@ -92,6 +96,8 @@ class _FluxerWizardButtonState extends State<FluxerWizardButton> {
   Widget _large() {
     if (!widget.filled) {
       return Container(
+        width: widget.expand ? double.infinity : null,
+        alignment: widget.expand ? Alignment.center : null,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.spaceSm, vertical: AppSpacing.spaceXs),
         decoration: BoxDecoration(
           border: Border(
@@ -109,6 +115,8 @@ class _FluxerWizardButtonState extends State<FluxerWizardButton> {
     }
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
+      width: widget.expand ? double.infinity : null,
+      alignment: widget.expand ? Alignment.center : null,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.spaceXl, vertical: AppSpacing.spaceSm),
       decoration: BoxDecoration(
         color: AppColorScheme.accent,

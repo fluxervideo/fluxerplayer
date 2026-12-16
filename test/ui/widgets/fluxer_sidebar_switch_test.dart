@@ -257,39 +257,49 @@ Future<void> _tryAvatars(WidgetTester tester, InterfaceLayout layout, Future<voi
   }
 
   Finder tile(int id) => find.byKey(ValueKey('avatar-$id'));
-  expect(find.text('3 de 24 conseguidos'), findsOneWidget);
+  expect(find.text('15 de 60 conseguidos'), findsOneWidget);
 
   if (layout == InterfaceLayout.tv) {
     expect(find.text('Quitarme este avatar'), findsOneWidget);
     await press(LogicalKeyboardKey.arrowRight);
+    expect(find.text('Te tocó en el regalo de bienvenida.'), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(find.text('Te lo dio Fluxer.'), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowRight);
     expect(find.text('Ve 3 películas de la saga'), findsOneWidget);
     expect(find.text('Usar como avatar'), findsNothing);
     await shot('avatars_focus');
+    // El resumen de los que faltan los abre y sigue por el primero.
     await press(LogicalKeyboardKey.arrowRight);
-    expect(find.text('Te tocó en el regalo de bienvenida.'), findsOneWidget);
     await press(LogicalKeyboardKey.arrowRight);
+    await shot('avatars_more');
+    await press(LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('1 avatar más sin conseguir'), findsNothing);
     expect(find.text('Avatar secreto'), findsOneWidget);
     await shot('avatars_secret');
-    // De la última columna al botón, y vuelta.
-    await press(LogicalKeyboardKey.arrowRight);
-    expect(find.text('Robot 5'), findsOneWidget);
-    await press(LogicalKeyboardKey.arrowRight);
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'FluxerAvatarWear');
-    await shot('avatars_button');
-    await press(LogicalKeyboardKey.arrowLeft);
-    expect(Focus.of(tester.element(find.descendant(of: tile(5), matching: find.byType(MouseRegion)).first)).hasFocus, isTrue);
-    for (var i = 0; i < 4; i++) {
+    // Del último de la fila al botón, y vuelta.
+    for (var i = 0; i < 5; i++) {
       await press(LogicalKeyboardKey.arrowDown);
     }
     await shot('avatars_down');
+    expect(find.text('Pack · Completo'), findsOneWidget);
+    for (var i = 0; i < 14; i++) {
+      await press(LogicalKeyboardKey.arrowRight);
+    }
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'FluxerAvatarWear');
+    await shot('avatars_button');
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'FluxerAvatar');
     for (var i = 0; i < 5; i++) {
       await press(LogicalKeyboardKey.arrowUp);
     }
-    // Arriba del todo, las pestañas.
+    // Arriba, las pestañas.
+    expect(FocusManager.instance.primaryFocus?.debugLabel, isNot('FluxerAvatar'));
+    await press(LogicalKeyboardKey.arrowRight);
     await press(LogicalKeyboardKey.select);
     await shot('avatars_tab');
-    expect(tile(4), findsOneWidget);
-    expect(tile(5), findsNothing);
+    expect(find.textContaining('sin conseguir'), findsNothing);
   } else {
     await tester.tap(tile(2));
     await tester.pump(const Duration(milliseconds: 500));
@@ -337,11 +347,13 @@ final _rewards = <String, dynamic>{
         {'id': 6, 'name': 'Robot 6', 'owned': false, 'image_url': ''},
       ],
     },
-    {
-      'name': 'Ciencia ficción',
-      'avatars': [
-        for (var i = 10; i < 28; i++) {'id': i, 'name': 'Astronauta $i', 'how': 'Ve 5 películas de ciencia ficción', 'owned': false, 'image_url': ''},
-      ],
-    },
+    for (final (name, first, owned) in [('Ciencia ficción', 10, 0), ('Fantasía', 30, 1), ('Terror', 50, 1), ('Completo', 70, 10)])
+      {
+        'name': name,
+        'avatars': [
+          for (var i = first; i < first + (owned == 10 ? 10 : owned == 0 ? 18 : 13); i++)
+            {'id': i, 'name': '$name $i', 'how': 'Ve 5 películas', 'owned': i < first + owned, 'source': 'rule', 'image_url': ''},
+        ],
+      },
   ],
 };

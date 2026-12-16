@@ -7,7 +7,6 @@ import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../preference/user_preferences.dart';
-import '../../../ui/widgets/navigation_layout.dart';
 import '../../../ui/widgets/overlay_sheet.dart';
 import '../../../util/platform_detection.dart';
 import '../../fluxer_strings.dart';
@@ -15,35 +14,22 @@ import '../../hub/fluxer_hub_client.dart';
 import '../../server_message/fluxer_server_message.dart';
 import '../../widgets/fluxer_tile.dart';
 import '../../widgets/fluxer_wizard_button.dart';
+import '../fluxer_gaming_page.dart';
 import 'fluxer_quiz.dart';
 import 'fluxer_quiz_play_screen.dart';
 import 'fluxer_quiz_widgets.dart';
 
-class FluxerQuizScreen extends StatelessWidget {
+/// Reto de hoy, partida libre y lo demás.
+class FluxerQuizScreen extends StatefulWidget {
   const FluxerQuizScreen({super.key});
 
   static const route = '/fluxer/quiz';
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppColorScheme.background,
-        body: NavigationLayout(
-          activeRoute: route,
-          showBackButton: PlatformDetection.useMobileUi,
-          child: const FluxerQuizHomeView(),
-        ),
-      );
+  State<FluxerQuizScreen> createState() => _FluxerQuizScreenState();
 }
 
-/// Reto de hoy, partida libre y lo demás; sin el menú.
-class FluxerQuizHomeView extends StatefulWidget {
-  const FluxerQuizHomeView({super.key});
-
-  @override
-  State<FluxerQuizHomeView> createState() => _FluxerQuizHomeViewState();
-}
-
-class _FluxerQuizHomeViewState extends State<FluxerQuizHomeView> {
+class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
   final _prefs = GetIt.instance<UserPreferences>();
   late Future<QuizHome> _home = FluxerQuiz.home();
   QuizCategory? _category;
@@ -51,9 +37,9 @@ class _FluxerQuizHomeViewState extends State<FluxerQuizHomeView> {
   bool _starting = false;
 
   void _reload() => setState(() {
-        _home = FluxerQuiz.home();
-        _category = null;
-      });
+    _home = FluxerQuiz.home();
+    _category = null;
+  });
 
   Future<void> _play(Future<QuizGame> Function() start, {bool daily = false}) async {
     if (_starting) return;
@@ -85,63 +71,76 @@ class _FluxerQuizHomeViewState extends State<FluxerQuizHomeView> {
   }
 
   Future<void> _editName(QuizHome home) async {
-    final saved = await showFocusRestoringDialog<bool>(context: context, builder: (_) => _NameDialog(name: home.name));
+    final saved = await showFocusRestoringDialog<bool>(
+      context: context,
+      builder: (_) => _NameDialog(name: home.name),
+    );
     if (saved == true && mounted) _reload();
   }
 
   void _open(Widget page) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)));
 
   @override
-  Widget build(BuildContext context) => QuizLoader(future: _home, onRetry: _reload, builder: _content);
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _home,
+    builder: (context, snapshot) => FluxerGamingPage(
+      title: FluxerStrings.of(context).quiz,
+      ready: snapshot.connectionState == ConnectionState.done,
+      builder: (_, size) => QuizLoader(future: _home, onRetry: _reload, builder: (home) => _content(home, size.side)),
+    ),
+  );
 
-  Widget _content(QuizHome home) {
+  Widget _content(QuizHome home, double side) {
     final s = FluxerStrings.of(context);
     final phone = PlatformDetection.useMobileUi;
     final daily = _daily(home, s);
     final free = home.hasFree ? _free(home, s) : null;
-    return SafeArea(
-      child: SingleChildScrollView(
-        // Hueco de la barra lateral cerrada, como en Logros.
-        padding: EdgeInsets.fromLTRB(phone ? 16 : 104, phone ? 72 : 40, phone ? 16 : 48, 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 16,
-          children: [
-            Text(s.quiz, style: quizText(phone ? 24 : 30, bold: true)),
-            if (phone || free == null) ...[
-              daily,
-              ?free,
-            ] else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 16,
-                children: [Expanded(flex: 2, child: daily), Expanded(flex: 3, child: free)],
-              ),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(side, 16, side, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
+        children: [
+          if (phone || free == null) ...[
+            daily,
+            ?free,
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
               children: [
-                QuizChoice(label: s.quizRanking, selected: false, onPressed: () => _open(_RankingPage(listed: home.public))),
-                QuizChoice(label: s.quizStats, selected: false, onPressed: () => _open(const _StatsPage())),
-                QuizChoice(
-                  label: home.public && home.name != null ? s.quizNameIs(home.name!) : s.quizNameNone,
-                  selected: false,
-                  onPressed: () => unawaited(_editName(home)),
-                ),
-                if (!phone)
-                  QuizChoice(
-                    label: s.quizReleasePicks,
-                    selected: _prefs.get(FluxerQuiz.releasePicks),
-                    onPressed: () async {
-                      await _prefs.set(FluxerQuiz.releasePicks, !_prefs.get(FluxerQuiz.releasePicks));
-                      if (mounted) setState(() {});
-                    },
-                  ),
+                Expanded(flex: 2, child: daily),
+                Expanded(flex: 3, child: free),
               ],
             ),
-            Text(s.quizSource, style: quizText(11, alpha: 0.5)),
-          ],
-        ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              QuizChoice(
+                label: s.quizRanking,
+                selected: false,
+                onPressed: () => _open(_RankingPage(listed: home.public)),
+              ),
+              QuizChoice(label: s.quizStats, selected: false, onPressed: () => _open(const _StatsPage())),
+              QuizChoice(
+                label: home.public && home.name != null ? s.quizNameIs(home.name!) : s.quizNameNone,
+                selected: false,
+                onPressed: () => unawaited(_editName(home)),
+              ),
+              if (!phone)
+                QuizChoice(
+                  label: s.quizReleasePicks,
+                  selected: _prefs.get(FluxerQuiz.releasePicks),
+                  onPressed: () async {
+                    await _prefs.set(FluxerQuiz.releasePicks, !_prefs.get(FluxerQuiz.releasePicks));
+                    if (mounted) setState(() {});
+                  },
+                ),
+            ],
+          ),
+          Text(s.quizSource, style: quizText(11, alpha: 0.5)),
+        ],
       ),
     );
   }
@@ -287,7 +286,13 @@ class _NameDialogState extends State<_NameDialog> {
             ),
           ),
           FluxerWizardButton(label: s.quizNameSave, filled: true, onPressed: _busy ? null : () => unawaited(_save(public: true))),
-          Align(child: FluxerWizardButton(label: s.quizNameHide, autofocus: PlatformDetection.isTV, onPressed: _busy ? null : () => unawaited(_save(public: false)))),
+          Align(
+            child: FluxerWizardButton(
+              label: s.quizNameHide,
+              autofocus: PlatformDetection.isTV,
+              onPressed: _busy ? null : () => unawaited(_save(public: false)),
+            ),
+          ),
         ],
       ),
     );
@@ -308,9 +313,9 @@ class _RankingPageState extends State<_RankingPage> {
   late Future<QuizRanking> _ranking = FluxerQuiz.ranking(_period);
 
   void _show(QuizPeriod period) => setState(() {
-        _period = period;
-        _ranking = FluxerQuiz.ranking(period);
-      });
+    _period = period;
+    _ranking = FluxerQuiz.ranking(period);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -322,7 +327,11 @@ class _RankingPageState extends State<_RankingPage> {
         children: [
           for (final p in QuizPeriod.values)
             QuizChoice(
-              label: switch (p) { QuizPeriod.week => s.quizWeek, QuizPeriod.month => s.quizMonth, QuizPeriod.all => s.quizAllTime },
+              label: switch (p) {
+                QuizPeriod.week => s.quizWeek,
+                QuizPeriod.month => s.quizMonth,
+                QuizPeriod.all => s.quizAllTime,
+              },
               selected: _period == p,
               autofocus: p == QuizPeriod.week,
               onPressed: () => _show(p),
@@ -341,10 +350,7 @@ class _RankingPageState extends State<_RankingPage> {
               if (!widget.listed) Text(s.quizNotListed, style: quizText(14, alpha: 0.75)),
               if (rows.isEmpty) Text(s.quizNoRanking, style: quizText(16)),
               Expanded(
-                child: ListView.builder(
-                  itemCount: rows.length,
-                  itemBuilder: (_, i) => _RankRow(rows[i]),
-                ),
+                child: ListView.builder(itemCount: rows.length, itemBuilder: (_, i) => _RankRow(rows[i])),
               ),
             ],
           );
@@ -362,24 +368,30 @@ class _RankRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Focus(
-        child: Builder(
-          builder: (context) => Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: row.me ? AppColorScheme.accent.withValues(alpha: 0.25) : null,
-              borderRadius: AppRadius.circular(8),
-              border: Border.all(color: Focus.of(context).hasFocus ? AppColorScheme.onBackground : Colors.transparent),
-            ),
-            child: Row(
-              children: [
-                SizedBox(width: 48, child: Text('${row.position}', style: quizText(16, bold: true))),
-                Expanded(child: Text(row.name, overflow: TextOverflow.ellipsis, style: quizText(16, bold: row.me))),
-                Text(FluxerStrings.of(context).quizPoints(row.score), style: quizText(16)),
-              ],
-            ),
-          ),
+    child: Builder(
+      builder: (context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: row.me ? AppColorScheme.accent.withValues(alpha: 0.25) : null,
+          borderRadius: AppRadius.circular(8),
+          border: Border.all(color: Focus.of(context).hasFocus ? AppColorScheme.onBackground : Colors.transparent),
         ),
-      );
+        child: Row(
+          children: [
+            SizedBox(width: 48, child: Text('${row.position}', style: quizText(16, bold: true))),
+            Expanded(
+              child: Text(
+                row.name,
+                overflow: TextOverflow.ellipsis,
+                style: quizText(16, bold: row.me),
+              ),
+            ),
+            Text(FluxerStrings.of(context).quizPoints(row.score), style: quizText(16)),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _StatsPage extends StatefulWidget {
@@ -398,17 +410,22 @@ class _StatsPageState extends State<_StatsPage> {
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
     Widget line(String label, String value) => Focus(
-          child: Builder(
-            builder: (context) => Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
-                borderRadius: AppRadius.circular(8),
-                border: Border.all(color: Focus.of(context).hasFocus ? AppColorScheme.onBackground : Colors.transparent),
-              ),
-              child: Row(children: [Expanded(child: Text(label, style: quizText(16, alpha: 0.75))), Text(value, style: quizText(16, bold: true))]),
-            ),
+      child: Builder(
+        builder: (context) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.circular(8),
+            border: Border.all(color: Focus.of(context).hasFocus ? AppColorScheme.onBackground : Colors.transparent),
           ),
-        );
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: quizText(16, alpha: 0.75))),
+              Text(value, style: quizText(16, bold: true)),
+            ],
+          ),
+        ),
+      ),
+    );
     return QuizSubpage(
       title: s.quizStats,
       child: QuizLoader(

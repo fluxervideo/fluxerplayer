@@ -24,7 +24,7 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
   static const _maxRetries = 12;
 
   FluxerRewardsData? rewards;
-  bool _failed = false;
+  bool rewardsFailed = false;
   bool _busy = false;
   int _retries = 0;
   Timer? _retry;
@@ -45,7 +45,7 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
     final data = await FluxerRewards.load();
     if (!mounted) return;
     setState(() {
-      _failed = data == null && rewards == null;
+      rewardsFailed = data == null && rewards == null;
       rewards = data ?? rewards;
     });
     if (data == null) return;
@@ -93,7 +93,7 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
 
   /// Mientras no hay datos: cargando, o el fallo con «Reintentar».
   Widget rewardsWaiting(FluxerStrings s) => Center(
-    child: _failed
+    child: rewardsFailed
         ? Column(
             mainAxisSize: MainAxisSize.min,
             spacing: 16,
@@ -108,7 +108,7 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
                 filled: true,
                 autofocus: true,
                 onPressed: () {
-                  setState(() => _failed = false);
+                  setState(() => rewardsFailed = false);
                   unawaited(_load());
                 },
               ),

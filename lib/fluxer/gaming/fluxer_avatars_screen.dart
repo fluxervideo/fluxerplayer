@@ -1,5 +1,5 @@
-// FluxerPlayer: «Mis avatares» del modo Gaming. En pantallas anchas, la rejilla
-// y al lado el elegido; en el móvil, el elegido se abre desde abajo.
+// FluxerPlayer: «Mis avatares» del modo Gaming: una fila por pack. En pantallas
+// anchas, al lado el elegido; en el móvil, el elegido se abre desde abajo.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:moonfin_design/moonfin_design.dart';
 
-import '../../ui/widgets/navigation_layout.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../util/focus/dpad_keys.dart';
@@ -16,11 +15,15 @@ import '../../util/platform_detection.dart';
 import '../app_login/fluxer_profile_panel.dart' show fluxerSheetColor;
 import '../fluxer_strings.dart';
 import '../widgets/fluxer_wizard_button.dart';
+import 'fluxer_gaming_page.dart';
 import 'fluxer_rewards.dart';
 import 'fluxer_rewards_loader.dart';
 import 'quiz/fluxer_quiz_widgets.dart' show QuizChoice;
 
 enum _Show { all, owned, pending, secret }
+
+/// Los que le faltan que se ven de cada pack antes de resumir.
+const _missingShown = 2;
 
 const _secretColors = [Color(0xFF8B5CF6), Color(0xFF4C1D95)];
 
@@ -39,6 +42,10 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
   _Show _show = _Show.all;
   int? _selected;
 
+  /// Los packs con todo lo que falta a la vista, y por cuál sigue el foco al abrirlos.
+  final _opened = <String>{};
+  int? _focusNext;
+
   /// El avatar desde el que se fue al botón, para volver a él.
   FocusNode? _cameFrom;
 
@@ -49,11 +56,11 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
   }
 
   bool _matches(FluxerRewardAvatar a) => switch (_show) {
-        _Show.all => true,
-        _Show.owned => a.owned,
-        _Show.pending => !a.owned && !a.secret,
-        _Show.secret => a.secret,
-      };
+    _Show.all => true,
+    _Show.owned => a.owned,
+    _Show.pending => !a.owned && !a.secret,
+    _Show.secret => a.secret,
+  };
 
   Future<void> _wear(FluxerRewardAvatar avatar) {
     final worn = rewards?.equipped.avatarId == avatar.id;
@@ -77,10 +84,7 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _AvatarInfo(avatar, pack: pack, size: 150),
-            if (avatar.owned) ...[
-              const SizedBox(height: 20),
-              _WearButton(worn: worn, onPressed: () => Navigator.pop(context, true)),
-            ],
+            if (avatar.owned) ...[const SizedBox(height: 20), _WearButton(worn: worn, onPressed: () => Navigator.pop(context, true))],
           ],
         ),
       ),
@@ -92,119 +96,152 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
   Widget build(BuildContext context) {
     final data = rewards;
     final s = FluxerStrings.of(context);
-    return Scaffold(
-      backgroundColor: AppColorScheme.background,
-      body: NavigationLayout(
-        activeRoute: FluxerAvatarsScreen.route,
-        showBackButton: PlatformDetection.useMobileUi,
-        child: data == null
-            ? rewardsWaiting(s)
-            : SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, size) => _content(data, s, wide: size.maxWidth >= 760 && size.maxHeight >= 420, width: size.maxWidth),
-                ),
-              ),
-      ),
+    final all = [
+      if (data != null)
+        for (final p in data.packs) ...p.avatars,
+    ];
+    final owned = all.where((a) => a.owned).length;
+    return FluxerGamingPage(
+      title: s.myAvatars,
+      ready: data != null || rewardsFailed,
+      trailing: data == null
+          ? null
+          : (size) => FluxerGamingCount(
+              label: data.syncing ? s.rewardsSyncing : s.rewardsCount(owned, all.length),
+              part: data.syncing || all.isEmpty ? null : owned / all.length,
+              scale: size.s,
+            ),
+      builder: (context, size) => data == null ? rewardsWaiting(s) : _content(data, s, all, size),
     );
   }
 
-  Widget _content(FluxerRewardsData data, FluxerStrings s, {required bool wide, required double width}) {
-    final phone = PlatformDetection.useMobileUi;
-    // Hueco de la barra lateral cerrada.
-    final left = phone ? 16.0 : 104.0;
-    final right = phone ? 16.0 : 40.0;
-    final all = [for (final p in data.packs) ...p.avatars];
-    if (_show == _Show.secret && !all.any((a) => a.secret)) _show = _Show.all;
-    final sections = [
-      for (final p in data.packs) (name: p.name, description: p.description, avatars: [...p.avatars.where(_matches)]),
-    ]..removeWhere((p) => p.avatars.isEmpty);
+  /// Los que tiene, los que le faltan y los secretos. En «Todos», si le faltan
+  /// más de dos, los demás se resumen en [hidden] hasta abrirlos.
+  ({List<FluxerRewardAvatar> avatars, int hidden}) _rowOf(String pack, List<FluxerRewardAvatar> avatars) {
+    final row = [...avatars.where((a) => a.owned), ...avatars.where((a) => !a.owned && !a.secret), ...avatars.where((a) => a.secret)];
+    final missing = avatars.where((a) => !a.owned).length;
+    if (_show != _Show.all || missing <= _missingShown || _opened.contains(pack)) {
+      return (avatars: [...row.where(_matches)], hidden: 0);
+    }
+    final hidden = missing - _missingShown;
+    return (avatars: row.sublist(0, row.length - hidden), hidden: hidden);
+  }
 
-    final shown = [for (final p in sections) ...p.avatars.map((a) => (avatar: a, pack: p.name))];
+  Widget _content(FluxerRewardsData data, FluxerStrings s, List<FluxerRewardAvatar> all, FluxerPageSize size) {
+    final wide = size.wide;
+    final k = size.s;
+    if (_show == _Show.secret && !all.any((a) => a.secret)) _show = _Show.all;
+    final rows = [for (final p in data.packs) (pack: p, owned: p.avatars.where((a) => a.owned).length, row: _rowOf(p.name, p.avatars))]
+      ..removeWhere((r) => r.row.avatars.isEmpty);
+
+    final shown = [for (final r in rows) ...r.row.avatars.map((a) => (avatar: a, pack: r.pack.name))];
     final wanted = _selected ?? data.equipped.avatarId;
     final selected = shown.where((e) => e.avatar.id == wanted).firstOrNull ?? shown.firstOrNull;
+    final circle = wide ? 88 * k : 76.0;
 
-    final header = Padding(
-      padding: EdgeInsets.fromLTRB(left, phone ? 72 : 32, right, 4),
-      child: _header(data, s, all),
-    );
-    final panelWidth = (width * 0.28).clamp(230.0, 360.0);
-    final gridWidth = width - left - (wide ? panelWidth + right + 24 : right);
-    final columns = wide ? (gridWidth / 130).floor().clamp(5, 8) : (gridWidth / 105).floor().clamp(3, 8);
-
-    final grid = CustomScrollView(
-      // Con el mando hay que tener hecha la fila a la que se baja.
-      scrollCacheExtent: const ScrollCacheExtent.pixels(600),
-      slivers: [
-        if (!wide) SliverToBoxAdapter(child: header),
-        if (sections.isEmpty)
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(left, 32, 0, 0),
-            sliver: SliverToBoxAdapter(child: Text(s.avatarsNone, style: _text(15, alpha: 0.7))),
-          ),
-        for (final (section, pack) in sections.indexed) ...[
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(left, section == 0 ? 12 : 22, wide ? 8 : right, 10),
-            sliver: SliverToBoxAdapter(child: _PackTitle(pack.name, pack.description)),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.only(left: left, right: wide ? 8 : right),
-            sliver: SliverGrid.builder(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: wide ? 1 : 0.79,
-              ),
-              itemCount: pack.avatars.length,
-              itemBuilder: (context, i) {
-                final avatar = pack.avatars[i];
-                final worn = data.equipped.avatarId == avatar.id;
-                return _AvatarTile(
-                  key: ValueKey('avatar-${avatar.id}'),
-                  avatar,
-                  worn: worn,
-                  selected: wide && selected?.avatar.id == avatar.id,
-                  label: !wide,
-                  autofocus: PlatformDetection.isTV && section == 0 && i == 0,
-                  onFocus: () => setState(() => _selected = avatar.id),
-                  // Con el mando, OK se lo pone; si ya lo lleva, va al botón.
-                  onActivate: () {
-                    if (!wide) {
-                      unawaited(_openSheet(avatar, pack.name));
-                    } else if (worn) {
-                      _toButton();
-                    } else if (avatar.owned) {
-                      unawaited(_wear(avatar));
-                    }
-                  },
-                  onTap: () => wide ? setState(() => _selected = avatar.id) : unawaited(_openSheet(avatar, pack.name)),
-                  onRight: wide && (i % columns == columns - 1 || i == pack.avatars.length - 1) ? _toButton : null,
-                );
-              },
-            ),
-          ),
+    final tabs = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.fromLTRB(size.side, 10 * k, size.side, 6 * k),
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final (show, label) in [
+            (_Show.all, s.avatarsAll),
+            (_Show.owned, s.avatarsOwned),
+            (_Show.pending, s.avatarsPending),
+            if (all.any((a) => a.secret)) (_Show.secret, s.avatarsSecret),
+          ])
+            QuizChoice(label: label, selected: _show == show, onPressed: () => setState(() => _show = show)),
         ],
-        const SliverToBoxAdapter(child: SizedBox(height: 40)),
-      ],
+      ),
     );
-    if (!wide) return grid;
+
+    final list = rows.isEmpty
+        ? Padding(
+            padding: EdgeInsets.fromLTRB(size.side, 24, size.side, 0),
+            child: Text(s.avatarsNone, style: _text(15, alpha: 0.7)),
+          )
+        : ListView.builder(
+            // Con el mando hay que tener hecha la fila a la que se baja.
+            scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+            padding: EdgeInsets.only(bottom: 40 * k),
+            itemCount: rows.length,
+            itemBuilder: (context, r) {
+              final (:pack, :owned, :row) = rows[r];
+              final last = row.avatars.length - 1;
+              return _PackRow(
+                key: ValueKey('pack-${pack.name}'),
+                name: pack.name,
+                count: '$owned/${pack.avatars.length}',
+                description: pack.description,
+                size: size,
+                height: circle + (wide ? 0 : 20),
+                gap: wide ? 10 * k : 12,
+                itemCount: row.avatars.length + (row.hidden > 0 ? 1 : 0),
+                itemBuilder: (context, i) {
+                  if (i > last) {
+                    return _MoreCard(
+                      label: s.avatarsMore(row.hidden),
+                      size: circle,
+                      onRight: wide ? _toButton : null,
+                      onPressed: () => setState(() {
+                        _opened.add(pack.name);
+                        _focusNext = _rowOf(pack.name, pack.avatars).avatars[last + 1].id;
+                      }),
+                    );
+                  }
+                  final avatar = row.avatars[i];
+                  final worn = data.equipped.avatarId == avatar.id;
+                  return SizedBox(
+                    width: circle,
+                    child: _AvatarTile(
+                      key: ValueKey('avatar-${avatar.id}'),
+                      avatar,
+                      worn: worn,
+                      selected: wide && selected?.avatar.id == avatar.id,
+                      label: !wide,
+                      autofocus: PlatformDetection.isTV && r == 0 && i == 0,
+                      focusNow: avatar.id == _focusNext,
+                      onFocus: () => setState(() {
+                        _focusNext = null;
+                        _selected = avatar.id;
+                      }),
+                      // Con el mando, OK se lo pone; si ya lo lleva, va al botón.
+                      onActivate: () {
+                        if (!wide) {
+                          unawaited(_openSheet(avatar, pack.name));
+                        } else if (worn) {
+                          _toButton();
+                        } else if (avatar.owned) {
+                          unawaited(_wear(avatar));
+                        }
+                      },
+                      onTap: () => wide ? setState(() => _selected = avatar.id) : unawaited(_openSheet(avatar, pack.name)),
+                      onRight: wide && i == last && row.hidden == 0 ? _toButton : null,
+                    ),
+                  );
+                },
+              );
+            },
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        header,
+        tabs,
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: grid),
-              const SizedBox(width: 16),
-              Padding(
-                padding: EdgeInsets.fromLTRB(0, 12, right, 28),
-                child: SizedBox(width: panelWidth, child: selected == null ? null : _panel(data, selected.avatar, selected.pack)),
-              ),
-            ],
-          ),
+          child: !wide
+              ? list
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: list),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20 * k, 10 * k, size.side, 24 * k),
+                      child: SizedBox(width: 274 * k, child: selected == null ? null : _panel(data, selected.avatar, selected.pack, k)),
+                    ),
+                  ],
+                ),
         ),
       ],
     );
@@ -217,111 +254,58 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
     _wearFocus.requestFocus();
   }
 
-  Widget _header(FluxerRewardsData data, FluxerStrings s, List<FluxerRewardAvatar> all) {
-    final owned = all.where((a) => a.owned).length;
-    final part = all.isEmpty ? 0.0 : owned / all.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(s.myAvatars, style: _text(PlatformDetection.useMobileUi ? 24 : 28, weight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        if (data.syncing)
-          Text(s.rewardsSyncing, style: _text(14, alpha: 0.7))
-        else
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 6,
-            children: [
-              Text(s.rewardsCount(owned, all.length), style: _text(14, alpha: 0.75)),
-              SizedBox(
-                width: 160,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: part,
-                    minHeight: 6,
-                    color: AppColorScheme.accent,
-                    backgroundColor: AppColorScheme.onBackground.withValues(alpha: 0.15),
-                  ),
-                ),
-              ),
-              Text('${(part * 100).floor()} %', style: _text(14, weight: FontWeight.w700)),
-            ],
-          ),
-        const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            spacing: 8,
-            children: [
-              for (final (show, label) in [
-                (_Show.all, s.avatarsAll),
-                (_Show.owned, s.avatarsOwned),
-                (_Show.pending, s.avatarsPending),
-                if (all.any((a) => a.secret)) (_Show.secret, s.avatarsSecret),
-              ])
-                QuizChoice(label: label, selected: _show == show, onPressed: () => setState(() => _show = show)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _panel(FluxerRewardsData data, FluxerRewardAvatar avatar, String pack) {
+  Widget _panel(FluxerRewardsData data, FluxerRewardAvatar avatar, String pack, double k) {
     final tint = avatar.secret ? _secretColors.first : AppColorScheme.accent;
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: AppRadius.circular(20),
-        border: Border.all(color: AppColorScheme.onSurface.withValues(alpha: 0.14)),
+        borderRadius: AppRadius.circular(16 * k),
+        border: Border.all(color: tint.withValues(alpha: 0.4)),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color.alphaBlend(tint.withValues(alpha: 0.28), AppColorScheme.surface), AppColorScheme.surface],
-          stops: const [0, 0.7],
+          colors: [
+            Color.alphaBlend(tint.withValues(alpha: 0.32), AppColorScheme.background),
+            Color.alphaBlend(tint.withValues(alpha: 0.07), AppColorScheme.background),
+          ],
+          stops: const [0, 0.6],
         ),
       ),
-      child: LayoutBuilder(
-        builder: (context, size) => Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                child: _AvatarInfo(avatar, pack: pack, size: math.min(size.maxWidth * 0.8, size.maxHeight * 0.4)),
-              ),
+      padding: EdgeInsets.all(16 * k),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: _AvatarInfo(avatar, pack: pack, size: 176 * k, scale: k),
             ),
-            if (avatar.owned) ...[
-              const SizedBox(height: 12),
-              Focus(
-                canRequestFocus: false,
-                skipTraversal: true,
-                onKeyEvent: (_, event) {
-                  if (!event.isActionable || !event.logicalKey.isLeftKey) return KeyEventResult.ignored;
-                  final from = _cameFrom;
-                  if (from?.context == null) return KeyEventResult.ignored;
-                  from!.requestFocus();
-                  return KeyEventResult.handled;
-                },
-                child: _WearButton(
-                  focusNode: _wearFocus,
-                  worn: data.equipped.avatarId == avatar.id,
-                  onPressed: () => unawaited(_wear(avatar)),
-                ),
-              ),
-            ],
+          ),
+          if (avatar.owned) ...[
+            SizedBox(height: 14 * k),
+            Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onKeyEvent: (_, event) {
+                if (!event.isActionable || !event.logicalKey.isLeftKey) return KeyEventResult.ignored;
+                final from = _cameFrom;
+                if (from?.context == null) return KeyEventResult.ignored;
+                from!.requestFocus();
+                return KeyEventResult.handled;
+              },
+              child: _WearButton(focusNode: _wearFocus, worn: data.equipped.avatarId == avatar.id, onPressed: () => unawaited(_wear(avatar))),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
 TextStyle _text(double size, {FontWeight weight = FontWeight.w400, double alpha = 1}) => TextStyle(
-      color: AppColorScheme.onBackground.withValues(alpha: alpha),
-      fontSize: size,
-      fontWeight: weight,
-    );
+  color: AppColorScheme.onBackground.withValues(alpha: alpha),
+  fontSize: size,
+  fontWeight: weight,
+);
 
 class _WearButton extends StatelessWidget {
   const _WearButton({required this.worn, required this.onPressed, this.focusNode});
@@ -333,53 +317,229 @@ class _WearButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
-    return FluxerWizardButton(
-      focusNode: focusNode,
-      label: worn ? s.avatarTakeOff : s.avatarWear,
-      filled: !worn,
-      onPressed: onPressed,
-    );
+    return FluxerWizardButton(focusNode: focusNode, label: worn ? s.avatarTakeOff : s.avatarWear, filled: !worn, expand: true, onPressed: onPressed);
   }
 }
 
-/// El nombre del pack con su línea.
-class _PackTitle extends StatelessWidget {
-  const _PackTitle(this.name, this.description);
+/// Un pack: su nombre con la línea y los avatares, que se mueven de lado.
+class _PackRow extends StatefulWidget {
+  const _PackRow({
+    super.key,
+    required this.name,
+    required this.count,
+    required this.description,
+    required this.size,
+    required this.height,
+    required this.gap,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
 
-  final String name;
+  final String name, count;
   final String? description;
+  final FluxerPageSize size;
+  final double height, gap;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  State<_PackRow> createState() => _PackRowState();
+}
+
+class _PackRowState extends State<_PackRow> {
+  final _scroll = ScrollController();
+  bool _before = false, _after = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool _onMetrics(ScrollMetrics m) {
+    final before = m.extentBefore > 1, after = m.extentAfter > 1;
+    if (before != _before || after != _after) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          _before = before;
+          _after = after;
+        });
+      });
+    }
+    return false;
+  }
+
+  void _move(int by) {
+    final p = _scroll.position;
+    unawaited(
+      _scroll.animateTo(
+        (p.pixels + by * p.viewportDimension * 0.8).clamp(0.0, p.maxScrollExtent),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final description = this.description;
+    final k = widget.size.s;
+    final wide = widget.size.wide;
+    final side = widget.size.side;
+    final description = widget.description ?? '';
+    // Para que no se corte el brillo del que tiene el foco.
+    final pad = 8 * k;
+    Widget arrow(IconData icon, int by) => Center(
+      child: ExcludeFocus(
+        child: IconButton(
+          onPressed: () => _move(by),
+          iconSize: 26 * k,
+          style: IconButton.styleFrom(
+            backgroundColor: AppColorScheme.background.withValues(alpha: 0.75),
+            foregroundColor: AppColorScheme.onBackground,
+          ),
+          icon: Icon(icon),
+        ),
+      ),
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LayoutBuilder(
-          builder: (context, size) => Row(
-            spacing: 12,
+        Padding(
+          padding: EdgeInsets.fromLTRB(side, 6 * k, wide ? 0 : side, 0),
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              spacing: 10 * k,
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.8),
+                  child: Text.rich(
+                    TextSpan(
+                      text: widget.name,
+                      style: _text(math.max(14, 19 * k), weight: FontWeight.w700),
+                      children: [
+                        TextSpan(text: '   ${widget.count}', style: _text(math.max(12, 14 * k), alpha: 0.75)),
+                        if (wide && description.isNotEmpty) TextSpan(text: '   $description', style: _text(math.max(12, 13 * k), alpha: 0.55)),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Expanded(child: Divider(height: 1, color: AppColorScheme.onBackground.withValues(alpha: 0.25))),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(
+          height: widget.height + pad * 2,
+          child: Stack(
             children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: size.maxWidth * 0.8),
-                child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _text(17, weight: FontWeight.w700)),
+              NotificationListener<ScrollMetricsNotification>(
+                onNotification: (n) => _onMetrics(n.metrics),
+                child: NotificationListener<ScrollUpdateNotification>(
+                  onNotification: (n) => _onMetrics(n.metrics),
+                  child: ListView.separated(
+                    controller: _scroll,
+                    scrollDirection: Axis.horizontal,
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(400),
+                    padding: EdgeInsets.fromLTRB(side, pad, wide ? pad : side, pad),
+                    itemCount: widget.itemCount,
+                    separatorBuilder: (_, _) => SizedBox(width: widget.gap),
+                    itemBuilder: widget.itemBuilder,
+                  ),
+                ),
               ),
-              Expanded(child: Divider(height: 1, color: AppColorScheme.onBackground.withValues(alpha: 0.18))),
+              if (wide && _before) Positioned(left: 0, top: 0, bottom: 0, child: arrow(Icons.chevron_left_rounded, -1)),
+              if (wide && _after) Positioned(right: 0, top: 0, bottom: 0, child: arrow(Icons.chevron_right_rounded, 1)),
             ],
           ),
         ),
-        if (description != null && description.isNotEmpty) Text(description, style: _text(13, alpha: 0.7)),
       ],
     );
   }
 }
 
-/// Lo que se cuenta de un avatar, al lado de la rejilla o desde abajo.
+/// «6 avatares más sin conseguir»: al pulsarlo salen.
+class _MoreCard extends StatefulWidget {
+  const _MoreCard({required this.label, required this.size, required this.onPressed, required this.onRight});
+
+  final String label;
+  final double size;
+  final VoidCallback onPressed;
+  final VoidCallback? onRight;
+
+  @override
+  State<_MoreCard> createState() => _MoreCardState();
+}
+
+class _MoreCardState extends State<_MoreCard> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColorScheme.accent;
+    final text = math.max(13.0, widget.size * 0.17);
+    return Focus(
+      onFocusChange: (focused) {
+        setState(() => _focused = focused);
+        if (focused) unawaited(Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200)));
+      },
+      onKeyEvent: (_, event) {
+        if (isActivateKey(event)) {
+          widget.onPressed();
+          return KeyEventResult.handled;
+        }
+        final onRight = widget.onRight;
+        if (onRight == null || !event.isActionable || !event.logicalKey.isRightKey) return KeyEventResult.ignored;
+        onRight();
+        return KeyEventResult.handled;
+      },
+      child: Semantics(
+        button: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: widget.onPressed,
+            child: Align(
+              alignment: Alignment.topLeft,
+              heightFactor: 1,
+              child: Container(
+                height: widget.size * 0.7,
+                margin: EdgeInsets.only(top: widget.size * 0.15, left: 4),
+                padding: EdgeInsets.symmetric(horizontal: text * 1.1),
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(accent.withValues(alpha: _focused ? 0.25 : 0.1), AppColorScheme.background),
+                  borderRadius: AppRadius.circular(widget.size * 0.14),
+                  border: Border.all(
+                    color: accent.withValues(alpha: _focused ? 1 : 0.35),
+                    width: _focused ? 2.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: text * 0.7,
+                  children: [
+                    Text(widget.label, style: _text(text, weight: FontWeight.w600)),
+                    Icon(Icons.chevron_right_rounded, size: text * 1.6, color: AppColorScheme.onBackground),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lo que se cuenta de un avatar, al lado de las filas o desde abajo.
 class _AvatarInfo extends StatelessWidget {
-  const _AvatarInfo(this.avatar, {required this.pack, required this.size});
+  const _AvatarInfo(this.avatar, {required this.pack, required this.size, this.scale = 1});
 
   final FluxerRewardAvatar avatar;
   final String pack;
-  final double size;
+  final double size, scale;
 
   @override
   Widget build(BuildContext context) {
@@ -392,40 +552,33 @@ class _AvatarInfo extends StatelessWidget {
       _ when avatar.source == 'admin' => s.avatarFromFluxer,
       _ => avatar.how,
     };
+    final small = math.max(12.0, 14 * scale);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _AvatarImage(avatar, size: size),
-        const SizedBox(height: 12),
-        Text(
-          avatar.secret ? s.avatarSecret : avatar.name,
-          textAlign: TextAlign.center,
-          style: _text(20, weight: FontWeight.w800),
-        ),
-        const SizedBox(height: 2),
-        Text(s.avatarPack(pack), textAlign: TextAlign.center, style: _text(13, alpha: 0.7)),
+        Center(child: _AvatarImage(avatar, size: size)),
+        SizedBox(height: 12 * scale),
+        Text(avatar.secret ? s.avatarSecret : avatar.name, style: _text(22 * scale, weight: FontWeight.w800)),
+        SizedBox(height: 2 * scale),
+        Text(s.avatarPack(pack), style: _text(small, alpha: 0.8)),
         if (how != null) ...[
-          const SizedBox(height: 12),
+          Divider(height: 22 * scale, color: AppColorScheme.onBackground.withValues(alpha: 0.3)),
           if (!avatar.secret)
-            Text(
-              avatar.owned ? s.avatarHowEarned : s.avatarHowToEarn,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColorScheme.accent, fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-          const SizedBox(height: 2),
-          Text(how, textAlign: TextAlign.center, style: _text(14, alpha: 0.9)),
+            Text(avatar.owned ? s.avatarHowEarned : s.avatarHowToEarn, style: _text(math.max(12.5, 15 * scale), weight: FontWeight.w700)),
+          SizedBox(height: 2 * scale),
+          Text(how, style: _text(small, alpha: 0.9)),
         ],
         if (avatar.owned && earnedAt != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            s.avatarEarnedOn(MaterialLocalizations.of(context).formatShortDate(earnedAt)),
-            textAlign: TextAlign.center,
-            style: _text(12, alpha: 0.65),
+          SizedBox(height: 8 * scale),
+          Row(
+            spacing: 8,
+            children: [
+              Icon(Icons.calendar_month_outlined, size: small * 1.3, color: AppColorScheme.onBackground.withValues(alpha: 0.8)),
+              Text(MaterialLocalizations.of(context).formatShortDate(earnedAt), style: _text(small, alpha: 0.8)),
+            ],
           ),
         ],
-        if (!avatar.owned && avatar.progress != null) ...[
-          const SizedBox(height: 14),
-          FluxerRewardProgress(avatar),
-        ],
+        if (!avatar.owned && avatar.progress != null) ...[SizedBox(height: 12 * scale), FluxerRewardProgress(avatar)],
       ],
     );
   }
@@ -439,6 +592,7 @@ class _AvatarTile extends StatefulWidget {
     required this.selected,
     required this.label,
     required this.autofocus,
+    required this.focusNow,
     required this.onFocus,
     required this.onActivate,
     required this.onTap,
@@ -448,11 +602,14 @@ class _AvatarTile extends StatefulWidget {
   final FluxerRewardAvatar avatar;
   final bool worn, selected, autofocus;
 
+  /// Coge el foco al aparecer: el primero de los que se abren.
+  final bool focusNow;
+
   /// Con el nombre debajo.
   final bool label;
   final VoidCallback onFocus, onActivate, onTap;
 
-  /// A la derecha del último de la fila.
+  /// A la derecha del último.
   final VoidCallback? onRight;
 
   @override
@@ -460,7 +617,23 @@ class _AvatarTile extends StatefulWidget {
 }
 
 class _AvatarTileState extends State<_AvatarTile> {
+  final _node = FocusNode(debugLabel: 'FluxerAvatar');
   bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.focusNow) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _node.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (isActivateKey(event)) {
@@ -500,17 +673,25 @@ class _AvatarTileState extends State<_AvatarTile> {
                     color: _focused
                         ? accent
                         : widget.selected
-                            ? accent.withValues(alpha: 0.55)
-                            : Colors.transparent,
+                        ? accent.withValues(alpha: 0.55)
+                        : Colors.transparent,
                   ),
                   boxShadow: [if (_focused) BoxShadow(color: accent.withValues(alpha: 0.55), blurRadius: 16, spreadRadius: 1)],
                 ),
                 child: _AvatarImage(avatar),
               ),
               if (widget.worn)
-                Positioned(right: 0, bottom: 0, child: _Mark(Icons.check_rounded, size: badge, color: accent, iconColor: AppColorScheme.onAccent))
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: _Mark(Icons.check_rounded, size: badge, color: accent, iconColor: AppColorScheme.onAccent),
+                )
               else if (!avatar.owned && !avatar.secret)
-                Positioned(right: 0, bottom: 0, child: _Mark(Icons.lock_rounded, size: badge, color: AppColorScheme.surfaceVariant, iconColor: AppColorScheme.onSurface)),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: _Mark(Icons.lock_rounded, size: badge, color: AppColorScheme.surfaceVariant, iconColor: AppColorScheme.onSurface),
+                ),
               if (avatar.isNew)
                 Positioned(
                   top: 0,
@@ -518,7 +699,10 @@ class _AvatarTileState extends State<_AvatarTile> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10)),
-                    child: Text(s.rewardNew, style: TextStyle(color: AppColorScheme.onAccent, fontSize: 10, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      s.rewardNew,
+                      style: TextStyle(color: AppColorScheme.onAccent, fontSize: 10, fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
             ],
@@ -527,6 +711,7 @@ class _AvatarTileState extends State<_AvatarTile> {
       ),
     );
     return Focus(
+      focusNode: _node,
       autofocus: widget.autofocus,
       onKeyEvent: _onKey,
       onFocusChange: (focused) {
@@ -553,10 +738,10 @@ class _AvatarTileState extends State<_AvatarTile> {
                       Expanded(
                         child: Text(
                           name,
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: _text(12, weight: FontWeight.w600, alpha: avatar.owned ? 1 : 0.65).copyWith(height: 1.15),
+                          style: _text(11.5, weight: FontWeight.w600, alpha: avatar.owned ? 1 : 0.65).copyWith(height: 1.15),
                         ),
                       ),
                     ],
@@ -577,15 +762,15 @@ class _Mark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: color,
-          border: Border.all(color: AppColorScheme.background, width: 2),
-        ),
-        child: Icon(icon, size: size * 0.55, color: iconColor),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: color,
+      border: Border.all(color: AppColorScheme.background, width: 2),
+    ),
+    child: Icon(icon, size: size * 0.55, color: iconColor),
+  );
 }
 
 /// El avatar en círculo: en gris sin conseguir, y con «?» si es secreto.
@@ -599,30 +784,34 @@ class _AvatarImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: ClipOval(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              if (avatar.secret) {
-                return DecoratedBox(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _secretColors),
-                  ),
-                  child: Center(child: Icon(Icons.question_mark_rounded, color: Colors.white, size: box.maxWidth * 0.5)),
-                );
-              }
-              final placeholder = ColoredBox(
-                color: AppColorScheme.surfaceVariant,
-                child: Center(child: Icon(Icons.person, size: box.maxWidth * 0.5, color: Colors.white54)),
-              );
-              return fluxerFaded(
-                avatar,
-                avatar.imageUrl.isEmpty
-                    ? placeholder
-                    : OfflineAwareImage(imageUrl: avatar.imageUrl, fit: BoxFit.cover, errorWidget: (_, _, _) => placeholder),
-              );
-            },
-          ),
-        ),
-      );
+    dimension: size,
+    child: ClipOval(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (avatar.secret) {
+            return DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _secretColors),
+              ),
+              child: Center(
+                child: Icon(Icons.question_mark_rounded, color: Colors.white, size: box.maxWidth * 0.5),
+              ),
+            );
+          }
+          final placeholder = ColoredBox(
+            color: AppColorScheme.surfaceVariant,
+            child: Center(
+              child: Icon(Icons.person, size: box.maxWidth * 0.5, color: Colors.white54),
+            ),
+          );
+          return fluxerFaded(
+            avatar,
+            avatar.imageUrl.isEmpty
+                ? placeholder
+                : OfflineAwareImage(imageUrl: avatar.imageUrl, fit: BoxFit.cover, errorWidget: (_, _, _) => placeholder),
+          );
+        },
+      ),
+    ),
+  );
 }

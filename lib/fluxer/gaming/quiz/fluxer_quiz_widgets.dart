@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../util/focus/dpad_keys.dart';
-import '../../../util/platform_detection.dart';
 import '../../fluxer_strings.dart';
 import '../../widgets/fluxer_wizard_button.dart';
+import '../fluxer_gaming_page.dart';
 
 abstract final class QuizColors {
   static const right = Color(0xFF2E9E5B);
@@ -143,29 +143,16 @@ class QuizSubpage extends StatelessWidget {
   final Widget? header;
 
   @override
-  Widget build(BuildContext context) {
-    final side = PlatformDetection.useMobileUi ? 16.0 : 48.0;
-    return Scaffold(
-      backgroundColor: AppColorScheme.background,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(side, 24, side, 16),
+  Widget build(BuildContext context) => FluxerGamingPage(
+        title: title,
+        onBack: () => Navigator.of(context).pop(),
+        builder: (_, size) => Padding(
+          padding: EdgeInsets.fromLTRB(size.side, 12, size.side, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 16,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(title, style: quizText(24, bold: true))),
-                  FluxerWizardButton(label: FluxerStrings.of(context).quizBack, onPressed: () => Navigator.of(context).pop()),
-                ],
-              ),
-              ?header,
-              Expanded(child: child),
-            ],
+            children: [?header, Expanded(child: child)],
           ),
         ),
-      ),
-    );
-  }
+      );
 }

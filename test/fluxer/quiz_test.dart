@@ -244,17 +244,17 @@ void main() {
         await settle();
       }
 
-      await open(tester, layout, size, home: const Scaffold(body: FluxerQuizHomeView()));
+      await open(tester, layout, size, home: const FluxerQuizScreen());
       await settle();
       await _shot(tester, '${layout.name}_home');
       await tap(find.text('Clasificación'));
       expect(find.text('Persona 3'), findsOneWidget);
       await _shot(tester, '${layout.name}_ranking');
-      await tap(find.text('Volver'));
+      await tap(find.byIcon(Icons.arrow_back));
       await tap(find.text('Mis estadísticas'));
       expect(find.text('31 / 50 (62 %)'), findsNWidgets(2));
       await _shot(tester, '${layout.name}_stats');
-      await tap(find.text('Volver'));
+      await tap(find.byIcon(Icons.arrow_back));
 
       // Difícil en Cine no llega a cinco preguntas.
       await tap(find.text('Cine'));
