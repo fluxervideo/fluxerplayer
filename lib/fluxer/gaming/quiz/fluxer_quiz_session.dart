@@ -34,7 +34,14 @@ class FluxerQuizSession extends ChangeNotifier {
   /// Lo que queda, de 1 a 0.
   final left = ValueNotifier<double>(1);
 
+  /// Al soltar la cruceta, lo que se espera por si se cambia de dirección.
+  static const releaseWait = Duration(milliseconds: 500);
+
   Timer? _timer;
+  Timer? _release;
+
+  /// Lo que se tardó hasta soltar: la espera no cuenta.
+  Duration _releasedAfter = Duration.zero;
   DateTime _deadline = DateTime(0);
   DateTime _answeredAt = DateTime(0);
   bool _disposed = false;
@@ -47,6 +54,7 @@ class FluxerQuizSession extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _release?.cancel();
     _timer?.cancel();
     left.dispose();
     super.dispose();
@@ -87,13 +95,24 @@ class FluxerQuizSession extends ChangeNotifier {
     if (_disposed) return;
     final limit = question!.limit.inMilliseconds;
     left.value = limit == 0 ? 0 : (timeLeft.inMilliseconds / limit).clamp(0, 1).toDouble();
-    if (phase == QuizPhase.asking && timeLeft == Duration.zero) unawaited(answer(null));
+    if (phase == QuizPhase.asking && timeLeft == Duration.zero) {
+      unawaited(_release?.isActive ?? false ? answer(marked, after: _releasedAfter) : answer(null));
+    }
   }
 
   void mark(int choice) {
+    _release?.cancel();
     if (phase != QuizPhase.asking || marked == choice || choice >= question!.answers.length) return;
     marked = choice;
     notifyListeners();
+  }
+
+  /// Ha soltado la dirección: la marcada se elige si no pulsa otra enseguida.
+  void release() {
+    if (phase != QuizPhase.asking || marked == null) return;
+    _releasedAfter = question!.limit - timeLeft;
+    _release?.cancel();
+    _release = Timer(releaseWait, () => unawaited(answer(marked, after: _releasedAfter)));
   }
 
   Future<void> pickMarked() async {
@@ -101,10 +120,11 @@ class FluxerQuizSession extends ChangeNotifier {
   }
 
   /// null: se ha acabado el tiempo.
-  Future<void> answer(int? choice) async {
+  Future<void> answer(int? choice, {Duration? after}) async {
     if (phase != QuizPhase.asking) return;
     final q = question!;
-    final took = q.limit - timeLeft;
+    final took = after ?? q.limit - timeLeft;
+    _release?.cancel();
     _timer?.cancel();
     picked = choice;
     _set(QuizPhase.checking);

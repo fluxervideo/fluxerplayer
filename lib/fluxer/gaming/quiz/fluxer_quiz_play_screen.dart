@@ -17,6 +17,7 @@ import '../../fluxer_strings.dart';
 import '../../widgets/fluxer_wizard_button.dart';
 import '../fluxer_achievement_image.dart';
 import 'fluxer_quiz.dart';
+import 'fluxer_quiz_play_widgets.dart';
 import 'fluxer_quiz_session.dart';
 import 'fluxer_quiz_widgets.dart';
 
@@ -104,7 +105,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         _session.mark(choice);
       } else if (asking && event is KeyUpEvent && _releasePicks && _held == event.logicalKey) {
         _held = null;
-        unawaited(_session.pickMarked());
+        _session.release();
       }
       return KeyEventResult.handled;
     }
@@ -182,36 +183,57 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
 
   // --- La pregunta ---
 
-  Widget _header(FluxerStrings s) {
+  /// Los puntos y la racha, por dónde va y el tiempo. [k], lo que crece todo.
+  Widget _header(FluxerStrings s, double k) {
     final q = _session.question!;
     final game = _session.game;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
+    final phone = PlatformDetection.useMobileUi;
+    final points = Text(s.quizPoints(game.score), style: quizText(18 * k, bold: true));
+    final streak = game.streak > 1
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              Icon(Icons.local_fire_department_rounded, size: 18 * k, color: const Color(0xFFF0B429)),
+              Text(s.quizStreak(game.streak), style: quizText(14 * k, alpha: 0.85)),
+            ],
+          )
+        : null;
+    final progress = QuizProgress(number: q.number, total: q.total, fontSize: 18 * k);
+    final time = QuizCountdown(left: _session.left, limit: q.limit, size: (phone ? 72 : 80) * k);
+    // Con el mando se sale con Atrás.
+    final close = IconButton(
+      focusNode: _noFocus,
+      tooltip: s.quizLeave,
+      icon: Icon(Icons.close, color: AppColorScheme.onBackground),
+      onPressed: () => unawaited(_leave()),
+    );
+    if (phone) {
+      return Column(
+        spacing: 12,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [points, ?streak]),
+              ),
+              time,
+              Expanded(child: Align(alignment: Alignment.centerRight, child: close)),
+            ],
+          ),
+          progress,
+        ],
+      );
+    }
+    return Row(
       children: [
-        Row(
-          spacing: 16,
-          children: [
-            Expanded(child: Text(s.quizQuestion(q.number, q.total), style: quizText(15, alpha: 0.75))),
-            if (game.streak > 1) Text(s.quizStreak(game.streak), style: quizText(15, alpha: 0.75)),
-            Text(s.quizPoints(game.score), style: quizText(17, bold: true)),
-            // Con el mando o el teclado se sale con Atrás.
-            IconButton(
-              focusNode: _noFocus,
-              tooltip: s.quizLeave,
-              icon: Icon(Icons.close, color: AppColorScheme.onBackground),
-              onPressed: () => unawaited(_leave()),
-            ),
-          ],
-        ),
-        ValueListenableBuilder(
-          valueListenable: _session.left,
-          builder: (_, left, _) => LinearProgressIndicator(
-            value: left,
-            minHeight: 8,
-            borderRadius: AppRadius.circular(4),
-            backgroundColor: AppColorScheme.onBackground.withValues(alpha: 0.15),
-            color: left < 0.25 ? QuizColors.wrong : AppColorScheme.accent,
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [points, ?streak])),
+        SizedBox(width: 420 * k, child: progress),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: 8,
+            children: [time, if (!PlatformDetection.isTV) close],
           ),
         ),
       ],
@@ -220,26 +242,56 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
 
   static final _noFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
 
+  Widget _image(double width, double height) => Container(
+        width: width,
+        height: height,
+        decoration: quizGlow(),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: AppRadius.circular(18),
+          border: Border.all(color: AppColorScheme.accent.withValues(alpha: 0.6), width: 2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: OfflineAwareImage(imageUrl: _session.question!.imageUrl!, fit: BoxFit.contain),
+      );
+
+  /// El recuadro de la pregunta, con el icono de su categoría.
   Widget _question(FluxerStrings s, double size) {
     final q = _session.question!;
-    final about = [
-      if (q.category != null) q.category!,
-      if (q.difficulty > 0) s.quizDifficulty(q.difficulty),
-    ].join(' · ');
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        Text(about, style: quizText(13, alpha: 0.6)),
-        if (q.imageUrl != null)
-          Flexible(
-            child: ClipRRect(
-              borderRadius: AppRadius.circular(12),
-              child: OfflineAwareImage(imageUrl: q.imageUrl!, height: 180, fit: BoxFit.contain),
+    final long = q.text.length > 130;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      decoration: quizGlow(),
+      child: IntrinsicHeight(
+        child: Row(
+          spacing: 18,
+          children: [
+            Icon(quizIcon(q.category ?? ''), size: size * 1.7, color: AppColorScheme.accent),
+            VerticalDivider(width: 2, thickness: 2, color: AppColorScheme.onSurface.withValues(alpha: 0.25)),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 4,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (q.category != null)
+                        Flexible(child: Text(q.category!, overflow: TextOverflow.ellipsis, style: quizText(13, alpha: 0.7))),
+                      if (q.difficulty case >= 1 && <= 3) ...[
+                        QuizLevel(q.difficulty),
+                        Text(s.quizDifficulty(q.difficulty), style: quizText(13, alpha: 0.7)),
+                      ],
+                    ],
+                  ),
+                  Text(q.text, textAlign: TextAlign.center, style: quizText(long ? size * 0.8 : size, bold: true)),
+                ],
+              ),
             ),
-          ),
-        Text(q.text, textAlign: TextAlign.center, style: quizText(size, bold: true)),
-      ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -249,121 +301,227 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     final result = _session.result;
     final marked = result == null && (_session.picked ?? _session.marked) == i;
     final color = result == null
-        ? (marked ? AppColorScheme.accent : AppColorScheme.surface)
+        ? null
         : i == result.rightChoice
             ? QuizColors.right
             : i == _session.picked
                 ? QuizColors.wrong
-                : AppColorScheme.surface;
-    final plain = color == AppColorScheme.surface;
+                : null;
+    final accent = AppColorScheme.accent;
+    final strong = marked || color != null;
+    final text = color != null ? Colors.white : AppColorScheme.onSurface;
+    final arrow = compact
+        ? null
+        : RotatedBox(
+            quarterTurns: const [0, 3, 1, 2][i],
+            child: CustomPaint(size: const Size(16, 10), painter: _ArrowPainter(strong ? text : accent)),
+          );
+    final label = Text(
+      answers[i],
+      textAlign: TextAlign.center,
+      maxLines: 4,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: text,
+        fontSize: answers[i].length > 60 ? 14 : 18,
+        height: 1.15,
+        fontWeight: FontWeight.w700,
+      ),
+    );
     return GestureDetector(
       onTap: () => unawaited(_session.answer(i)),
-      child: Container(
-        key: ValueKey('quiz-answer-$i'),
-        constraints: const BoxConstraints(minHeight: 56),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: AppRadius.circular(14),
-          border: Border.all(color: AppColorScheme.onSurface.withValues(alpha: marked ? 1 : 0.2), width: 2),
-        ),
-        child: Row(
-          spacing: 10,
-          children: [
-            if (!compact)
-              Icon(
-                const [Icons.arrow_upward, Icons.arrow_back, Icons.arrow_forward, Icons.arrow_downward][i],
-                size: 18,
-                color: plain ? AppColorScheme.onSurface.withValues(alpha: 0.5) : Colors.white,
-              ),
-            Expanded(
-              child: Text(
-                answers[i],
-                textAlign: TextAlign.center,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: plain ? AppColorScheme.onSurface : Colors.white, fontSize: answers[i].length > 60 ? 13 : 16),
-              ),
-            ),
-          ],
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 150),
+        opacity: result != null && color == null ? 0.5 : 1,
+        child: Container(
+          key: ValueKey('quiz-answer-$i'),
+          constraints: BoxConstraints(minHeight: compact ? 56 : 62),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          decoration: quizGlow(
+            color: color,
+            fill: color ?? (marked ? Color.alphaBlend(accent.withValues(alpha: 0.35), AppColorScheme.surface) : null),
+            strength: strong ? 1 : 0.45,
+            width: strong ? 3 : 2,
+          ),
+          // La flecha, del lado de su dirección.
+          child: switch (i) {
+            _ when arrow == null => label,
+            0 => Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [arrow, label]),
+            3 => Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [label, arrow]),
+            1 => Row(spacing: 10, children: [arrow, Expanded(child: label)]),
+            _ => Row(spacing: 10, children: [Expanded(child: label), arrow]),
+          },
         ),
       ),
     );
   }
 
-  /// Bien o mal, la explicación y siguiente; antes de contestar, cómo se hace.
-  Widget _footer(FluxerStrings s) {
-    final result = _session.result;
-    if (result == null) {
-      return PlatformDetection.useMobileUi
-          ? const SizedBox.shrink()
-          : Text(_releasePicks ? s.quizKeysReleaseHint : s.quizKeysHint, style: quizText(13, alpha: 0.6));
-    }
+  /// Antes de contestar, cómo se hace.
+  Widget _hint(FluxerStrings s) {
+    final parts = (_releasePicks ? s.quizKeysReleaseHint : s.quizKeysHint).split('*');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 7, 24, 7),
+      decoration: quizGlow(radius: 30, strength: 0.35),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 14,
+        children: [
+          const QuizDpad(size: 38),
+          Text.rich(
+            TextSpan(
+              style: quizText(16, bold: true),
+              children: [
+                for (final (i, part) in parts.indexed)
+                  TextSpan(text: part, style: i.isOdd ? TextStyle(color: AppColorScheme.accent) : null),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Bien o mal, la explicación y siguiente.
+  Widget _outcome(FluxerStrings s, {required bool phone}) {
+    final result = _session.result!;
+    final color = result.correct ? QuizColors.right : QuizColors.wrong;
     final title = result.correct
         ? '${s.quizRight} +${s.quizPoints(result.points)}'
         : _session.picked == null
             ? s.quizTimeUp
             : s.quizWrong;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
+    final next = ExcludeFocus(
+      child: _NextButton(
+        key: ValueKey(_session.question!.number),
+        label: _session.game.finished ? s.quizSeeResult : s.quizNext,
+        paused: _leaving,
+        onNext: () => unawaited(_session.goOn()),
+      ),
+    );
+    final text = Row(
+      spacing: 14,
       children: [
-        Text(title, style: quizText(18, bold: true).copyWith(color: result.correct ? QuizColors.right : QuizColors.wrong)),
-        if (result.explanation?.isNotEmpty ?? false)
-          Text(result.explanation!, textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: quizText(14, alpha: 0.8)),
-        ExcludeFocus(
-          child: _NextButton(
-            key: ValueKey(_session.question!.number),
-            label: _session.game.finished ? s.quizSeeResult : s.quizNext,
-            paused: _leaving,
-            onNext: () => unawaited(_session.goOn()),
+        Icon(
+          result.correct
+              ? Icons.check_circle_rounded
+              : _session.picked == null
+                  ? Icons.timer_off_rounded
+                  : Icons.cancel_rounded,
+          size: 34,
+          color: color,
+        ),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(title, style: quizText(18, bold: true)),
+              if (result.explanation?.isNotEmpty ?? false)
+                Text(result.explanation!, maxLines: 4, overflow: TextOverflow.ellipsis, style: quizText(14, alpha: 0.8)),
+            ],
           ),
         ),
+        if (!phone) next,
       ],
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: quizGlow(color: color, strength: 0.7),
+      child: phone ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [text, next]) : text,
     );
   }
 
-  /// Tele y ordenador: las respuestas en cruz, como la cruceta.
-  Widget _crossQuestion(FluxerStrings s) => Column(
-        children: [
-          _header(s),
-          Expanded(flex: 3, child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: _question(s, 22)))),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Column(
-              spacing: 8,
-              children: [
-                FractionallySizedBox(widthFactor: 0.5, child: _answer(0)),
-                Row(spacing: 24, children: [Expanded(child: _answer(1)), Expanded(child: _answer(2))]),
-                FractionallySizedBox(widthFactor: 0.5, child: _answer(3)),
-              ],
-            ),
-          ),
-          Expanded(flex: 2, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: _footer(s))))),
-        ],
+  /// Tele y ordenador: las respuestas en cruz, como la cruceta. Todo crece o
+  /// encoge a la vez para llenar la pantalla sin salirse.
+  Widget _crossQuestion(FluxerStrings s) => LayoutBuilder(
+        builder: (context, box) {
+          final k = (box.maxHeight / 500).clamp(1.0, 1.5);
+          final image = _session.question!.imageUrl != null;
+          final side = image ? 12.0 : 24.0;
+          Widget slim(int i) => FractionallySizedBox(widthFactor: image ? 0.56 : 0.46, child: _answer(i));
+          final cross = Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _question(s, image ? 20 : 22),
+              const SizedBox(height: 14),
+              slim(0),
+              const SizedBox(height: 6),
+              Row(
+                spacing: side / 2,
+                children: [
+                  Expanded(child: _answer(1)),
+                  QuizDpad(size: 72, marked: _session.picked ?? _session.marked),
+                  Expanded(child: _answer(2)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              slim(3),
+            ],
+          );
+          return Column(
+            children: [
+              _header(s, k),
+              SizedBox(height: 10 * k),
+              Expanded(
+                child: Center(
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 1400),
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: FittedBox(
+                      child: SizedBox(
+                        width: 864,
+                        // Que no toque el borde la luz.
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: image
+                              ? Row(spacing: 20, children: [_image(230, 320), Expanded(child: cross)])
+                              : cross,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 10 * k),
+              SizedBox(
+                height: 76 * k,
+                width: 864 * k,
+                child: FittedBox(
+                  child: SizedBox(
+                    width: 864,
+                    child: _session.result == null ? Center(child: _hint(s)) : _outcome(s, phone: false),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       );
 
   Widget _phoneQuestion(FluxerStrings s) => Column(
         children: [
-          _header(s),
+          _header(s, 1),
           Expanded(
             child: Center(
               child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   spacing: 12,
                   children: [
-                    _question(s, 20),
-                    const SizedBox(height: 4),
+                    if (_session.question!.imageUrl != null) _image(double.infinity, 200),
+                    _question(s, 19),
                     for (var i = 0; i < _session.question!.answers.length; i++) _answer(i, compact: true),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          _footer(s),
+          if (_session.result != null) _outcome(s, phone: true),
         ],
       );
 
@@ -421,6 +579,26 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
       ),
     );
   }
+}
+
+/// Una flecha rellena hacia arriba.
+class _ArrowPainter extends CustomPainter {
+  _ArrowPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+        Path()
+          ..moveTo(size.width / 2, 0)
+          ..lineTo(size.width, size.height)
+          ..lineTo(0, size.height)
+          ..close(),
+        Paint()..color = color,
+      );
+
+  @override
+  bool shouldRepaint(_ArrowPainter old) => old.color != color;
 }
 
 /// «Siguiente», que se va llenando: al completarse, pasa sola.

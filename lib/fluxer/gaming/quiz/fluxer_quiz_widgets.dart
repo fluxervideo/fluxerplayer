@@ -22,6 +22,20 @@ TextStyle quizText(double size, {bool bold = false, double alpha = 1}) => TextSt
       fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
     );
 
+/// El icono de una categoría, por su nombre; sin categoría, el de todas.
+IconData quizIcon(String? category) {
+  if (category == null) return Icons.grid_view_rounded;
+  final name = category.toLowerCase();
+  bool has(List<String> words) => words.any(name.contains);
+  if (has(['anime', 'manga'])) return Icons.bolt_rounded;
+  if (has(['dibujos', 'animac', 'infantil'])) return Icons.animation_rounded;
+  if (has(['telev', 'series'])) return Icons.live_tv_rounded;
+  if (has(['cine', 'pel'])) return Icons.movie_outlined;
+  if (has(['música', 'music', 'banda'])) return Icons.music_note_rounded;
+  if (has(['juego'])) return Icons.sports_esports_outlined;
+  return Icons.quiz_outlined;
+}
+
 /// Lo que se puede elegir con el mando, el ratón o el dedo.
 class QuizPressable extends StatefulWidget {
   const QuizPressable({super.key, required this.onPressed, required this.builder, this.selected, this.autofocus = false});

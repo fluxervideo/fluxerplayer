@@ -10,6 +10,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../../auth/repositories/user_repository.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../ui/widgets/overlay_sheet.dart';
+import '../../../ui/widgets/offline_aware_image.dart';
 import '../../../util/platform_detection.dart';
 import '../../fluxer_strings.dart';
 import '../../hub/fluxer_hub_client.dart';
@@ -245,7 +246,7 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
             QuizChoice(
               option: true,
               label: c?.name ?? s.quizAllCategories,
-              leading: Icon(_icon(c), size: 17, color: AppColorScheme.onSurface.withValues(alpha: 0.75)),
+              leading: Icon(quizIcon(c?.name), size: 17, color: AppColorScheme.onSurface.withValues(alpha: 0.75)),
               selected: _category == c,
               onPressed: home.canPlay(category: c) ? () => setState(() => _category = c) : null,
             ),
@@ -284,18 +285,6 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
   }
 
   /// Las categorías las pone el Hub: el icono sale de su nombre.
-  static IconData _icon(QuizCategory? category) {
-    if (category == null) return Icons.grid_view_rounded;
-    final name = category.name.toLowerCase();
-    bool has(List<String> words) => words.any(name.contains);
-    if (has(['anime', 'manga'])) return Icons.bolt_rounded;
-    if (has(['dibujos', 'animac', 'infantil'])) return Icons.animation_rounded;
-    if (has(['telev', 'series'])) return Icons.live_tv_rounded;
-    if (has(['cine', 'pel'])) return Icons.movie_outlined;
-    if (has(['música', 'music', 'banda'])) return Icons.music_note_rounded;
-    if (has(['juego'])) return Icons.sports_esports_outlined;
-    return Icons.quiz_outlined;
-  }
 }
 
 /// El recuadro de cada modo; [strong], con más color.
@@ -613,6 +602,22 @@ class _RankRow extends StatelessWidget {
 
   final QuizRank row;
 
+  /// Sin avatar, la inicial.
+  Widget _avatar() {
+    final initial = ColoredBox(
+      color: AppColorScheme.accent.withValues(alpha: 0.3),
+      child: Center(child: Text(row.name.characters.take(1).toString().toUpperCase(), style: quizText(16, bold: true))),
+    );
+    return ClipOval(
+      child: SizedBox.square(
+        dimension: 38,
+        child: row.avatarUrl == null
+            ? initial
+            : OfflineAwareImage(imageUrl: row.avatarUrl!, fit: BoxFit.cover, placeholder: (_, _) => initial, errorWidget: (_, _, _) => initial),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Focus(
     child: Builder(
@@ -626,6 +631,8 @@ class _RankRow extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(width: 48, child: Text('${row.position}', style: quizText(16, bold: true))),
+            _avatar(),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(
                 row.name,

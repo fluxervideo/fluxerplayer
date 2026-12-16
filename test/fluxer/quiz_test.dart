@@ -229,9 +229,16 @@ void main() {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
     expect(hub.sent, isEmpty);
+    // Medio segundo para cambiar de idea.
     await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pump();
-    expect(hub.sent.single['choice'], 3);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(hub.sent, isEmpty);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(hub.sent, isEmpty);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(hub.sent.single['choice'], 0);
   });
 
   testWidgets('a los 2 segundos de contestar pasa sola, menos al preguntar si sale', (tester) async {
@@ -377,7 +384,7 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await press(LogicalKeyboardKey.arrowDown);
     }
-    expect(text(), anyOf('Elegir al soltar la cruceta', 'No sales en la clasificación'));
+    expect(text(), anyOf('Elegir al soltar la cruceta', startsWith('Sin nombre público')));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   test('sin conexión al contestar, reintentar sigue donde iba', () async {

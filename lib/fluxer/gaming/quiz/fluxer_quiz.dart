@@ -149,12 +149,16 @@ class QuizRank {
   QuizRank(QuizJson j)
       : position = _int(j['position']),
         name = '${j['name']}',
+        avatarUrl = j['avatar_url'] as String?,
         score = _int(j['score']),
         correct = _int(j['correct']),
         me = j['me'] == true;
 
   final int position, score, correct;
   final String name;
+
+  /// El avatar que lleva puesto, si lleva uno.
+  final String? avatarUrl;
   final bool me;
 }
 

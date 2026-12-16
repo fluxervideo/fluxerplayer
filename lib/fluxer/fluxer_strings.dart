@@ -110,8 +110,9 @@ class FluxerStrings {
   String quizQuestion(int n, int total) => _t('Pregunta $n de $total', 'Question $n of $total');
   String quizPoints(int n) => _t(n == 1 ? '1 punto' : '$n puntos', n == 1 ? '1 point' : '$n points');
   String quizStreak(int n) => _t('Racha de $n', 'Streak of $n');
-  String get quizKeysHint => _t('Marca con la cruceta y pulsa OK', 'Choose with the arrows and press OK');
-  String get quizKeysReleaseHint => _t('Marca con la cruceta y suelta para elegir', 'Choose with the arrows and release to pick');
+  String get quizKeysHint => _t('Pulsa una *dirección* y confirma con OK', 'Press a *direction* and confirm with OK');
+  String get quizKeysReleaseHint => _t('Mantén pulsada una *dirección* y suéltala para responder', 'Hold a *direction* and release it to answer');
+  String quizSeconds(int n) => _t(n == 1 ? 'segundo' : 'segundos', n == 1 ? 'second' : 'seconds');
   String get quizRight => _t('¡Correcto!', 'Correct!');
   String get quizWrong => _t('Incorrecto', 'Wrong');
   String get quizTimeUp => _t('Se acabó el tiempo', "Time's up");
@@ -149,8 +150,8 @@ class FluxerStrings {
   String get quizNameChange => _t('Cambiar nombre', 'Change name');
   String get quizNameSave => _t('Salir con este nombre', 'Appear with this name');
   String get quizNameHide => _t('No salir', 'Do not appear');
-  String get quizNameNone => _t('No sales en la clasificación', 'You are not in the ranking');
-  String quizNameIs(String name) => _t('Sales como «$name»', 'You appear as "$name"');
+  String get quizNameNone => _t('Sin nombre público en la clasificación. Pulsa para ponerlo', 'No public name in the ranking. Press to set one');
+  String quizNameIs(String name) => _t('Nombre público en la clasificación: $name. Pulsa para cambiarlo', 'Public name in the ranking: $name. Press to change it');
   String get quizGames => _t('Partidas', 'Games');
   String get quizDailies => _t('Retos diarios', 'Daily challenges');
   String get quizPerfect => _t('Sin fallos', 'Perfect');
