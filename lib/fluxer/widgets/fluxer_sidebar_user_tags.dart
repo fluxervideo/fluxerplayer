@@ -6,8 +6,8 @@ import 'package:get_it/get_it.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../preference/user_preferences.dart';
-import '../../ui/widgets/offline_aware_image.dart';
 import '../gaming/fluxer_gaming.dart';
+import '../gaming/fluxer_achievement_image.dart';
 import '../gaming/fluxer_rewards.dart';
 import '../gaming/fluxer_rewards_screen.dart' show fluxerRarityColor;
 import '../hub/fluxer_hub_client.dart';
@@ -116,7 +116,7 @@ class FluxerAchievementLabel extends StatelessWidget {
                 ? trophy(badge.rarity)
                 : SizedBox.square(
                     dimension: size,
-                    child: OfflineAwareImage(imageUrl: badge.imageUrl!, fit: BoxFit.contain, errorWidget: (_, _, _) => trophy(badge.rarity)),
+                    child: FluxerAchievementImage(badge.imageUrl!, fallback: trophy(badge.rarity)),
                   ),
           ),
       ],

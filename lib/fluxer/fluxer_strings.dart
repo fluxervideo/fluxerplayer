@@ -34,8 +34,7 @@ class FluxerStrings {
   String get avatarTakeOff => _t('Quitarme este avatar', 'Stop using this avatar');
   String titleWear(String title) => _t('Llevar el título «$title»', 'Use the title "$title"');
   String get titleTakeOff => _t('Quitarme el título', 'Stop using the title');
-  String get badgeShow => _t('Mostrar junto a mi nombre', 'Show by my name');
-  String get badgeHide => _t('No mostrar junto a mi nombre', 'Hide from my name');
+  String get badgeShow => _t('Mostrar medalla junto a mi nombre', 'Show medal next to my name');
   String get secretAchievement => _t('Logro secreto', 'Secret achievement');
   String get secretAchievementHint => _t('Sigue viendo y lo descubrirás.', 'Keep watching and you will find out.');
   String get rewardNotByWatching => _t('Este avatar lo da Fluxer.', 'This avatar is given by Fluxer.');
@@ -91,6 +90,11 @@ class FluxerStrings {
   String get quizKeepPlaying => _t('Seguir jugando', 'Keep playing');
   String get quizResult => _t('Resultado', 'Result');
   String quizHits(int n, int total) => _t('$n de $total aciertos', '$n of $total correct');
+  String get quizPerfectGame => _t('¡Partida perfecta!', 'Perfect game!');
+  String get quizSource => _t(
+        'Preguntas adaptadas de Open Trivia Database (opentdb.com), con licencia CC BY-SA 4.0.',
+        'Questions adapted from Open Trivia Database (opentdb.com), licensed under CC BY-SA 4.0.',
+      );
   String get quizBestStreak => _t('Mejor racha', 'Best streak');
   String get quizWon => _t('Has conseguido', 'You have earned');
   String get quizAgain => _t('Otra partida', 'Play again');

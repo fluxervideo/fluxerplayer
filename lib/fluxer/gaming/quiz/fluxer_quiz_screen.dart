@@ -139,6 +139,7 @@ class _FluxerQuizHomeViewState extends State<FluxerQuizHomeView> {
                   ),
               ],
             ),
+            Text(s.quizSource, style: quizText(11, alpha: 0.5)),
           ],
         ),
       ),

@@ -27,9 +27,13 @@ class QuizGame {
         score = _int(j['score']),
         streak = _int(j['streak']),
         bestStreak = _int(j['best_streak']),
+        perfectBonus = _int(j['perfect_bonus']),
         finished = j['finished'] == true;
 
   final int id, total, answered, correct, score, streak, bestStreak;
+
+  /// Los puntos de más por no fallar ninguna, ya sumados en [score].
+  final int perfectBonus;
   final bool daily, finished;
 }
 
@@ -72,9 +76,11 @@ class QuizResult {
 class QuizReward {
   QuizReward(QuizJson j)
       : name = '${j['name'] ?? ''}',
+        avatar = j['type'] == 'avatar',
         imageUrl = j['image_url'] as String?;
 
   final String name;
+  final bool avatar;
   final String? imageUrl;
 }
 

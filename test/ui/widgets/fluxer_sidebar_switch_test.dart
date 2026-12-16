@@ -223,7 +223,16 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text(avatars ? 'Ve 3 películas de la saga' : 'Llevar el título «Novato»'), findsOneWidget);
-        await shot('${name}_open');
+        if (!avatars) {
+          // La medalla se marca y se desmarca sin cerrar la ventana.
+          for (final icon in [Icons.check_box_rounded, Icons.check_box_outline_blank_rounded]) {
+            if (icon == Icons.check_box_rounded) await shot('${name}_open');
+            await tester.tap(find.text('Mostrar medalla junto a mi nombre'));
+            await tester.pump();
+            expect(find.byIcon(icon), findsOneWidget);
+          }
+        }
+        if (avatars) await shot('${name}_open');
         if (layout == InterfaceLayout.tv && avatars) {
           await tester.sendKeyEvent(LogicalKeyboardKey.select);
         } else {

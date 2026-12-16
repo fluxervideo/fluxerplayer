@@ -15,11 +15,13 @@ import '../../data/services/profile_picture_service.dart';
 import '../../ui/widgets/navigation_layout.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../ui/widgets/overlay_sheet.dart';
+import '../../util/focus/dpad_keys.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../server_message/fluxer_server_message.dart';
 import '../widgets/fluxer_wizard_button.dart';
+import 'fluxer_achievement_image.dart';
 import 'fluxer_rewards.dart';
 
 class FluxerRewardsScreen extends StatefulWidget {
@@ -126,6 +128,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> {
     final wearsTitle = equipped.titleId == a.id;
     final badges = [for (final b in equipped.badges) b.id];
     final shown = badges.contains(a.id);
+    var show = shown;
     final action = await _showReward(
       image: _Badge(a, frame: _data!.frames[a.rarity], size: 160),
       title: a.name ?? s.secretAchievement,
@@ -133,11 +136,12 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> {
       state: a,
       actions: [
         if (a.owned && a.title != null) (wearsTitle ? s.titleTakeOff : s.titleWear(a.title!), 'title'),
-        if (a.owned && (shown || badges.length < FluxerEquipped.maxBadges)) (shown ? s.badgeHide : s.badgeShow, 'badge'),
       ],
+      check: a.owned && (shown || badges.length < FluxerEquipped.maxBadges) ? (s.badgeShow, shown, (v) => show = v) : null,
     );
     if (action == 'title') await _equip({'achievement_id': wearsTitle ? null : a.id});
-    if (action == 'badge') await _equip({'badges': shown ? (badges..remove(a.id)) : [...badges, a.id]});
+    // Se guarda al cerrar.
+    if (show != shown) await _equip({'badges': shown ? (badges..remove(a.id)) : [...badges, a.id]});
   }
 
   Future<String?> _showReward({
@@ -146,6 +150,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> {
     required String? text,
     required FluxerRewardState state,
     required List<(String, String)> actions,
+    (String, bool, ValueChanged<bool>)? check,
   }) {
     final s = FluxerStrings.of(context);
     return showFocusRestoringDialog<String>(
@@ -177,6 +182,10 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> {
                 if (!state.owned && state.progress != null) ...[
                   const SizedBox(height: 16),
                   _Progress(state),
+                ],
+                if (check case (final label, final value, final onChanged)) ...[
+                  const SizedBox(height: 16),
+                  _Check(label: label, value: value, onChanged: onChanged),
                 ],
                 const SizedBox(height: 20),
                 Wrap(
@@ -491,6 +500,63 @@ Color fluxerRarityColor(String? rarity) => switch (rarity) {
     };
 
 /// La imagen del logro con el marco de su rareza encima; sin imagen, un trofeo.
+/// Una opción que se marca y se desmarca sin cerrar la ventana.
+class _Check extends StatefulWidget {
+  const _Check({required this.label, required this.value, required this.onChanged});
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  State<_Check> createState() => _CheckState();
+}
+
+class _CheckState extends State<_Check> {
+  late bool _value = widget.value;
+  bool _focused = false;
+
+  void _toggle() {
+    setState(() => _value = !_value);
+    widget.onChanged(_value);
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        onFocusChange: (v) => setState(() => _focused = v),
+        onKeyEvent: (_, event) {
+          if (!isActivateKey(event)) return KeyEventResult.ignored;
+          _toggle();
+          return KeyEventResult.handled;
+        },
+        child: Semantics(
+          checked: _value,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _toggle,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: AppRadius.circular(8),
+                border: Border.all(color: _focused ? AppColorScheme.onSurface : Colors.transparent, width: 2),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 10,
+                children: [
+                  Icon(
+                    _value ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                    color: _value ? AppColorScheme.accent : AppColorScheme.onSurface,
+                  ),
+                  Flexible(child: Text(widget.label, style: TextStyle(color: AppColorScheme.onSurface, fontSize: 15))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class _Badge extends StatelessWidget {
   const _Badge(this.achievement, {required this.frame, required this.size});
 
@@ -522,7 +588,7 @@ class _Badge extends StatelessWidget {
         Stack(
           fit: StackFit.expand,
           children: [
-            if (image == null) trophy else OfflineAwareImage(imageUrl: image, fit: BoxFit.contain, errorWidget: (_, _, _) => trophy),
+            if (image == null) trophy else FluxerAchievementImage(image, fallback: trophy),
             if (image != null && frame != null) OfflineAwareImage(imageUrl: frame!, fit: BoxFit.contain, errorWidget: (_, _, _) => const SizedBox.shrink()),
           ],
         ),

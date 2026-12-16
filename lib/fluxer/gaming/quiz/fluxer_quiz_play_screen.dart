@@ -15,6 +15,7 @@ import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
 import '../../fluxer_strings.dart';
 import '../../widgets/fluxer_wizard_button.dart';
+import '../fluxer_achievement_image.dart';
 import 'fluxer_quiz.dart';
 import 'fluxer_quiz_session.dart';
 import 'fluxer_quiz_widgets.dart';
@@ -346,6 +347,13 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
 
   // --- El resultado ---
 
+  Widget _rewardImage(QuizReward r) {
+    final trophy = Icon(Icons.emoji_events_rounded, size: 80, color: AppColorScheme.accent);
+    if (r.imageUrl == null) return trophy;
+    if (!r.avatar) return FluxerAchievementImage(r.imageUrl!, fallback: trophy);
+    return ClipOval(child: OfflineAwareImage(imageUrl: r.imageUrl!, fit: BoxFit.cover, errorWidget: (_, _, _) => trophy));
+  }
+
   Widget _result(FluxerStrings s) {
     final game = _session.game;
     return Center(
@@ -357,6 +365,8 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
             Text(game.daily ? s.quizDaily : s.quizResult, style: quizText(18, alpha: 0.75)),
             Text(s.quizPoints(game.score), style: quizText(40, bold: true)),
             Text(s.quizHits(game.correct, game.total), style: quizText(18)),
+            if (game.perfectBonus > 0)
+              Text('${s.quizPerfectGame} +${s.quizPoints(game.perfectBonus)}', style: quizText(18, bold: true).copyWith(color: QuizColors.right)),
             Text('${s.quizBestStreak}: ${game.bestStreak}', style: quizText(16, alpha: 0.75)),
             if (_session.rewards.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -372,10 +382,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
                       child: Column(
                         spacing: 6,
                         children: [
-                          if (r.imageUrl != null)
-                            OfflineAwareImage(imageUrl: r.imageUrl!, width: 80, height: 80)
-                          else
-                            Icon(Icons.emoji_events_rounded, size: 80, color: AppColorScheme.accent),
+                          SizedBox.square(dimension: 80, child: _rewardImage(r)),
                           Text(r.name, textAlign: TextAlign.center, style: quizText(13)),
                         ],
                       ),

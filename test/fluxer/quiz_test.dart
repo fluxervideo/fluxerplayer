@@ -38,7 +38,7 @@ class _Hub {
 
   Map<String, dynamic> get game => {
         'id': 7, 'mode': 'free', 'total': 2, 'answered': answered, 'correct': correct, 'score': correct * 150,
-        'streak': correct, 'best_streak': correct, 'finished': answered == 2,
+        'streak': correct, 'best_streak': correct, 'finished': answered == 2, 'perfect_bonus': correct == 2 ? 500 : 0,
       };
 
   String daily = 'new';
