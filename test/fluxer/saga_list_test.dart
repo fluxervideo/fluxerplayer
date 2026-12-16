@@ -5,7 +5,7 @@ import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/fluxer/sagas/fluxer_saga_list_view.dart';
 import 'package:moonfin/fluxer/sagas/fluxer_sagas.dart';
 
-FluxerSagaPart part(int id, {bool played = false, double percent = 0, FluxerSagaStatus status = FluxerSagaStatus.available}) =>
+FluxerSagaPart part(int id, {bool played = false, double percent = 0, FluxerSagaStatus status = FluxerSagaStatus.available, String? backdrop}) =>
     FluxerSagaPart(
       tmdbId: id,
       title: 'Película número $id de la saga',
@@ -15,6 +15,7 @@ FluxerSagaPart part(int id, {bool played = false, double percent = 0, FluxerSaga
       status: status,
       package: null,
       current: false,
+      backdropUrl: backdrop,
       item: status != FluxerSagaStatus.available
           ? null
           : AggregatedItem(id: '$id', serverId: 's', rawData: {
@@ -116,6 +117,27 @@ void main() {
     await press(LogicalKeyboardKey.enter);
     // La última es una película: las demás sagas no salen.
     expect(opened, ['open 3', 'open 5', 'play 5', 'open 11']);
+  });
+
+  testWidgets('sin fondo propio se queda en negro, no con el de la anterior', (tester) async {
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(saga([part(1, backdrop: '/no-existe.jpg'), part(2, status: FluxerSagaStatus.upcoming)])));
+    await tester.pumpAndSettle();
+    final image = find.byKey(const ValueKey('/no-existe.jpg'));
+    final black = find.byWidgetPredicate((w) => w is ColoredBox && w.key == const ValueKey('') && w.color == Colors.black);
+    expect(image, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+    expect(image, findsNothing);
+    expect(black, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+    expect(image, findsOneWidget);
+    expect(black, findsNothing);
   });
 
   testWidgets('con portada: se entra por ella, baja a la que toca y se vuelve subiendo', (tester) async {

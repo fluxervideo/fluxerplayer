@@ -75,7 +75,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   @override
   void initState() {
     super.initState();
-    _backdrop = _part?.backdropUrl ?? _parts.map((p) => p.backdropUrl).nonNulls.firstOrNull;
+    _backdrop = _part?.backdropUrl;
   }
 
   @override
@@ -108,7 +108,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
       // Pasando rápido no se carga el fondo de cada una.
       _backdropWait?.cancel();
       final url = _part?.backdropUrl;
-      if (url != null && url != _backdrop) {
+      if (url != _backdrop) {
         _backdropWait = Timer(const Duration(milliseconds: 220), () {
           if (mounted) setState(() => _backdrop = url);
         });
@@ -356,10 +356,12 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
         ),
       );
 
-  /// El fondo de la elegida o la portada de la saga.
+  /// El fondo de la elegida (negro si no tiene) o la portada de la saga.
   Widget _backdropImage({bool cover = false, bool tall = false}) {
-    final url = _backdrop;
+    // En el móvil la cabecera es de la saga: vale el fondo de cualquiera.
+    final url = _backdrop ?? (tall ? _parts.map((p) => p.backdropUrl).nonNulls.firstOrNull : null);
     cover = cover && _cover != null;
+    final empty = !cover && !tall && url == null;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -378,7 +380,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
                   errorBuilder: (_, _, _) => ColoredBox(color: _bg),
                 )
               : url == null
-              ? ColoredBox(key: const ValueKey(''), color: _bg)
+              ? ColoredBox(key: const ValueKey(''), color: empty ? Colors.black : _bg)
               : BoundedNetworkImage(
                   key: ValueKey(url),
                   imageUrl: url,
@@ -387,7 +389,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
                   errorBuilder: (_, _, _) => ColoredBox(color: _bg),
                 ),
         ),
-        DecoratedBox(
+        if (!empty) DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
