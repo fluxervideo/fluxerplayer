@@ -3781,7 +3781,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               .trim()
               .isNotEmpty)
         _AdvancedPlaybackOption(
-          label: 'Open in External Player',
+          label: l10n.advancedPlaybackOpenInExternalPlayer,
           icon: Icons.open_in_new,
           onTap: () {
             _play(context, item, resume: resume, openInExternalPlayer: true);
@@ -3797,7 +3797,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           },
         ),
       _AdvancedPlaybackOption(
-        label: 'Transcode Stream: High Quality (1080p)',
+        label: l10n.advancedPlaybackTranscodeHigh,
         icon: Icons.high_quality,
         onTap: () {
           _play(
@@ -3810,7 +3810,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         },
       ),
       _AdvancedPlaybackOption(
-        label: 'Transcode Stream: Medium Quality (720p)',
+        label: l10n.advancedPlaybackTranscodeMedium,
         icon: Icons.video_settings,
         onTap: () {
           _play(
@@ -3823,7 +3823,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         },
       ),
       _AdvancedPlaybackOption(
-        label: 'Transcode Stream: Low Quality (480p)',
+        label: l10n.advancedPlaybackTranscodeLow,
         icon: Icons.sd,
         onTap: () {
           _play(
@@ -3842,7 +3842,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       context: context,
       useRootNavigator: false,
       builder: (dialogContext) => SimpleDialog(
-        title: const Text('Advanced Playback'),
+        title: Text(l10n.advancedPlayback),
         // Lines the row icons up under the title.
         contentPadding: const EdgeInsets.fromLTRB(4, 12, 4, 16),
         children: options.asMap().entries.map((entry) {
@@ -3969,14 +3969,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
   }
 
-  MediaServerClient _clientForItem(AggregatedItem item) {
-    final clientFactory = GetIt.instance<MediaServerClientFactory>();
-    final defaultClient = GetIt.instance<MediaServerClient>();
-    if (item.serverId.isEmpty) {
-      return defaultClient;
-    }
-    return clientFactory.getClientIfExists(item.serverId) ?? defaultClient;
-  }
+  MediaServerClient _clientForItem(AggregatedItem item) =>
+      GetIt.instance<MediaServerClientFactory>()
+          .clientForServerOrActive(item.serverId);
 
   Future<AggregatedItem> _ensureHydrated(AggregatedItem target) async {
     if (target.mediaSources.isNotEmpty) {
@@ -5709,7 +5704,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   Future<List<AggregatedItem>> _loadLocalTrailersOnDemand(
     AggregatedItem item,
   ) async {
-    final client = GetIt.instance<MediaServerClient>();
+    final client = _clientForItem(item);
     final candidates = <AggregatedItem>[];
     try {
       final trailers = await client.itemsApi.getLocalTrailers(item.id);
@@ -5925,7 +5920,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     List<Map<String, dynamic>> audioStreams,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final client = GetIt.instance<MediaServerClient>();
+    final client = _clientForItem(item);
     final languages = remoteSubtitleLanguages(subtitleStreams, audioStreams);
 
     List<Map<String, dynamic>> results;

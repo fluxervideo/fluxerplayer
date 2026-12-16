@@ -1053,7 +1053,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       ),
     navigation.leaf(
       'pref_show_libraries_in_toolbar',
-      l10n.showLibrariesInButton, // FLUXER: Moonfin cambió el nombre del texto
+      l10n.showLibrariesInButton,
       subtitle: l10n.settingsShowLibrariesButtonInNavigation,
     ),
     navigation.leaf(

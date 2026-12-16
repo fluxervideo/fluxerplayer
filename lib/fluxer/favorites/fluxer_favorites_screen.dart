@@ -257,7 +257,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
         SizedBox(width: 8 * scale),
         Flexible(
           child: Text(
-            open == null ? l10n.favorites : '${l10n.favorites} · ${s.favGroup(open.displayName)}',
+            open == null ? l10n.favorites : '${l10n.favorites} · ${s.favGroup(open)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 21 * scale, fontWeight: FontWeight.w700, color: Colors.white),
@@ -469,7 +469,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
                 padding: EdgeInsets.symmetric(horizontal: hPad),
                 child: Text.rich(
                   TextSpan(children: [
-                    TextSpan(text: FluxerStrings.of(context).favGroup(group.type.displayName)),
+                    TextSpan(text: FluxerStrings.of(context).favGroup(group.type)),
                     TextSpan(
                       text: '  ${group.total}',
                       style: TextStyle(fontSize: 13 * scale, color: Colors.white54, fontWeight: FontWeight.w400),

@@ -1675,7 +1675,7 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
         if (books == null) return const [];
         final book = _vm.seriesFeaturedBook ?? item;
         final series = _seriesBooksRow(book, books, m);
-        final chapters = _heroChapters(l10n, m);
+        final chapters = _heroChapters(sections, l10n, m);
         if (series == null && chapters == null) {
           return [?_mainFallback(item, sections, l10n, m)];
         }
@@ -2307,7 +2307,12 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
 
   /// The hero's chapters. While a picked audiobook's load, the last ones
   /// shown stay, dimmed, so the page keeps its height.
-  _Section? _heroChapters(AppLocalizations l10n, MarqueeMetrics m) {
+  _Section? _heroChapters(
+    DetailSectionVisibility sections,
+    AppLocalizations l10n,
+    MarqueeMetrics m,
+  ) {
+    if (!sections.shows(DetailSection.chapters)) return null;
     final hero = _tabItem;
     if (hero.type == 'AudioBook' && _chapterLists[hero.id] != null) {
       _chaptersBook = hero;
@@ -2884,17 +2889,33 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
     return current == null ? null : '${current + 1} / ${chapters.length}';
   }
 
+  /// The titles the Films row last drew, in order.
+  List<AggregatedItem> _shownFilms = const [];
+
   /// A collection's titles in Play's order, with the ones the library lacks
-  /// when Seerr may show them (never in Kids Mode, whose rating check they
-  /// haven't had).
+  /// when Seerr may show them. A first load waits for what the order needs,
+  /// but a row already on screen keeps its titles, since taking it away drops
+  /// the focus on it.
   List<AggregatedItem> _collectionFilms(DetailSectionVisibility sections) {
-    final showMissing =
-        _vm.showsMissingCollectionItems(widget.prefs) &&
-        !widget.prefs.get(UserPreferences.kidsModeEnabled);
-    return marqueeCollectionFilms(
+    final awaitsPages = marqueeFilmsAwaitPages(_vm, widget.prefs);
+    if (awaitsPages) {
+      final vm = _vm;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && vm == _vm) unawaited(vm.loadAllCollectionItems());
+      });
+    }
+    final followPlayOrder = sections.shows(DetailSection.playlistOrder);
+    if (awaitsPages || (followPlayOrder && _vm.playlistIndexBuilding)) {
+      final owned = {for (final f in _vm.collectionItems) f.id: f};
+      return [
+        for (final f in _shownFilms)
+          if (f.serverId == 'seerr') f else ?owned[f.id],
+      ];
+    }
+    return _shownFilms = marqueeCollectionFilms(
       owned: _vm.collectionItems,
-      missing: showMissing ? _vm.missingCollectionItems : const [],
-      followPlayOrder: sections.shows(DetailSection.playlistOrder),
+      missing: marqueeMissingFilms(_vm, widget.prefs),
+      followPlayOrder: followPlayOrder,
       sort: _vm.collectionSort,
       playOrder: _vm.flattenedIds,
       playItems: _vm.collectionPlaylistItems,

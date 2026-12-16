@@ -1,4 +1,5 @@
 import '../../data/models/home_row.dart';
+import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../l10n/app_localizations.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/seerr_preferences.dart';
@@ -68,6 +69,22 @@ String localizeHomeRowTitle({
       return l10n.artists;
     case 'audioAlbums':
       return l10n.albums;
+    case 'favorites_movies':
+      return FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteMoviesRow); // FLUXER: traducido
+    case 'favorites_series':
+      return FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteSeriesRow); // FLUXER: traducido
+    case 'favorites_episodes':
+      return FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteEpisodesRow); // FLUXER: traducido
+    case 'favorites_people':
+      return FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoritePeopleRow); // FLUXER: traducido
+    case 'favorites_artists':
+      return FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteArtistsRow); // FLUXER: traducido
+    case 'favorites_musicvideos':
+      return FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteMusicVideosRow); // FLUXER: traducido
+    case 'favorites_albums':
+      return FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteAlbumsRow); // FLUXER: traducido
+    case 'favorites_songs':
+      return FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteSongsRow); // FLUXER: traducido
     case 'collections':
       return l10n.collections;
     case 'genres':

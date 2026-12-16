@@ -642,7 +642,6 @@ class MultiServerRepository {
 
   Future<HomeRow> getAggregatedFavorites({
     required String rowId,
-    required String title,
     List<String>? includeItemTypes,
     int limit = _defaultLimit,
     String sortBy = _defaultSortBy,
@@ -650,7 +649,7 @@ class MultiServerRepository {
   }) async {
     return _getAggregatedSortedItemsRow(
       id: rowId,
-      title: title,
+      title: _l10n.favorites,
       rowType: HomeRowType.favorites,
       includeItemTypes: includeItemTypes,
       isFavorite: true,

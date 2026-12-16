@@ -314,7 +314,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String detailScreenStyleTreeDescription(String themeName) {
-    return 'Used for music, books and playlists while $themeName\'s layout is on';
+    return 'S\'utilitza per a la música, els llibres i les llistes de reproducció mentre el disseny de $themeName està activat';
   }
 
   @override
@@ -2330,6 +2330,12 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get unknown => 'Desconegut';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
 
   @override
   String get playbackInformation => 'Informació de reproducció';
@@ -5082,7 +5088,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get showDownloadsButton => 'Mostra el botó de baixades';
 
   @override
-  String get showLibrariesInToolbar =>
+  String get showLibrariesInButton =>
       'Mostra les biblioteques a la barra d\'eines';
 
   @override
@@ -16490,6 +16496,16 @@ class AppLocalizationsCa extends AppLocalizations {
       'Opcions d\'ordenació de la llista de reproducció';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
   String get resetSort => 'Restableix l\'ordenació';
 
   @override
@@ -17101,16 +17117,6 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'Forma part de';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'T$season · E$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · E$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17898,6 +17904,21 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String get advancedPlaybackSubtitle =>
       'Encaminament del reproductor, reproductors externs i mpv';
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
 
   @override
   String get settingsAccountSubtitle =>
@@ -20681,4 +20702,28 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'El servidor encara està sincronitzant. La nova temporització es mostrarà la pròxima vegada que es carreguin els subtítols.';
+
+  @override
+  String get favoriteMoviesRow => 'Favorite Movies';
+
+  @override
+  String get favoriteSeriesRow => 'Favorite Series';
+
+  @override
+  String get favoriteEpisodesRow => 'Favorite Episodes';
+
+  @override
+  String get favoritePeopleRow => 'Favorite People';
+
+  @override
+  String get favoriteArtistsRow => 'Favorite Artists';
+
+  @override
+  String get favoriteMusicVideosRow => 'Favorite Music Videos';
+
+  @override
+  String get favoriteAlbumsRow => 'Favorite Albums';
+
+  @override
+  String get favoriteSongsRow => 'Favorite Songs';
 }

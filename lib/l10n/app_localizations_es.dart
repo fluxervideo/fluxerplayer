@@ -2331,6 +2331,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get unknown => 'Desconocido';
 
   @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
+
+  @override
   String get playbackInformation => 'Información de Reproducción';
 
   @override
@@ -3142,7 +3148,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'S$season:E$first-$last';
   }
 
   @override
@@ -5064,7 +5070,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get showDownloadsButton => 'Show Downloads Button';
 
   @override
-  String get showLibrariesInToolbar =>
+  String get showLibrariesInButton =>
       'Mostrar bibliotecas en la barra de herramientas';
 
   @override
@@ -5939,7 +5945,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get additionalRatings => 'Valoraciones adicionales';
 
   @override
-  String get mdblistWatchingNow => 'Watching on MDBList';
+  String get mdblistWatchingNow => 'Viéndolo en MDBList';
 
   @override
   String watchingNowWatchersCount(int count) {
@@ -16353,6 +16359,16 @@ class AppLocalizationsEs extends AppLocalizations {
       'Opciones de orden de la lista de reproducción';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
   String get resetSort => 'Restablecer el orden';
 
   @override
@@ -16962,16 +16978,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'Part of';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'S$season · E$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · E$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17750,6 +17756,21 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get advancedPlaybackSubtitle =>
       'Player routing, external players, and mpv';
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
 
   @override
   String get settingsAccountSubtitle =>
@@ -20508,6 +20529,30 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'El servidor aún se está sincronizando. La nueva hora indica cuándo se cargarán los subtítulos la próxima vez.';
+
+  @override
+  String get favoriteMoviesRow => 'Favorite Movies';
+
+  @override
+  String get favoriteSeriesRow => 'Favorite Series';
+
+  @override
+  String get favoriteEpisodesRow => 'Favorite Episodes';
+
+  @override
+  String get favoritePeopleRow => 'Favorite People';
+
+  @override
+  String get favoriteArtistsRow => 'Favorite Artists';
+
+  @override
+  String get favoriteMusicVideosRow => 'Favorite Music Videos';
+
+  @override
+  String get favoriteAlbumsRow => 'Favorite Albums';
+
+  @override
+  String get favoriteSongsRow => 'Favorite Songs';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).
@@ -23341,7 +23386,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get showFavoritesButton => 'Mostrar botón de favoritos';
 
   @override
-  String get showLibrariesInToolbar =>
+  String get showLibrariesInButton =>
       'Mostrar bibliotecas en la barra de herramientas';
 
   @override
@@ -28750,6 +28795,11 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
       'Cómo se ve una película o serie cuando la abrís.';
 
   @override
+  String detailScreenStyleTreeDescription(String themeName) {
+    return 'Se usa para música, libros y listas de reproducción mientras el diseño de $themeName está activado';
+  }
+
+  @override
   String get detailScreenStyleMoonfin => 'Clásico';
 
   @override
@@ -33503,7 +33553,7 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
   String get showDownloadsButton => 'Mostrar botón de descargas';
 
   @override
-  String get showLibrariesInToolbar =>
+  String get showLibrariesInButton =>
       'Mostrar bibliotecas en la barra de herramientas';
 
   @override
@@ -45475,16 +45525,6 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
   String get marqueePartOf => 'Parte de';
 
   @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'T$season · E$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'T$season · E$first-$last';
-  }
-
-  @override
   String marqueeEpisodeNumber(int episode) {
     return 'E$episode';
   }
@@ -51707,7 +51747,7 @@ class AppLocalizationsEsDo extends AppLocalizationsEs {
   String get showFavoritesButton => 'Mostrar botón de favoritos';
 
   @override
-  String get showLibrariesInToolbar =>
+  String get showLibrariesInButton =>
       'Mostrar bibliotecas en la barra de herramientas';
 
   @override
@@ -59483,7 +59523,7 @@ class AppLocalizationsEsMx extends AppLocalizationsEs {
   String get showFavoritesButton => 'Mostrar botón de favoritos';
 
   @override
-  String get showLibrariesInToolbar =>
+  String get showLibrariesInButton =>
       'Mostrar bibliotecas en la barra de herramientas';
 
   @override

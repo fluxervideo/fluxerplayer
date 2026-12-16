@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math' show Random, max;
+import 'dart:math' show max;
 import 'dart:ui' show ImageFilter;
 import 'package:collection/collection.dart';
 import '../../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
@@ -28,6 +28,7 @@ import '../../../../util/seerr_credits.dart';
 import '../../../../util/detail_playback_info.dart';
 import '../../../../util/detail_track_highlight.dart';
 import '../../../../util/direct_play_reasons_formatter.dart';
+import '../../../../util/episode_labels.dart';
 import '../../../../util/episode_playability.dart';
 import '../../../../util/item_watch_state.dart';
 import '../../../../util/media_source_summary.dart';
@@ -65,6 +66,7 @@ import '../detail_extras.dart';
 import '../detail_logo.dart';
 import '../detail_layout_metrics.dart';
 import '../playlist_sort_filter_bar.dart';
+import '../spotlight/spotlight_images.dart';
 import '../detail_metadata_parts.dart';
 import '../item_detail_screen.dart'
     show
@@ -396,6 +398,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
 
       final parsed = await fetchDetailPlaybackInfo(
         itemId: item.id,
+        serverId: item.serverId,
         mediaSourceId: mediaSource?['Id']?.toString(),
         audioStreamIndex: _vm.selectedAudioIndex ?? effectiveAudio,
         subtitleStreamIndex: _vm.selectedSubtitleIndex ?? effectiveSubtitle,
@@ -426,26 +429,10 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
     final item = _vm.item;
     if (item == null || item.type != 'Person') return;
     if (_randomBackdropForItemId == item.id && _randomBackdropUrl != null) return;
-    final candidates = <String>[];
-
-    // 1. Local Jellyfin items
-    for (final f in _vm.filmographyMovies) {
-      if (f.backdropImageTags.isNotEmpty) {
-        candidates.add(_vm.imageApi.getBackdropImageUrl(f.id,
-            tag: f.backdropImageTags.first, maxWidth: 1920));
-      }
-    }
-    for (final f in _vm.filmographySeries) {
-      if (f.backdropImageTags.isNotEmpty) {
-        candidates.add(_vm.imageApi.getBackdropImageUrl(f.id,
-            tag: f.backdropImageTags.first, maxWidth: 1920));
-      }
-    }
-
-    if (candidates.isNotEmpty) {
-      final randIndex = Random().nextInt(candidates.length);
+    final url = randomPersonLocalBackdrop(_vm);
+    if (url != null) {
       setState(() {
-        _randomBackdropUrl = candidates[randIndex];
+        _randomBackdropUrl = url;
         _randomBackdropForItemId = item.id;
       });
     }
@@ -702,22 +689,21 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
     final item = _vm.item;
     if (item == null || _tmdbStudiosItemId == item.id) return;
     _tmdbStudiosItemId = item.id;
+    if (_tmdbStudios.isNotEmpty && mounted) {
+      setState(() => _tmdbStudios = const []);
+    }
 
     final tmdbId = item.tmdbId;
     final tmdbType = TmdbRepository.tmdbMediaTypeForItemType(item.type);
     final pluginAvailable = GetIt.instance<PluginSyncService>().pluginAvailable;
-    if (tmdbType == null || tmdbId == null || !pluginAvailable) {
-      if (_tmdbStudios.isNotEmpty && mounted) {
-        setState(() => _tmdbStudios = const []);
-      }
-      return;
-    }
+    if (tmdbType == null || tmdbId == null || !pluginAvailable) return;
 
     final companies = await GetIt.instance<TmdbRepository>().getProductionCompanies(
       tmdbId: tmdbId,
       type: tmdbType,
     );
-    if (!mounted || companies == null) return;
+    // The page may have moved on to another item while this one was asked for.
+    if (!mounted || companies == null || _tmdbStudiosItemId != item.id) return;
     setState(() => _tmdbStudios = companies);
   }
 
@@ -872,6 +858,8 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
               break;
             case 'albums':
             case 'appearances':
+            case 'guestAppearances':
+            case 'musicVideos':
               _gridFirstFocusNode.requestFocus();
               break;
             case 'tracks':
@@ -1092,6 +1080,19 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
       case 'Person':
         final movies = _sortJellyfinItems(_vm.filmographyMovies);
         final series = _sortJellyfinItems(_vm.filmographySeries);
+        final guestEpisodes = _vm.filmographyGuestEpisodes;
+        final showsGuest = sections.shows(DetailSection.guestAppearances);
+        final showsMusicVideos = sections.shows(DetailSection.musicVideos);
+        final guest = showsGuest ? _sortJellyfinItems(guestEpisodes) : const <AggregatedItem>[];
+        final musicVideos = showsMusicVideos
+            ? _sortJellyfinItems(_vm.filmographyMusicVideos)
+            : const <AggregatedItem>[];
+        // Falling back to everything can't bring back a hidden kind.
+        final hiddenIds = {
+          if (!showsGuest) for (final e in guestEpisodes) e.id,
+          if (!showsMusicVideos) for (final v in _vm.filmographyMusicVideos) v.id,
+        };
+        final everything = _vm.filmography.where((i) => !hiddenIds.contains(i.id)).toList();
         final hasSeerrAppearances = sections.shows(DetailSection.seerrPersonAppearances) &&
             (_vm.seerrCredits?.cast.isNotEmpty ?? false);
         final hasSeerrCrewCredits = sections.shows(DetailSection.seerrPersonCrew) &&
@@ -1103,12 +1104,16 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
             _ModernTab('movies', l10n.movies, (context, item) => _moviesTab(context, movies)),
           if (series.isNotEmpty)
             _ModernTab('series', l10n.series, (context, item) => _seriesTab(context, series)),
+          if (guest.isNotEmpty)
+            _ModernTab('guestAppearances', l10n.guestAppearances, (_, _) => _itemGrid(guest)),
+          if (musicVideos.isNotEmpty)
+            _ModernTab('musicVideos', l10n.musicVideos, (_, _) => _itemGrid(musicVideos)),
           if (sortedSeerrAppearances.isNotEmpty)
             _ModernTab('seerrAppearances', seerrBrand(l10n.appearancesSeerr), (context, item) => _seerrAppearancesTab(context, sortedSeerrAppearances)),
           if (sortedSeerrCrewCredits.isNotEmpty)
             _ModernTab('seerrCrewContributions', seerrBrand(l10n.crewContributionsSeerr), (context, item) => _seerrCrewCreditsTab(context, sortedSeerrCrewCredits)),
-          if (movies.isEmpty && series.isEmpty && sortedSeerrAppearances.isEmpty && sortedSeerrCrewCredits.isEmpty && _vm.filmography.isNotEmpty)
-            _ModernTab('appearances', l10n.appearances, (_, _) => _itemGrid(_sortJellyfinItems(_vm.filmography))),
+          if (movies.isEmpty && series.isEmpty && guest.isEmpty && musicVideos.isEmpty && sortedSeerrAppearances.isEmpty && sortedSeerrCrewCredits.isEmpty && everything.isNotEmpty)
+            _ModernTab('appearances', l10n.appearances, (_, _) => _itemGrid(_sortJellyfinItems(everything))),
         ];
       case 'BoxSet':
         final showMissing = _vm.showsMissingCollectionItems(widget.prefs);
@@ -3095,11 +3100,11 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
     // File name and Size
     final formattedSize =
         formatMediaSourceSize(mediaSource['Size'] as int? ?? 0) ??
-        'Unknown Size';
+        l10n.unknownSize;
 
     final String path = mediaSource['Path'] as String? ?? '';
     final String fileName = path.split('/').last.split('\\').last;
-    final String container = mediaSource['Container']?.toString().toUpperCase() ?? 'Unknown';
+    final String container = mediaSource['Container']?.toString().toUpperCase() ?? l10n.unknown;
 
     // Parse streams
     final rawStreams = mediaSourceStreams(mediaSource);
@@ -3110,10 +3115,10 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
 
     final videoDetails = videoStreams.isEmpty
         ? const <String>[]
-        : videoStreamSummary(videoStreams.first, unknownCodec: 'Unknown Codec');
+        : videoStreamSummary(videoStreams.first, unknownCodec: l10n.unknownCodec);
 
     String formatLang(String? code) =>
-        streamLanguageLabel(code, unknown: 'Unknown');
+        streamLanguageLabel(code, unknown: l10n.unknown);
 
     final manager = GetIt.instance<PlaybackManager>();
     // The queue holds bare id strings during offline playback, so this checks
@@ -3586,7 +3591,9 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
             itemBuilder: (context, i) {
               final entry = items[i];
               final labels =
-                  entry.type == 'Episode' ? filmographyLabels(entry) : null;
+                  entry.type == 'Episode'
+                      ? filmographyLabels(entry, AppLocalizations.of(context))
+                      : null;
               return MediaCard(
                 posterBadgeItemId: entry.id,
                 fluxerInfoItemId: _hasFluxerBand(entry) ? entry.id : null, // FLUXER:
@@ -4186,11 +4193,15 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
           maxWidth: 150 * logoScaleFactor,
         ),
         const SizedBox(width: 16),
-        Text(
-          item.name,
-          style:
-              (_landscape ? textTheme.displaySmall : textTheme.headlineMedium)
-                  ?.copyWith(fontWeight: FontWeight.w700, color: _titleColor),
+        Flexible(
+          child: Text(
+            item.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style:
+                (_landscape ? textTheme.displaySmall : textTheme.headlineMedium)
+                    ?.copyWith(fontWeight: FontWeight.w700, color: _titleColor),
+          ),
         ),
       ],
     );
@@ -4854,7 +4865,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
 
     if (episode == null) return null;
 
-    final code = episode.seasonEpisodeCode;
+    final code = episode.seasonEpisodeLabel(l10n);
     final title = code != null ? '$code - ${episode.name}' : episode.name;
     final combinedLabel = customLabel != null
         ? '$customLabel - ${episode.name}'
@@ -5582,9 +5593,12 @@ Widget modernMetadataLine(
     ),
     style: style,
     runtimeIcon: Icon(Icons.schedule, size: 14, color: muted),
-    episodeLabel: (season, episode, last) => last == null
-        ? 'S$season:E$episode'
-        : 'S$season:E$episode-$last',
+    episodeLabel: (season, episode, last) => seasonEpisodeText(
+      AppLocalizations.of(context),
+      season: season,
+      episode: episode,
+      last: last,
+    )!,
   );
   if (pieces.isEmpty) return const SizedBox.shrink();
 

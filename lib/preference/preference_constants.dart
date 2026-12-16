@@ -1082,20 +1082,6 @@ enum FavoriteTypeFilter {
   collection,
   watchlist;
 
-  String get displayName => switch (this) {
-    all => 'All',
-    movie => 'Movies',
-    series => 'Series',
-    episode => 'Episodes',
-    person => 'People',
-    musicVideo => 'Music Videos',
-    musicAlbum => 'Albums',
-    musicArtist => 'Artists',
-    audio => 'Songs',
-    collection => 'Collections',
-    watchlist => 'Watchlist',
-  };
-
   List<String>? get itemTypes => switch (this) {
     all => null,
     movie => ['Movie'],

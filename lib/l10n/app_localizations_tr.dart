@@ -2317,6 +2317,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get unknown => 'Bilinmiyor';
 
   @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
+
+  @override
   String get playbackInformation => 'Oynatma Bilgileri';
 
   @override
@@ -5033,7 +5039,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get showDownloadsButton => 'İndirilenler Butonunu Göster';
 
   @override
-  String get showLibrariesInToolbar => 'Kitaplıkları Araç Çubuğunda Göster';
+  String get showLibrariesInButton => 'Kitaplıkları Araç Çubuğunda Göster';
 
   @override
   String get showLibrariesIndividually => 'Kütüphaneleri Tek Tek Göster';
@@ -16255,6 +16261,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get playlistSortOptions => 'Oynatma Listesi Sıralama Seçenekleri';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
   String get resetSort => 'Sıralamayı Sıfırla';
 
   @override
@@ -16863,16 +16879,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'Dahil olduğu koleksiyonlar';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'S$season · B$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · B$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17645,6 +17651,21 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get advancedPlaybackSubtitle =>
       'Oynatıcı yönlendirme, harici oynatıcılar ve mpv';
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
 
   @override
   String get settingsAccountSubtitle =>
@@ -20393,4 +20414,28 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'Sunucu hâlâ eşitliyor. Yeni zamanlama, altyazılar bir sonraki yüklendiğinde görünür.';
+
+  @override
+  String get favoriteMoviesRow => 'Favorite Movies';
+
+  @override
+  String get favoriteSeriesRow => 'Favorite Series';
+
+  @override
+  String get favoriteEpisodesRow => 'Favorite Episodes';
+
+  @override
+  String get favoritePeopleRow => 'Favorite People';
+
+  @override
+  String get favoriteArtistsRow => 'Favorite Artists';
+
+  @override
+  String get favoriteMusicVideosRow => 'Favorite Music Videos';
+
+  @override
+  String get favoriteAlbumsRow => 'Favorite Albums';
+
+  @override
+  String get favoriteSongsRow => 'Favorite Songs';
 }

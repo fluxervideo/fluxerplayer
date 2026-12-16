@@ -2,6 +2,8 @@
 
 import 'package:flutter/widgets.dart';
 
+import '../preference/preference_constants.dart';
+
 class FluxerStrings {
   FluxerStrings._(this._es);
 
@@ -175,21 +177,20 @@ class FluxerStrings {
 
   String get platforms => _t('Plataformas', 'Platforms');
 
-  /// «Películas favoritas»… a partir del nombre en inglés de Moonfin.
-  String favoritesOf(String what) => _es
-      ? switch (what) {
-          'Movies' => 'Películas favoritas',
-          'Series' => 'Series favoritas',
-          'Episodes' => 'Episodios favoritos',
-          'People' => 'Personas favoritas',
-          'Music Videos' => 'Vídeos musicales favoritos',
-          'Albums' => 'Álbumes favoritos',
-          'Artists' => 'Artistas favoritos',
-          'Songs' => 'Canciones favoritas',
-          'Collections' => 'Colecciones favoritas',
-          _ => 'Favoritos: $what',
-        }
-      : 'Favorite $what';
+  /// Las filas de favoritos del inicio, mientras Moonfin no las traduzca.
+  String favoritesRow(String text) => !_es
+      ? text
+      : switch (text) {
+          'Favorite Movies' => 'Películas favoritas',
+          'Favorite Series' => 'Series favoritas',
+          'Favorite Episodes' => 'Episodios favoritos',
+          'Favorite People' => 'Personas favoritas',
+          'Favorite Artists' => 'Artistas favoritos',
+          'Favorite Music Videos' => 'Vídeos musicales favoritos',
+          'Favorite Albums' => 'Álbumes favoritos',
+          'Favorite Songs' => 'Canciones favoritas',
+          _ => text,
+        };
   String get topics => _t('Temáticas', 'Themes');
   String get noTopics => _t('No hay temáticas ahora mismo.', 'No themes right now.');
   String get topicsLoadFailed => _t('No se han podido cargar las temáticas.', 'The themes could not be loaded.');
@@ -868,20 +869,19 @@ class FluxerStrings {
         'Ask an adult to set a PIN on the Fluxer website. Until then, signing out is not protected.',
       );
   String get kidsContinue => _t('Continuar', 'Continue');
-  String favGroup(String moonfinName) => _es
-      ? switch (moonfinName) {
-          'Movies' => 'Películas',
-          'Series' => 'Series',
-          'Episodes' => 'Episodios',
-          'People' => 'Personas',
-          'Music Videos' => 'Vídeos musicales',
-          'Albums' => 'Álbumes',
-          'Artists' => 'Artistas',
-          'Songs' => 'Canciones',
-          'Collections' => 'Colecciones',
-          _ => moonfinName,
-        }
-      : (moonfinName == 'Series' ? 'Shows' : moonfinName);
+  String favGroup(FavoriteTypeFilter type) => switch (type) {
+        FavoriteTypeFilter.movie => _t('Películas', 'Movies'),
+        FavoriteTypeFilter.series => _t('Series', 'Shows'),
+        FavoriteTypeFilter.episode => _t('Episodios', 'Episodes'),
+        FavoriteTypeFilter.person => _t('Personas', 'People'),
+        FavoriteTypeFilter.musicVideo => _t('Vídeos musicales', 'Music Videos'),
+        FavoriteTypeFilter.musicAlbum => _t('Álbumes', 'Albums'),
+        FavoriteTypeFilter.musicArtist => _t('Artistas', 'Artists'),
+        FavoriteTypeFilter.audio => _t('Canciones', 'Songs'),
+        FavoriteTypeFilter.collection => _t('Colecciones', 'Collections'),
+        FavoriteTypeFilter.all => _t('Todo', 'All'),
+        FavoriteTypeFilter.watchlist => _t('Mi lista', 'Watchlist'),
+      };
 }
 
 /// Nombre del usuario para la barra inferior: la primera palabra, recortada a

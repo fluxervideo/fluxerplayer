@@ -2306,6 +2306,12 @@ class AppLocalizationsHe extends AppLocalizations {
   String get unknown => 'לא ידוע';
 
   @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
+
+  @override
   String get playbackInformation => 'מידע השמעה';
 
   @override
@@ -4991,7 +4997,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get showDownloadsButton => 'הצג כפתור הורדות';
 
   @override
-  String get showLibrariesInToolbar => 'הצג ספריות בסרגל הכלים';
+  String get showLibrariesInButton => 'הצג ספריות בסרגל הכלים';
 
   @override
   String get showLibrariesIndividually => 'הצג ספריות בנפרד';
@@ -16002,6 +16008,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get playlistSortOptions => 'אפשרויות מיון של רשימת ההשמעה';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
   String get resetSort => 'אפס מיון';
 
   @override
@@ -16601,16 +16617,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'חלק מ-';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'עונה $season · פרק $episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'ע$season · פ$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17372,6 +17378,21 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get advancedPlaybackSubtitle => 'ניתוב נגנים, נגנים חיצוניים ו-mpv';
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
 
   @override
   String get settingsAccountSubtitle =>
@@ -20069,4 +20090,28 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'השרת עדיין מסנכרן. התזמון החדש יופיע בפעם הבאה שהכתוביות ייטענו.';
+
+  @override
+  String get favoriteMoviesRow => 'Favorite Movies';
+
+  @override
+  String get favoriteSeriesRow => 'Favorite Series';
+
+  @override
+  String get favoriteEpisodesRow => 'Favorite Episodes';
+
+  @override
+  String get favoritePeopleRow => 'Favorite People';
+
+  @override
+  String get favoriteArtistsRow => 'Favorite Artists';
+
+  @override
+  String get favoriteMusicVideosRow => 'Favorite Music Videos';
+
+  @override
+  String get favoriteAlbumsRow => 'Favorite Albums';
+
+  @override
+  String get favoriteSongsRow => 'Favorite Songs';
 }

@@ -6826,7 +6826,7 @@ class HomeRowListState extends State<HomeRowList>
                   final Widget? cardSubtitleWidget;
 
           if (item.type == 'Episode') {
-            final episodeInfo = item.seasonEpisodeCode;
+            final episodeInfo = item.seasonEpisodeLabel(l10n);
             cardTitle = item.seriesName ?? item.name;
             if (isRowsV2 && effectiveV2Focused) {
               cardSubtitle = null;

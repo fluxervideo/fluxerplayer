@@ -3534,22 +3534,14 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
       HomeSectionType.audioArtists => l10n.artists,
       HomeSectionType.audioAlbums => l10n.albums,
       HomeSectionType.audioPlaylists => l10n.audioPlaylists,
-      HomeSectionType.favoriteMovies =>
-        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.movie.displayName) /* FLUXER: traducido */,
-      HomeSectionType.favoriteSeries =>
-        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.series.displayName) /* FLUXER: traducido */,
-      HomeSectionType.favoriteEpisodes =>
-        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.episode.displayName) /* FLUXER: traducido */,
-      HomeSectionType.favoritePeople =>
-        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.person.displayName) /* FLUXER: traducido */,
-      HomeSectionType.favoriteArtists =>
-        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.musicArtist.displayName) /* FLUXER: traducido */,
-      HomeSectionType.favoriteMusicVideos =>
-        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.musicVideo.displayName) /* FLUXER: traducido */,
-      HomeSectionType.favoriteAlbums =>
-        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.musicAlbum.displayName) /* FLUXER: traducido */,
-      HomeSectionType.favoriteSongs =>
-        FluxerStrings.forLanguage(l10n.localeName).favoritesOf(FavoriteTypeFilter.audio.displayName) /* FLUXER: traducido */,
+      HomeSectionType.favoriteMovies => FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteMoviesRow), // FLUXER: traducido
+      HomeSectionType.favoriteSeries => FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteSeriesRow), // FLUXER: traducido
+      HomeSectionType.favoriteEpisodes => FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteEpisodesRow), // FLUXER: traducido
+      HomeSectionType.favoritePeople => FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoritePeopleRow), // FLUXER: traducido
+      HomeSectionType.favoriteArtists => FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteArtistsRow), // FLUXER: traducido
+      HomeSectionType.favoriteMusicVideos => FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteMusicVideosRow), // FLUXER: traducido
+      HomeSectionType.favoriteAlbums => FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteAlbumsRow), // FLUXER: traducido
+      HomeSectionType.favoriteSongs => FluxerStrings.forLanguage(l10n.localeName).favoritesRow(l10n.favoriteSongsRow), // FLUXER: traducido
       HomeSectionType.collections => l10n.collections,
       HomeSectionType.genres => l10n.genres,
       HomeSectionType.studios => l10n.studios,
