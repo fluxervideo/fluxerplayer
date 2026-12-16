@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0-beta.5 — Fluxer Quiz con tus películas y series
+
+- Fluxer Quiz estrena diseño, y la partida libre mezcla preguntas con carteles, escenas, actores y sintonías de tus películas y series.
+- Preguntas nuevas de dos opciones, que valen la mitad de puntos.
+- La clasificación muestra el avatar de cada uno.
+- El asistente inicial es más rápido: al elegir una opción ya pasa a la siguiente.
+- «Mis avatares» también está en el menú de logros.
+
 ## 1.9.0-beta.4 — Menú nuevo y plataformas
 
 - Menú lateral nuevo en el modo Gaming, más claro y con submenús.
