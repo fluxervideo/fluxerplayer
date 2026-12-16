@@ -254,7 +254,7 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
                     SwitchPreferenceTile(
                       key: const ValueKey(BottomNavTab.libraries),
                       preference: UserPreferences.showLibrariesInToolbar,
-                      title: l10n.showLibrariesInToolbar,
+                      title: l10n.showLibrariesInButton, // FLUXER: Moonfin cambió el nombre del texto
                       subtitle: l10n.settingsShowLibrariesButtonInNavigation,
                       icon: Icons.video_library,
                       onChanged: _pushPersonalizationSync,
