@@ -2549,27 +2549,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     if (!dismissVisiblePrompts || !mounted) return;
 
-    final hadSkipPrompt = _skipSegment != null;
-    final hadNextUpPrompt = _showNextUp;
-    if (!hadSkipPrompt && !hadNextUpPrompt) return;
-
-    if (hadSkipPrompt) {
-      _resetSkipSegmentAutoHide();
-    }
-    setState(() {
-      if (hadSkipPrompt) {
-        _skipSegment = null;
-        _skipTo = null;
-      }
-      if (hadNextUpPrompt) {
+    if (_showNextUp) {
+      setState(() {
         _showNextUp = false;
         _nextUpItem = null;
-      }
-    });
-
-    if (hadNextUpPrompt) {
+      });
       _manager.suppressAutoNext = false;
     }
+    if (_skipSegment != null) _clearSkipSegment();
   }
 
   void _checkSegments(Duration position) {
@@ -2975,11 +2962,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   void _clearSkipSegment() {
+    final hadFocus = _tvSkipSegmentFocus.hasFocus;
     _resetSkipSegmentAutoHide();
     setState(() {
       _skipSegment = null;
       _skipTo = null;
     });
+    // Focus would be lost along with the button, so the controls take it.
+    if (hadFocus && _controlsVisible) _focusPreferredTvOverlayTarget();
   }
 
   void _resetSkipSegmentAutoHide() {
