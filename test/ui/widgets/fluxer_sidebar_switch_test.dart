@@ -15,6 +15,7 @@ import 'package:moonfin/data/models/aggregated_library.dart';
 import 'package:moonfin/data/repositories/user_views_repository.dart';
 import 'package:moonfin/data/services/media_server_client_factory.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_avatars_screen.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_rewards.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_rewards_screen.dart';
@@ -164,7 +165,11 @@ void main() {
     }, variant: TargetPlatformVariant.only(layout == InterfaceLayout.tv ? TargetPlatform.android : TargetPlatform.linux));
   }
 
-  for (final (layout, size) in [(InterfaceLayout.tv, const Size(960, 540)), (InterfaceLayout.phone, const Size(390, 844))]) {
+  for (final (layout, size) in [
+    (InterfaceLayout.tv, const Size(960, 540)),
+    (InterfaceLayout.phone, const Size(390, 844)),
+    (InterfaceLayout.desktop, const Size(1600, 900)),
+  ]) {
     testWidgets('logros y avatares: se ven, y cada uno se abre (${layout.name})', (tester) async {
       PlatformDetection.setInterfaceLayout(layout);
       tester.view.physicalSize = size;
@@ -195,7 +200,7 @@ void main() {
       }
 
       for (final avatars in [false, true]) {
-        final router = GoRouter(routes: [GoRoute(path: '/', builder: (_, _) => FluxerRewardsScreen(avatars: avatars))]);
+        final router = GoRouter(routes: [GoRoute(path: '/', builder: (_, _) => avatars ? const FluxerAvatarsScreen() : const FluxerRewardsScreen())]);
         await tester.pumpWidget(RepaintBoundary(
           key: boundary,
           child: MaterialApp.router(
@@ -211,33 +216,29 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         final name = avatars ? 'avatars' : 'achievements';
         await shot(name);
+        if (avatars) {
+          await _tryAvatars(tester, layout, shot);
+          continue;
+        }
         if (layout == InterfaceLayout.tv) {
           // Con el mando: el foco empieza en el primero.
-          if (avatars) await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
           await tester.pump(const Duration(milliseconds: 300));
           await shot('${name}_focus');
           await tester.sendKeyEvent(LogicalKeyboardKey.select);
         } else {
-          await tester.tap(find.text(avatars ? 'Cazador' : 'Primera película').first);
+          await tester.tap(find.text('Primera película').first);
         }
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pump(const Duration(milliseconds: 500));
-        expect(find.text(avatars ? 'Ve 3 películas de la saga' : 'Llevar el título «Novato»'), findsOneWidget);
-        if (!avatars) {
-          // La medalla se marca y se desmarca sin cerrar la ventana.
-          for (final icon in [Icons.check_box_rounded, Icons.check_box_outline_blank_rounded]) {
-            if (icon == Icons.check_box_rounded) await shot('${name}_open');
-            await tester.tap(find.text('Mostrar medalla junto a mi nombre'));
-            await tester.pump();
-            expect(find.byIcon(icon), findsOneWidget);
-          }
+        expect(find.text('Llevar el título «Novato»'), findsOneWidget);
+        // La medalla se marca y se desmarca sin cerrar la ventana.
+        for (final icon in [Icons.check_box_rounded, Icons.check_box_outline_blank_rounded]) {
+          if (icon == Icons.check_box_rounded) await shot('${name}_open');
+          await tester.tap(find.text('Mostrar medalla junto a mi nombre'));
+          await tester.pump();
+          expect(find.byIcon(icon), findsOneWidget);
         }
-        if (avatars) await shot('${name}_open');
-        if (layout == InterfaceLayout.tv && avatars) {
-          await tester.sendKeyEvent(LogicalKeyboardKey.select);
-        } else {
-          await tester.tap(find.text('Cerrar'));
-        }
+        await tester.tap(find.text('Cerrar'));
         await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
         expect(find.text('Cerrar'), findsNothing);
@@ -245,6 +246,71 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+}
+
+/// Moverse enseña cada uno, las pestañas filtran y solo se puede poner lo que tiene.
+Future<void> _tryAvatars(WidgetTester tester, InterfaceLayout layout, Future<void> Function(String) shot) async {
+  Future<void> press(LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Finder tile(int id) => find.byKey(ValueKey('avatar-$id'));
+  expect(find.text('3 de 24 conseguidos'), findsOneWidget);
+
+  if (layout == InterfaceLayout.tv) {
+    expect(find.text('Quitarme este avatar'), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(find.text('Ve 3 películas de la saga'), findsOneWidget);
+    expect(find.text('Usar como avatar'), findsNothing);
+    await shot('avatars_focus');
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(find.text('Te tocó en el regalo de bienvenida.'), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(find.text('Avatar secreto'), findsOneWidget);
+    await shot('avatars_secret');
+    // De la última columna al botón, y vuelta.
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(find.text('Robot 5'), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'FluxerAvatarWear');
+    await shot('avatars_button');
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(Focus.of(tester.element(find.descendant(of: tile(5), matching: find.byType(MouseRegion)).first)).hasFocus, isTrue);
+    for (var i = 0; i < 4; i++) {
+      await press(LogicalKeyboardKey.arrowDown);
+    }
+    await shot('avatars_down');
+    for (var i = 0; i < 5; i++) {
+      await press(LogicalKeyboardKey.arrowUp);
+    }
+    // Arriba del todo, las pestañas.
+    await press(LogicalKeyboardKey.select);
+    await shot('avatars_tab');
+    expect(tile(4), findsOneWidget);
+    expect(tile(5), findsNothing);
+  } else {
+    await tester.tap(tile(2));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Ve 3 películas de la saga'), findsOneWidget);
+    expect(find.text('Usar como avatar'), findsNothing);
+    await shot('avatars_open');
+    if (layout == InterfaceLayout.phone) {
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await tester.tap(find.text('Conseguidos'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tile(2), findsNothing);
+    expect(tile(3), findsOneWidget);
+    await tester.tap(tile(3));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Usar como avatar'), findsOneWidget);
+    await shot('avatars_owned');
   }
 }
 
@@ -263,9 +329,18 @@ final _rewards = <String, dynamic>{
       'name': 'Básicos',
       'description': 'Los de empezar',
       'avatars': [
-        {'id': 1, 'name': 'Luna', 'owned': true, 'image_url': ''},
+        {'id': 1, 'name': 'Luna', 'owned': true, 'source': 'rule', 'how': 'Ve una película', 'earned_at': '2026-12-14T10:00:00+00:00', 'image_url': ''},
         {'id': 2, 'name': 'Cazador', 'how': 'Ve 3 películas de la saga', 'owned': false, 'image_url': '', 'progress': {'current': 1, 'target': 3}},
-        {'id': 3, 'name': 'Robot', 'owned': true, 'new': true, 'image_url': ''},
+        {'id': 3, 'name': 'Robot', 'owned': true, 'new': true, 'source': 'gift', 'image_url': ''},
+        {'id': 4, 'secret': true, 'owned': false},
+        {'id': 5, 'name': 'Robot 5', 'owned': true, 'source': 'admin', 'image_url': ''},
+        {'id': 6, 'name': 'Robot 6', 'owned': false, 'image_url': ''},
+      ],
+    },
+    {
+      'name': 'Ciencia ficción',
+      'avatars': [
+        for (var i = 10; i < 28; i++) {'id': i, 'name': 'Astronauta $i', 'how': 'Ve 5 películas de ciencia ficción', 'owned': false, 'image_url': ''},
       ],
     },
   ],

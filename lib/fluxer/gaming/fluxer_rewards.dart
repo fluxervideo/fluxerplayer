@@ -50,6 +50,9 @@ class FluxerRewardAvatar extends FluxerRewardState {
       : id = (json['id'] as num).toInt(),
         name = (json['name'] ?? '').toString(),
         how = json['how'] as String?,
+        secret = json['secret'] == true,
+        source = json['source'] as String?,
+        earnedAt = DateTime.tryParse('${json['earned_at']}')?.toLocal(),
         imageUrl = (json['image_url'] ?? '').toString();
 
   final int id;
@@ -57,6 +60,13 @@ class FluxerRewardAvatar extends FluxerRewardState {
 
   /// Cómo se gana, ya escrito por el Hub. Null: no se gana viendo nada.
   final String? how;
+
+  /// Sin conseguir y secreto: no se sabe cuál es.
+  final bool secret;
+
+  /// Cómo lo consiguió: «rule» (viendo), «gift» (bienvenida) o «admin».
+  final String? source;
+  final DateTime? earnedAt;
   final String imageUrl;
 }
 

@@ -41,6 +41,8 @@ import 'settings/settings_panel.dart';
 import 'profile_carousel.dart';
 import 'focus/menu_action_row.dart';
 import 'focus/focus_theme.dart';
+import '../../fluxer/gaming/fluxer_avatars_screen.dart'; // FLUXER:
+import '../../fluxer/gaming/fluxer_gaming.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_hub_client.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
@@ -189,11 +191,24 @@ class _AccountDialogState extends State<_AccountDialog> {
     });
   }
 
+  // FLUXER: en el modo Gaming, «Elegir avatar» lleva a los del usuario.
+  void _openFluxerAvatars() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    if (router.state.uri.path == FluxerAvatarsScreen.route) return;
+    context.navigateTopLevel(FluxerAvatarsScreen.route);
+  }
+
   /// [chosen] skips the menu, for the TV's own Choose an avatar button.
   Future<void> _openPictureMenu(
     Offset position, {
     _PictureAction? chosen,
   }) async {
+    // FLUXER: sin nada más que ofrecer, directamente.
+    if (FluxerGaming.enabled && !_busy && !_pictureBusy && (chosen == _PictureAction.avatar || PlatformDetection.isTV || _pictureRules == null)) {
+      _openFluxerAvatars();
+      return;
+    }
     final service = _picture;
     final rules = _pictureRules;
     final account = _activeAccount;
@@ -207,11 +222,12 @@ class _AccountDialogState extends State<_AccountDialog> {
           anchor: PlatformDetection.useMobileUi ? null : position,
           builder: (_) => _PictureMenu(
             canUpload: !PlatformDetection.isTV,
-            canChooseAvatar: _avatarsOffered,
+            canChooseAvatar: _avatarsOffered || FluxerGaming.enabled, // FLUXER:
             canRemove: hasPicture && rules.removable,
           ),
         );
     if (action == null || !mounted || _busy || _pictureBusy) return;
+    if (action == _PictureAction.avatar && FluxerGaming.enabled) return _openFluxerAvatars(); // FLUXER:
 
     setState(() {
       _pictureError = null;
@@ -517,7 +533,7 @@ class _AccountDialogState extends State<_AccountDialog> {
         : account.user.siloHasPin
         ? ProfileBadge.pin
         : ProfileBadge.none,
-    canEditPicture: _isActive(account) && _pictureRules != null,
+    canEditPicture: _isActive(account) && (_pictureRules != null || FluxerGaming.enabled), // FLUXER:
     pictureBusy: _isActive(account) && _pictureSending,
   );
 
@@ -578,7 +594,7 @@ class _AccountDialogState extends State<_AccountDialog> {
 
     return [
       // A remote may have no menu key to open the carousel's picture menu.
-      if (PlatformDetection.isTV && _avatarsOffered)
+      if (PlatformDetection.isTV && (_avatarsOffered || FluxerGaming.enabled)) // FLUXER:
         action(
           l10n.avatarPickerTitle,
           () => _openPictureMenu(Offset.zero, chosen: _PictureAction.avatar),

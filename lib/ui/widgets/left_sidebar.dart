@@ -68,6 +68,7 @@ import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_gaming.dart'; // FLUXER:
+import '../../fluxer/gaming/fluxer_avatars_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/quiz/fluxer_quiz.dart'; // FLUXER:
 import '../../fluxer/gaming/quiz/fluxer_quiz_screen.dart'; // FLUXER:
@@ -2000,7 +2001,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         label: s.avatars,
         baseColor: nextColor(),
         showLabel: _showLabels,
-        onPressed: () => open(FluxerRewardsScreen.avatarsRoute),
+        onPressed: () => open(FluxerAvatarsScreen.route),
       ),
       if (FluxerQuiz.offered)
         _SidebarItem(

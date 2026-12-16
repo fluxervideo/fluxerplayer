@@ -1,5 +1,6 @@
 import '../../fluxer/favorites/fluxer_favorites_screen.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
+import '../../fluxer/gaming/fluxer_avatars_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/quiz/fluxer_quiz_screen.dart'; // FLUXER:
 import '../../fluxer/setup/fluxer_setup_screen.dart'; // FLUXER:
@@ -493,8 +494,8 @@ final appRouter = GoRouter(
       builder: (context, state) => const FluxerRewardsScreen(),
     ),
     GoRoute(
-      path: FluxerRewardsScreen.avatarsRoute,
-      builder: (context, state) => const FluxerRewardsScreen(avatars: true),
+      path: FluxerAvatarsScreen.route,
+      builder: (context, state) => const FluxerAvatarsScreen(),
     ),
     GoRoute(
       path: FluxerQuizScreen.route,
