@@ -20,6 +20,7 @@ class QuizTitle {
         name = '${j['Name'] ?? ''}'.trim(),
         // En Emby, las series solo traen la fecha de estreno.
         year = (j['ProductionYear'] as num?)?.toInt() ?? int.tryParse('${j['PremiereDate'] ?? ''}'.split('-').first),
+        minutes = ((j['RunTimeTicks'] as num?)?.toInt() ?? 0) ~/ 600000000,
         tmdb = _tmdb(j['ProviderIds']),
         genres = {for (final g in j['Genres'] as List? ?? const []) '$g'},
         poster = j['ImageTags'] is Map ? (j['ImageTags'] as Map)['Primary'] as String? : null,
@@ -27,6 +28,9 @@ class QuizTitle {
 
   final String id, name;
   final int? year;
+
+  /// Lo que dura; 0, no se sabe.
+  final int minutes;
   final String? tmdb, poster, backdrop;
 
   final Set<String> genres;
@@ -34,7 +38,10 @@ class QuizTitle {
   List<String> directors = const [], cast = const [];
 
   /// Los del reparto que tienen foto.
-  List<({String name, String id, String tag})> faces = const [];
+  List<({String name, String id, String tag, String? role})> faces = const [];
+
+  /// Los personajes del reparto, tenga foto o no quien los hace.
+  List<String> roles = const [];
   String overview = '';
 
   /// Un capítulo con imagen, en las series.
@@ -56,8 +63,20 @@ class QuizTitle {
     cast = of('Actor');
     faces = [
       for (final p in (people as List? ?? const []).whereType<Map>())
-        if (p case {'Type': 'Actor', 'Name': final String name, 'Id': final Object id, 'PrimaryImageTag': final String tag}) (name: name, id: '$id', tag: tag),
+        if (p case {'Type': 'Actor', 'Name': final String name, 'Id': final Object id, 'PrimaryImageTag': final String tag}) (name: name, id: '$id', tag: tag, role: _role(p['Role'])),
     ];
+    roles = [
+      for (final p in (people ?? const []).whereType<Map>())
+        if (p['Type'] == 'Actor') ?_role(p['Role']),
+    ];
+  }
+
+  /// El nombre del personaje, sin «(voz)» y similares. Null si no sirve para
+  /// preguntar: hace varios o de sí mismo.
+  static String? _role(Object? role) {
+    final text = '${role ?? ''}'.replaceAll(RegExp(r'\([^)]*\)'), '').trim();
+    if (text.length < 2 || text.length > 40 || text.contains(RegExp(r'[/,;]'))) return null;
+    return RegExp(r'^(self|himself|herself|él mismo|ella misma|narrador|narrator)\b', caseSensitive: false).hasMatch(text) ? null : text;
   }
 
   /// La sinopsis, recortada y sin decir el título.
@@ -97,7 +116,8 @@ class QuizMaker {
   /// Cada título sale una vez.
   List<QuizJson> make(int count, {int? difficulty}) {
     final out = <QuizJson>[];
-    final kinds = [...QuizKind.values]..shuffle(_random);
+    // Las de sí o no, el doble: hay muchas distintas.
+    final kinds = [...QuizKind.values, QuizKind.fact]..shuffle(_random);
     for (var i = 0; out.length < count && i < count * kinds.length; i++) {
       final level = difficulty ?? 1 + out.length * 3 ~/ count;
       final q = _question(kinds[i % kinds.length], level);
@@ -126,6 +146,10 @@ class QuizMaker {
             (t) => _named(t, movies, level, s.quizAskSynopsis, {'detail': t.synopsis}),
           ),
         QuizKind.mine => _mine(),
+        QuizKind.fact => _fact(level),
+        QuizKind.first => _pick(movies.where((t) => t.year != null && t.poster != null), (t) => _first(t, level)),
+        QuizKind.common => _pick(movies.where((t) => t.faces.length >= 2), (t) => _common(t, level)),
+        QuizKind.character => _pick(movies.where((t) => t.faces.isNotEmpty && t.roles.length >= _answers), _character),
         QuizKind.absent => _pick(movies.where((t) => t.faces.length >= 3), (t) => _absent(t, level)),
         QuizKind.year => _pick(movies.where((t) => t.year != null && t.poster != null), (t) => _year(t, level, s.quizAskYear)),
         QuizKind.started => _pick(shows.where((t) => t.year != null && t.poster != null), (t) => _year(t, level, s.quizAskStarted)),
@@ -182,6 +206,121 @@ class QuizMaker {
       _others(t, movies, level).expand((o) => (of(o).toList()..shuffle(_random)).take(1)).where((n) => !own.contains(_plain(n))),
       {'image_url': poster(t)},
     );
+  }
+
+  /// Dos películas con su cartel; [t] es la más antigua, y por bastante.
+  QuizJson? _first(QuizTitle t, int level) {
+    final gap = const [8, 4, 2][level - 1];
+    final later = _others(t, movies, level).where((o) => o.year != null && o.poster != null && o.year! >= t.year! + gap && _plain(o.name) != _plain(t.name)).firstOrNull;
+    if (later == null) return null;
+    final both = [t, later]..shuffle(_random);
+    return {
+      'text': s.quizAskFirst,
+      'answers': [for (final o in both) o.name],
+      'answer_images': [for (final o in both) poster(o)],
+      'right': both.indexOf(t),
+      'explanation': '${t.name} (${t.year}) · ${later.name} (${later.year})',
+    };
+  }
+
+  /// Sí o no. La mitad de las veces es que sí.
+  QuizJson? _fact(int level) {
+    final yes = _random.nextBool();
+    QuizJson ask(QuizTitle t, String text, {String? also, QuizTitle? other}) => {
+          'text': text,
+          'answers': [s.quizYes, s.quizNo],
+          'right': yes ? 0 : 1,
+          'explanation': [_about(t), ?also].join(' · '),
+          if (other == null) 'image_url': poster(t) else 'photos': [poster(t), poster(other)],
+        };
+    // Uno de los suyos o, si es que no, de una película parecida y que no salga en esta.
+    String? someone(QuizTitle t, Iterable<String> Function(QuizTitle) of) {
+      if (yes) return (of(t).toList()..shuffle(_random)).firstOrNull;
+      final own = {for (final n in [...t.directors, ...t.cast]) _plain(n)};
+      return _others(t, movies, level).expand((o) => (of(o).toList()..shuffle(_random)).take(1)).where((n) => !own.contains(_plain(n))).firstOrNull;
+    }
+
+    // Años redondos, y lejos del suyo: de un país a otro baila.
+    int? limit(QuizTitle t) {
+      final gap = const [7, 4, 2][level - 1];
+      final y = yes ? ((t.year! + gap) / 5).ceil() * 5 : (t.year! - gap) ~/ 5 * 5;
+      return y > DateTime.now().year ? null : y;
+    }
+
+    final films = movies.where((t) => t.poster != null);
+    final asks = <QuizJson? Function()>[
+      () => _pick(films.where((t) => t.directors.length == 1), (t) {
+            final who = someone(t, (o) => o.directors);
+            return who == null ? null : ask(t, s.quizFactDirected(who, t.name));
+          }),
+      () => _pick(films.where((t) => t.cast.length >= 3), (t) {
+            final who = someone(t, (o) => o.cast.take(3));
+            return who == null ? null : ask(t, s.quizFactAppears(who, t.name), also: yes ? null : s.quizNotIn(who));
+          }),
+      () => _pick(films.where((t) => t.faces.isNotEmpty), (t) {
+            final who = (t.faces.take(5).where((f) => f.role != null).toList()..shuffle(_random)).firstOrNull;
+            final role = who == null || yes ? who?.role : (_otherRoles(t, who.role!).toList()..shuffle(_random)).firstOrNull;
+            return role == null ? null : {...ask(t, s.quizFactPlays(who!.name, role, t.name)), 'explanation': s.quizPlays(who.name, who.role!, t.name)};
+          }),
+      () => _pick(films.where((t) => t.minutes > 60), (t) {
+            final gap = const [20, 12, 6][level - 1];
+            final limits = const [90, 120, 150, 180].where((l) => yes ? t.minutes >= l + gap : t.minutes <= l - gap).toList();
+            // La más cercana a lo que dura.
+            final l = yes ? limits.lastOrNull : limits.firstOrNull;
+            return l == null ? null : ask(t, s.quizFactLasts(t.name, l), also: s.quizLasts(t.minutes));
+          }),
+      () => _pick(films.where((t) => t.minutes > 60), (t) {
+            final gap = const [30, 20, 10][level - 1];
+            final o = _others(t, movies, level).where((o) => o.poster != null && o.minutes > 60 && (yes ? t.minutes >= o.minutes + gap : t.minutes <= o.minutes - gap)).firstOrNull;
+            return o == null
+                ? null
+                : {...ask(t, s.quizFactLonger(t.name, o.name), other: o), 'explanation': '${t.name}: ${s.quizLasts(t.minutes)} · ${o.name}: ${s.quizLasts(o.minutes)}'};
+          }),
+      () => _pick(films.where((t) => t.year != null), (t) {
+            final y = limit(t);
+            return y == null ? null : ask(t, s.quizFactBefore(t.name, y));
+          }),
+      () => _pick(shows.where((t) => t.year != null && t.poster != null), (t) {
+            final y = limit(t);
+            return y == null ? null : ask(t, s.quizFactStarted(t.name, y));
+          }),
+    ]..shuffle(_random);
+    for (final a in asks) {
+      if (a() case final q?) return q;
+    }
+    return null;
+  }
+
+  /// Los demás personajes de [t]. «Cooper» y «Murph Cooper» a la vez confunden.
+  Iterable<String> _otherRoles(QuizTitle t, String role) {
+    final right = _plain(role);
+    return t.roles.where((r) => !_plain(r).contains(right) && !right.contains(_plain(r))).take(8);
+  }
+
+  /// Dos actores que salen en [t]. En las otras, como mucho sale uno.
+  QuizJson? _common(QuizTitle t, int level) {
+    final two = (t.faces.take(4).toList()..shuffle(_random)).take(2).toList();
+    final names = {for (final f in two) _plain(f.name)};
+    if (names.length < 2) return null;
+    int shared(QuizTitle o) => {for (final n in o.cast) _plain(n)}.intersection(names).length;
+    final others = _others(t, movies, level).where((o) => shared(o) < 2 && _plain(o.name) != _plain(t.name)).toList();
+    final q = _build(
+      t,
+      s.quizAskCommon,
+      t.name,
+      [...others.where((o) => shared(o) == 1), ...others.where((o) => shared(o) == 0)].map((o) => o.name),
+      {'photos': [for (final f in two) face(f.id, f.tag)]},
+    );
+    return q == null ? null : {...q, 'explanation': s.quizBothIn(two[0].name, two[1].name, t.name)};
+  }
+
+  /// El personaje de uno de los principales; las otras, de la misma película.
+  QuizJson? _character(QuizTitle t) {
+    final who = (t.faces.take(5).where((f) => f.role != null).toList()..shuffle(_random)).firstOrNull;
+    if (who == null) return null;
+    final wrong = _otherRoles(t, who.role!).toList()..shuffle(_random);
+    final q = _build(t, s.quizAskCharacter(t.name), who.role!, wrong, {'photos': [face(who.id, who.tag)]});
+    return q == null ? null : {...q, 'explanation': s.quizPlays(who.name, who.role!, t.name)};
   }
 
   /// Tres que salen y uno que no, con su foto.
@@ -246,13 +385,15 @@ class QuizMaker {
       'text': text,
       'answers': answers,
       'right': answers.indexOf(right),
-      'explanation': [
-        t.year == null ? t.name : '${t.name} (${t.year})',
-        if (t.directors.isNotEmpty) s.quizDirectedBy(t.directors.take(2).join(', ')),
-      ].join(' · '),
+      'explanation': _about(t),
       ...extra,
     };
   }
+
+  String _about(QuizTitle t) => [
+        t.year == null ? t.name : '${t.name} (${t.year})',
+        if (t.directors.isNotEmpty) s.quizDirectedBy(t.directors.take(2).join(', ')),
+      ].join(' · ');
 }
 
 /// Las preguntas de la app en una partida, con la cuenta como la lleva el Hub.
@@ -324,7 +465,7 @@ class FluxerLibraryQuiz extends QuizSource {
         shows: shows,
         watched: watched,
         episode: (t) => images.getPrimaryImageUrl(t.episode!.id, maxWidth: 960, tag: t.episode!.tag),
-        face: (id, tag) => images.getPrimaryImageUrl(id, maxHeight: 200, tag: tag),
+        face: (id, tag) => images.getPrimaryImageUrl(id, maxHeight: 480, tag: tag),
         poster: (t) => images.getPrimaryImageUrl(t.id, maxHeight: 720, tag: t.poster),
         backdrop: (t) => images.getBackdropImageUrl(t.id, maxWidth: 960, tag: t.backdrop),
         // Unas de más, por si alguna sintonía o imagen no carga.
@@ -378,6 +519,17 @@ class FluxerLibraryQuiz extends QuizSource {
 
   bool get _finished => _answered >= _questions.length;
 
+  /// Se queda con [count], repartidas: van de fácil a difícil.
+  void keep(int count) {
+    final all = [..._questions];
+    if (count >= all.length) return;
+    final chosen = {for (var i = 0; i < count; i++) i * all.length ~/ count};
+    _questions.clear();
+    for (final (i, q) in all.indexed) {
+      (chosen.contains(i) ? _questions : _spare).add(q);
+    }
+  }
+
   @override
   QuizGame get game => QuizGame({
         'mode': 'library', 'total': _questions.length, 'answered': _answered, 'correct': _correct, 'score': _score,
@@ -416,6 +568,8 @@ class FluxerLibraryQuiz extends QuizSource {
     if (right) {
       final speed = 1 - (took.inMilliseconds / (_seconds * 1000)).clamp(0, 1);
       points = ((100 + 100 * speed) * const [1, 1.25, 1.5][question.difficulty - 1]).round() + min(100, 10 * (_streak - 1));
+      // Entre dos se acierta con más facilidad.
+      if (question.duel) points = (points / 2).round();
       _correct++;
     }
     _best = max(_best, _streak);
@@ -439,17 +593,20 @@ class FluxerMixedQuiz extends QuizSource {
     _hubGame = _hub.game;
   }
 
-  /// Cuántas de la app se añaden a las [count] del Hub.
-  static int extra(int count) => (count / 2).round();
-
-  /// Si con las fichas del servidor no se puede, solo las del Hub.
-  static Future<QuizSource> start(MediaServerClient client, FluxerStrings s, {required int count, int? difficulty}) async {
-    final library = FluxerLibraryQuiz.start(client, s, count: extra(count), difficulty: difficulty)
+  /// De las [count], entre el 20 % y el 80 % son del Hub, al azar. Si con las
+  /// fichas del servidor no se puede, todas.
+  static Future<QuizSource> start(MediaServerClient client, FluxerStrings s, {required int count, int? difficulty, Random? random}) async {
+    final own = await FluxerLibraryQuiz.start(client, s, count: count, difficulty: difficulty)
         .timeout(const Duration(seconds: 15))
         .then<FluxerLibraryQuiz?>((q) => q, onError: (_) => null);
-    final hub = QuizHubSource(await FluxerQuiz.startFree(difficulty: difficulty));
-    final own = await library;
-    return own == null ? hub : FluxerMixedQuiz(hub, own);
+    if (own == null) return QuizHubSource(await FluxerQuiz.startFree(difficulty: difficulty));
+    final least = (count * 0.2).ceil(), most = (count * 0.8).floor();
+    final share = least + (random ?? Random()).nextInt(max(1, most - least + 1));
+    final hub = QuizHubSource(await FluxerQuiz.startFree(difficulty: difficulty, questions: max(share, count - own.game.total)));
+    // Si el Hub da más de las pedidas, que siga habiendo un 20 % de las otras.
+    final given = hub.game.total;
+    own.keep(max(count - given, (given / 4).ceil()));
+    return FluxerMixedQuiz(hub, own);
   }
 
   final QuizSource _hub;

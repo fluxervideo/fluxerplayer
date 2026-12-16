@@ -38,7 +38,7 @@ class QuizGame {
 }
 
 /// Las preguntas que hace la app con las fichas del servidor.
-enum QuizKind { theme, image, pixels, tiles, episode, synopsis, year, started, director, cast, absent, mine }
+enum QuizKind { theme, image, pixels, tiles, episode, synopsis, year, started, director, cast, absent, first, common, character, fact, mine }
 
 class QuizQuestion {
   QuizQuestion(QuizJson j)
@@ -46,6 +46,7 @@ class QuizQuestion {
         kind = QuizKind.values.asNameMap()[j['kind']],
         sound = j['sound'] as String?,
         detail = j['detail'] as String?,
+        photos = [for (final i in j['photos'] as List? ?? const []) '$i'],
         answerImages = [for (final i in j['answer_images'] as List? ?? const []) i as String?],
         number = _int(j['number']),
         total = _int(j['total']),
@@ -71,6 +72,9 @@ class QuizQuestion {
   /// Debajo de la pregunta: la sinopsis.
   final String? detail;
 
+  /// Los actores por los que se pregunta.
+  final List<String> photos;
+
   /// La foto de cada respuesta, si las hay.
   final List<String?> answerImages;
 
@@ -79,6 +83,9 @@ class QuizQuestion {
   final String text;
   final String? imageUrl, category;
   final List<String> answers;
+
+  /// Solo dos respuestas, a izquierda y derecha: vale la mitad.
+  bool get duel => answers.length == 2;
   final Duration limit, left;
 }
 
@@ -268,7 +275,8 @@ abstract final class FluxerQuiz {
 
   static Future<QuizGame> startDaily() => _start({'mode': 'daily'});
 
-  static Future<QuizGame> startFree({int? category, int? difficulty}) => _start({'mode': 'free', 'category_id': category, 'difficulty': difficulty});
+  static Future<QuizGame> startFree({int? category, int? difficulty, int? questions}) =>
+      _start({'mode': 'free', 'category_id': category, 'difficulty': difficulty, 'questions': ?questions});
 
   static Future<QuizGame> _start(QuizJson body) async => QuizGame(_map((await send('POST', '/games', body))['game']));
 

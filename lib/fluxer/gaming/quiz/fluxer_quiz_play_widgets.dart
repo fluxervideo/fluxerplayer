@@ -152,7 +152,10 @@ class QuizProgress extends StatelessWidget {
 
 /// La cruceta del centro; [marked] es la dirección encendida.
 class QuizDpad extends StatelessWidget {
-  const QuizDpad({super.key, this.marked, required this.size});
+  const QuizDpad({super.key, this.marked, required this.size, this.sides = false});
+
+  /// Solo izquierda y derecha, que entonces son la 0 y la 1.
+  final bool sides;
 
   final int? marked;
   final double size;
@@ -177,7 +180,7 @@ class QuizDpad extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            for (final (i, (at, icon)) in arrows.indexed)
+            for (final (i, (at, icon)) in (sides ? arrows.sublist(1, 3) : arrows).indexed)
               Align(
                 alignment: at,
                 child: Icon(icon, size: size * 0.38, color: marked == i ? AppColorScheme.accent : on.withValues(alpha: 0.85)),
@@ -197,6 +200,10 @@ IconData? quizKindIcon(QuizKind? kind) => switch (kind) {
       QuizKind.pixels || QuizKind.tiles => Icons.image_search_rounded,
       QuizKind.episode => Icons.live_tv_rounded,
       QuizKind.synopsis => Icons.menu_book_rounded,
+      QuizKind.first => Icons.calendar_month_rounded,
+      QuizKind.common => Icons.people_alt_outlined,
+      QuizKind.character => Icons.theater_comedy_outlined,
+      QuizKind.fact => Icons.rule_rounded,
       QuizKind.mine => Icons.history_rounded,
       QuizKind.absent => Icons.person_off_outlined,
       QuizKind.year || QuizKind.started => Icons.calendar_month_rounded,

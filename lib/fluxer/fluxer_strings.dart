@@ -97,13 +97,10 @@ class FluxerStrings {
   String get quizPlay => _t('Jugar', 'Play');
   String get quizResume => _t('Seguir', 'Resume');
   String get quizFree => _t('Partida libre', 'Free play');
-  /// [more], las que hace la app con las fichas del servidor.
-  String quizFreeHint(int n, int more) => more == 0
-      ? _t('$n preguntas. No cuenta para la clasificación.', '$n questions. It does not count for the ranking.')
-      : _t(
-          '$n preguntas y $more más con carteles, sintonías y escenas. No cuenta para la clasificación.',
-          '$n questions and $more more with posters, themes and scenes. It does not count for the ranking.',
-        );
+  /// [mixed]: con las que hace la app con las fichas del servidor.
+  String quizFreeHint(int n, {required bool mixed}) => mixed
+      ? _t('$n preguntas, también con carteles, sintonías y escenas. No cuenta para la clasificación.', '$n questions, also with posters, themes and scenes. It does not count for the ranking.')
+      : _t('$n preguntas. No cuenta para la clasificación.', '$n questions. It does not count for the ranking.');
   String get quizAskTheme => _t('¿De qué serie es esta sintonía?', 'Which show is this theme from?');
   String get quizAskImage => _t('¿De qué película es esta imagen?', 'Which movie is this image from?');
   String get quizAskCover => _t('¿Qué película es?', 'Which movie is this?');
@@ -114,6 +111,27 @@ class FluxerStrings {
   String get quizAskStarted => _t('¿En qué año comenzó esta serie?', 'What year did this show start?');
   String get quizAskDirector => _t('¿Quién dirige esta película?', 'Who directed this movie?');
   String get quizAskCast => _t('¿Quién actúa en esta película?', 'Who acts in this movie?');
+  String get quizHalfPoints => _t('· Mitad de puntos', '· Half points');
+  String get quizAskFirst => _t('¿Cuál se estrenó antes?', 'Which one was released first?');
+  String get quizAskCommon => _t('¿En qué película salen estos dos actores?', 'Which movie are these two actors in?');
+  String quizBothIn(String a, String b, String title) => _t('$a y $b, en $title.', '$a and $b, in $title.');
+  String quizAskCharacter(String title) => _t('En la película «$title», ¿cómo se llama el personaje que interpreta este actor?', 'In the movie "$title", what is the name of the character this actor plays?');
+  String quizPlays(String actor, String role, String title) => _t('$actor es $role en $title.', '$actor is $role in $title.');
+  String get quizYes => _t('Sí', 'Yes');
+  String get quizNo => _t('No', 'No');
+  String quizFactDirected(String who, String title) => _t('¿$who dirigió «$title»?', 'Did $who direct "$title"?');
+  String quizFactAppears(String who, String title) => _t('¿$who aparece en «$title»?', 'Is $who in "$title"?');
+  String quizNotIn(String who) => _t('$who no sale', '$who is not in it');
+  String quizFactPlays(String who, String role, String title) => _t('En «$title», ¿el personaje de $who se llama $role?', 'In "$title", is $who\'s character called $role?');
+  String quizFactLasts(String title, int minutes) => switch (minutes) {
+        90 => _t('¿«$title» dura más de una hora y media?', 'Is "$title" longer than an hour and a half?'),
+        150 => _t('¿«$title» dura más de dos horas y media?', 'Is "$title" longer than two and a half hours?'),
+        _ => _t('¿«$title» dura más de ${minutes ~/ 60} horas?', 'Is "$title" longer than ${minutes ~/ 60} hours?'),
+      };
+  String quizLasts(int minutes) => '${minutes ~/ 60} h ${minutes % 60} min';
+  String quizFactLonger(String a, String b) => _t('¿«$a» dura más que «$b»?', 'Is "$a" longer than "$b"?');
+  String quizFactBefore(String title, int year) => _t('¿«$title» se estrenó antes del año $year?', 'Was "$title" released before $year?');
+  String quizFactStarted(String title, int year) => _t('¿La serie «$title» empezó antes del año $year?', 'Did the show "$title" start before $year?');
   String get quizAskMine => _t('¿Qué serie has visto más horas?', 'Which show have you watched the most?');
   String quizMineHours(String name, int hours) => _t('Llevas unas $hours horas de $name.', 'You have watched about $hours hours of $name.');
   String quizDirectedBy(String name) => _t('Dirección: $name', 'Directed by $name');

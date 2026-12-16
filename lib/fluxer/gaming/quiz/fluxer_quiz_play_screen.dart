@@ -60,11 +60,11 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     if (q.kind == null || !mounted) return true;
     if (q.sound case final id?) return _playing = await _themes.playForQuiz(id);
     var ok = true;
-    for (final url in q.answerImages.nonNulls) {
-      // Sin la foto queda el nombre.
-      unawaited(precacheImage(CachedNetworkImageProvider(url), context, onError: (_, _) {}));
-    }
-    if (q.imageUrl case final url?) {
+    // Sin la foto queda el nombre; en las de dos se ven tan grandes que se espera.
+    final photos = [for (final url in q.answerImages.nonNulls) precacheImage(CachedNetworkImageProvider(url), context, onError: (_, _) {})];
+    if (q.duel) await Future.wait(photos).timeout(const Duration(seconds: 6), onTimeout: () => const []);
+    for (final url in [?q.imageUrl, ...q.photos]) {
+      if (!mounted) return true;
       await precacheImage(CachedNetworkImageProvider(url), context, onError: (_, _) => ok = false).timeout(const Duration(seconds: 6), onTimeout: () => ok = false);
     }
     return ok;
@@ -99,8 +99,14 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     }
   }
 
+  /// La respuesta de cada dirección; -1, ninguna.
+  int? _choiceOf(LogicalKeyboardKey key) {
+    final at = _crossOf(key);
+    return at != null && (_session.question?.duel ?? false) ? const [-1, 0, 1, -1][at] : at;
+  }
+
   /// En la cruz: arriba, izquierda, derecha y abajo.
-  static int? _choiceOf(LogicalKeyboardKey key) => key.isUpKey
+  static int? _crossOf(LogicalKeyboardKey key) => key.isUpKey
       ? 0
       : key.isLeftKey
           ? 1
@@ -125,6 +131,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
       return KeyEventResult.handled;
     }
     if (choice != null) {
+      if (choice < 0) return KeyEventResult.handled;
       if (asking && event is KeyDownEvent) {
         _held = event.logicalKey;
         _session.mark(choice);
@@ -267,7 +274,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
 
   static final _noFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
 
-  Widget _image(double width, double height) => Container(
+  Widget _image(double width, double height, {String? url}) => Container(
         width: width,
         height: height,
         decoration: quizGlow(),
@@ -277,6 +284,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         ),
         clipBehavior: Clip.antiAlias,
         child: switch (_session.question!) {
+          _ when url != null => OfflineAwareImage(imageUrl: url, fit: BoxFit.cover),
           // Al contestar, entera.
           QuizQuestion(kind: final kind && (QuizKind.pixels || QuizKind.tiles), :final imageUrl?, :final id) when _session.result == null =>
             QuizHiddenCover(image: CachedNetworkImageProvider(imageUrl), left: _session.left, pixels: kind == QuizKind.pixels, seed: id),
@@ -289,6 +297,15 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     final q = _session.question!;
     if (q.sound != null) {
       return QuizSound(width: phone ? double.infinity : 230, height: phone ? 130 : 230, playing: _session.phase != QuizPhase.loading);
+    }
+    if (q.photos.isNotEmpty) {
+      final one = q.photos.length == 1;
+      final (w, h) = phone ? (130.0, 190.0) : one ? (214.0, 320.0) : (160.0, 240.0);
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [for (final url in q.photos) _image(w, h, url: url)],
+      );
     }
     if (q.imageUrl == null) return null;
     // La de una película, apaisada; los pósteres, de pie.
@@ -326,6 +343,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
                         QuizLevel(q.difficulty),
                         Text(s.quizDifficulty(q.difficulty), style: quizText(13, alpha: 0.7)),
                       ],
+                      if (q.duel) Text(s.quizHalfPoints, style: quizText(13, alpha: 0.7)),
                     ],
                   ),
                   Text(q.text, textAlign: TextAlign.center, style: quizText(long ? size * 0.8 : size, bold: true)),
@@ -341,6 +359,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
 
   Widget _answer(int i, {bool compact = false}) {
     final answers = _session.question!.answers;
+    final duel = _session.question!.duel;
     if (i >= answers.length) return const SizedBox.shrink();
     final result = _session.result;
     final marked = result == null && (_session.picked ?? _session.marked) == i;
@@ -357,7 +376,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     final arrow = compact
         ? null
         : RotatedBox(
-            quarterTurns: const [0, 3, 1, 2][i],
+            quarterTurns: const [0, 3, 1, 2][duel ? i + 1 : i],
             child: CustomPaint(size: const Size(16, 10), painter: _ArrowPainter(strong ? text : accent)),
           );
     final photo = _session.question!.answerImages.elementAtOrNull(i);
@@ -368,13 +387,32 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         color: text,
-        fontSize: answers[i].length > 60 ? 14 : 18,
+        fontSize: answers[i].length > 60 ? 14 : duel && photo == null ? 26 : 18,
         height: 1.15,
         fontWeight: FontWeight.w700,
       ),
     );
     final label = photo == null
         ? name
+        : duel
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              ClipRRect(
+                borderRadius: AppRadius.circular(10),
+                child: OfflineAwareImage(
+                  imageUrl: photo,
+                  width: compact ? 124 : 150,
+                  height: compact ? 186 : 225,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, _, _) => Icon(Icons.movie_outlined, size: 48, color: text),
+                ),
+              ),
+              // Las dos igual de altas, ocupe lo que ocupe el título.
+              SizedBox(height: 44, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: compact ? 130 : 260), child: name)))),
+            ],
+          )
         : Row(
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: 12,
@@ -399,7 +437,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         opacity: result != null && color == null ? 0.5 : 1,
         child: Container(
           key: ValueKey('quiz-answer-$i'),
-          constraints: BoxConstraints(minHeight: compact ? 56 : 62),
+          constraints: BoxConstraints(minHeight: compact ? 56 : duel ? 96 : 62),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
           decoration: quizGlow(
@@ -409,7 +447,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
             width: strong ? 3 : 2,
           ),
           // La flecha, del lado de su dirección.
-          child: switch (i) {
+          child: switch (duel ? i + 1 : i) {
             _ when arrow == null => label,
             0 => Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [arrow, label]),
             3 => Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [label, arrow]),
@@ -431,7 +469,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         mainAxisSize: MainAxisSize.min,
         spacing: 14,
         children: [
-          const QuizDpad(size: 38),
+          QuizDpad(size: 38, sides: _session.question!.duel),
           Text.rich(
             TextSpan(
               style: quizText(16, bold: true),
@@ -503,6 +541,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   Widget _crossQuestion(FluxerStrings s) => LayoutBuilder(
         builder: (context, box) {
           final k = (box.maxHeight / 500).clamp(1.0, 1.5);
+          final duel = _session.question!.duel;
           final media = _media(phone: false);
           final image = media != null;
           final side = image ? 12.0 : 24.0;
@@ -512,18 +551,16 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
             children: [
               _question(s, image ? 20 : 22),
               const SizedBox(height: 14),
-              slim(0),
-              const SizedBox(height: 6),
+              if (!duel) ...[slim(0), const SizedBox(height: 6)],
               Row(
                 spacing: side / 2,
                 children: [
-                  Expanded(child: _answer(1)),
-                  QuizDpad(size: 72, marked: _session.picked ?? _session.marked),
-                  Expanded(child: _answer(2)),
+                  Expanded(child: _answer(duel ? 0 : 1)),
+                  QuizDpad(size: 72, marked: _session.picked ?? _session.marked, sides: duel),
+                  Expanded(child: _answer(duel ? 1 : 2)),
                 ],
               ),
-              const SizedBox(height: 6),
-              slim(3),
+              if (!duel) ...[const SizedBox(height: 6), slim(3)],
             ],
           );
           return Column(
@@ -580,7 +617,10 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
                   children: [
                     ?_media(phone: true),
                     _question(s, 19),
-                    for (var i = 0; i < _session.question!.answers.length; i++) _answer(i, compact: true),
+                    if (_session.question!.duel)
+                      Row(spacing: 12, children: [for (var i = 0; i < 2; i++) Expanded(child: _answer(i, compact: true))])
+                    else
+                      for (var i = 0; i < _session.question!.answers.length; i++) _answer(i, compact: true),
                   ],
                 ),
               ),

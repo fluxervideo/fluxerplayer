@@ -240,7 +240,7 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(s.quizFree, style: quizText(22 * k, bold: true)),
-            Text(s.quizFreeHint(home.freeQuestions, _category == null ? FluxerMixedQuiz.extra(home.freeQuestions) : 0), style: quizText(math.max(13, 15 * k), alpha: 0.65)),
+            Text(s.quizFreeHint(home.freeQuestions, mixed: _category == null), style: quizText(math.max(13, 15 * k), alpha: 0.65)),
           ],
         ),
         options(s.quizCategory, [
