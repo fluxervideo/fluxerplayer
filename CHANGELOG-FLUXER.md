@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0-beta.1 — Modo Gaming y asistente inicial
+
+- Modo Gaming, opcional: gana logros y avatares con lo que ves, y ponte un avatar, un título y tus trofeos junto a tu nombre.
+- Asistente nuevo al abrir la app: modo, tema, destacados, efectos, salvapantallas y actualizaciones. Se puede repetir en Ajustes → FluxerPlayer.
+- Los banners de Fluxer se pueden quitar en Ajustes → FluxerPlayer.
+- Mejoras de Moonfin.
+
 ## 1.8.0 — Barra lateral, fichas y temas
 
 - Barra lateral más sencilla y clara, con tu nombre y tu grupo arriba.
