@@ -20,6 +20,7 @@ import '../../ui/screens/setup/setup_wizard_previews.dart';
 import '../../ui/widgets/navigation_layout.dart';
 import '../../ui/widgets/seasonal/seasonal_effects.dart';
 import '../../util/app_distribution.dart';
+import '../../util/device_performance.dart';
 import '../../util/platform_detection.dart';
 import '../ads/fluxer_banners.dart';
 import '../fluxer_locks.dart';
@@ -90,7 +91,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   bool _busy = false;
 
   late bool _gaming = _prefs.get(FluxerGaming.preference);
-  late NavbarPosition _navbar = NavigationLayout.sanitizeNavbarPosition(FluxerGaming.classicNavbar);
+  late NavbarPosition _navbar = FluxerGaming.classicNavbar;
   late String _mediaBar = UserPreferences.normalizeMediaBarMode(_prefs.get(UserPreferences.mediaBarMode));
   late String _effect = UserPreferences.normalizeSeasonalSurprise(_prefs.get(UserPreferences.seasonalSurprise));
   late _Saver? _saver = _currentSaver();
@@ -332,7 +333,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           autofocus: _gaming == gaming,
           onTap: () => gaming ? _pick(() => _gaming = true) : setState(() => _gaming = false),
         );
-    final positions = !_gaming && !fluxerIsLocked(UserPreferences.navbarPosition.key) || (!_gaming && FluxerGaming.locksNavbar);
+    final positions = !_gaming && !FluxerGaming.classic(() => fluxerIsLocked(UserPreferences.navbarPosition.key));
     final names = {NavbarPosition.left: s.menuLeft, NavbarPosition.top: s.menuTop, NavbarPosition.bottom: s.menuBottom};
     const icons = {
       NavbarPosition.left: Icons.view_sidebar_outlined,

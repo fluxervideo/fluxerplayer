@@ -788,7 +788,7 @@ class UserPreferences extends ChangeNotifier {
     'pref_screensaver_fluxer_video', // FLUXER: vídeos del salvapantallas
     'pref_screensaver_fluxer_style', // FLUXER: salvapantallas elegido
     'fluxer_poster_band', // FLUXER: banda de tipo y calidad
-    'fluxer_achievements_enabled', // FLUXER: logros
+    'fluxer_gaming_mode', // FLUXER: modo Gaming
     'pref_home_rows_fullscreen',
     'pref_show_seerr_button',
     'pref_show_seerr_availability_badges',

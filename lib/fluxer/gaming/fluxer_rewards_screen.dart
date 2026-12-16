@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart';
@@ -11,9 +12,9 @@ import '../../auth/repositories/session_repository.dart';
 import '../../auth/repositories/user_repository.dart';
 import '../../auth/store/authentication_store.dart';
 import '../../data/services/profile_picture_service.dart';
-import '../../ui/widgets/focus/context_menu_sheet.dart';
 import '../../ui/widgets/navigation_layout.dart';
 import '../../ui/widgets/offline_aware_image.dart';
+import '../../ui/widgets/overlay_sheet.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_hub_client.dart';

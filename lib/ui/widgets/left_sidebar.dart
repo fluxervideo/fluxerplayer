@@ -69,6 +69,7 @@ import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_gaming.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
+import '../../fluxer/setup/fluxer_own_settings_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_switch.dart'; // FLUXER:
@@ -2006,7 +2007,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         showLabel: _showLabels,
         onPressed: () async {
           _onNavigate();
-          await SettingsPanel.open(context, SettingsSidePanel(initialCategory: s.gamingMode));
+          await SettingsPanel.open(context, const SettingsSidePanel(initialCategory: FluxerOwnSettingsScreen.title));
           if (!mounted) return;
           _settingsFocusNode.requestFocus();
         },

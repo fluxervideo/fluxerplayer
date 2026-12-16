@@ -1,19 +1,15 @@
-// FluxerPlayer: elegir tema, una vez, al llegar al inicio (también a quien ya
-// usaba la app). Primero una pregunta (elegir u omitir); luego cada tema se ve
-// en su tarjeta y, al marcarlo, en toda la pantalla. Salir sin elegir no
-// cambia nada.
+// FluxerPlayer: elegir tema, desde Ajustes o como un paso del asistente del
+// principio. Cada tema se ve en su tarjeta y, al marcarlo, en toda la
+// pantalla. Salir sin elegir no cambia nada.
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../preference/user_preferences.dart';
-import '../../preview/preview_mode.dart';
 import '../../ui/navigation/destinations.dart';
 import '../../ui/screens/setup/setup_wizard_gate.dart';
 import '../../ui/screens/settings/theme_pick.dart';
@@ -27,27 +23,10 @@ import 'fluxer_saved_themes.dart';
 
 const String fluxerThemePickerPath = '/fluxer-theme';
 
-/// Versión de la pantalla: al añadirle algo se sube y vuelve a salir a todos,
-/// una vez. 1: temas. 2: «Personalizar más» (preguntas del asistente).
-/// 3: pregunta al empezar y temas guardados.
-const _pickerVersion = 3;
-final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
-
 final GoRoute fluxerThemePickerRoute = GoRoute(
   path: fluxerThemePickerPath,
-  builder: (context, state) => FluxerThemePickerScreen(intro: state.uri.queryParameters['intro'] == '1'),
+  builder: (context, state) => const FluxerThemePickerScreen(),
 );
-
-/// Al ir al inicio por primera vez, la pantalla de elegir tema.
-String? fluxerThemePickerRedirect(String path) {
-  if (path != Destinations.home || PreviewMode.active) return null;
-  try {
-    if (GetIt.instance<UserPreferences>().get(_shownPref) >= _pickerVersion) return null;
-  } catch (_) {
-    return null;
-  }
-  return '$fluxerThemePickerPath?intro=1';
-}
 
 /// El nombre de un tema como sale en Ajustes.
 String fluxerThemeName(AppLocalizations l10n, ThemeSpec spec) => switch (spec.id) {
@@ -59,10 +38,12 @@ String fluxerThemeName(AppLocalizations l10n, ThemeSpec spec) => switch (spec.id
     };
 
 class FluxerThemePickerScreen extends StatefulWidget {
-  const FluxerThemePickerScreen({super.key, this.intro = false});
+  const FluxerThemePickerScreen({super.key, this.onDone, this.onBack});
 
-  /// Abierta sola al llegar al inicio: antes, la pregunta.
-  final bool intro;
+  /// En el asistente: seguir (con el tema ya puesto, si se ha elegido) y
+  /// volver al paso anterior. Sin ellos, al salir se va al inicio.
+  final VoidCallback? onDone;
+  final VoidCallback? onBack;
 
   @override
   State<FluxerThemePickerScreen> createState() => _FluxerThemePickerScreenState();
@@ -86,16 +67,6 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   List<_Choice> _saved = const [];
   AppThemeController? _controller;
   bool _busy = false;
-  late bool _intro = widget.intro;
-
-  Future<void> _leaveIntro({required bool skip}) async {
-    if (skip) {
-      await _finish(apply: false);
-    } else {
-      setState(() => _intro = false);
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -154,12 +125,21 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     }
   }
 
+  void _back() {
+    final back = widget.onBack;
+    if (back == null) {
+      unawaited(_finish(apply: false));
+    } else if (!_busy) {
+      _controller?.endPreview();
+      back();
+    }
+  }
+
   /// Con [customize], después del tema van las preguntas del asistente de
   /// Moonfin (barra, filas, ficha), partiendo de lo que trae el tema.
   Future<void> _finish({required bool apply, bool customize = false}) async {
     if (_busy) return;
     setState(() => _busy = true);
-    await GetIt.instance<UserPreferences>().set(_shownPref, _pickerVersion);
     _controller?.endPreview();
     final saved = _choices.where((c) => c.key == _selected).firstOrNull?.saved;
     if (apply && saved != null && mounted) {
@@ -168,35 +148,16 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
       await pickTheme(context, _selected);
     }
     if (!mounted) return;
+    if (widget.onDone case final done?) {
+      done();
+      return;
+    }
     if (customize && GetIt.instance.isRegistered<SetupWizardGate>()) {
       GetIt.instance<SetupWizardGate>().beginRerun();
       context.go(Destinations.setup);
       return;
     }
     context.go(Destinations.home);
-  }
-
-  /// Como el asistente de Moonfin: en el móvil, los secundarios en fila y el
-  /// principal debajo a todo el ancho; en TV y ordenador, todo a la derecha.
-  Widget _buttonRow({required List<Widget> secondary, required Widget primary}) {
-    if (PlatformDetection.useMobileUi) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            spacing: 12,
-            children: [for (final b in secondary) Expanded(child: b)],
-          ),
-          const SizedBox(height: 12),
-          primary,
-        ],
-      );
-    }
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      spacing: 16,
-      children: [...secondary, primary],
-    );
   }
 
   @override
@@ -209,65 +170,10 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final pad = PlatformDetection.isTV ? 48.0 : 20.0;
 
-    if (_intro) {
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) unawaited(_finish(apply: false));
-        },
-        child: Scaffold(
-          backgroundColor: AppColorScheme.background,
-          body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(pad),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.palette_outlined, size: 56, color: AppColorScheme.accent),
-                      const SizedBox(height: 16),
-                      Text(
-                        s.themeIntroTitle,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColorScheme.onBackground, fontSize: wide ? 28 : 22, fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        s.themeIntroSubtitle,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.75), fontSize: 15),
-                      ),
-                      const SizedBox(height: 24),
-                      _buttonRow(
-                        secondary: [
-                          FluxerWizardButton(
-                            label: s.skip,
-                            onPressed: _busy ? null : () => unawaited(_leaveIntro(skip: true)),
-                          ),
-                        ],
-                        primary: FluxerWizardButton(
-                          label: s.themeIntroStart,
-                          filled: true,
-                          autofocus: true,
-                          onPressed: _busy ? null : () => unawaited(_leaveIntro(skip: false)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_finish(apply: false));
+        if (!didPop) _back();
       },
       child: Scaffold(
         backgroundColor: AppColorScheme.background,
@@ -319,12 +225,14 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                _buttonRow(
+                fluxerWizardButtonRow(
                   secondary: [
+                    if (widget.onBack != null) FluxerWizardButton(label: s.back, onPressed: _busy ? null : _back),
                     FluxerWizardButton(
                       label: s.notNow,
                       onPressed: _busy ? null : () => unawaited(_finish(apply: false)),
                     ),
+                    if (widget.onDone == null)
                     FluxerWizardButton(
                       label: s.customizeMore,
                       onPressed: _busy ? null : () => unawaited(_finish(apply: true, customize: true)),

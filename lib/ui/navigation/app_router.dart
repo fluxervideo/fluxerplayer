@@ -1,6 +1,7 @@
 import '../../fluxer/favorites/fluxer_favorites_screen.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
+import '../../fluxer/setup/fluxer_setup_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_sagas_screen.dart'; // FLUXER:
@@ -252,8 +253,8 @@ final appRouter = GoRouter(
         _shouldRunSetupWizard()) {
       return Destinations.setup;
     }
-    final fluxerTheme = fluxerThemePickerRedirect(path); // FLUXER: elegir tema, una vez
-    if (fluxerTheme != null) return fluxerTheme;
+    final fluxerSetup = fluxerSetupRedirect(path); // FLUXER: el asistente, una vez
+    if (fluxerSetup != null) return fluxerSetup;
 
     if (path.startsWith('/admin')) {
       final user = getIt<UserRepository>().currentUser;
@@ -310,6 +311,7 @@ final appRouter = GoRouter(
     ),
     fluxerLoginRoute, // FLUXER:
     fluxerThemePickerRoute, // FLUXER: elegir tema
+    fluxerSetupRoute, // FLUXER: el asistente del principio
     GoRoute(
       path: Destinations.embyConnect,
       builder: (context, state) => const EmbyConnectScreen(),

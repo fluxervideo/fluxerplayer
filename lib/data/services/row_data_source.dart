@@ -36,6 +36,7 @@ import 'custom_external_lists_service.dart';
 import 'plugin_sync_service.dart';
 import '../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 import '../../fluxer/ads/fluxer_ad.dart'; // FLUXER:
+import '../../fluxer/ads/fluxer_banners.dart'; // FLUXER:
 
 /// What a home row's See All card opens: the library a Latest row comes from,
 /// or a pinned collection. Null for any other row, merged ones included.
@@ -2674,8 +2675,8 @@ class RowDataSource {
             id: rowId,
             title: title,
             rowType: HomeRowType.pluginDynamic,
-            items: [AggregatedItem(id: 'fluxer-ad', serverId: serverId, rawData: {'Id': 'fluxer-ad', 'Name': title, FluxerAd.rawKey: ad})],
-            totalCount: 1,
+            items: !FluxerBanners.enabled ? const [] : [AggregatedItem(id: 'fluxer-ad', serverId: serverId, rawData: {'Id': 'fluxer-ad', 'Name': title, FluxerAd.rawKey: ad})],
+            totalCount: FluxerBanners.enabled ? 1 : 0,
           );
         }
         // FLUXER: filas propias del inicio (listas, plataformas, sagas).

@@ -136,8 +136,7 @@ import '../playback/osd_buttons.dart';
 import '../watch_party/watch_together_route.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
-import '../../../fluxer/gaming/fluxer_gaming.dart'; // FLUXER:
-import '../../../fluxer/gaming/fluxer_gaming_settings_screen.dart'; // FLUXER:
+import '../../../fluxer/setup/fluxer_own_settings_screen.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../../fluxer/fluxer_locks.dart'; // FLUXER:
 import '../../../fluxer/fluxer_features.dart'; // FLUXER:
@@ -737,11 +736,10 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         l10n.settingsAppearanceSubtitle,
         () => const _AppearanceScreen(),
       ),
-      if (FluxerGaming.offered) // FLUXER:
-      _SettingsCategory( // FLUXER: activar o desactivar el modo Gaming
-        FluxerStrings.of(context).gamingMode,
-        FluxerStrings.of(context).gamingModeSubtitle,
-        () => const FluxerGamingSettingsScreen(),
+      _SettingsCategory( // FLUXER: lo que no tiene Moonfin
+        FluxerOwnSettingsScreen.title,
+        FluxerStrings.of(context).fluxerPlayerSettingsSubtitle,
+        () => const FluxerOwnSettingsScreen(),
         preview: false,
       ),
       _SettingsCategory(

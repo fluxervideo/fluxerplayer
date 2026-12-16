@@ -71,6 +71,9 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
     return '${session.activeServerId}:${session.activeUserId}';
   }
 
+  /// De quién es la tarjeta; null, del usuario activo.
+  String? get _labelOwner => widget.serverId != null && widget.userId != null ? '${widget.serverId}:${widget.userId}' : null;
+
   @override
   void initState() {
     super.initState();
@@ -417,7 +420,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColorScheme.onSurface),
           ),
           const SizedBox(height: 10),
-          const FluxerAchievementLabel(fontSize: 14, bottomGap: 10),
+          FluxerAchievementLabel(owner: _labelOwner, fontSize: 14, bottomGap: 10),
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -553,7 +556,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const FluxerAchievementLabel(fontSize: 13, bottomGap: 8),
+          FluxerAchievementLabel(owner: _labelOwner, fontSize: 13, bottomGap: 8),
           if (chips.isNotEmpty) ...[
             Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: chips),
             const SizedBox(height: 12),

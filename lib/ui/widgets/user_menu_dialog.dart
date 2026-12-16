@@ -41,8 +41,6 @@ import 'settings/settings_panel.dart';
 import 'profile_carousel.dart';
 import 'focus/menu_action_row.dart';
 import 'focus/focus_theme.dart';
-import '../../fluxer/achievements/fluxer_achievements.dart'; // FLUXER:
-import '../../fluxer/achievements/fluxer_achievements_screen.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_hub_client.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:

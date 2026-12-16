@@ -15,11 +15,13 @@ import 'fluxer_setup_screen.dart';
 class FluxerOwnSettingsScreen extends StatelessWidget {
   const FluxerOwnSettingsScreen({super.key});
 
+  static const title = 'FluxerPlayer';
+
   @override
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
     return Scaffold(
-      appBar: buildSettingsAppBar(context, const Text('FluxerPlayer')),
+      appBar: buildSettingsAppBar(context, const Text(title)),
       body: ListView(
         children: [
           adaptiveListSection(
@@ -36,7 +38,7 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                 title: s.banners,
                 subtitle: s.bannersHint,
                 icon: Icons.campaign_outlined,
-                onChanged: homeRefreshBus.requestNow,
+                onChanged: homeRefreshBus.requestNowOrAfterNavigation,
               ),
               FluxerTile(
                 leading: const Icon(Icons.auto_awesome),

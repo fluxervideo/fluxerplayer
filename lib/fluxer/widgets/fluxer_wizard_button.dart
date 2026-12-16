@@ -129,3 +129,26 @@ class _FluxerWizardButtonState extends State<FluxerWizardButton> {
     );
   }
 }
+
+/// Como el asistente de Moonfin: en el móvil, los secundarios en fila y el
+/// principal debajo a todo el ancho; en TV y ordenador, todo a la derecha.
+Widget fluxerWizardButtonRow({required List<Widget> secondary, required Widget primary}) {
+  if (PlatformDetection.useMobileUi) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          spacing: 12,
+          children: [for (final b in secondary) Expanded(child: b)],
+        ),
+        const SizedBox(height: 12),
+        primary,
+      ],
+    );
+  }
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.end,
+    spacing: 16,
+    children: [...secondary, primary],
+  );
+}
