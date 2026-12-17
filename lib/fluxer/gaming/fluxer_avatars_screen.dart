@@ -28,7 +28,10 @@ const _missingShown = 2;
 const _secretColors = [Color(0xFF8B5CF6), Color(0xFF4C1D95)];
 
 class FluxerAvatarsScreen extends StatefulWidget {
-  const FluxerAvatarsScreen({super.key});
+  const FluxerAvatarsScreen({super.key, this.selected});
+
+  /// Desde «Recompensas»: se abre con este a la vista, y se vuelve allí.
+  final int? selected;
 
   static const route = '/fluxer/achievements/avatars';
 
@@ -40,11 +43,13 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
   final _wearFocus = FocusNode(debugLabel: 'FluxerAvatarWear');
 
   _Show _show = _Show.all;
-  int? _selected;
+  late int? _selected = widget.selected;
+  final _rowsScroll = ScrollController();
+  bool _shownSelected = false;
 
   /// Los packs con todo lo que falta a la vista, y por cuál sigue el foco al abrirlos.
   final _opened = <String>{};
-  int? _focusNext;
+  late int? _focusNext = widget.selected;
 
   /// El avatar desde el que se fue al botón, para volver a él.
   FocusNode? _cameFrom;
@@ -52,6 +57,7 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
   @override
   void dispose() {
     _wearFocus.dispose();
+    _rowsScroll.dispose();
     super.dispose();
   }
 
@@ -61,6 +67,22 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
     _Show.pending => !a.owned && !a.secret,
     _Show.secret => a.secret,
   };
+
+  /// La primera vez con datos, baja hasta el pack del que se pidió ver; en el
+  /// móvil, además, lo abre.
+  void _showSelected(int row, int rows, FluxerRewardAvatar avatar, String pack, bool wide) {
+    if (_shownSelected) return;
+    _shownSelected = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_rowsScroll.hasClients) {
+        // Todas las filas miden lo mismo.
+        final p = _rowsScroll.position;
+        _rowsScroll.jumpTo(((p.maxScrollExtent + p.viewportDimension) * row / rows).clamp(0.0, p.maxScrollExtent));
+      }
+      if (!wide) unawaited(_openSheet(avatar, pack));
+    });
+  }
 
   Future<void> _wear(FluxerRewardAvatar avatar) {
     final worn = rewards?.equipped.avatarId == avatar.id;
@@ -103,6 +125,7 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
     final owned = all.where((a) => a.owned).length;
     return FluxerGamingPage(
       title: s.myAvatars,
+      onBack: widget.selected == null ? null : () => Navigator.of(context).pop(),
       ready: data != null || rewardsFailed,
       trailing: data == null
           ? null
@@ -138,6 +161,11 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
     final wanted = _selected ?? data.equipped.avatarId;
     final selected = shown.where((e) => e.avatar.id == wanted).firstOrNull ?? shown.firstOrNull;
     final circle = wide ? 88 * k : 76.0;
+    final gap = wide ? 10 * k : 12.0;
+    if (widget.selected != null && selected != null && selected.avatar.id == widget.selected) {
+      final row = rows.indexWhere((r) => r.row.avatars.contains(selected.avatar));
+      _showSelected(row, rows.length, selected.avatar, selected.pack, wide);
+    }
 
     final tabs = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -162,6 +190,7 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
             child: Text(s.avatarsNone, style: _text(15, alpha: 0.7)),
           )
         : ListView.builder(
+            controller: _rowsScroll,
             // Con el mando hay que tener hecha la fila a la que se baja.
             scrollCacheExtent: const ScrollCacheExtent.pixels(500),
             padding: EdgeInsets.only(bottom: 40 * k),
@@ -176,7 +205,8 @@ class _FluxerAvatarsScreenState extends State<FluxerAvatarsScreen> with FluxerRe
                 description: pack.description,
                 size: size,
                 height: circle + (wide ? 0 : 20),
-                gap: wide ? 10 * k : 12,
+                gap: gap,
+                initialOffset: math.max(0, row.avatars.indexWhere((a) => a.id == widget.selected) - 2) * (circle + gap),
                 itemCount: row.avatars.length + (row.hidden > 0 ? 1 : 0),
                 itemBuilder: (context, i) {
                   if (i > last) {
@@ -331,6 +361,7 @@ class _PackRow extends StatefulWidget {
     required this.size,
     required this.height,
     required this.gap,
+    required this.initialOffset,
     required this.itemCount,
     required this.itemBuilder,
   });
@@ -339,6 +370,9 @@ class _PackRow extends StatefulWidget {
   final String? description;
   final FluxerPageSize size;
   final double height, gap;
+
+  /// Por dónde empieza, de lado.
+  final double initialOffset;
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
 
@@ -347,7 +381,7 @@ class _PackRow extends StatefulWidget {
 }
 
 class _PackRowState extends State<_PackRow> {
-  final _scroll = ScrollController();
+  late final _scroll = ScrollController(initialScrollOffset: widget.initialOffset);
   bool _before = false, _after = false;
 
   @override

@@ -26,6 +26,12 @@ class FluxerStrings {
   String get myAchievements => _t('Mis logros', 'My achievements');
   String get rewardsSummary => _t('Resumen', 'Summary');
   String get rewardsMenu => _t('Recompensas', 'Rewards');
+  String get rewardsAll => _t('Todo', 'All');
+  String get rewardsNone => _t('Aún no has conseguido ninguna recompensa.', 'You have not earned any rewards yet.');
+  String get screensavers => _t('Salvapantallas', 'Screensavers');
+  String get screensaverUse => _t('Usar como salvapantallas', 'Use as screensaver');
+  String get screensaverInUse => _t('Es tu salvapantallas.', 'This is your screensaver.');
+  String get screensaverNotOnWeb => _t('Los salvapantallas de vídeo no están en la versión web.', 'Video screensavers are not available on the web version.');
   String get rewardsByTitle => _t('Progreso por títulos', 'Progress by title');
   String get rewardsByTitleNone => _t('Aún no hay nada por aquí.', 'Nothing here yet.');
   String get menuStats => _t('Estadísticas', 'Stats');

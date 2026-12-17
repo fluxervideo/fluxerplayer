@@ -108,6 +108,37 @@ extension FluxerRewardPackCount on FluxerRewardPack {
   double get part => owned / (avatars.length + (more ? 1 : 0));
 }
 
+/// Algo conseguido, en «Recompensas».
+class FluxerCollectionItem {
+  FluxerCollectionItem(Map<String, dynamic> json)
+      : id = (json['id'] as num).toInt(),
+        name = (json['name'] ?? '').toString(),
+        detail = json['detail'] as String?,
+        imageUrl = json['image_url'] as String?,
+        youtubeId = json['youtube_id'] as String?,
+        isNew = json['new'] == true,
+        earnedAt = DateTime.tryParse('${json['earned_at']}')?.toLocal();
+
+  final int id;
+  final String name;
+
+  /// De dónde sale: el pack, el logro…
+  final String? detail;
+  final String? imageUrl;
+
+  /// El vídeo, si es un salvapantallas.
+  final String? youtubeId;
+  final bool isNew;
+  final DateTime? earnedAt;
+}
+
+/// [shape]: «circle» o «wide» (16:9).
+typedef FluxerCollectionGroup = ({String type, String name, String shape, List<FluxerCollectionItem> items});
+
+extension FluxerCollectionGroupShape on FluxerCollectionGroup {
+  bool get wide => shape == 'wide';
+}
+
 class FluxerRewardsData {
   FluxerRewardsData(Map<String, dynamic> json)
       : syncing = json['syncing'] == true,
@@ -123,6 +154,10 @@ class FluxerRewardsData {
               avatars: [for (final a in _list(p['avatars'])) FluxerRewardAvatar(a)],
               more: p['more'] == true,
             ),
+        ],
+        collection = [
+          for (final g in _list(json['collection']))
+            (type: '${g['type']}', name: '${g['name']}', shape: '${g['shape']}', items: [for (final i in _list(g['items'])) FluxerCollectionItem(i)]),
         ];
 
   /// El Hub aún está leyendo lo que ha visto (la primera vez).
@@ -136,6 +171,9 @@ class FluxerRewardsData {
   /// [FluxerRewardPack.more]: tiene otros ocultos que aún no ha conseguido; no
   /// se dice cuántos.
   final List<FluxerRewardPack> packs;
+
+  /// Solo lo conseguido, por tipos; los vacíos no vienen.
+  final List<FluxerCollectionGroup> collection;
 
   static Map<String, dynamic> _map(Object? value) => value is Map ? value.cast<String, dynamic>() : const {};
 

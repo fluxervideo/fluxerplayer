@@ -22,11 +22,14 @@ enum FluxerScreensaver {
     values: FluxerScreensaver.values,
   );
 
-  /// Los vídeos necesitan el reproductor (en la web no está) y alguno en el Hub.
+  /// Los vídeos necesitan el reproductor: en la web no está.
+  static const supportsVideos = !kIsWeb;
+
+  /// Los vídeos, solo si hay alguno en el Hub.
   static List<FluxerScreensaver> get available => [
         moonfin,
         digitalClock,
-        if (!kIsWeb && FluxerScreensaverVideos.categories.isNotEmpty) videos,
+        if (supportsVideos && FluxerScreensaverVideos.categories.isNotEmpty) videos,
       ];
 
   /// El elegido o, si ya no puede salir, el de Moonfin.

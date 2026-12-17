@@ -21,6 +21,7 @@ import '../topics/fluxer_topics.dart';
 import '../topics/fluxer_topics_screen.dart';
 import '../widgets/fluxer_version_label.dart';
 import 'fluxer_avatars_screen.dart';
+import 'fluxer_collection_screen.dart';
 import 'fluxer_rewards_screen.dart';
 import 'fluxer_rewards_summary_screen.dart';
 import 'quiz/fluxer_quiz.dart';
@@ -349,7 +350,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
               color: _purple,
               label: s.rewardsMenu,
               focusNode: _rewards,
-              onPressed: () => widget.onOpen(FluxerAvatarsScreen.route),
+              onPressed: () => widget.onOpen(FluxerCollectionScreen.route),
               onUp: _first.requestFocus,
               onLeft: _summary.requestFocus,
             ),
