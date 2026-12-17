@@ -179,23 +179,10 @@ jobs:
           test -n "$apk" || { find build/app/outputs -name '*.apk'; exit 1; }
           cp "$apk" "FluxerPlayer_Android.apk"
 
-      # Uno por procesador, para que la app descargue solo el suyo.
-      - name: Split by processor
-        env:
-          KS_TYPE: ${{ secrets.ANDROID_KEYSTORE_TYPE }}
-          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KS_PASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          [ -f android/app/release.keystore ] || exit 0
-          KS=android/app/release.keystore fluxer/split_apk.sh FluxerPlayer_Android.apk .
-
       - uses: actions/upload-artifact@v6
         with:
           name: android
-          path: |
-            FluxerPlayer_*.apk
-            FluxerPlayer_*.update
+          path: FluxerPlayer_*.apk
           if-no-files-found: error
 
   # Una sola versión con todos los archivos, solo en una etiqueta.
@@ -235,7 +222,6 @@ jobs:
 
           **Descargas**
           {windows}- Android (móvil, tablet, Android TV, Google TV y Fire TV): `FluxerPlayer_Android.apk`.
-          - Los archivos `.update` los usa la app para actualizarse sola: no hace falta descargarlos.
           - Teles Samsung, LG y Fire TV con Vega OS: en [FluxerPlayer TV](https://github.com/fluxervideo/fluxerplayer-tv/releases).""".replace("\n          ", "\n"))
           PY
           title="$(grep -m1 -E "^## ${v//./\\.}\b" CHANGELOG-FLUXER.md | sed 's/^## *//')"
