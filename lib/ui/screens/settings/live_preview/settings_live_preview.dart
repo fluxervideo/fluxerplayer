@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:custom_tv_text_field/custom_tv_text_field.dart';
 import 'package:flutter/material.dart';
@@ -256,6 +257,17 @@ Size get _playerDesignSize {
   return const Size(1280, 800);
 }
 
+/// Skia keeps a picture of a layer that isn't quite opaque for as long as
+/// nothing in it changes, so on a TV the list can move without the preview
+/// being drawn again every frame. Impeller doesn't, so there it would only
+/// cost an extra layer.
+Widget _heldPicture(Widget child) =>
+    PlatformDetection.isAndroid &&
+        PlatformDetection.isTV &&
+        !ImageFilter.isShaderFilterSupported
+    ? Opacity(opacity: 254 / 255, child: child)
+    : child;
+
 double settingsPreviewAspect(SettingsPreviewScene scene) =>
     scene == SettingsPreviewScene.player
     ? _playerDesignSize.aspectRatio
@@ -314,6 +326,7 @@ class _SettingsLivePreviewState extends State<SettingsLivePreview> {
     return ListenableBuilder(
       listenable: _previewListenable(controller),
       builder: (context, _) {
+        controller.markDrawn();
         final scene = controller.scene;
         final frame = AspectRatio(
           aspectRatio: settingsPreviewAspect(scene),
@@ -366,7 +379,7 @@ class _SettingsLivePreviewState extends State<SettingsLivePreview> {
               onVerticalNavigation: widget.onScenesVertical,
             ),
             const SizedBox(height: 10),
-            Flexible(child: Center(child: frame)),
+            Flexible(child: Center(child: _heldPicture(frame))),
           ],
         );
       },
@@ -489,6 +502,7 @@ class SettingsPreviewScenes extends StatelessWidget {
           onSceneTap?.call();
         },
         focusNode: focusNode,
+        overFlatColor: true,
         onExitLeft: onExitLeft,
         onVerticalNavigation: onVerticalNavigation,
         alignment: leading == null

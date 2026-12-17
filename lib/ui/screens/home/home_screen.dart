@@ -228,7 +228,7 @@ class _HomeShellState extends State<_HomeShell>
   int _returnRefreshes = 0;
 
   late final _selection = HomeRowSelection(
-    isOnTop: () => _observedRoute?.isCurrent ?? true,
+    isOnTop: () => _contentRowsKey.currentState?.isOnTop ?? true,
     onSelected: _onSelectionSettled,
   );
   final GlobalKey<HomeRowListState> _contentRowsKey =
@@ -247,7 +247,6 @@ class _HomeShellState extends State<_HomeShell>
   bool _lastPluginAvailable = false;
   bool _themeMusicRegistered = false;
   String? _lastObservedPath;
-  ModalRoute<dynamic>? _observedRoute;
 
   bool _lastMergeRadarrSonarrCalendars = false;
   bool _lastRadarrCalendarShowCinema = false;
@@ -361,25 +360,9 @@ class _HomeShellState extends State<_HomeShell>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route == null || route == _observedRoute) return;
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-    }
-    _observedRoute = route;
-    routeLifecycleObserver.subscribe(this, route);
-  }
-
-  @override
   void dispose() {
     _partyRooms?.removeListener(_onPartyRoomsChanged);
     _partyRooms?.setHomeVisible(false);
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-      _observedRoute = null;
-    }
     appRouter.routerDelegate.removeListener(_onRouteChanged);
     homeRefreshBus.removeListener(_onHomeRefreshRequested);
     userDataSync.removeListener(_onUserDataChanged);
@@ -526,7 +509,7 @@ class _HomeShellState extends State<_HomeShell>
       _viewModel.refresh();
     }
     _maybeRegisterThemeMusic();
-    setState(() {});
+    SettingsPanel.rebuildWhenVisible(context);
   }
 
   void _onSelectionSettled(AggregatedItem? item) {
@@ -696,16 +679,18 @@ class _HomeShellState extends State<_HomeShell>
                     ),
                   const HomeGradientScrim(),
                   Positioned.fill(
-                    child: HomeRowList(
-                      key: _contentRowsKey,
-                      viewModel: _viewModel,
-                      mediaBarViewModel: _viewModel.mediaBarViewModel,
-                      prefs: _userPrefs,
-                      selectedItemNotifier: _selection.item,
-                      onItemSelected: _selection.select,
-                      isHoverPausedNotifier: _isHoverPausedNotifier,
-                      isScrolledToTopNotifier: _isScrolledToTopNotifier,
-                      route: _observedRoute,
+                    child: RouteListener(
+                      listener: this,
+                      child: HomeRowList(
+                        key: _contentRowsKey,
+                        viewModel: _viewModel,
+                        mediaBarViewModel: _viewModel.mediaBarViewModel,
+                        prefs: _userPrefs,
+                        selectedItemNotifier: _selection.item,
+                        onItemSelected: _selection.select,
+                        isHoverPausedNotifier: _isHoverPausedNotifier,
+                        isScrolledToTopNotifier: _isScrolledToTopNotifier,
+                      ),
                     ),
                   ),
                   if (seasonalEffect != UserPreferences.seasonalNone)
@@ -769,10 +754,6 @@ class HomeRowList extends StatefulWidget {
   /// act on while it's showing.
   final String hostRoute;
 
-  /// [hostRoute] itself. The host looks it up, since asking for it here would
-  /// rebuild every row whenever a screen opens or closes on top.
-  final ModalRoute<dynamic>? route;
-
   /// Up from the top row, in place of going to the navbar.
   final VoidCallback? onUpFromTop;
 
@@ -801,7 +782,6 @@ class HomeRowList extends StatefulWidget {
     required this.onItemSelected,
     required this.isHoverPausedNotifier,
     required this.isScrolledToTopNotifier,
-    required this.route,
     this.hostRoute = Destinations.home,
     this.onUpFromTop,
     this.topBar,
@@ -1424,7 +1404,7 @@ class HomeRowListState extends State<HomeRowList>
   @override
   void initState() {
     super.initState();
-    if (widget.route case final route?) {
+    if (_route case final route?) {
       routeLifecycleObserver.subscribe(this, route);
     }
     HardwareKeyboard.instance.addHandler(_handleLateHardwareKey);
@@ -2637,6 +2617,10 @@ class HomeRowListState extends State<HomeRowList>
         (mediaBarState is MediaBarReady && mediaBarState.items.isNotEmpty);
   }
 
+  late final _route = RouteListener.routeOf(context);
+
+  bool get isOnTop => _route?.isCurrent ?? true;
+
   bool _isHomeRouteActive() {
     // Other hosts are pushed over Home, and a push leaves the router's
     // location on Home's path, so only their own route can tell.
@@ -2645,7 +2629,7 @@ class HomeRowListState extends State<HomeRowList>
     final onHomePath =
         path == widget.hostRoute || path.startsWith('${widget.hostRoute}/');
     if ((hostIsHome && !onHomePath) || !mounted) return false;
-    return widget.route?.isCurrent ?? true;
+    return isOnTop;
   }
 
   bool _mayRestoreHomeFocus() {
