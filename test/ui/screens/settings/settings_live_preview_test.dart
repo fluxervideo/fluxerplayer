@@ -1723,7 +1723,6 @@ void main() {
         Icons.favorite_rounded,
         Icons.live_tv_rounded,
         Icons.groups_rounded,
-        Icons.video_settings_outlined, // FLUXER: sin botón de calidad
         Icons.movie_rounded,
         Icons.settings_rounded,
       ].map((icon) => tester.getCenter(find.byIcon(icon)).dx).toList();
