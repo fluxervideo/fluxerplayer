@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.5 — Asistente más sencillo en el móvil
+
+- En el móvil, cada paso del asistente enseña cómo queda arriba y deja cambiarlo con un desplegable, sin pasar de paso. Un botón lo usa y otro lo deja por defecto.
+- Vuelve a salir una vez, para probarlo.
+
 ## 2.0.0-beta.4 — Tu cumpleaños
 
 - Tema de cumpleaños: con el tema dinámico, ese día la app se llena de globos, confeti y velas.
