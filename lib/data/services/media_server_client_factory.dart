@@ -8,6 +8,7 @@ import 'package:server_jellyfin/server_jellyfin.dart';
 import 'package:server_plex/server_plex.dart';
 import 'package:server_silo/server_silo.dart';
 
+import '../../fluxer/fluxer_hidden_videos.dart'; // FLUXER:
 import '../../l10n/current_app_localizations.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
@@ -155,7 +156,8 @@ class MediaServerClientFactory {
   }) {
     switch (serverType) {
       case ServerType.jellyfin:
-        return JellyfinMediaServerClient(
+        late final JellyfinMediaServerClient jellyfin; // FLUXER:
+        return jellyfin = JellyfinMediaServerClient(
           baseUrl: baseUrl,
           deviceInfo: deviceInfo,
           acceptLanguage: () => currentAppLocale().toLanguageTag(),
@@ -167,12 +169,15 @@ class MediaServerClientFactory {
                   handler.next(error);
                 },
               ),
+            FluxerHiddenVideos((id) => jellyfin.itemsApi.getItem(id)), // FLUXER:
           ],
         );
       case ServerType.emby:
-        return EmbyMediaServerClient(
+        late final EmbyMediaServerClient emby; // FLUXER:
+        return emby = EmbyMediaServerClient(
           baseUrl: baseUrl,
           deviceInfo: deviceInfo,
+          interceptors: [FluxerHiddenVideos((id) => emby.itemsApi.getItem(id))], // FLUXER:
         );
       case ServerType.plex:
         return PlexMediaServerClient(
