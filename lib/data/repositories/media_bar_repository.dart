@@ -41,7 +41,7 @@ class MediaBarRepository {
       'Type,Genres,OfficialRating,CommunityRating,CriticRating,'
       'RunTimeTicks,ProductionYear,ImageTags,BackdropImageTags,'
       'Overview,ProviderIds,PremiereDate,DateCreated,DateLastMediaAdded,'
-      'Taglines,ChildCount';
+      'Taglines,ChildCount,OriginalTitle';
 
   static const _imageTypes = 'Backdrop,Logo,Banner,Thumb';
 
@@ -1456,6 +1456,7 @@ class MediaBarRepository {
       itemId: itemId,
       serverId: serverId,
       title: data['Name'] as String? ?? '',
+      originalTitle: data['OriginalTitle'] as String?,
       overview: data['Overview'] as String?,
       backdropUrl: backdropUrl,
       thumbUrl: thumbUrl,

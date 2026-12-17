@@ -6321,6 +6321,8 @@ class HomeRowListState extends State<HomeRowList>
               ],
               imageUrl: contentId == null
                   ? null
+                  : card.contentType == 'Episode'
+                  ? client.imageApi.getPrimaryImageUrl(contentId, maxWidth: 480)
                   : client.imageApi.getBackdropImageUrl(
                       contentId,
                       maxWidth: 480,

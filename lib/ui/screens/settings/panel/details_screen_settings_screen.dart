@@ -262,6 +262,7 @@ class _DetailsScreenSettingsScreenState
                     ),
                   ),
                   _TvSettingsListTile(
+                    previewKey: detailSectionLayout.hiddenPreference.key,
                     leading: const Icon(Icons.dashboard_customize_outlined),
                     title: Text(l10n.detailSections),
                     subtitle: Text(l10n.detailSectionsDescription),

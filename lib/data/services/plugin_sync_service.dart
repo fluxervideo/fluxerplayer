@@ -68,6 +68,10 @@ class PluginSyncService extends ChangeNotifier {
 
   SeerrPreferences get _seerrPrefs => GetIt.instance<SeerrPreferences>();
 
+  /// Not seerrBlockNsfw. Older versions of this app store false under that
+  /// name whatever the viewer picked, and reading it would turn the filter off.
+  static const _seerrHideNsfwKey = 'seerrHideNsfw';
+
   /// Null when the app has not registered it yet, which is the case in tests
   /// that only exercise settings sync.
   ServerMessagesService? get _messages =>
@@ -893,22 +897,7 @@ class PluginSyncService extends ChangeNotifier {
       return;
     }
 
-    if (type != 'settingsUpdated') {
-      return;
-    }
-
-    if (!_prefs.get(UserPreferences.pluginSyncEnabled)) {
-      return;
-    }
-
-    final profile = syncProfile;
-    final resolved = await _fetchResolvedProfile(client, profile);
-    if (resolved == null) {
-      return;
-    }
-
-    await _applyServerSettings(client, profile, resolved);
-    notifyListeners();
+    if (type == 'settingsUpdated') await pullLatestSettings(client);
   }
 
   /// Sign-in leaves this running rather than waiting on it. The server can
@@ -1102,7 +1091,13 @@ class PluginSyncService extends ChangeNotifier {
   }) async {
     if (PreviewMode.active) return;
     // FLUXER: en cuentas de Fluxer, al Hub (por tipo de aparato), no al plugin.
-    if (fluxerAppearanceOnlySync) return fluxerPushToHub(_buildProfileFromLocal(), currentDeviceProfile);
+    if (fluxerAppearanceOnlySync) {
+      final local = _buildProfileFromLocal();
+      if (await fluxerPushToHub(local, currentDeviceProfile)) {
+        _lastSyncedProfileJson[_snapshotKey(client, profile)] = jsonEncode(local);
+      }
+      return;
+    }
     if (!_pluginAvailable) return;
     if (!_prefs.get(UserPreferences.pluginSyncEnabled)) return;
 
@@ -1485,6 +1480,31 @@ class PluginSyncService extends ChangeNotifier {
     return false;
   }
 
+  /// Takes in what other devices changed. A change that never reached the
+  /// server goes out first, and while it can't, nothing is pulled over it.
+  Future<void> pullLatestSettings(MediaServerClient client) async {
+    if (PreviewMode.active || _readingProfileOnSignIn || !_pluginAvailable) {
+      return;
+    }
+    if (!_prefs.get(UserPreferences.pluginSyncEnabled)) return;
+
+    final profile = syncProfile;
+    if (_hasUnsentSettings(client, profile)) {
+      _pushDebounceTimer?.cancel();
+      await pushSettings(client);
+    }
+    final resolved = await _fetchResolvedProfile(client, profile);
+    // Checked after the read, so a change made while it ran is kept too.
+    if (resolved == null || _hasUnsentSettings(client, profile)) return;
+    await _applyServerSettings(client, profile, resolved);
+    notifyListeners();
+  }
+
+  bool _hasUnsentSettings(MediaServerClient client, String profile) {
+    final synced = _lastSyncedProfileJson[_snapshotKey(client, profile)];
+    return synced != null && synced != jsonEncode(_buildProfileFromLocal());
+  }
+
   Future<bool> pullSettingsForProfile(
     MediaServerClient client, {
     required String profile,
@@ -1598,6 +1618,7 @@ class PluginSyncService extends ChangeNotifier {
     }
 
     await _seerrPrefs.setRowsConfig(SeerrRowConfig.defaults());
+    await _seerrPrefs.setBlockNsfw(true);
 
     // The nav chrome takes its position from this notifier rather than from
     // the store, so it would sit in the old spot until the next launch.
@@ -2269,6 +2290,9 @@ class PluginSyncService extends ChangeNotifier {
         }
       }
     }
+
+    final hideNsfw = _readBool(resolved, _seerrHideNsfwKey);
+    if (hideNsfw != null) await _seerrPrefs.setBlockNsfw(hideNsfw);
 
     if (resolved['seerrRows'] is Map<String, dynamic>) {
       final rowsData = resolved['seerrRows'] as Map<String, dynamic>;
@@ -3047,6 +3071,7 @@ class PluginSyncService extends ChangeNotifier {
       for (final field in syncedFields)
         if (!field.receiveOnly && _shouldExportSyncedField(field))
           field.serverKey: _encodeSyncedField(field),
+      _seerrHideNsfwKey: _seerrPrefs.blockNsfw,
       'sinceYouWatchedNumRows': _prefs.get(UserPreferences.sinceYouWatchedNumRows).value,
       'mediaBarEnabled': mediaBarEnabled,
       'mediaBarMode': mediaBarMode,

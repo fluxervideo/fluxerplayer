@@ -29,8 +29,8 @@ const _fromHubKey = '__fluxerHub';
 const _bandKey = 'fluxerPosterBand';
 
 /// Nunca al Hub: claves de API (son del plugin del servidor) ni las filas del
-/// inicio (las fija Fluxer).
-const _never = {'mdblistApiKey', 'tmdbApiKey', 'homeSections', 'homeRowOrder', 'seerrRows'};
+/// inicio (las fija Fluxer) ni lo de Seerr.
+const _never = {'mdblistApiKey', 'tmdbApiKey', 'homeSections', 'homeRowOrder', 'seerrRows', 'seerrHideNsfw'};
 
 final Map<String, String> _lastSent = {};
 
@@ -47,8 +47,9 @@ Map<String, Preference<dynamic>> get _bespoke => {
       'mediaBarMdblistRatingSources': UserPreferences.mediaBarEnabledRatings,
     };
 
-/// Sube al Hub los ajustes que el usuario ha cambiado en este aparato.
-Future<void> fluxerPushToHub(Map<String, dynamic> local, String profile) async {
+/// Sube al Hub los ajustes que el usuario ha cambiado en este aparato. Cierto
+/// si el Hub ya los tiene.
+Future<bool> fluxerPushToHub(Map<String, dynamic> local, String profile) async {
   final prefs = _prefs;
   final chosen = <String, dynamic>{};
   final tableKeys = <String>{};
@@ -79,8 +80,10 @@ Future<void> fluxerPushToHub(Map<String, dynamic> local, String profile) async {
   final hub = FluxerHubClient.instance;
   final key = '${FluxerHubClient.activeOwner}:$profile';
   final json = jsonEncode(chosen);
-  if (_lastSent[key] == json) return;
-  if (await hub.savePlayerSettings(profile, chosen)) _lastSent[key] = json;
+  if (_lastSent[key] == json) return true;
+  if (!await hub.savePlayerSettings(profile, chosen)) return false;
+  _lastSent[key] = json;
+  return true;
 }
 
 /// Los ajustes guardados en el Hub para este tipo de aparato, marcados como

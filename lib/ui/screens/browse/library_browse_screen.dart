@@ -159,6 +159,14 @@ class LibraryBrowseScreen extends StatefulWidget {
   /// with its first card held in focus and leaves the app's backdrop alone.
   final LibraryStyle? previewStyle;
 
+  /// Set while the live preview shows the Original Title setting. The first
+  /// card stands in with one when its own title has no other.
+  final OriginalTitleDisplay? previewOriginalTitle;
+
+  /// Set while the live preview shows the Unwatched Count setting. The first
+  /// unwatched card stands in with a count when it has none, as films do.
+  final bool previewUnwatchedCount;
+
   const LibraryBrowseScreen({
     super.key,
     required this.libraryId,
@@ -169,6 +177,8 @@ class LibraryBrowseScreen extends StatefulWidget {
     this.includeItemTypes,
     this.favoritesOnly = false,
     this.previewStyle,
+    this.previewOriginalTitle,
+    this.previewUnwatchedCount = false,
   });
 
   @override
@@ -323,6 +333,32 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         (item) => (_cardSubtitle(item)?.isNotEmpty ?? false),
       );
 
+  int? _unwatchedCount(AggregatedItem item) {
+    if (_hideUnwatchedCount) return null;
+    // A watched card draws its check mark instead.
+    if (widget.previewUnwatchedCount &&
+        (item.unplayedItemCount ?? 0) == 0 &&
+        item.id ==
+            _vm.currentCategoryItems.where((i) => !i.isPlayed).firstOrNull?.id) {
+      return 3;
+    }
+    return item.unplayedItemCount;
+  }
+
+  String _title(AggregatedItem item) {
+    final trying = widget.previewOriginalTitle;
+    var original = item.originalTitle;
+    if (trying != null && item.id == _vm.currentCategoryItems.firstOrNull?.id) {
+      original = distinctOriginalTitle(item.name, original) ??
+          AppLocalizations.of(context).original;
+    }
+    return formatInlineTitle(
+      item.name,
+      original,
+      trying ?? _prefs.get(UserPreferences.libraryOriginalTitleMode),
+    );
+  }
+
   bool get _showCardTitles => _prefs.get(UserPreferences.libraryCardTitles);
   bool get _hideWatchProgress =>
       _prefs.get(UserPreferences.hideLibraryWatchProgress);
@@ -350,7 +386,11 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   @override
   void didUpdateWidget(LibraryBrowseScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.previewStyle != widget.previewStyle) _builtBody = null;
+    if (oldWidget.previewStyle != widget.previewStyle ||
+        oldWidget.previewOriginalTitle != widget.previewOriginalTitle ||
+        oldWidget.previewUnwatchedCount != widget.previewUnwatchedCount) {
+      _builtBody = null;
+    }
   }
 
   /// Whether the scroll view has settled metrics and is within
@@ -1097,6 +1137,10 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       valueListenable: _vm.focused,
       builder: (context, focused, _) => _FocusedItemHud(
         item: focused.item,
+        title: switch (focused.item) {
+          final item? => _title(item),
+          null => '',
+        },
         ratings: focused.ratings,
         enableAdditionalRatings: _prefs.get(
           UserPreferences.enableAdditionalRatings,
@@ -1848,11 +1892,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         posterBadgeItemId: item.id,
         recordingItemId: item.id,
         imageOverlays: mergedServerCountOverlays(context, item),
-        title: formatInlineTitle(
-          item.name,
-          item.originalTitle,
-          _prefs.get(UserPreferences.libraryOriginalTitleMode),
-        ),
+        title: _title(item),
         subtitle: _cardSubtitle(item),
         showLabel: _showCardTitles,
         imageUrl: _imageUrl(item, cellWidth: cellWidth),
@@ -1864,7 +1904,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         cardFocusExpansion: _prefs.get(UserPreferences.cardFocusExpansion),
         isPlayed: item.isPlayed,
         isFavorite: item.isFavorite,
-        unplayedCount: _hideUnwatchedCount ? null : item.unplayedItemCount,
+        unplayedCount: _unwatchedCount(item),
         playedPercentage:
             _hideWatchProgress ? null : _displayPlayedPercentage(item),
         watchedBehavior: watchedBehavior,
@@ -2127,11 +2167,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                         posterBadgeItemId: item.id,
                         recordingItemId: item.id,
                         imageOverlays: mergedServerCountOverlays(context, item),
-                        title: formatInlineTitle(
-                          item.name,
-                          item.originalTitle,
-                          _prefs.get(UserPreferences.libraryOriginalTitleMode),
-                        ),
+                        title: _title(item),
                         subtitle: _cardSubtitle(item),
                         showLabel: _showCardTitles,
                         imageUrl: _imageUrl(item, cellWidth: actualCellWidth),
@@ -2142,9 +2178,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                         cardFocusExpansion: cardFocusExpansion,
                         isPlayed: item.isPlayed,
                         isFavorite: item.isFavorite,
-                        unplayedCount: _hideUnwatchedCount
-                            ? null
-                            : item.unplayedItemCount,
+                        unplayedCount: _unwatchedCount(item),
                         playedPercentage: _hideWatchProgress
                             ? null
                             : _displayPlayedPercentage(item),
@@ -2535,6 +2569,7 @@ class _LibraryHeader extends StatelessWidget {
 
 class _FocusedItemHud extends StatelessWidget {
   final AggregatedItem? item;
+  final String title;
   final Map<String, double> ratings;
   final bool enableAdditionalRatings;
   final String enabledRatings;
@@ -2543,6 +2578,7 @@ class _FocusedItemHud extends StatelessWidget {
 
   const _FocusedItemHud({
     this.item,
+    required this.title,
     this.ratings = const {},
     this.enableAdditionalRatings = false,
     this.enabledRatings = 'tomatoes,stars',
@@ -2567,13 +2603,7 @@ class _FocusedItemHud extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   MarqueeText(
-                    text: formatInlineTitle(
-                      item!.name,
-                      item!.originalTitle,
-                      GetIt.instance<UserPreferences>().get(
-                        UserPreferences.libraryOriginalTitleMode,
-                      ),
-                    ),
+                    text: title,
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
