@@ -57,8 +57,9 @@ class QuizPodium extends StatelessWidget {
   final List<QuizRank> rows;
   final double width, height;
 
-  /// Alto del podio para este hueco; en vertical, no más de lo que pide el ancho.
-  static double heightFor(double width, double available) => math.min(available, math.max(330, width * 0.95));
+  /// Alto del podio: el 60 % del hueco, sin bajar de lo que se puede leer.
+  static double heightFor(double width, double available) =>
+      math.min(available, math.max(width < 600 ? 330 : 250, math.min(available, width * 0.95) * 0.6));
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +67,10 @@ class QuizPodium extends StatelessWidget {
     final middle = total * 0.36, side = total * 0.32;
     final steps = [height * 0.26, height * 0.18, height * 0.16];
     final k = math.min(height / 560, total / 900);
+
+    // Lo que deja el texto, con la corona del primero: si no, encogería solo él.
+    final free = height - steps[0];
+    final avatar = math.max(40.0, math.min(side * 0.8, math.min(free * 0.52, (free - 82) / 1.25)));
 
     Widget place(int position) {
       final column = position == 1 ? middle : side;
@@ -87,7 +92,7 @@ class QuizPodium extends StatelessWidget {
                         row: row,
                         position: position,
                         width: column,
-                        avatar: math.min(column * 0.78, (height - step) * 0.52) * const [1.0, 0.86, 0.8][position - 1],
+                        avatar: avatar * const [1.0, 0.86, 0.8][position - 1],
                         k: k,
                       ),
                     ),

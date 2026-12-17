@@ -594,17 +594,22 @@ class _FluxerQuizRankingScreenState extends State<FluxerQuizRankingScreen> {
               if (rows.isNotEmpty)
                 Expanded(
                   child: LayoutBuilder(
-                    builder: (context, box) => ListView(
-                      children: [
-                        QuizPodium(
-                          rows: ranking.rows,
-                          width: box.maxWidth,
-                          // Con más gente, que se vea que la lista sigue.
-                          height: QuizPodium.heightFor(box.maxWidth, box.maxHeight - (rest.isEmpty ? 0 : 76)),
-                        ),
-                        if (rest.isNotEmpty) const SizedBox(height: 12),
-                        for (final row in rest) _RankRow(row),
-                      ],
+                    builder: (context, box) => Align(
+                      // Sin nadie más debajo, en el centro.
+                      alignment: rest.isEmpty ? Alignment.center : Alignment.topCenter,
+                      child: ListView(
+                        shrinkWrap: rest.isEmpty,
+                        children: [
+                          QuizPodium(
+                            rows: ranking.rows,
+                            width: box.maxWidth,
+                            // Con más gente, que se vea que la lista sigue.
+                            height: QuizPodium.heightFor(box.maxWidth, box.maxHeight - (rest.isEmpty ? 0 : 76)),
+                          ),
+                          if (rest.isNotEmpty) const SizedBox(height: 12),
+                          for (final row in rest) _RankRow(row),
+                        ],
+                      ),
                     ),
                   ),
                 ),
