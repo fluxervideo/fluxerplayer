@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.1 — Temas Fluxer
+
+- Temas Fluxer: un tema lo deja todo puesto de una vez, desde los colores y el menú hasta los destacados, los efectos y el salvapantallas. Puedes dejarlo como viene o personalizarlo, y al quitarlo vuelve todo a como lo tenías.
+- Los primeros: Tema Fluxer y Navidad.
+- Tema dinámico: cambia solo según la época del año.
+- Fecha de nacimiento, opcional, en Ajustes → FluxerPlayer: para el tema dinámico el día de tu cumpleaños.
+- Nuevas transiciones entre pantallas: fundido, deslizar, zoom o ninguna.
+- El asistente del principio vuelve a salir una vez, para elegir tema.
+
 ## 1.9.0 — Modo Gaming, logros y Fluxer Quiz
 
 - Modo Gaming: gana logros, avatares, títulos y salvapantallas con lo que ves, y ponte los que quieras junto a tu nombre. Si no lo quieres, se quita en Ajustes → FluxerPlayer.
