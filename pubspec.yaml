@@ -363,6 +363,13 @@ flutter:
     - family: Jersey10
       fonts:
         - asset: assets/fonts/Jersey10-Regular.ttf
+    # FLUXER: la bienvenida del asistente. Solo letras latinas.
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Montserrat-ExtraBold.ttf
+          weight: 800
 
 # The identity has to match Partner Center's Product identity page or the Store
 # rejects the upload.

@@ -383,16 +383,7 @@ class Media3PlayerActivity : ComponentActivity() {
                             ) {
                                 Text("Chapters")
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            OutlinedButton(
-                                onClick = {
-                                    controlsVisibleState.value = true
-                                    showBitrateDialog = true
-                                },
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-                            ) {
-                                Text("Bitrate")
-                            }
+                            // FLUXER: sin el botón de tasa de bits, siempre se ve el original.
                             Spacer(modifier = Modifier.width(10.dp))
                             OutlinedButton(
                                 onClick = {

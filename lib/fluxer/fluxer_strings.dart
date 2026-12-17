@@ -211,9 +211,10 @@ class FluxerStrings {
   String get fluxerPlayerSettingsSubtitle => _t('Modo Gaming, banners y asistente inicial', 'Gaming mode, banners and setup assistant');
   String get setupTitle => _t('Pon FluxerPlayer a tu gusto', 'Make FluxerPlayer yours');
   String get setupSubtitle => _t(
-        'Son unos pocos pasos, y todo se puede cambiar después en Ajustes.',
-        'Just a few steps, and you can change everything later in Settings.',
+        'Puedes cambiar tus preferencias en cualquier momento desde Ajustes.',
+        'You can change your preferences at any time in Settings.',
       );
+  String get setupSkipAll => _t('Omitir y configurar con los valores recomendados', 'Skip and use the recommended settings');
   String get setupStart => _t('Empezar', 'Start');
   String get setupFinish => _t('Terminar', 'Finish');
   String get continueLabel => _t('Continuar', 'Continue');
@@ -423,18 +424,47 @@ class FluxerStrings {
   String get themeFluxerSubtitle => _t('Los colores de Fluxer y su disposición en cada aparato', 'Fluxer colors and layout on every device');
   String get skip => _t('Omitir', 'Skip');
   String get pickThemeTitle => _t('Elige tu tema', 'Choose your theme');
-  String get pickThemeSubtitle => _t(
-        'Puedes cambiarlo cuando quieras en Ajustes › Apariencia › Tema de la aplicación.',
-        'You can change it any time in Settings › Appearance › App theme.',
-      );
   String get fluxerThemes => _t('Temas Fluxer', 'Fluxer themes');
-  String get fluxerThemesHint => _t('Lo cambian todo: colores, menú, inicio, efectos y salvapantallas.', 'They change everything: colors, menu, home, effects and screensaver.');
+  String get fluxerThemesHint => _t(
+        'Un tema Fluxer lo pone todo de una vez: colores, menú, destacados, filas, ficha, efectos, transiciones y, en la tele, salvapantallas. '
+            'Tus ajustes se guardan y vuelven al quitarlo. Lo que cambies con el tema puesto vale hasta que elijas otro.',
+        'A Fluxer theme sets everything at once: colors, menu, highlights, rows, details, effects, transitions and, on TV, the screensaver. '
+            'Your settings are kept and come back when you remove it. Anything you change with the theme on lasts until you pick another.',
+      );
+  String get fluxerThemesNone => _t('Colores, menú, inicio, efectos y más, todo de una vez', 'Colors, menu, home, effects and more, all at once');
   String get otherThemes => _t('Otros temas', 'Other themes');
+  String get loadingImageOfTheme => _t('La del tema Fluxer', 'From the Fluxer theme');
+  String get chooseFluxerTheme => _t('Elegir tema Fluxer', 'Choose a Fluxer theme');
+  String get savedThemesShort => _t('Temas guardados', 'Saved themes');
+  String? themeDescription(String id) => switch (id) {
+        'moonfin' => _t('Fondo gris muy oscuro, con botones y detalles en azul.', 'Very dark gray, with blue buttons and details.'),
+        'neon_pulse' => _t(
+            'Fondo violeta oscuro, botones fucsia y detalles en turquesa. El marco luminoso destaca la selección.',
+            'Dark violet, fuchsia buttons and turquoise details. A glowing frame marks the selection.',
+          ),
+        'glass' => _t('Paneles translúcidos como el cristal, con un marco blanco en la selección.', 'See-through panels like glass, with a white frame on the selection.'),
+        '8bit_hero' => _t('Letra de píxeles y colores de videojuego clásico.', 'Pixel lettering and classic video game colors.'),
+        'fluxer' => _t('Los colores de Fluxer: azul noche con botones violeta.', "Fluxer's colors: midnight blue with violet buttons."),
+        _ => null,
+      };
+  String savedThemeHint(String base) => _t('Lo guardaste tú, con los colores de «$base».', 'You saved it, with the colors of "$base".');
+  String get themeOnlyColors => _t('Solo cambia los colores', 'Only changes the colors');
+  String get themeBrings => _t('Trae también', 'Also brings');
+  String get partMenu => _t('menú', 'menu');
+  String get partHighlights => _t('destacados', 'highlights');
+  String get partRows => _t('estilo de filas', 'row style');
+  String get partDetails => _t('ficha', 'details');
+  String get partLibraries => _t('bibliotecas', 'libraries');
+  String get partEffect => _t('efecto', 'effect');
+  String get themeWithRows => _t('Trae su estilo de filas', 'Brings its own row style');
   String get basicFluxerTheme => _t('Fluxer básico', 'Fluxer basic');
   String get dynamicTheme => _t('Dinámico', 'Dynamic');
   String dynamicThemeHint(String? today) => today == null
       ? _t('Cambia solo según la época del año.', 'Changes by itself with the time of year.')
-      : _t('Cambia solo según la época del año. Hoy: $today.', 'Changes by itself with the time of year. Today: $today.');
+      : _t(
+              'Cada día pone el tema que toca: Navidad en sus fechas, otros en las suyas y el normal el resto del año. Hoy: $today.',
+              'Puts on the right theme each day: Christmas on its dates, others on theirs and the usual one the rest of the year. Today: $today.',
+            );
   String get removeFluxerTheme => _t('Quitar el tema Fluxer', 'Remove the Fluxer theme');
   String get removeFluxerThemeHint => _t('Vuelve todo a como lo tenías tú.', 'Everything goes back to how you had it.');
   String get themeAsIsTitle => _t('¿Cómo lo quieres?', 'How do you want it?');
@@ -466,12 +496,10 @@ class FluxerStrings {
   String get pickThemeAgainSubtitle =>
       _t('Tema, barra de navegación, filas y ficha, con vista previa', 'Theme, navigation bar, rows and details, with previews');
   String useTheme(String name) => _t('Usar «$name»', 'Use "$name"');
-  String get currentTheme => _t('Tu tema actual', 'Your current theme');
   String get myTheme => _t('Volver a mi tema', 'Back to my theme');
   String get savedThemes => _t('Mis temas guardados', 'My saved themes');
   String get savedThemesSubtitle =>
       _t('Hasta 5, en tu cuenta: los tienes en todos tus aparatos.', 'Up to 5, in your account: on all your devices.');
-  String get savedThemeBadge => _t('Guardado', 'Saved');
   String get saveCurrentTheme => _t('Guardar el tema actual', 'Save current theme');
   String get themeNameLabel => _t('Nombre del tema', 'Theme name');
   String get save => _t('Guardar', 'Save');

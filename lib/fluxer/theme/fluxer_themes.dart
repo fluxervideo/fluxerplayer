@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -59,21 +60,31 @@ class FluxerTheme {
     }
   }
 
+  Map<String, dynamic> get _merged => {
+        for (final scope in ['global', GetIt.instance<PluginSyncService>().currentDeviceProfile])
+          if (_options[scope] case final Map block) ...block.cast<String, dynamic>(),
+      };
+
+  /// La imagen de carga del tema: sale en lugar del logo.
+  String? get loadingImage => switch (_merged['loadingImage']) {
+        final String url when url.startsWith('https://') => url,
+        _ => null,
+      };
+
+  /// Los ajustes conocidos de la app que pone en este aparato.
+  Map<Preference<dynamic>, Object> settings(PluginSyncService sync) => sync.fluxerReadTheme(spec.layout, {
+        for (final o in _merged.entries)
+          if (_known.contains(o.key) && o.value != null) o.key: o.value as Object,
+      });
+
   /// Lo que pone en este aparato, por la clave de cada ajuste. Lo que esta
   /// versión no conozca se ignora.
   Map<String, Object> _values() {
     final sync = GetIt.instance<PluginSyncService>();
-    final options = <String, dynamic>{
-      for (final scope in ['global', sync.currentDeviceProfile])
-        if (_options[scope] case final Map block) ...block.cast<String, dynamic>(),
-    };
+    final options = _merged;
     final values = <String, Object>{
       UserPreferences.focusColor.key: AppTheme.themeDefault,
-      for (final e in sync.fluxerReadTheme(spec.layout, {
-        for (final o in options.entries)
-          if (_known.contains(o.key) && o.value != null) o.key: o.value as Object,
-      }).entries)
-        e.key.key: e.value,
+      for (final e in settings(sync).entries) e.key.key: e.value,
       if (spec.screens != null) ...{
         UserPreferences.themeScreenLayouts.key: true,
         UserPreferences.themeMediaBarLayout.key: true,
@@ -86,6 +97,7 @@ class FluxerTheme {
     if (named(PageTransitionSpeed.values, 'pageTransitionSpeed') case final t?) {
       values[UserPreferences.pageTransitionSpeed.key] = t;
     }
+    if (loadingImage != null) values[UserPreferences.loadingAnimationImage.key] = LoadingAnimationImage.moonfinLogo;
     if (options['screensaver'] case final String saver) _screensaver(values, saver);
     return values;
   }
@@ -117,6 +129,7 @@ class FluxerTheme {
     'detailScreenStyle', 'detailsScreenBlur', 'detailsBackdropEnabled', 'detailExpandedTabs',
     'libraryStyle', 'libraryPosterSize', 'favoritesViewStyle', 'musicLibraryStyle', 'bookLibraryStyle', 'calendarStyle',
     'seasonalSurprise', 'seasonalDensity', 'seasonalFollower', 'focusColor', 'use24HourClock', 'clockBehavior',
+    'loadingAnimationImage', 'loadingAnimationSize', 'loadingAnimationPosition', 'loadingAnimationSpeed', 'showLoadingAnimationText',
   };
 }
 
@@ -159,6 +172,17 @@ abstract final class FluxerThemes {
   /// El puesto ahora mismo, o null.
   static FluxerTheme? get active => _active;
 
+  static String? get loadingImage => _own ? null : _active?.loadingImage;
+
+  /// La deja guardada en el aparato, para que salga al momento.
+  static Future<void> _keepLoadingImage() async {
+    final url = loadingImage;
+    if (url == null || kIsWeb) return;
+    try {
+      await DefaultCacheManager().getSingleFile(url);
+    } catch (_) {}
+  }
+
   static bool get isDynamic => _choice == dynamicId;
 
   static String get _choice => _prefs.get(choicePreference);
@@ -170,6 +194,16 @@ abstract final class FluxerThemes {
   static bool get hasAny => _themes.isNotEmpty;
 
   static DateTime? get birthday => _birthday;
+
+  /// El tema que pone [choice] ([dynamicId] o un id).
+  static FluxerTheme? byChoice(String choice) =>
+      choice == dynamicId ? today : _themes.where((t) => t.id == choice).firstOrNull;
+
+  /// Para una vista previa: los ajustes del usuario donde manda el tema puesto.
+  static Map<Preference<dynamic>, Object> ownInstead() => {
+        for (final pref in _active?.settings(GetIt.instance<PluginSyncService>()).keys ?? const <Preference<dynamic>>[])
+          if (own(() => _prefs.get<dynamic>(pref)) case final Object value) pref: value,
+      };
 
   // ── Lo que pone el tema ─────────────────────────────────────────────────────
 
@@ -290,6 +324,7 @@ abstract final class FluxerThemes {
       } catch (_) {}
     }
     if (changed || force) {
+      unawaited(_keepLoadingImage());
       scheduleMicrotask(() {
         // La barra de navegación sigue a su aviso, no a la opción.
         NavigationLayout.positionNotifier.value =

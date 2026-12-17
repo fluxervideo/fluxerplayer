@@ -3796,6 +3796,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             _play(context, item, resume: resume);
           },
         ),
+      if (FluxerFeatures.lowerQuality) ...[ // FLUXER:
       _AdvancedPlaybackOption(
         label: l10n.advancedPlaybackTranscodeHigh,
         icon: Icons.high_quality,
@@ -3835,7 +3836,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           );
         },
       ),
+      ],
     ];
+    if (options.isEmpty) return; // FLUXER:
 
     var picked = false;
     await showFocusRestoringDialog<void>(

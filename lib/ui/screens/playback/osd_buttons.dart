@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:playback_core/playback_core.dart';
 
+import '../../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/trickplay_preview_layout.dart';
 import '../../../l10n/app_localizations.dart';
@@ -47,6 +48,7 @@ enum OsdButton {
   /// never gets drawn here isn't worth offering a switch for.
   bool get isOffered => switch (this) {
     OsdButton.castControls => false,
+    OsdButton.quality => FluxerFeatures.lowerQuality, // FLUXER:
     OsdButton.cast => !PlatformDetection.isTV,
     OsdButton.volume => PlatformDetection.useDesktopUi,
     OsdButton.orientation => PlatformDetection.isMobile,

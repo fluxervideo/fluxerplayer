@@ -48,11 +48,26 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
           builder: (context, _) => ListView(
             padding: EdgeInsets.only(bottom: bottomPad),
             children: [
+              if (fluxerAppearanceOnlySync) ...[ // FLUXER: temas Fluxer, lo primero
+                _SectionHeader(FluxerStrings.of(context).fluxerThemes),
+                adaptiveListSection(
+                  children: [
+                    _TvSettingsListTile(
+                      autofocus: true,
+                      leading: const Icon(Icons.style_outlined),
+                      title: Text(FluxerStrings.of(context).chooseFluxerTheme),
+                      subtitle: Text(FluxerThemesScreen.current(FluxerStrings.of(context))),
+                      onTap: () => context.pushSettingsScreen(const FluxerThemesScreen()),
+                    ),
+                    const FluxerDateTiles(),
+                  ],
+                ),
+              ],
               _SectionHeader(l10n.navigation),
               adaptiveListSection(
                 children: [
                   _TvSettingsListTile(
-                    autofocus: true,
+                    autofocus: !fluxerAppearanceOnlySync, // FLUXER:
                     leading: const Icon(Icons.view_sidebar),
                     title: Text(l10n.navigationBar),
                     subtitle: Text(l10n.navbarStyleToolbarAppearance),

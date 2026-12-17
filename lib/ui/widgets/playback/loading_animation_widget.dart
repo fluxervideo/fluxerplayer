@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../fluxer/theme/fluxer_themes.dart';
 import '../../../preference/preference_constants.dart';
+import '../image_source.dart';
 
 /// Extension helpers to map loading animation enums to layout properties.
 extension LoadingAnimationSizeX on LoadingAnimationSize {
@@ -214,6 +216,7 @@ class LoadingAnimationWidget extends StatelessWidget {
       LoadingAnimationImage.moonfinLogo => MoonfinLogoAnimation(
           size: size,
           speed: speed,
+          fluxerImageUrl: FluxerThemes.loadingImage, // FLUXER:
         ),
       LoadingAnimationImage.spinner => StockSpinnerAnimation(
           size: size,
@@ -249,10 +252,14 @@ class MoonfinLogoAnimation extends StatefulWidget {
   final double size;
   final LoadingAnimationSpeed speed;
 
+  /// FLUXER: la imagen del tema, en lugar del logo.
+  final String? fluxerImageUrl;
+
   const MoonfinLogoAnimation({
     super.key,
     required this.size,
     this.speed = LoadingAnimationSpeed.fast,
+    this.fluxerImageUrl,
   });
 
   @override
@@ -305,11 +312,29 @@ class _MoonfinLogoAnimationState extends State<MoonfinLogoAnimation>
           child: child,
         );
       },
-      child: SvgPicture.asset(
-        'assets/icons/moonfin_logo.svg',
-        width: widget.size,
-        height: widget.size,
+      child: _picture(context),
+    );
+  }
+
+  Widget _picture(BuildContext context) {
+    final logo = SvgPicture.asset(
+      'assets/icons/moonfin_logo.svg',
+      width: widget.size,
+      height: widget.size,
+    );
+    // FLUXER: si la del tema no se puede cargar, el logo.
+    final url = widget.fluxerImageUrl;
+    if (url == null) return logo;
+    return Image(
+      image: offlineAwareImageProvider(
+        url,
+        maxHeight: (widget.size * MediaQuery.devicePixelRatioOf(context)).ceil(),
       ),
+      width: widget.size,
+      height: widget.size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, _, _) => logo,
     );
   }
 }

@@ -34,7 +34,6 @@ void main() {
       OsdButton.episodes.id,
       OsdButton.queue.id,
       OsdButton.castAndCrew.id,
-      OsdButton.quality.id,
       OsdButton.zoom.id,
       OsdButton.info.id,
     ]);
@@ -72,7 +71,6 @@ void main() {
         // These follow the button they were declared after.
         OsdButton.audio.id,
         OsdButton.castAndCrew.id,
-        OsdButton.quality.id,
         OsdButton.zoom.id,
       ]);
     },

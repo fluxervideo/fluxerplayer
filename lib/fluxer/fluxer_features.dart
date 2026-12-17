@@ -15,6 +15,10 @@ abstract final class FluxerFeatures {
   /// Certificados de cliente y permitir certificados autofirmados.
   static const clientCertificates = false;
 
+  /// Bajar la calidad: el botón de tasa de bits de los reproductores y las
+  /// conversiones de «Reproducción avanzada». Siempre se ve el original.
+  static const lowerQuality = false;
+
   /// Juegos, emuladores (RomM) y el minijuego After Hours.
   static const games = false;
 

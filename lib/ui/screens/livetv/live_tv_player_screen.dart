@@ -14,6 +14,7 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 import 'package:volume_controller/volume_controller.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../../data/services/log_service.dart';
 import '../../../data/services/user_data_sync.dart';
 import '../../../data/repositories/item_mutation_repository.dart';
@@ -1285,7 +1286,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen>
     _tvGuideFocus,
     if (_streamsOfType('Audio').length > 1) _tvAudioFocus,
     if (_hasSubtitleChoices) _tvSubtitleFocus,
-    _tvBitrateFocus,
+    if (FluxerFeatures.lowerQuality) _tvBitrateFocus, // FLUXER:
     if (_canRecordCurrentProgram) _tvRecordFocus,
     _tvFavoriteFocus,
     _tvPlaybackInfoFocus,
@@ -2721,13 +2722,15 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen>
               onPressed: _showSubtitleSelector,
             ),
           ],
-          const SizedBox(width: AppSpacing.spaceSm),
-          _buildOverlayControlButton(
-            focusNode: PlatformDetection.isTV ? _tvBitrateFocus : null,
-            icon: Icons.video_settings_outlined,
-            tooltip: l10n.bitrate,
-            onPressed: _showBitrateSelector,
-          ),
+          if (FluxerFeatures.lowerQuality) ...[ // FLUXER:
+            const SizedBox(width: AppSpacing.spaceSm),
+            _buildOverlayControlButton(
+              focusNode: PlatformDetection.isTV ? _tvBitrateFocus : null,
+              icon: Icons.video_settings_outlined,
+              tooltip: l10n.bitrate,
+              onPressed: _showBitrateSelector,
+            ),
+          ],
           if (_canRecordCurrentProgram) ...[
             const SizedBox(width: AppSpacing.spaceSm),
             _buildOverlayControlButton(

@@ -17,6 +17,7 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 import 'package:volume_controller/volume_controller.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../../data/utils/chapter_markers.dart';
 import '../../../data/utils/episode_cast_utils.dart';
 import '../../../data/utils/server_trickplay.dart';
@@ -6448,7 +6449,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               iconSize: secondaryIconSize,
               tooltip: l10n.playerTooltipVolume,
             ),
-          if (shows(OsdButton.quality))
+          if (FluxerFeatures.lowerQuality && shows(OsdButton.quality)) // FLUXER:
             OsdButton.quality: _buildBitrateButton(
               extent: secondaryExtent,
               iconSize: secondaryIconSize,

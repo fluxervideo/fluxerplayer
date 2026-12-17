@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:moonfin/data/models/media_bar_slide_item.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
@@ -15,6 +16,7 @@ import 'package:moonfin/preference/media_bar_style.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/navigation/destinations.dart';
+import 'package:moonfin/ui/screens/setup/setup_wizard_previews.dart';
 import 'package:moonfin/ui/theme/app_theme_controller.dart';
 import 'package:moonfin/ui/widgets/navigation_layout.dart';
 import 'package:moonfin/util/platform_detection.dart';
@@ -45,6 +47,8 @@ void main() {
   setUpAll(() async {
     if (_shots == null) return;
     for (final (family, path) in [
+      ('Montserrat', 'assets/fonts/Montserrat-Medium.ttf'),
+      ('Montserrat', 'assets/fonts/Montserrat-ExtraBold.ttf'),
       ('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
       ('MaterialIcons', '${Platform.environment['FLUTTER_ROOT'] ?? '/home/devilgaia/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
     ]) {
@@ -54,7 +58,8 @@ void main() {
   });
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // Quien ya hizo el asistente anterior.
+    SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': 5});
     final store = PreferenceStore();
     await store.init();
     prefs = UserPreferences(store);
@@ -95,7 +100,7 @@ void main() {
     ));
     await tester.pump(const Duration(seconds: 5));
     await tester.pump();
-    await tester.tap(find.text('Omitir'));
+    await tester.tap(find.text('Omitir y configurar con los valores recomendados'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('inicio'), findsOneWidget);
@@ -116,6 +121,11 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      SetupPreviewData.debugOverride = ValueNotifier([
+        for (final (i, title) in ['Órbita', 'Nébula', 'El último tren', 'Aura', 'Sombra roja', 'Horizonte'].indexed)
+          MediaBarSlideItem(itemId: '$i', serverId: 's', title: title, year: 2020 + i, itemType: i.isEven ? 'Movie' : 'Series'),
+      ]);
+      addTearDown(() => SetupPreviewData.debugOverride = null);
       expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
 
       final controller = AppThemeController.fromPreferences(prefs);
@@ -145,11 +155,29 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
       }
 
+      // El ratón marca como el teclado.
+      Future<void> hover(Finder target) async {
+        final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(tester.getCenter(target));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(Focus.of(tester.element(target)).hasPrimaryFocus, isTrue);
+        await mouse.removePointer();
+      }
+
       var step = 0;
       Future<void> shot() => _shot(tester, '${layout.name}_${step++}');
       await tester.pump(const Duration(seconds: 5));
       await shot();
       await tap('Empezar');
+      if (layout == InterfaceLayout.desktop) {
+        await hover(find.text('Modo clásico'));
+        await _shot(tester, 'desktop_hover');
+        expect(prefs.get(FluxerGaming.preference), isTrue);
+        await hover(find.text('Omitir'));
+        await hover(find.text('Modo Gaming'));
+      }
+      await _shot(tester, '${layout.name}_modo');
       // El modo Gaming viene elegido; en el clásico se elige el menú.
       expect(find.text('Posición del menú en modo clásico'), findsNothing);
       await tester.ensureVisible(find.text('Modo clásico'));
@@ -170,13 +198,16 @@ void main() {
       expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.top);
       expect(prefs.get(FluxerGaming.preference), isFalse);
       // El tema que ya tiene: lo acepta y sigue.
-      await tester.tap(find.text('Fluxer'));
+      await tester.ensureVisible(find.byKey(const ValueKey('fluxer')));
+      await tester.tap(find.byKey(const ValueKey('fluxer')));
+      await tester.pump(const Duration(milliseconds: 1100));
       await tester.pump(const Duration(milliseconds: 600));
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('Fluxer'), findsNothing);
+      expect(find.text('Elige tu tema'), findsNothing);
       await shot();
       final before = prefs.get(UserPreferences.mediaBarMode);
       final other = MediaBarStyle.values.firstWhere((v) => v.name != before);
+      // Que la lista termine de ir a la opción puesta.
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.ensureVisible(find.byKey(ValueKey(other.name)));
       await tester.tap(find.byKey(ValueKey(other.name)));
       await tester.pump(const Duration(milliseconds: 1300));

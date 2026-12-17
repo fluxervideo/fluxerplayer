@@ -4,7 +4,6 @@ import '../../../fluxer/theme/fluxer_my_theme.dart'; // FLUXER: «Mi tema»
 import '../../../fluxer/fluxer_sync.dart'; // FLUXER: temas guardados
 import '../../../fluxer/theme/fluxer_saved_themes.dart'; // FLUXER: temas guardados
 import '../../../fluxer/theme/fluxer_themes.dart'; // FLUXER: temas Fluxer
-import '../../../fluxer/theme/fluxer_themes_section.dart'; // FLUXER: temas Fluxer
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -89,7 +88,6 @@ class _AppearanceThemeScreenState extends State<AppearanceThemeScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const FluxerThemesSection(), // FLUXER: temas Fluxer
                   if (FluxerMyTheme.read() case final mine? when mine.themeId != selectedThemeId) ...[ // FLUXER: «Mi tema»
                     FluxerMyThemeTile(
                       mine: mine,

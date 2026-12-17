@@ -9,17 +9,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/auth/repositories/session_repository.dart';
+import 'package:moonfin/data/models/media_bar_slide_item.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/fluxer/hub/fluxer_servers.dart';
 import 'package:moonfin/fluxer/setup/fluxer_own_settings_screen.dart';
 import 'package:moonfin/fluxer/theme/fluxer_page_transition.dart';
 import 'package:moonfin/fluxer/theme/fluxer_theme_picker.dart';
 import 'package:moonfin/fluxer/theme/fluxer_themes.dart';
+import 'package:moonfin/fluxer/theme/fluxer_themes_section.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
-import 'package:moonfin/ui/screens/settings/appearance_theme_screen.dart';
+import 'package:moonfin/ui/screens/setup/setup_wizard_previews.dart';
 import 'package:moonfin/ui/theme/app_theme_controller.dart';
+import 'package:moonfin/ui/widgets/playback/loading_animation_widget.dart';
+import 'package:moonfin/ui/widgets/playback/player_loading_overlay.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,7 +66,7 @@ void main() {
               'navbarOpacity': 33,
               'opcionNueva': 'x',
             }),
-            _theme('dos', 'Dos', {'seasonalSurprise': 'christmas'}, selectable: today == 'uno'),
+            _theme('dos', 'Dos', {'seasonalSurprise': 'christmas', 'loadingImage': 'https://hub.example/a.webp', 'loadingAnimationSize': 'large', 'showLoadingAnimationText': true}, selectable: today == 'uno'),
           ],
           'today': {'id': today, 'kind': 'default'},
           'birthday': '1988-02-29',
@@ -72,6 +76,8 @@ void main() {
   setUpAll(() async {
     if (_shots == null) return;
     for (final (family, path) in [
+      ('Montserrat', 'assets/fonts/Montserrat-Medium.ttf'),
+      ('Montserrat', 'assets/fonts/Montserrat-ExtraBold.ttf'),
       ('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
       ('MaterialIcons', '/home/devilgaia/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
     ]) {
@@ -149,6 +155,30 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
+  testWidgets('la animación de carga es la del tema', (tester) async {
+    await prefs.set(UserPreferences.loadingAnimationImage, LoadingAnimationImage.spinner);
+    await prefs.set(UserPreferences.showLoadingAnimationText, false);
+    FluxerThemes.restore();
+    await receive('dos');
+    await FluxerThemes.choose('dos');
+    expect(prefs.get(UserPreferences.loadingAnimationSize), LoadingAnimationSize.large);
+    expect(prefs.get(UserPreferences.showLoadingAnimationText), isTrue);
+    Future<void> show() => tester.pumpWidget(const MaterialApp(home: PlacedPlayerLoadingOverlay(key: ValueKey(1), label: 'x')));
+    await show();
+    expect(tester.widget<MoonfinLogoAnimation>(find.byType(MoonfinLogoAnimation)).fluxerImageUrl, 'https://hub.example/a.webp');
+
+    // Elegir otra a mano manda; al quitar el tema, la del usuario.
+    await prefs.set(UserPreferences.loadingAnimationImage, LoadingAnimationImage.runner);
+    await tester.pumpWidget(const SizedBox());
+    await show();
+    expect(find.byType(RunnerAnimation), findsOneWidget);
+    await FluxerThemes.choose('');
+    expect(FluxerThemes.loadingImage, isNull);
+    expect(prefs.get(UserPreferences.loadingAnimationImage), LoadingAnimationImage.spinner);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   for (final (layout, size, platform) in [
     (InterfaceLayout.tv, const Size(960, 540), TargetPlatform.android),
     (InterfaceLayout.desktop, const Size(1280, 720), TargetPlatform.linux),
@@ -159,6 +189,11 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      SetupPreviewData.debugOverride = ValueNotifier([
+        for (final (i, title) in ['Órbita', 'Nébula', 'El último tren', 'Aura', 'Sombra roja', 'Horizonte'].indexed)
+          MediaBarSlideItem(itemId: '$i', serverId: 's', title: title, year: 2020 + i, itemType: i.isEven ? 'Movie' : 'Series'),
+      ]);
+      addTearDown(() => SetupPreviewData.debugOverride = null);
       FluxerThemes.restore();
       final real = Platform.environment['FLUXER_THEMES'];
       real == null ? await receive('dos') : await prefs.set(data, File(real).readAsStringSync());
@@ -197,7 +232,23 @@ void main() {
       await show(FluxerThemePickerScreen(timeline: const SizedBox(), onDone: (v) => asIs = v, onBack: () {}));
       expect(find.text('Temas Fluxer'), findsOneWidget);
       await shot('elegir');
-      await tester.tap(find.text('Dinámico'));
+      // Al enfocar uno (en el móvil, al pulsarlo) se ve su inicio.
+      if (layout == InterfaceLayout.desktop) {
+        final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(tester.getCenter(find.byKey(const ValueKey(ThemeRegistry.neonPulseId))));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(controller.activeSpec.id, ThemeRegistry.neonPulseId);
+        expect(find.text('Pulso de neón'), findsNWidgets(2));
+        expect(FluxerThemes.active, isNull);
+        await shot('neon');
+        await mouse.removePointer();
+      }
+      await tester.ensureVisible(find.byKey(const ValueKey('fluxer:${FluxerThemes.dynamicId}')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('fluxer:${FluxerThemes.dynamicId}')));
+      await tester.pump(const Duration(milliseconds: 1100));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 400));
       await shot('pregunta');
@@ -207,9 +258,14 @@ void main() {
       expect(asIs, isTrue);
       expect(FluxerThemes.isDynamic, isTrue);
 
-      await show(const AppearanceThemeScreen());
+      await show(const FluxerThemesScreen());
       expect(find.text('Quitar el tema Fluxer'), findsOneWidget);
       await shot('ajustes');
+      final other = find.byKey(ValueKey('fluxer_theme_${FluxerThemes.selectable.first.id}'));
+      await tester.tap(other);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(FluxerThemes.isDynamic, isFalse);
+      expect(find.descendant(of: other, matching: find.byIcon(Icons.check_circle)), findsOneWidget);
       await show(const FluxerOwnSettingsScreen());
       await tester.ensureVisible(find.text('Fecha de nacimiento'));
       await shot('fluxerplayer');

@@ -31,6 +31,10 @@ class _LoadingAnimationScreenState extends State<_LoadingAnimationScreen> {
                 onChanged: () => setState(() {}),
                 labelOf: (value) => switch (value) {
                   LoadingAnimationImage.none => l10n.none,
+                  // FLUXER: con un tema que trae la suya, sale en su lugar.
+                  LoadingAnimationImage.moonfinLogo
+                      when FluxerThemes.loadingImage != null =>
+                    FluxerStrings.of(context).loadingImageOfTheme,
                   LoadingAnimationImage.moonfinLogo =>
                     l10n.loadingAnimationImageMoonfinLogo,
                   LoadingAnimationImage.spinner =>

@@ -1,33 +1,48 @@
-// FluxerPlayer: los temas Fluxer en Ajustes › Tema de la aplicación, encima de
-// los demás, y la pregunta del asistente al elegir uno.
+// FluxerPlayer: Ajustes › Apariencia › Temas Fluxer: elegir uno (o el dinámico)
+// y quitarlo, con lo que hace cada cosa. Y la pregunta del asistente.
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../preference/user_preferences.dart';
+import '../../ui/screens/settings/settings_app_bar.dart';
 import '../fluxer_strings.dart';
 import '../widgets/fluxer_tile.dart';
+import '../widgets/fluxer_hover_focus.dart';
 import '../widgets/fluxer_wizard_button.dart';
 import 'fluxer_themes.dart';
 
-/// Se redibuja con los ajustes: quien la pone escucha las preferencias.
-class FluxerThemesSection extends StatefulWidget {
-  const FluxerThemesSection({super.key});
+class FluxerThemesScreen extends StatefulWidget {
+  const FluxerThemesScreen({super.key});
+
+  /// El puesto, para la opción de Ajustes.
+  static String current(FluxerStrings s) => switch (FluxerThemes.active) {
+        null => s.fluxerThemesNone,
+        final theme when FluxerThemes.isDynamic => '${s.dynamicTheme} · ${theme.name}',
+        final theme => theme.name,
+      };
 
   @override
-  State<FluxerThemesSection> createState() => _FluxerThemesSectionState();
+  State<FluxerThemesScreen> createState() => _FluxerThemesScreenState();
 }
 
-class _FluxerThemesSectionState extends State<FluxerThemesSection> {
+class _FluxerThemesScreenState extends State<FluxerThemesScreen> {
+  bool _loading = true;
+
   @override
   void initState() {
     super.initState();
-    unawaited(FluxerThemes.refresh());
+    unawaited(FluxerThemes.refresh().whenComplete(() {
+      if (mounted) setState(() => _loading = false);
+    }));
   }
 
-  Widget _tile({required String id, required String name, required String text, required ThemeSpec spec, required bool selected}) => FluxerTile(
+  Widget _tile({required bool first, required String id, required String name, required String text, required ThemeSpec spec, required bool selected}) => FluxerTile(
         key: ValueKey('fluxer_theme_$id'),
+        autofocus: first,
         leading: _Swatch(spec),
         title: Text(name),
         subtitle: text.isEmpty ? null : Text(text),
@@ -36,22 +51,33 @@ class _FluxerThemesSectionState extends State<FluxerThemesSection> {
       );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Scaffold(
+        appBar: buildSettingsAppBar(context, Text(FluxerStrings.of(context).fluxerThemes)),
+        body: ListenableBuilder(listenable: GetIt.instance<UserPreferences>(), builder: (context, _) => _list(context)),
+      );
+
+  Widget _list(BuildContext context) {
     final themes = FluxerThemes.selectable;
     final today = FluxerThemes.today;
-    if (themes.isEmpty && today == null) return const SizedBox.shrink();
     final s = FluxerStrings.of(context);
     final text = Theme.of(context).textTheme;
     final active = FluxerThemes.active;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final empty = themes.isEmpty && today == null;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(8, 12, 8, 20 + MediaQuery.paddingOf(context).bottom),
       children: [
-        Text(s.fluxerThemes, style: text.titleMedium),
-        const SizedBox(height: 4),
-        Text(s.fluxerThemesHint, style: text.bodySmall),
-        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Text(s.fluxerThemesHint, style: text.bodyMedium),
+        ),
+        if (empty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(child: _loading ? const CircularProgressIndicator() : Text(s.hubUnavailable)),
+          ),
         if (today != null)
           _tile(
+            first: true,
             id: FluxerThemes.dynamicId,
             name: s.dynamicTheme,
             text: s.dynamicThemeHint(today.name),
@@ -60,6 +86,7 @@ class _FluxerThemesSectionState extends State<FluxerThemesSection> {
           ),
         for (final theme in themes)
           _tile(
+            first: today == null && theme == themes.first,
             id: theme.id,
             name: theme.name,
             text: theme.description,
@@ -73,9 +100,6 @@ class _FluxerThemesSectionState extends State<FluxerThemesSection> {
             subtitle: Text(s.removeFluxerThemeHint),
             onTap: () => unawaited(FluxerThemes.choose('')),
           ),
-        const SizedBox(height: 20),
-        Text(s.otherThemes, style: text.titleMedium),
-        const SizedBox(height: 8),
       ],
     );
   }
@@ -119,9 +143,9 @@ Future<bool?> fluxerAskCustomizeTheme(BuildContext context, String name) => show
               children: [
                 Text(s.themeAsIsText(name)),
                 const SizedBox(height: 20),
-                FluxerWizardButton(label: s.themeAsIs, filled: true, autofocus: true, expand: true, onPressed: () => Navigator.pop(context, false)),
+                FluxerHoverFocus(child: FluxerWizardButton(label: s.themeAsIs, filled: true, autofocus: true, expand: true, onPressed: () => Navigator.pop(context, false))),
                 const SizedBox(height: 10),
-                FluxerWizardButton(label: s.themeCustomize, expand: true, onPressed: () => Navigator.pop(context, true)),
+                FluxerHoverFocus(child: FluxerWizardButton(label: s.themeCustomize, expand: true, onPressed: () => Navigator.pop(context, true))),
               ],
             ),
           ),
