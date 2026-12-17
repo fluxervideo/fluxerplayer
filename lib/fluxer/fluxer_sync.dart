@@ -18,6 +18,7 @@ import 'hub/fluxer_hub_client.dart';
 import 'hub/fluxer_hub_rows.dart';
 import 'hub/fluxer_servers.dart';
 import 'posters/fluxer_poster_info.dart';
+import 'theme/fluxer_themes.dart';
 
 /// ¿Cuenta de Fluxer? Entonces los ajustes van al Hub, no al plugin.
 bool get fluxerAppearanceOnlySync => FluxerServers.activeIsFluxer;
@@ -108,6 +109,8 @@ void fluxerApplyFromHub(Map<String, dynamic> resolved) {
   fluxerResetFavoritesViewFromHub(resolved, GetIt.instance<PreferenceStore>());
   final band = resolved[_bandKey];
   if (band is bool) unawaited(_prefs.set(FluxerPosterInfo.showPreference, band));
+  final theme = resolved['fluxerTheme'];
+  if (theme is String && theme != _prefs.get(FluxerThemes.choicePreference)) unawaited(FluxerThemes.choose(theme).then((_) => FluxerThemes.refresh()));
   if (FluxerHubRows.active) {
     for (final key in const [
       'homeSections',

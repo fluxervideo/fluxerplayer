@@ -3,6 +3,8 @@ import '../../../fluxer/fluxer_strings.dart'; // FLUXER: tema Fluxer
 import '../../../fluxer/theme/fluxer_my_theme.dart'; // FLUXER: «Mi tema»
 import '../../../fluxer/fluxer_sync.dart'; // FLUXER: temas guardados
 import '../../../fluxer/theme/fluxer_saved_themes.dart'; // FLUXER: temas guardados
+import '../../../fluxer/theme/fluxer_themes.dart'; // FLUXER: temas Fluxer
+import '../../../fluxer/theme/fluxer_themes_section.dart'; // FLUXER: temas Fluxer
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -56,7 +58,7 @@ class _AppearanceThemeScreenState extends State<AppearanceThemeScreen> {
             // The drawn theme, which differs from the stored id while a
             // picked theme is missing on this device, and not a preview.
             final selectedThemeId = AppThemeScope.of(context).pickedThemeId;
-            final themes = ThemeRegistry.availableThemes.values.toList()
+            final themes = ThemeRegistry.availableThemes.values.where((t) => !FluxerThemes.owns(t.id)).toList() // FLUXER: los suyos, aparte
               ..sort((a, b) {
                 final aRank = _themeSortRank(a.id);
                 final bRank = _themeSortRank(b.id);
@@ -87,6 +89,7 @@ class _AppearanceThemeScreenState extends State<AppearanceThemeScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
+                  const FluxerThemesSection(), // FLUXER: temas Fluxer
                   if (FluxerMyTheme.read() case final mine? when mine.themeId != selectedThemeId) ...[ // FLUXER: «Mi tema»
                     FluxerMyThemeTile(
                       mine: mine,
@@ -186,6 +189,7 @@ class _AppearanceThemeScreenState extends State<AppearanceThemeScreen> {
       ThemeRegistry.neonPulseId => l10n.themeNeonPulse,
       ThemeRegistry.glassId => l10n.themeGlass,
       ThemeRegistry.eightbitHeroId => l10n.theme8BitHero,
+      ThemeRegistry.fluxerId when FluxerThemes.hasAny => FluxerStrings.forLanguage(l10n.localeName).basicFluxerTheme, // FLUXER: temas Fluxer
       _ => spec.displayName,
     };
   }

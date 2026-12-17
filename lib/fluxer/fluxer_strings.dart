@@ -427,6 +427,39 @@ class FluxerStrings {
         'Puedes cambiarlo cuando quieras en Ajustes › Apariencia › Tema de la aplicación.',
         'You can change it any time in Settings › Appearance › App theme.',
       );
+  String get fluxerThemes => _t('Temas Fluxer', 'Fluxer themes');
+  String get fluxerThemesHint => _t('Lo cambian todo: colores, menú, inicio, efectos y salvapantallas.', 'They change everything: colors, menu, home, effects and screensaver.');
+  String get otherThemes => _t('Otros temas', 'Other themes');
+  String get basicFluxerTheme => _t('Fluxer básico', 'Fluxer basic');
+  String get dynamicTheme => _t('Dinámico', 'Dynamic');
+  String dynamicThemeHint(String? today) => today == null
+      ? _t('Cambia solo según la época del año.', 'Changes by itself with the time of year.')
+      : _t('Cambia solo según la época del año. Hoy: $today.', 'Changes by itself with the time of year. Today: $today.');
+  String get removeFluxerTheme => _t('Quitar el tema Fluxer', 'Remove the Fluxer theme');
+  String get removeFluxerThemeHint => _t('Vuelve todo a como lo tenías tú.', 'Everything goes back to how you had it.');
+  String get themeAsIsTitle => _t('¿Cómo lo quieres?', 'How do you want it?');
+  String themeAsIsText(String name) => _t(
+        '«$name» lo deja todo puesto. Déjalo como viene o cambia lo que quieras.',
+        '"$name" sets everything up. Keep it as it is or change what you like.',
+      );
+  String get themeAsIs => _t('Dejar como viene', 'Keep as it is');
+  String get themeCustomize => _t('Personalizar', 'Customize');
+  String get pageTransition => _t('Transición entre pantallas', 'Screen transition');
+  String get transitionFade => _t('Fundido', 'Fade');
+  String get transitionSlide => _t('Deslizar', 'Slide');
+  String get transitionNone => _t('Ninguna', 'None');
+  String get birthday => _t('Fecha de nacimiento', 'Date of birth');
+  String get birthdayHint => _t('Opcional. Para el tema dinámico el día de tu cumpleaños.', 'Optional. For the dynamic theme on your birthday.');
+  String get testDay => _t('Qué día es hoy (pruebas)', 'What day it is (testing)');
+  String get testDayReal => _t('El de verdad. Solo cambia el tema dinámico.', 'The real one. It only changes the dynamic theme.');
+  String get dateDay => _t('Día', 'Day');
+  String get dateMonth => _t('Mes', 'Month');
+  String get dateYear => _t('Año', 'Year');
+  String get dateClear => _t('Quitar', 'Clear');
+  String monthName(int month) => (_es
+      ? const ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+      : const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'])[month - 1];
+  String dateText(DateTime d) => _t('${d.day} de ${monthName(d.month)} de ${d.year}', '${monthName(d.month)} ${d.day}, ${d.year}');
   String get notNow => _t('Ahora no', 'Not now');
   String get customizeMore => _t('Personalizar más', 'Customize more');
   String get pickThemeAgain => _t('Elegir tema y personalizar', 'Choose theme and customize');

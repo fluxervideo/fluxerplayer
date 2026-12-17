@@ -30,6 +30,7 @@ import '../gaming/fluxer_gaming.dart';
 import '../screensaver/fluxer_screensaver.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../theme/fluxer_theme_picker.dart';
+import '../theme/fluxer_themes.dart';
 import '../update/fluxer_auto_install.dart';
 import '../update/fluxer_background_update.dart';
 import '../update/fluxer_beta_channel.dart';
@@ -40,8 +41,8 @@ import 'fluxer_setup_timeline.dart';
 const String fluxerSetupPath = '/fluxer-setup';
 
 /// Se sube solo cuando hay algo grande que preguntar: vuelve a salir a todos,
-/// una vez. 1-3: elegir tema. 4: modo Gaming y los demás pasos.
-const _version = 4;
+/// una vez. 1-3: elegir tema. 4: modo Gaming y los demás pasos. 5: temas Fluxer.
+const _version = 5;
 final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
 
 /// Sin animación: sale en cuanto se pide, y lo que falte se carga ya dentro.
@@ -92,7 +93,14 @@ class FluxerSetupScreen extends StatefulWidget {
 class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   final _prefs = GetIt.instance<UserPreferences>();
   final _positionFocus = FocusNode(debugLabel: 'fluxer_setup_position');
-  late final List<_Step> _steps;
+  late final List<_Step> _allSteps;
+
+  /// Con un tema Fluxer tal como viene, lo que ya pone él no se pregunta.
+  bool _themeAsIs = false;
+  List<_Step> get _steps => [
+        for (final step in _allSteps)
+          if (!_themeAsIs || !const {_Step.highlights, _Step.effects, _Step.screensaver}.contains(step)) step,
+      ];
   int _index = 0;
   bool _busy = false;
 
@@ -119,7 +127,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     super.initState();
     // Lo que fija el Hub no se pregunta.
     bool free(Preference<dynamic> pref) => !fluxerIsLocked(pref.key);
-    _steps = [
+    _allSteps = [
       _Step.intro,
       if (FluxerGaming.offered) _Step.mode,
       _Step.theme,
@@ -140,7 +148,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     final loads = [
       SetupPreviewData.ensureLoaded(),
       // Los vídeos del salvapantallas, por si aún no han llegado del Hub.
-      if (GetIt.instance.isRegistered<SessionRepository>()) FluxerScreensaverVideos.refresh(),
+      if (GetIt.instance.isRegistered<SessionRepository>()) FluxerScreensaverVideos.refresh().then((_) => FluxerThemes.refresh()),
     ];
     try {
       await Future.wait(loads).timeout(_maxWait);
@@ -230,6 +238,18 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     });
   }
 
+  /// Los pasos que siguen parten de lo que trae el tema.
+  void _themeChosen(bool asIs) {
+    setState(() {
+      _themeAsIs = asIs;
+      _navbar = FluxerGaming.classicNavbar;
+      _mediaBar = UserPreferences.normalizeMediaBarMode(_prefs.get(UserPreferences.mediaBarMode));
+      _effect = UserPreferences.normalizeSeasonalSurprise(_prefs.get(UserPreferences.seasonalSurprise));
+      _saver = _currentSaver();
+    });
+    unawaited(_next());
+  }
+
   void _back() {
     if (_busy) return;
     if (_index == 0) {
@@ -256,7 +276,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     final s = FluxerStrings.of(context);
     final l10n = AppLocalizations.of(context);
     if (_step == _Step.theme) {
-      return FluxerThemePickerScreen(timeline: _timeline(s), onDone: () => unawaited(_next()), onBack: _back);
+      return FluxerThemePickerScreen(timeline: _timeline(s), onDone: _themeChosen, onBack: _back);
     }
     final body = switch (_step) {
       _Step.intro => _intro(s),

@@ -14,6 +14,7 @@ import '../../preference/home_rows.dart';
 import '../../preference/home_section_config.dart';
 import '../../preference/preference_constants.dart';
 import '../home/fluxer_detail_style.dart';
+import '../theme/fluxer_themes.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_hub_home.dart';
 import 'fluxer_servers.dart';
@@ -60,7 +61,7 @@ class FluxerHubRows {
     if (key != _sectionsKey && key != _rowsKey) return null;
     final built = active ? _current : null;
     if (built == null) return null;
-    return key == _sectionsKey ? (_pendingSections ?? built.sectionsJson) : (_pendingRows ?? built.rowsJson);
+    return key == _sectionsKey ? (_pendingSections ?? built.sectionsJson) : (_pendingRows ?? FluxerThemes.rowsJson(() => built.rowsSettings) ?? built.rowsJson);
   }
 
   // ── Lo que se puede hacer con cada fila ─────────────────────────────────────
@@ -102,6 +103,7 @@ class FluxerHubRows {
   static bool interceptStyles(HomeRowsSettings settings) {
     final built = active ? _current : null;
     if (built == null) return false;
+    if (FluxerThemes.interceptRows(settings)) return true;
     _pendingRows = settings.encode();
     final sections = HomeSectionConfig.fromJsonString(_pendingSections ?? built.sectionsJson);
     _save(built, sections: sections, rows: settings);

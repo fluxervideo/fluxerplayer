@@ -38,6 +38,7 @@ import '../../util/platform_detection.dart';
 import '../../util/signed_in_server_features.dart';
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../fluxer/fluxer_sync.dart'; // FLUXER:
+import '../../fluxer/theme/fluxer_themes.dart'; // FLUXER:
 import '../../fluxer/fluxer_locks.dart'; // FLUXER:
 
 enum _PluginAvailabilityStatus { available, unavailable, unknown }
@@ -2590,7 +2591,7 @@ class PluginSyncService extends ChangeNotifier {
 
   /// This device's wire values for [keys], as a push would send them.
   Map<String, Object?> localSyncedValues(Iterable<String> keys) {
-    final local = _buildProfileFromLocal();
+    final local = _buildShownProfile(); // FLUXER: lo que se ve, con el tema puesto
     return {for (final key in keys) key: local[key]};
   }
 
@@ -2664,6 +2665,13 @@ class PluginSyncService extends ChangeNotifier {
 
   // FLUXER: los valores locales de unos ajustes del Hub (por defecto y fijados), sin guardarlos.
   Map<Preference<dynamic>, Object> fluxerReadWire(Map<String, dynamic> wire) => _readLayout(wire);
+
+  // FLUXER: lo que ponen los estilos y las opciones de un tema Fluxer, sin guardarlo.
+  Map<Preference<dynamic>, Object> fluxerReadTheme(Map<String, dynamic>? layout, Map<String, Object> options) => _readLayout({
+    ...themeLayoutValues(layout),
+    for (final MapEntry(:key, :value) in options.entries)
+      if (_layoutValueSupported(key, value)) key: value,
+  });
 
   /// Turns off the tree switches a Keep mine answer declines. A layout already
   /// saved for [restoreThemeLayout] stays as it is, so Restore still brings
@@ -3060,7 +3068,14 @@ class PluginSyncService extends ChangeNotifier {
     _store.set(_prefs.getEffectivePreference(pref), sources);
   }
 
-  Map<String, dynamic> _buildProfileFromLocal() {
+  // FLUXER: lo que se sube son los ajustes del usuario, no lo que pone el tema Fluxer.
+  Map<String, dynamic> _buildProfileFromLocal() => {
+    ...FluxerThemes.own(_buildShownProfile),
+    if (_prefs.containsPreference(FluxerThemes.choicePreference))
+      'fluxerTheme': _prefs.get(FluxerThemes.choicePreference),
+  };
+
+  Map<String, dynamic> _buildShownProfile() {
     final mediaBarMode = UserPreferences.normalizeMediaBarMode(
       _prefs.get(UserPreferences.mediaBarMode),
     );

@@ -12,6 +12,7 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/theme/app_theme_controller.dart';
 import '../fluxer_strings.dart';
+import 'fluxer_themes.dart';
 
 final _pref = Preference<String>(key: 'fluxer_my_theme', defaultValue: '');
 
@@ -41,6 +42,7 @@ class FluxerMyTheme {
   /// (o aún no hay nada guardado), así recoge sus últimos cambios; si está
   /// probando otro tema, lo guardado no se toca.
   static Future<void> rememberBefore(BuildContext context, String newThemeId) async {
+    if (FluxerThemes.active != null) return; // Lo suyo sigue guardado debajo.
     final current = AppThemeScope.of(context).pickedThemeId;
     if (current == newThemeId) return;
     final saved = read();

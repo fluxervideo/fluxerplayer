@@ -483,6 +483,24 @@ class FluxerHubClient {
     return response?.data;
   }
 
+  /// Los temas Fluxer y el que toca el día [day]. Null sin conexión.
+  Future<Map<String, dynamic>?> fluxerThemes({required int format, required String day, required String theme}) async {
+    final response = await _request(
+      (options) => _dio.get<Map<String, dynamic>>(
+        'fluxer-themes',
+        queryParameters: {'format': format, 'day': day, if (theme.isNotEmpty) 'theme': theme},
+        options: options,
+      ),
+    );
+    return response?.data;
+  }
+
+  /// La fecha de nacimiento (AAAA-MM-DD), o null para quitarla.
+  Future<bool> saveBirthday(String? birthday) async {
+    final response = await _request((options) => _dio.put<dynamic>('birthday', data: {'birthday': birthday}, options: options));
+    return response != null;
+  }
+
   /// Guarda el inicio entero (filas en orden con su estilo) y devuelve el
   /// inicio que queda. Null sin conexión.
   Future<Map<String, dynamic>?> savePlayerHome(

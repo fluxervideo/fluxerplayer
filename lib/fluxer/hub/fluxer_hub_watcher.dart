@@ -15,6 +15,7 @@ import '../gaming/fluxer_rewards.dart';
 import '../kids/fluxer_kids.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../server_message/fluxer_server_message.dart';
+import '../theme/fluxer_themes.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
 import 'fluxer_hub_client.dart';
@@ -41,6 +42,9 @@ class FluxerHubWatcher {
     if (_timer != null) return;
     FluxerDirectPaths.install();
     FluxerHubHome.restore();
+    FluxerThemes.restore();
+    // Pronto, por si hoy toca otro tema.
+    Timer(const Duration(seconds: 2), () => unawaited(FluxerThemes.refresh()));
     FluxerRewards.install();
     Timer(const Duration(seconds: 8), check);
     _timer = Timer.periodic(_interval, (_) => check());
@@ -56,6 +60,7 @@ class FluxerHubWatcher {
       // El inicio (filas y valores por defecto y fijados), al día.
       await FluxerHubHome.refresh();
       await FluxerScreensaverVideos.refresh();
+      unawaited(FluxerThemes.refresh());
       final me = await FluxerHubClient.instance.me();
       if (me == null) return;
       // Cuenta Fluxer Kids: modo niños y PIN de adulto, al día.

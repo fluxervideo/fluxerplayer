@@ -20,6 +20,8 @@ import '../fluxer_sync.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../widgets/fluxer_wizard_button.dart';
 import 'fluxer_saved_themes.dart';
+import 'fluxer_themes.dart';
+import 'fluxer_themes_section.dart';
 
 const String fluxerThemePickerPath = '/fluxer-theme';
 
@@ -34,6 +36,7 @@ String fluxerThemeName(AppLocalizations l10n, ThemeSpec spec) => switch (spec.id
       ThemeRegistry.neonPulseId => l10n.themeNeonPulse,
       ThemeRegistry.glassId => l10n.themeGlass,
       ThemeRegistry.eightbitHeroId => l10n.theme8BitHero,
+      ThemeRegistry.fluxerId when FluxerThemes.hasAny => FluxerStrings.forLanguage(l10n.localeName).basicFluxerTheme,
       _ => spec.displayName,
     };
 
@@ -45,7 +48,8 @@ class FluxerThemePickerScreen extends StatefulWidget {
 
   /// En el asistente: seguir (con el tema ya puesto, si se ha elegido) y
   /// volver al paso anterior. Sin ellos, al salir se va al inicio.
-  final VoidCallback? onDone;
+  /// Cierto: ha elegido un tema Fluxer tal como viene, no hay más que preguntar.
+  final ValueChanged<bool>? onDone;
   final VoidCallback? onBack;
 
   @override
@@ -55,11 +59,15 @@ class FluxerThemePickerScreen extends StatefulWidget {
 /// Una tarjeta: un tema de la app o uno guardado por el usuario (con su nombre,
 /// sobre un tema de la app).
 class _Choice {
-  const _Choice(this.key, this.spec, {this.saved});
+  const _Choice(this.key, this.spec, {this.saved, this.fluxer, this.name});
 
   final String key;
   final ThemeSpec spec;
   final Map<String, dynamic>? saved;
+
+  /// El tema Fluxer (o el dinámico) y su nombre.
+  final String? fluxer;
+  final String? name;
 }
 
 class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
@@ -76,7 +84,16 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     _themes = ThemeRegistry.availableThemes.values.toList()
       ..sort((a, b) => _rank(a.id).compareTo(_rank(b.id)));
     if (fluxerAppearanceOnlySync) unawaited(_loadSaved());
+    unawaited(FluxerThemes.refresh().then((_) {
+      if (mounted) setState(() {});
+    }));
   }
+
+  List<_Choice> _fluxer(FluxerStrings s) => [
+        if (FluxerThemes.today case final today?)
+          _Choice('fluxer:${FluxerThemes.dynamicId}', today.spec, fluxer: FluxerThemes.dynamicId, name: s.dynamicTheme),
+        for (final theme in FluxerThemes.selectable) _Choice('fluxer:${theme.id}', theme.spec, fluxer: theme.id, name: theme.name),
+      ];
 
   /// Los temas guardados en el Hub van primero.
   Future<void> _loadSaved() async {
@@ -90,14 +107,21 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     });
   }
 
-  List<_Choice> get _choices => [..._saved, for (final spec in _themes) _Choice(spec.id, spec)];
+  List<_Choice> get _others => [
+        ..._saved,
+        for (final spec in _themes)
+          if (!FluxerThemes.owns(spec.id)) _Choice(spec.id, spec),
+      ];
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_controller != null) return;
     _controller = AppThemeScope.of(context);
-    _current = _controller!.pickedThemeId;
+    _current = switch (FluxerThemes.active) {
+      null => _controller!.pickedThemeId,
+      final active => 'fluxer:${FluxerThemes.isDynamic ? FluxerThemes.dynamicId : active.id}',
+    };
     _selected = _current;
   }
 
@@ -143,16 +167,31 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   Future<void> _finish({required bool apply, bool customize = false}) async {
     if (_busy) return;
     setState(() => _busy = true);
+    final chosen = [..._fluxer(FluxerStrings.of(context)), ..._others].where((c) => c.key == _selected).firstOrNull;
+    final fluxer = apply ? chosen?.fluxer : null;
+    var asIs = false;
+    if (fluxer != null && widget.onDone != null) {
+      final own = await fluxerAskCustomizeTheme(context, chosen!.name!);
+      if (!mounted) return;
+      if (own == null) {
+        setState(() => _busy = false);
+        return;
+      }
+      asIs = !own;
+    }
     _controller?.endPreview();
-    final saved = _choices.where((c) => c.key == _selected).firstOrNull?.saved;
-    if (apply && saved != null && mounted) {
+    final saved = chosen?.saved;
+    if (fluxer != null) {
+      // El que ya tenía, para personalizarlo: con lo que hubiera cambiado.
+      if (asIs || _selected != _current) await FluxerThemes.choose(fluxer);
+    } else if (apply && saved != null && mounted) {
       await fluxerApplySavedTheme(context, saved);
     } else if (apply && _selected != _current && mounted) {
       await pickTheme(context, _selected);
     }
     if (!mounted) return;
     if (widget.onDone case final done?) {
-      done();
+      done(asIs);
       return;
     }
     if (customize && GetIt.instance.isRegistered<SetupWizardGate>()) {
@@ -171,9 +210,11 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final s = FluxerStrings.of(context);
-    final choices = _choices;
+    final fluxer = _fluxer(s);
+    final others = _others;
+    final choices = [...fluxer, ...others];
     final selected = choices.firstWhere((c) => c.key == _selected, orElse: () => choices.firstWhere((c) => c.key == _current, orElse: () => choices.first));
-    String nameOf(_Choice c) => c.saved != null ? '${c.saved!['name']}' : fluxerThemeName(l10n, c.spec);
+    String nameOf(_Choice c) => c.name ?? (c.saved != null ? '${c.saved!['name']}' : fluxerThemeName(l10n, c.spec));
     final notNow = FluxerWizardButton(
       label: widget.onDone == null ? s.notNow : s.skip,
       onPressed: _busy ? null : () => unawaited(_finish(apply: false)),
@@ -208,16 +249,29 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                 ],
                 SizedBox(height: widget.timeline == null ? 20 : 12),
                 Expanded(
-                  child: GridView.builder(
+                  child: CustomScrollView(
+                    slivers: [
+                      for (final (title, list) in [
+                        if (fluxer.isNotEmpty) (s.fluxerThemes, fluxer),
+                        (fluxer.isEmpty ? null : s.otherThemes, others),
+                      ]) ...[
+                        if (title != null)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.only(top: list == others ? 20 : 0, bottom: 10),
+                              child: Text(title, style: TextStyle(color: AppColorScheme.onBackground, fontSize: 17, fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                        SliverGrid.builder(
                     gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                       maxCrossAxisExtent: wide ? 300 : 220,
                       mainAxisSpacing: 16,
                       crossAxisSpacing: 16,
                       childAspectRatio: widget.timeline != null && wide ? 1.2 : 0.92,
                     ),
-                    itemCount: choices.length,
+                    itemCount: list.length,
                     itemBuilder: (context, i) {
-                      final choice = choices[i];
+                      final choice = list[i];
                       return _ThemeCard(
                         key: ValueKey(choice.key),
                         spec: choice.spec,
@@ -246,6 +300,9 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                         },
                       );
                     },
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(height: 12),

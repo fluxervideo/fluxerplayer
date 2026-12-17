@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../fluxer/theme/fluxer_page_transition.dart'; // FLUXER:
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/idiom/app_ui_idiom.dart';
@@ -264,7 +265,11 @@ class _FadeScalePageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final speed = GetIt.I.isRegistered<UserPreferences>()
+    // FLUXER: deslizar, zoom o ninguna, además del fundido.
+    final fluxerStyle = FluxerPageTransition.of(GetIt.I.isRegistered<UserPreferences>() ? GetIt.I<UserPreferences>() : null);
+    final speed = fluxerStyle == FluxerPageTransition.none // FLUXER:
+        ? PageTransitionSpeed.off
+        : GetIt.I.isRegistered<UserPreferences>()
         ? GetIt.I<UserPreferences>().get(UserPreferences.pageTransitionSpeed)
         : PageTransitionSpeed.medium;
 
@@ -330,6 +335,9 @@ class _FadeScalePageTransitionsBuilder extends PageTransitionsBuilder {
         );
         scaleTween = Tween<double>(begin: 0.90, end: 1.0);
     }
+
+    final fluxer = fluxerStyle.build(curved, child); // FLUXER:
+    if (fluxer != null) return fluxer;
 
     return FadeTransition(
       opacity: curved,

@@ -22,6 +22,7 @@ import 'media_bar_style.dart';
 import 'preference_constants.dart';
 import 'seerr_row_config.dart';
 import '../fluxer/fluxer_locks.dart'; // FLUXER:
+import '../fluxer/theme/fluxer_themes.dart'; // FLUXER:
 import '../fluxer/favorites/fluxer_favorites_reset.dart'; // FLUXER:
 import '../fluxer/hub/fluxer_media_bar.dart' show fluxerTrendingSource; // FLUXER:
 
@@ -778,6 +779,10 @@ class UserPreferences extends ChangeNotifier {
     'pref_screensaver_fluxer_style', // FLUXER: salvapantallas elegido
     'fluxer_poster_band', // FLUXER: banda de tipo y calidad
     'fluxer_gaming_mode', // FLUXER: modo Gaming
+    'fluxer_theme', // FLUXER: temas Fluxer
+    'fluxer_themes_data', // FLUXER: temas Fluxer
+    'fluxer_theme_changes', // FLUXER: temas Fluxer
+    'fluxer_page_transition', // FLUXER: transición entre pantallas
     'fluxer_rewards_quiet_in_video', // FLUXER: avisos de logros durante un vídeo
     'fluxer_quiz_release_picks', // FLUXER: Fluxer Quiz
     'pref_home_rows_fullscreen',
@@ -1081,6 +1086,8 @@ class UserPreferences extends ChangeNotifier {
   T get<T>(Preference<T> pref) {
     final fluxerLocked = fluxerLockedValue(pref.key); // FLUXER: opciones fijadas en cuentas de Fluxer
     if (fluxerLocked is T && fluxerLocked != null) return fluxerLocked as T;
+    final fluxerTheme = FluxerThemes.valueFor(pref); // FLUXER: lo que pone el tema Fluxer
+    if (fluxerTheme is T && fluxerTheme != null) return fluxerTheme as T;
     final fluxerDefault = fluxerDefaultValue(pref.key); // FLUXER: por defecto de Fluxer
     if (fluxerDefault is T && fluxerDefault != null && !containsPreference(pref)) return fluxerDefault as T;
     if (_isScopedPreference(pref)) {
@@ -1103,6 +1110,7 @@ class UserPreferences extends ChangeNotifier {
 
   Future<void> set<T>(Preference<T> pref, T value) async {
     if (pref.key == homeSectionsJson.key && fluxerInterceptsHomeSections(value as String)) return; // FLUXER: las filas, al Hub
+    if (FluxerThemes.controls(pref) && await FluxerThemes.interceptSet(pref, value)) return; // FLUXER: con un tema Fluxer, el cambio se queda en él
     // Restoring a theme's layout writes homeRows back whole.
     if (pref.key == homeRows.key) {
       final rows = HomeRowsSettings.decode(value as String);
@@ -1167,6 +1175,7 @@ class UserPreferences extends ChangeNotifier {
   /// default / capability-derived value. Used to return a tri-state passthrough
   /// toggle to its "Auto (follow detection)" state.
   Future<void> removePreference<T>(Preference<T> pref) async {
+    if (FluxerThemes.controls(pref) && await FluxerThemes.interceptRemove(pref)) return; // FLUXER:
     if (_isScopedPreference(pref)) {
       final scoped = _scopedPreference(pref);
       if (scoped != null) {

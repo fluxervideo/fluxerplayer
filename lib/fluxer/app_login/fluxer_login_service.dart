@@ -1,5 +1,6 @@
 // FluxerPlayer: Entrar con un código aceptado en la cuenta de Fluxer.
 
+import '../theme/fluxer_themes.dart';
 import '../kids/fluxer_kids.dart';
 import 'dart:async';
 
@@ -327,6 +328,7 @@ class FluxerLoginService {
 
     // El inicio del Hub: filas y valores por defecto y fijados.
     unawaited(FluxerHubHome.refresh());
+    unawaited(FluxerThemes.refresh());
 
     // Y los servidores acompañantes (otra parte del contenido), ya.
     unawaited(_syncCompanions());
