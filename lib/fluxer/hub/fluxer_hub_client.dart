@@ -90,6 +90,9 @@ class FluxerHubClient {
     }
   }
 
+  @visibleForTesting
+  void debugMe(String token, Map<String, dynamic> me) => _meCache = (token, DateTime.now(), me);
+
   /// El token del usuario activo; sin sesión abierta, el último vinculado.
   Future<String?> token() => _tokenOf(_activeOwner);
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER
+import '../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tvos/flutter_tvos.dart'
@@ -204,6 +205,9 @@ class MediaCard extends StatefulWidget {
   /// la ponen las pantallas que reservan su alto (FluxerPosterInfo.extent).
   final String? fluxerInfoItemId;
 
+  /// FLUXER: la pieza de la decoración del tema que le toca.
+  final int? fluxerPiece;
+
   const MediaCard({
     super.key,
     this.title,
@@ -244,6 +248,7 @@ class MediaCard extends StatefulWidget {
     this.imageSourceAspectRatio,
     this.overlayOccupiesTopLeft = false,
     this.fluxerInfoItemId, // FLUXER
+    this.fluxerPiece, // FLUXER
     this.isGenreFallback = false,
     this.fitImage = false,
     this.isBanner = false,
@@ -536,6 +541,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       isGenreFallback: widget.isGenreFallback,
                       fitImage: widget.fitImage,
                       fluxerInfoItemId: widget.fluxerInfoItemId, // FLUXER
+                      fluxerPiece: widget.fluxerPiece, // FLUXER
                     ),
                   ),
                 ),
@@ -825,6 +831,7 @@ class _CardImage extends StatelessWidget {
   final String? posterBadgeItemId;
   final String? recordingItemId;
   final String? fluxerInfoItemId; // FLUXER: banda al pie del póster
+  final int? fluxerPiece; // FLUXER: decoración del tema
 
   const _CardImage({
     this.imageUrl,
@@ -854,6 +861,7 @@ class _CardImage extends StatelessWidget {
     this.posterBadgeItemId,
     this.recordingItemId,
     this.fluxerInfoItemId, // FLUXER
+    this.fluxerPiece, // FLUXER
   });
 
   /// How far the focus ring sits outside the artwork. The ring is 3px thick
@@ -919,6 +927,8 @@ class _CardImage extends StatelessWidget {
                 ),
               ),
             ),
+          // FLUXER: lo que asoma, y abajo lo que cae sobre el póster.
+          if (fluxerPiece != null && !isCircular) FluxerCardPieces.over(fluxerPiece!, aspect: aspectRatio),
           ClipRRect(
             borderRadius: isCircular
                 ? AppRadius.circular(radius)
@@ -1007,6 +1017,7 @@ class _CardImage extends StatelessWidget {
                       : _PlaceholderIcon(itemType: itemType, title: title)),
                 ),
                 ), // FLUXER
+                if (fluxerPiece != null && !isCircular) FluxerCardPieces.over(fluxerPiece!, aspect: aspectRatio), // FLUXER:
                 if (isFavorite ||
                     _showSeerrMediaTypeBadge ||
                     animeMarkerItemId != null ||

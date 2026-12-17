@@ -15,6 +15,7 @@ import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/focus/input_mode_tracker.dart';
 import '../fluxer_strings.dart';
 import '../posters/fluxer_poster_info.dart';
+import '../theme/fluxer_decoration.dart';
 
 /// Dónde está el mando dentro de la barra.
 enum FluxerSliderSpot { posters, play, info }
@@ -562,7 +563,7 @@ class _StripState extends State<_Strip> {
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
                 decoration: _ring(radius, selected: selected || hovered, focused: widget.focused || hovered).copyWith(boxShadow: const []),
-                child: ClipRRect(
+                child: Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [ClipRRect(
                   borderRadius: radius,
                   child: Stack(
                     fit: StackFit.expand,
@@ -581,7 +582,7 @@ class _StripState extends State<_Strip> {
                         ),
                     ],
                   ),
-                ),
+                ), FluxerCardPieces.over(FluxerCardPieces.seed(item.itemId, i))]),
               ),
             ),
           ),

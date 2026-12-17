@@ -9,6 +9,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../fluxer_routes.dart';
 import '../fluxer_strings.dart';
+import '../theme/fluxer_decoration.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_subscription_card.dart';
 
@@ -123,7 +124,8 @@ class _FluxerSettingsPaneState extends State<FluxerSettingsPane> {
     }
     return Container(
       decoration: BoxDecoration(
-        color: AppColorScheme.surface,
+        // Con decoración se ve el fondo del tema; la tarjeta tiene el suyo.
+        color: FluxerDecoration.inSettings == null ? AppColorScheme.surface : null,
         borderRadius: AppRadius.circular(18),
       ),
       child: Center(child: content),

@@ -12,6 +12,7 @@ import '../../util/platform_detection.dart';
 import 'track_selector_dialog.dart';
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_android_update.dart'; // FLUXER:
+import '../../fluxer/update/fluxer_apk_asset.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_background_update.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_install_dialog.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
@@ -83,7 +84,7 @@ Future<void> showAppUpdateDialog(
 
   if (choice == null || !context.mounted) return;
 
-  if (choice == 'download' && fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) return fluxerDownloadAndInstallApk(context, update, visible: true); // FLUXER: descargar e instalar el APK, con el instalador de Android
+  if (choice == 'download' && fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && fluxerIsApk(update.downloadUri)) return fluxerDownloadAndInstallApk(context, update, visible: true); // FLUXER: descargar e instalar el APK, con el instalador de Android
 
   if (choice == 'download' &&
       Platform.isWindows &&
@@ -103,14 +104,14 @@ Future<void> showAppUpdateDialog(
 // instalador sin ventanas).
 // Con [visible] (Ajustes), en Android siempre el instalador de Android.
 Future<void> fluxerStartUpdate(BuildContext context, DesktopUpdateInfo update, {bool visible = false}) async {
-  if (visible && fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) {
+  if (visible && fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && fluxerIsApk(update.downloadUri)) {
     return fluxerDownloadAndInstallApk(context, update, visible: true);
   }
   if (FluxerBackgroundUpdate.supports(update)) {
     if (await fluxerInstallWithDialog(context, update)) return;
     if (!context.mounted) return;
   }
-  if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && update.downloadUri.path.toLowerCase().endsWith('.apk')) return fluxerDownloadAndInstallApk(context, update);
+  if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && fluxerIsApk(update.downloadUri)) return fluxerDownloadAndInstallApk(context, update);
   if (Platform.isWindows && update.downloadUri.isScheme('https')) return _downloadAndInstallWindowsUpdate(context, update, silent: true);
   await launchUrl(update.downloadUri, mode: LaunchMode.externalApplication);
 }

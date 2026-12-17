@@ -30,10 +30,11 @@ import '../screensaver/fluxer_screensaver.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../seasonal/fluxer_sakura.dart';
 import '../server_message/fluxer_server_message.dart';
+import 'fluxer_decoration.dart';
 import 'fluxer_page_transition.dart';
 
 class FluxerTheme {
-  const FluxerTheme._(this.id, this.name, this.description, this.selectable, this.spec, this._options);
+  FluxerTheme._(this.id, this.name, this.description, this.selectable, this.spec, this._options);
 
   final String id;
   final String name;
@@ -70,6 +71,8 @@ class FluxerTheme {
         final String url when url.startsWith('https://') => url,
         _ => null,
       };
+
+  late final FluxerDecoration? decoration = FluxerDecoration.parse(_merged);
 
   /// Los ajustes conocidos de la app que pone en este aparato.
   Map<Preference<dynamic>, Object> settings(PluginSyncService sync) => sync.fluxerReadTheme(spec.layout, {
@@ -174,13 +177,16 @@ abstract final class FluxerThemes {
 
   static String? get loadingImage => _own ? null : _active?.loadingImage;
 
-  /// La deja guardada en el aparato, para que salga al momento.
-  static Future<void> _keepLoadingImage() async {
-    final url = loadingImage;
-    if (url == null || kIsWeb) return;
-    try {
-      await DefaultCacheManager().getSingleFile(url);
-    } catch (_) {}
+  static FluxerDecoration? get decoration => _active?.decoration;
+
+  /// Las deja guardadas en el aparato, para que salgan al momento.
+  static Future<void> _keepImages() async {
+    if (kIsWeb) return;
+    for (final url in [?loadingImage, ...?decoration?.urls]) {
+      try {
+        await DefaultCacheManager().getSingleFile(url);
+      } catch (_) {}
+    }
   }
 
   static bool get isDynamic => _choice == dynamicId;
@@ -324,7 +330,7 @@ abstract final class FluxerThemes {
       } catch (_) {}
     }
     if (changed || force) {
-      unawaited(_keepLoadingImage());
+      unawaited(_keepImages());
       scheduleMicrotask(() {
         // La barra de navegación sigue a su aviso, no a la opción.
         NavigationLayout.positionNotifier.value =

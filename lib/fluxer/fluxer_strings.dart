@@ -465,6 +465,11 @@ class FluxerStrings {
               'Cada día pone el tema que toca: Navidad en sus fechas, otros en las suyas y el normal el resto del año. Hoy: $today.',
               'Puts on the right theme each day: Christmas on its dates, others on theirs and the usual one the rest of the year. Today: $today.',
             );
+  String get themeDecoration => _t('Decoraciones', 'Decorations');
+  String get themeDecorationHint => _t(
+        'Los adornos que traen algunos temas. Apágalas si no te gustan o si este aparato va lento; el tema se queda.',
+        'The ornaments some themes bring. Turn them off if you dislike them or this device is slow; the theme stays.',
+      );
   String get removeFluxerTheme => _t('Quitar el tema Fluxer', 'Remove the Fluxer theme');
   String get removeFluxerThemeHint => _t('Vuelve todo a como lo tenías tú.', 'Everything goes back to how you had it.');
   String get themeAsIsTitle => _t('¿Cómo lo quieres?', 'How do you want it?');

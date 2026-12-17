@@ -5,6 +5,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../fluxer/fluxer_build_info.dart'; // FLUXER:
+import '../../fluxer/update/fluxer_apk_asset.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_beta_channel.dart'; // FLUXER:
 import '../../preference/user_preferences.dart';
 import '../../util/app_distribution.dart';
@@ -298,7 +299,7 @@ class AppUpdateService {
 
     switch (AppDistribution.channel) {
       case DistributionChannel.apk:
-        return _firstByExtension(assets, const ['.apk']);
+        return _firstByExtension(assets, [?fluxerApkSuffix(), '.apk']); // FLUXER: el de este procesador, o el completo
       case DistributionChannel.macosDmg:
         return _firstByExtension(assets, const ['.dmg']);
       case DistributionChannel.windows:

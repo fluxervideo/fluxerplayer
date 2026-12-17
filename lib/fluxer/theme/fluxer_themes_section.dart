@@ -13,6 +13,7 @@ import '../fluxer_strings.dart';
 import '../widgets/fluxer_tile.dart';
 import '../widgets/fluxer_hover_focus.dart';
 import '../widgets/fluxer_wizard_button.dart';
+import 'fluxer_decoration.dart';
 import 'fluxer_themes.dart';
 
 class FluxerThemesScreen extends StatefulWidget {
@@ -62,6 +63,7 @@ class _FluxerThemesScreenState extends State<FluxerThemesScreen> {
     final s = FluxerStrings.of(context);
     final text = Theme.of(context).textTheme;
     final active = FluxerThemes.active;
+    final shown = GetIt.instance<UserPreferences>().get(FluxerDecoration.enabledPreference);
     final empty = themes.isEmpty && today == null;
     return ListView(
       padding: EdgeInsets.fromLTRB(8, 12, 8, 20 + MediaQuery.paddingOf(context).bottom),
@@ -92,6 +94,15 @@ class _FluxerThemesScreenState extends State<FluxerThemesScreen> {
             text: theme.description,
             spec: theme.spec,
             selected: active?.id == theme.id && !FluxerThemes.isDynamic,
+          ),
+        if (!empty)
+          FluxerTile(
+            key: const ValueKey('fluxer_theme_decoration'),
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: Text(s.themeDecoration),
+            subtitle: Text(s.themeDecorationHint),
+            trailing: ExcludeFocus(child: IgnorePointer(child: Switch(value: shown, onChanged: (_) {}))),
+            onTap: () => unawaited(GetIt.instance<UserPreferences>().set(FluxerDecoration.enabledPreference, !shown)),
           ),
         if (active != null)
           FluxerTile(

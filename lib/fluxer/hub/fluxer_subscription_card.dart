@@ -9,6 +9,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_title_picker.dart';
+import '../theme/fluxer_decoration.dart';
 import '../widgets/fluxer_sidebar_user_tags.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_portal.dart';
@@ -393,7 +394,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
     final accent = AppColorScheme.accent;
     const bigText = TextStyle(fontSize: 16, fontWeight: FontWeight.bold);
     final muted = AppColorScheme.onSurface.withValues(alpha: 0.75);
-    return Container(
+    final card = Container(
       width: widget.fill ? null : 380,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -513,6 +514,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
         ],
       ),
     );
+    return widget.fill ? FluxerPanelDecoration(child: card) : card;
   }
 
   Widget _compact(

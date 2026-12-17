@@ -40,6 +40,7 @@ import '../hub/fluxer_recharge_screen.dart';
 import '../hub/fluxer_report_dialog.dart';
 import '../hub/fluxer_speed_test_screen.dart';
 import '../update/fluxer_android_update.dart';
+import '../update/fluxer_apk_asset.dart';
 import '../update/fluxer_background_update.dart';
 import '../../data/repositories/multi_server_repository.dart';
 import '../../data/repositories/user_views_repository.dart';
@@ -1154,8 +1155,7 @@ class FluxerRemote {
     }
     _wake();
     fluxerKnownUpdate.value = update;
-    final path = update.downloadUri.path.toLowerCase();
-    if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && path.endsWith('.apk')) {
+    if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && fluxerIsApk(update.downloadUri)) {
       unawaited(FluxerBackgroundUpdate.installNow(update));
       return null;
     }

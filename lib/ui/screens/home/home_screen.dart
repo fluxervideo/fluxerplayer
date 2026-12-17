@@ -125,6 +125,7 @@ import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../fluxer/gaming/fluxer_gaming_menu.dart'; // FLUXER:
+import '../../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 import '../../../fluxer/ads/fluxer_ad.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
@@ -693,6 +694,7 @@ class _HomeShellState extends State<_HomeShell>
                       ),
                     ),
                   ),
+                  Positioned.fill(child: FluxerDecorationLayer.home(atTop: _isScrolledToTopNotifier)), // FLUXER:
                   if (seasonalEffect != UserPreferences.seasonalNone)
                     Positioned.fill(
                       child: ValueListenableBuilder<int>(
@@ -6929,6 +6931,7 @@ class HomeRowListState extends State<HomeRowList>
                   final isWatchingNow = row.id == 'mdblist_watching_now';
                   final card = MediaCard(
                     // FLUXER: banda de tipo y calidad al pie del póster.
+                    fluxerPiece: FluxerCardPieces.seed(item.id, idx), // FLUXER:
                     fluxerInfoItemId: !isSeerrGenreCard && _fluxerStripInRow(row) ? FluxerPosterInfo.bandIdFor(item.id, item.rawData) : null,
                     animeMarkerItemId: (isSeerrGenreCard || isWatchingNow) ? null : item.id,
                     posterBadgeItemId:

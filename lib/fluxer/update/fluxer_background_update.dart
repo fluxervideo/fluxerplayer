@@ -19,6 +19,7 @@ import '../../data/services/app_update_service.dart';
 import '../../util/app_distribution.dart';
 import '../fluxer_build_info.dart';
 import 'fluxer_android_update.dart';
+import 'fluxer_apk_asset.dart';
 import 'fluxer_auto_install.dart';
 import 'fluxer_beta_channel.dart';
 
@@ -68,7 +69,7 @@ class FluxerBackgroundUpdate {
   static bool supports(DesktopUpdateInfo update) {
     final path = update.downloadUri.path.toLowerCase();
     return update.downloadUri.isScheme('https') &&
-        ((fluxerAndroidInAppUpdate && path.endsWith('.apk')) || (_windows && path.endsWith('.exe')));
+        ((fluxerAndroidInAppUpdate && fluxerIsApk(update.downloadUri)) || (_windows && path.endsWith('.exe')));
   }
 
   /// «FluxerPlayer-1.2.0-beta.1.apk».

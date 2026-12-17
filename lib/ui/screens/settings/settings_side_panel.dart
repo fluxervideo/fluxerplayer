@@ -138,6 +138,7 @@ import '../playback/osd_buttons.dart';
 import '../watch_party/watch_together_route.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
 import '../../../fluxer/hub/fluxer_settings_pane.dart'; // FLUXER:
+import '../../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../fluxer/setup/fluxer_own_settings_screen.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
@@ -973,6 +974,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
                 color: AppColorScheme.onSurface,
+                shadows: FluxerDecoration.inSettings == null ? null : const [Shadow(blurRadius: 10), Shadow(blurRadius: 4)], // FLUXER:
               ),
             ),
             const SizedBox(width: 24),
@@ -1002,7 +1004,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     return Material(
       // Solid, so the GPU can skip everything behind it.
       color: AppColorScheme.background.withValues(alpha: 1),
-      child: SafeArea(
+      child: Stack(fit: StackFit.expand, children: [const FluxerDecorationLayer.settings(), SafeArea( // FLUXER: la decoración del tema
         child: Padding(
           padding: const EdgeInsets.fromLTRB(32, 20, 32, 24),
           child: Column(
@@ -1038,7 +1040,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
             ],
           ),
         ),
-      ),
+      )]),
     );
   }
 
@@ -1120,8 +1122,12 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           child: pill,
         ),
     ];
-    return Scaffold(
+    // FLUXER: con la decoración del tema, detrás de todo.
+    final fluxerDecorated = FluxerDecoration.inSettings != null;
+    final scaffold = Scaffold(
+      backgroundColor: fluxerDecorated ? Colors.transparent : null, // FLUXER:
       appBar: AppBar(
+        backgroundColor: fluxerDecorated ? Colors.transparent : null, // FLUXER:
         leading: IconButton(
           onPressed: _closeSettingsPanel,
           icon: const Icon(Icons.close),
@@ -1190,6 +1196,11 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
                 ],
               ),
       ),
+    );
+    if (!fluxerDecorated) return scaffold; // FLUXER:
+    return ColoredBox(
+      color: AppColorScheme.background,
+      child: Stack(fit: StackFit.expand, children: [const FluxerDecorationLayer.settings(), scaffold]),
     );
   }
 

@@ -14,6 +14,7 @@ import '../../ui/widgets/mediabar/media_bar_nav_arrow.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import '../theme/fluxer_decoration.dart';
 
 const _band = Color(0xB80E1116);
 const _panel = Color(0xFF12161C);
@@ -77,8 +78,8 @@ class FluxerMediaBarView extends StatelessWidget {
           height: bandHeight,
           child: ColoredBox(
             color: _band,
-            child: Stack(
-              clipBehavior: Clip.hardEdge,
+            child: ClipPath(clipper: FluxerPiecesClip(left: panelWidth), child: Stack(
+              clipBehavior: Clip.none,
               children: [
                 ..._posters(
                   width: 130 * s,
@@ -115,7 +116,7 @@ class FluxerMediaBarView extends StatelessWidget {
                     onNext: () => onMove!(1),
                   ),
               ],
-            ),
+            )),
           ),
         ),
       ],
@@ -162,8 +163,8 @@ class FluxerMediaBarView extends StatelessWidget {
                       ),
                       SizedBox(
                         height: poster * 1.5 + 8,
-                        child: Stack(
-                          clipBehavior: Clip.hardEdge,
+                        child: ClipPath(clipper: const FluxerPiecesClip(), child: Stack(
+                          clipBehavior: Clip.none,
                           children: _posters(
                             width: poster,
                             step: poster + 12,
@@ -173,7 +174,7 @@ class FluxerMediaBarView extends StatelessWidget {
                             // Sin panel al lado que la tape.
                             showPrevious: false,
                           ),
-                        ),
+                        )),
                       ),
                     ],
                   ),
@@ -339,12 +340,13 @@ class FluxerMediaBarView extends StatelessWidget {
             top: top,
             width: width,
             height: width * 1.5,
-            child: _poster(items[i], selected: i == index, radius: width * 0.05),
+            child: _poster(i, selected: i == index, radius: width * 0.05),
           ),
     ];
   }
 
-  Widget _poster(MediaBarSlideItem item, {required bool selected, required double radius}) {
+  Widget _poster(int i, {required bool selected, required double radius}) {
+    final item = items[i];
     final url = item.posterUrl;
     final name = Container(
       color: const Color(0xFF262B36),
@@ -377,11 +379,18 @@ class FluxerMediaBarView extends StatelessWidget {
                     )
                   : null,
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(radius),
-              child: url == null || url.isEmpty
-                  ? name
-                  : OfflineAwareImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => name),
+            child: Stack(
+              fit: StackFit.expand,
+              clipBehavior: Clip.none,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(radius),
+                  child: url == null || url.isEmpty
+                      ? name
+                      : OfflineAwareImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => name),
+                ),
+                FluxerCardPieces.over(FluxerCardPieces.seed(item.itemId, i)),
+              ],
             ),
           ),
         ),
