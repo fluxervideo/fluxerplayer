@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.4 — Tu cumpleaños
+
+- Tema de cumpleaños: con el tema dinámico, ese día la app se llena de globos, confeti y velas.
+- Un regalo el día de tu cumpleaños. Solo hace falta poner tu fecha de nacimiento en Ajustes → FluxerPlayer.
+
 ## 2.0.0-beta.3 — Navidad decorada
 
 - El tema Navidad decora el inicio y los Ajustes con ramas y luces, y pone nieve sobre las carátulas.
