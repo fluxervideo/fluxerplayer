@@ -78,7 +78,7 @@ class _Hub {
     }
     if (path.startsWith('/ranking')) {
       return {
-        'rows': [for (var i = 1; i < 6; i++) {'position': i, 'name': 'Persona $i', 'score': 9000 - i * 700, 'correct': 20, 'me': i == 3, 'title': i.isOdd ? 'Señor de los maratones $i' : null}],
+        'rows': [for (var i = 1; i < 6; i++) {'position': i, 'name': 'Persona $i', 'score': 9000 - i * 700, 'correct': 20, 'me': i == 3, 'title': i.isOdd ? 'Señor de los maratones $i' : null, 'badge': i == 2 ? null : {'name': 'Cinéfilo', 'rarity': i == 1 ? 'gold' : 'silver', 'image_url': null}}],
         'me': null,
       };
     }

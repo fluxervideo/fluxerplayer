@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../preference/user_preferences.dart';
+import '../../ui/widgets/marquee_text.dart';
 import '../gaming/fluxer_gaming.dart';
 import '../gaming/fluxer_achievement_image.dart';
 import '../gaming/fluxer_rewards.dart';
@@ -96,12 +97,7 @@ class FluxerAchievementLabel extends StatelessWidget {
         if (worn.title case final title?) ...[
           Icon(Symbols.crown_rounded, size: fontSize + 4, color: gold, fill: 1),
           Flexible(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: gold, fontSize: fontSize, fontWeight: FontWeight.w600),
-            ),
+            child: FluxerScrollingText(title, style: TextStyle(color: gold, fontSize: fontSize, fontWeight: FontWeight.w600)),
           ),
         ],
         if (showBadge) FluxerWornBadge(owner: owner, size: fontSize * 2.6),
@@ -140,6 +136,24 @@ class FluxerWornBadge extends StatelessWidget {
       );
 }
 
+/// Una línea que, si no cabe, se desplaza sola hasta enseñarse entera y vuelve a empezar.
+class FluxerScrollingText extends StatelessWidget {
+  const FluxerScrollingText(this.text, {super.key, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => MarqueeText(
+        text: text,
+        // Con la letra de alrededor: es la que se mide para saber si cabe.
+        style: DefaultTextStyle.of(context).style.merge(style),
+        millisPerPixel: 35,
+        gap: 28,
+        showDotSeparator: false,
+      );
+}
+
 /// La etiqueta morada de un grupo del cliente.
 class FluxerGroupBadge extends StatelessWidget {
   const FluxerGroupBadge(this.name, {super.key, this.fontSize = 11, this.onLight = false});
@@ -164,12 +178,7 @@ class FluxerGroupBadge extends StatelessWidget {
           Icon(Icons.stars_rounded, size: fontSize + 3, color: const Color(0xFFFFC83C)),
           const SizedBox(width: 5),
           Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Colors.white, fontSize: fontSize, fontWeight: FontWeight.w600),
-            ),
+            child: FluxerScrollingText(name, style: TextStyle(color: Colors.white, fontSize: fontSize, fontWeight: FontWeight.w600)),
           ),
         ],
       ),

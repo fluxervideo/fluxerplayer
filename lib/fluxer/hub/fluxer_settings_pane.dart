@@ -6,10 +6,54 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../util/focus/dpad_keys.dart';
 import '../fluxer_routes.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_subscription_card.dart';
+
+/// Lleva el foco al primer botón del panel. Falso si aún no hay ninguno.
+bool fluxerEnterPane(FocusScopeNode scope) {
+  final first = scope.traversalDescendants.where((n) => n is! FocusScopeNode && n.context != null).firstOrNull;
+  if (first == null) return false;
+  first.requestFocus();
+  Scrollable.ensureVisible(first.context!, alignment: 0.5, duration: const Duration(milliseconds: 150));
+  return true;
+}
+
+/// El mando dentro del panel: desde el borde, izquierda vuelve a la lista y
+/// arriba, a las categorías.
+class FluxerPaneFocus extends StatelessWidget {
+  const FluxerPaneFocus({super.key, required this.scope, required this.onLeft, required this.onUp, required this.child});
+
+  final FocusScopeNode scope;
+  final VoidCallback onLeft;
+  final VoidCallback onUp;
+  final Widget child;
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (!event.isActionable) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final direction = key.isUpKey
+        ? TraversalDirection.up
+        : key.isDownKey
+        ? TraversalDirection.down
+        : key.isLeftKey
+        ? TraversalDirection.left
+        : key.isRightKey
+        ? TraversalDirection.right
+        : null;
+    final primary = FocusManager.instance.primaryFocus;
+    if (direction == null || primary == null) return KeyEventResult.ignored;
+    if (primary.focusInDirection(direction)) return KeyEventResult.handled;
+    if (direction == TraversalDirection.left) onLeft();
+    if (direction == TraversalDirection.up) onUp();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => FocusScope(node: scope, onKeyEvent: _onKey, child: child);
+}
 
 class FluxerSettingsPane extends StatefulWidget {
   const FluxerSettingsPane({super.key});

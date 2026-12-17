@@ -478,14 +478,10 @@ void main() {
         }
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pump(const Duration(milliseconds: 500));
-        expect(find.text('Llevar el título «Novato»'), findsOneWidget);
-        // La medalla se marca y se desmarca sin cerrar la ventana.
-        for (final icon in [Icons.check_box_rounded, Icons.check_box_outline_blank_rounded]) {
-          if (icon == Icons.check_box_rounded) await shot('${name}_open');
-          await tester.tap(find.text('Mostrar medalla junto a mi nombre'));
-          await tester.pump();
-          expect(find.byIcon(icon), findsOneWidget);
-        }
+        expect(find.text('Medalla'), findsOneWidget);
+        expect(find.text('Título «Novato»'), findsOneWidget);
+        expect(tester.widgetList<Switch>(find.byType(Switch)).every((w) => !w.value), isTrue);
+        await shot('${name}_open');
         await tester.tap(find.text('Cerrar'));
         await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));

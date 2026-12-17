@@ -71,9 +71,14 @@ class FluxerStrings {
   String get avatarFromFluxer => _t('Te lo dio Fluxer.', 'Fluxer gave it to you.');
   String get avatarWear => _t('Usar como avatar', 'Use as avatar');
   String get avatarTakeOff => _t('Quitarme este avatar', 'Stop using this avatar');
-  String titleWear(String title) => _t('Llevar el título «$title»', 'Use the title "$title"');
-  String get titleTakeOff => _t('Quitarme el título', 'Stop using the title');
-  String get badgeShow => _t('Mostrar medalla junto a mi nombre', 'Show medal next to my name');
+  String get titlePick => _t('Elige tu título', 'Choose your title');
+  String get titleLabel => _t('Título:', 'Title:');
+  String get titleNone => _t('Sin título', 'No title');
+  String get wearBadge => _t('Medalla', 'Medal');
+  String get wearBadgeWhere => _t('Se ve junto a tu nombre', 'Shown next to your name');
+  String wearTitle(String title) => _t('Título «$title»', 'Title "$title"');
+  String get wearTitleWhere => _t('Se ve debajo de tu nombre', 'Shown below your name');
+  String wearReplaces(String name) => _t('Sustituye a «$name»', 'Replaces "$name"');
   String get secretAchievement => _t('Logro secreto', 'Secret achievement');
   String get secretAchievementHint => _t('Sigue viendo y lo descubrirás.', 'Keep watching and you will find out.');
   String get rewardNotByWatching => _t('Este avatar lo da Fluxer.', 'This avatar is given by Fluxer.');

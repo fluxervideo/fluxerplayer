@@ -61,22 +61,24 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
     }
   }
 
-  Future<void> equipReward(Map<String, dynamic> body, {bool picture = false}) async {
-    if (_busy) return;
+  /// Cierto si el Hub lo ha guardado.
+  Future<bool> equipReward(Map<String, dynamic> body, {bool picture = false}) async {
+    if (_busy) return false;
     final s = FluxerStrings.of(context);
     setState(() => _busy = true);
     try {
       if (await FluxerRewards.equip(body)) {
         if (picture) await _refreshPicture();
         await _load();
-      } else {
-        showFluxerServerMessage(text: s.hubUnreachable);
+        return true;
       }
+      showFluxerServerMessage(text: s.hubUnreachable);
     } on FluxerHubMessage catch (e) {
       showFluxerServerMessage(text: e.message ?? s.hubUnreachable);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+    return false;
   }
 
   /// La foto del menú: el Hub la cambia en el servidor, y aquí se vuelve a leer.

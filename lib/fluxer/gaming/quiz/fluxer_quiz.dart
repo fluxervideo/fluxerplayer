@@ -180,6 +180,10 @@ class QuizRank {
         name = '${j['name']}',
         avatarUrl = j['avatar_url'] as String?,
         title = j['title'] as String?,
+        badge = switch (j['badge']) {
+          final Map b => (name: '${b['name']}', rarity: b['rarity'] as String?, imageUrl: b['image_url'] as String?),
+          _ => null,
+        },
         score = _int(j['score']),
         correct = _int(j['correct']),
         me = j['me'] == true;
@@ -192,6 +196,9 @@ class QuizRank {
 
   /// El título que ha elegido llevar, si lleva uno.
   final String? title;
+
+  /// La medalla que lleva junto a su nombre, si lleva una.
+  final ({String name, String? rarity, String? imageUrl})? badge;
   final bool me;
 }
 

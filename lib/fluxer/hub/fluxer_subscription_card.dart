@@ -8,6 +8,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../auth/repositories/session_repository.dart';
 import '../fluxer_strings.dart';
+import '../gaming/fluxer_title_picker.dart';
 import '../widgets/fluxer_sidebar_user_tags.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_portal.dart';
@@ -420,7 +421,11 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColorScheme.onSurface),
           ),
           const SizedBox(height: 10),
-          FluxerAchievementLabel(owner: _labelOwner, fontSize: 14, bottomGap: 10),
+          // En Ajustes se puede cambiar el título.
+          if (widget.fill && _labelOwner == null)
+            const FluxerTitlePicker()
+          else
+            FluxerAchievementLabel(owner: _labelOwner, fontSize: 14, bottomGap: 10),
           Wrap(
             spacing: 8,
             runSpacing: 6,

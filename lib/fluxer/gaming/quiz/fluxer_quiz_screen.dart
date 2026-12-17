@@ -640,7 +640,7 @@ class _RankRow extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(width: 48, child: Text('${row.position}', style: quizText(16, bold: true))),
-            QuizAvatar(row, size: 38),
+            QuizWornBadge(row, size: 19, child: QuizAvatar(row, size: 38)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

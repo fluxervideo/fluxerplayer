@@ -2155,7 +2155,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 ],
               ),
             ),
-            const FluxerWornBadge(size: 48, startGap: 6), // FLUXER: la medalla elegida
+            const FluxerWornBadge(size: 24, startGap: 6), // FLUXER: la medalla elegida
           ],
         ],
       ),

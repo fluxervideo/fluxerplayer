@@ -28,89 +28,15 @@ class FluxerRewardsScreen extends StatefulWidget {
 }
 
 class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRewardsLoader {
-  Future<void> _openAchievement(FluxerAchievement a) async {
-    final s = FluxerStrings.of(context);
-    final equipped = rewards!.equipped;
-    final wearsTitle = equipped.titleId == a.id;
-    final shown = equipped.badge?.id == a.id;
-    var show = shown;
-    final action = await _showReward(
-      image: _Badge(a, frame: rewards!.frames[a.rarity], size: 160),
-      title: a.name ?? s.secretAchievement,
-      text: a.secret ? s.secretAchievementHint : a.description,
-      state: a,
-      wearable: a.title,
-      actions: [if (a.owned && a.title != null) (wearsTitle ? s.titleTakeOff : s.titleWear(a.title!), 'title')],
-      check: a.owned ? (s.badgeShow, shown, (v) => show = v) : null,
-    );
-    if (action == 'title') await equipReward({'achievement_id': wearsTitle ? null : a.id});
-    // Se guarda al cerrar. Solo se lleva una: la nueva sustituye a la otra.
-    if (show != shown) {
-      await equipReward({'badges': [if (show) a.id]});
-    }
-  }
-
-  Future<String?> _showReward({
-    required Widget image,
-    required String title,
-    required String? text,
-    required FluxerRewardState state,
-    required String? wearable,
-    required List<(String, String)> actions,
-    (String, bool, ValueChanged<bool>)? check,
-  }) {
-    final s = FluxerStrings.of(context);
-    return showFocusRestoringDialog<String>(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: AppColorScheme.surface,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                image,
-                const SizedBox(height: 16),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColorScheme.onSurface, fontSize: 20, fontWeight: FontWeight.w700),
-                ),
-                if (text != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    text,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.75), fontSize: 14),
-                  ),
-                ],
-                if (wearable != null) ...[const SizedBox(height: 12), _TitleTag(wearable, fontSize: 14, maxLines: 2)],
-                if (!state.owned && state.progress != null) ...[const SizedBox(height: 16), FluxerRewardProgress(state)],
-                if (check case (final label, final value, final onChanged)) ...[
-                  const SizedBox(height: 16),
-                  _Check(label: label, value: value, onChanged: onChanged),
-                ],
-                const SizedBox(height: 20),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final (i, (label, value)) in actions.indexed)
-                      FluxerWizardButton(label: label, filled: i == 0, autofocus: i == 0, onPressed: () => Navigator.pop(context, value)),
-                    FluxerWizardButton(label: s.close, autofocus: actions.isEmpty, onPressed: () => Navigator.pop(context)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Future<void> _openAchievement(FluxerAchievement a) => showFocusRestoringDialog<void>(
+    context: context,
+    builder: (_) => _AchievementDialog(
+      achievement: a,
+      frame: rewards!.frames[a.rarity],
+      equipped: () => rewards!.equipped,
+      equip: (body) async => mounted && await equipReward(body),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +86,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
               sliver: SliverGrid.builder(
                 gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: wide ? 140 * k.clamp(0.85, 1.6) : 130,
-                  mainAxisExtent: wide ? 88 * k + 116 : 200,
+                  mainAxisExtent: wide ? 88 * k + 130 : 214,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                 ),
@@ -176,7 +102,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
                     label: item.name ?? s.secretAchievement,
                     state: item,
                     title: item.title,
-                    note: data.equipped.titleId == item.id ? s.wearing : null,
+                    note: data.equipped.titleId == item.id || data.equipped.badge?.id == item.id ? s.wearing : null,
                     autofocus: autofocus,
                     onTap: () => unawaited(_openAchievement(item)),
                   );
@@ -206,7 +132,7 @@ class _RewardTile extends StatefulWidget {
   final String label;
   final FluxerRewardState state;
 
-  /// El título que da, si da alguno: se destaca en dorado.
+  /// El título que da, si da alguno.
   final String? title;
   final String? note;
   final bool autofocus;
@@ -235,20 +161,9 @@ class _RewardTileState extends State<_RewardTile> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
         decoration: BoxDecoration(
-          color: _focused
-              ? AppColorScheme.onSurface.withValues(alpha: 0.1)
-              : widget.title != null
-              ? _titleGold.withValues(alpha: state.owned ? 0.12 : 0.05)
-              : null,
+          color: _focused ? AppColorScheme.onSurface.withValues(alpha: 0.1) : null,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: _focused
-                ? AppColorScheme.accent
-                : widget.title != null
-                ? _titleGold.withValues(alpha: state.owned ? 0.7 : 0.3)
-                : Colors.transparent,
-            width: 2,
-          ),
+          border: Border.all(color: _focused ? AppColorScheme.accent : Colors.transparent, width: 2),
         ),
         child: Column(
           children: [
@@ -268,7 +183,7 @@ class _RewardTileState extends State<_RewardTile> {
             ),
             if (widget.title case final title?) ...[
               const SizedBox(height: 4),
-              Opacity(opacity: state.owned ? 1 : 0.65, child: _TitleTag(title, maxLines: 2)),
+              Opacity(opacity: state.owned ? 1 : 0.65, child: _TitleTag(title)),
             ],
             const Spacer(),
             if (note != null)
@@ -285,31 +200,29 @@ class _RewardTileState extends State<_RewardTile> {
   }
 }
 
-const _titleGold = Color(0xFFFFC83C);
-
-/// El título que da un logro, con su corona.
+/// El título que da un logro: «Título:» y la frase entre comillas, en cursiva,
+/// para que no se confunda con el nombre, que a veces es el mismo.
 class _TitleTag extends StatelessWidget {
-  const _TitleTag(this.title, {this.fontSize = 11, this.maxLines = 1});
+  const _TitleTag(this.title, {this.fontSize = 11});
 
   final String title;
   final double fontSize;
-  final int maxLines;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 4,
-    children: [
-      Icon(Symbols.crown_rounded, size: fontSize + 4, color: _titleGold, fill: 1),
-      Flexible(
-        child: Text(
-          title,
-          maxLines: maxLines,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: _titleGold, fontSize: fontSize, fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      text: '${FluxerStrings.of(context).titleLabel} ',
+      style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.6), fontSize: fontSize, height: 1.2),
+      children: [
+        TextSpan(
+          text: '«$title»',
+          style: TextStyle(color: AppColorScheme.onSurface, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600),
         ),
-      ),
-    ],
+      ],
+    ),
+    maxLines: 3,
+    overflow: TextOverflow.ellipsis,
+    textAlign: TextAlign.center,
   );
 }
 
@@ -322,58 +235,196 @@ Color fluxerRarityColor(String? rarity) => switch (rarity) {
   _ => const Color(0xFF7A7F8C),
 };
 
-/// La imagen del logro con el marco de su rareza encima; sin imagen, un trofeo.
-/// Una opción que se marca y se desmarca sin cerrar la ventana.
-class _Check extends StatefulWidget {
-  const _Check({required this.label, required this.value, required this.onChanged});
+/// Un logro abierto: cómo se gana y, si ya es suyo, ponerse la medalla y el
+/// título. Cada cosa se guarda al pulsarla, sin cerrar.
+class _AchievementDialog extends StatefulWidget {
+  const _AchievementDialog({required this.achievement, required this.frame, required this.equipped, required this.equip});
 
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
+  final FluxerAchievement achievement;
+  final String? frame;
+
+  /// Lo que lleva puesto ahora, según el Hub.
+  final FluxerEquipped Function() equipped;
+  final Future<bool> Function(Map<String, dynamic> body) equip;
 
   @override
-  State<_Check> createState() => _CheckState();
+  State<_AchievementDialog> createState() => _AchievementDialogState();
 }
 
-class _CheckState extends State<_Check> {
-  late bool _value = widget.value;
-  bool _focused = false;
+class _AchievementDialogState extends State<_AchievementDialog> {
+  FluxerAchievement get _a => widget.achievement;
 
-  void _toggle() {
-    setState(() => _value = !_value);
-    widget.onChanged(_value);
+  late bool _badge = _wearsBadge;
+  late bool _title = _wearsTitle;
+
+  bool get _wearsBadge => widget.equipped().badge?.id == _a.id;
+  bool get _wearsTitle => widget.equipped().titleId == _a.id;
+
+  /// De uno en uno, para que pulsar deprisa no pierda ningún cambio.
+  Future<void> _saving = Future.value();
+
+  void _save(Map<String, dynamic> body) => _saving = _saving.then((_) async {
+    final saved = await widget.equip(body);
+    if (!mounted) return;
+    // Si no se ha podido, lo que de verdad lleva.
+    setState(() {
+      if (!saved) {
+        _badge = _wearsBadge;
+        _title = _wearsTitle;
+      }
+    });
+  });
+
+  void _toggleBadge() {
+    setState(() => _badge = !_badge);
+    _save({'badges': [if (_badge) _a.id]});
+  }
+
+  void _toggleTitle() {
+    setState(() => _title = !_title);
+    _save({'achievement_id': _title ? _a.id : null});
   }
 
   @override
+  Widget build(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    final a = _a;
+    final title = a.title;
+    final text = a.secret ? s.secretAchievementHint : a.description;
+    final worn = widget.equipped();
+    final otherBadge = worn.badge != null && worn.badge!.id != a.id ? worn.badge!.name : null;
+    final otherTitle = worn.titleId != null && worn.titleId != a.id ? worn.title : null;
+    return Dialog(
+      backgroundColor: AppColorScheme.surface,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Con los interruptores, más pequeña: que quepa todo en la tele.
+              _Badge(a, frame: widget.frame, size: a.owned ? 120 : 160),
+              const SizedBox(height: 16),
+              Text(
+                a.name ?? s.secretAchievement,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColorScheme.onSurface, fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+              if (text != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.75), fontSize: 14),
+                ),
+              ],
+              if (!a.owned && title != null) ...[const SizedBox(height: 12), _TitleTag(title, fontSize: 14)],
+              if (!a.owned && a.progress != null) ...[const SizedBox(height: 16), FluxerRewardProgress(a)],
+              if (a.owned) ...[
+                const SizedBox(height: 18),
+                _WearRow(
+                  icon: Icons.emoji_events_rounded,
+                  color: fluxerRarityColor(a.rarity),
+                  label: s.wearBadge,
+                  detail: !_badge && otherBadge != null ? s.wearReplaces(otherBadge) : s.wearBadgeWhere,
+                  value: _badge,
+                  autofocus: true,
+                  onToggle: _toggleBadge,
+                ),
+                if (title != null) ...[
+                  const SizedBox(height: 8),
+                  _WearRow(
+                    icon: Symbols.crown_rounded,
+                    color: AppColorScheme.onSurface,
+                    label: s.wearTitle(title),
+                    detail: !_title && otherTitle != null ? s.wearReplaces(otherTitle) : s.wearTitleWhere,
+                    value: _title,
+                    onToggle: _toggleTitle,
+                  ),
+                ],
+              ],
+              const SizedBox(height: 20),
+              FluxerWizardButton(label: s.close, autofocus: !a.owned, onPressed: () => Navigator.pop(context)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Algo que se lleva puesto o no, con su interruptor.
+class _WearRow extends StatefulWidget {
+  const _WearRow({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.detail,
+    required this.value,
+    required this.onToggle,
+    this.autofocus = false,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String detail;
+  final bool value;
+  final VoidCallback onToggle;
+  final bool autofocus;
+
+  @override
+  State<_WearRow> createState() => _WearRowState();
+}
+
+class _WearRowState extends State<_WearRow> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) => Focus(
-    onFocusChange: (v) => setState(() => _focused = v),
+    autofocus: widget.autofocus,
+    onFocusChange: (v) {
+      setState(() => _focused = v);
+      if (v) unawaited(Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 150)));
+    },
     onKeyEvent: (_, event) {
       if (!isActivateKey(event)) return KeyEventResult.ignored;
-      _toggle();
+      widget.onToggle();
       return KeyEventResult.handled;
     },
     child: Semantics(
-      checked: _value,
+      toggled: widget.value,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _toggle,
+        onTap: widget.onToggle,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: AppRadius.circular(8),
-            border: Border.all(color: _focused ? AppColorScheme.onSurface : Colors.transparent, width: 2),
+            color: AppColorScheme.onSurface.withValues(alpha: _focused ? 0.12 : 0.05),
+            borderRadius: AppRadius.circular(12),
+            border: Border.all(color: _focused ? AppColorScheme.accent : Colors.transparent, width: 2),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 10,
+            spacing: 12,
             children: [
-              Icon(
-                _value ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                color: _value ? AppColorScheme.accent : AppColorScheme.onSurface,
+              Icon(widget.icon, size: 26, color: widget.color, fill: 1),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.label,
+                      style: TextStyle(color: AppColorScheme.onSurface, fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      widget.detail,
+                      style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.65), fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
-              Flexible(
-                child: Text(widget.label, style: TextStyle(color: AppColorScheme.onSurface, fontSize: 15)),
-              ),
+              ExcludeFocus(child: IgnorePointer(child: Switch(value: widget.value, onChanged: (_) {}))),
             ],
           ),
         ),
@@ -382,6 +433,7 @@ class _CheckState extends State<_Check> {
   );
 }
 
+/// La imagen del logro con el marco de su rareza encima; sin imagen, un trofeo.
 class _Badge extends StatelessWidget {
   const _Badge(this.achievement, {required this.frame, required this.size});
 

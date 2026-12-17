@@ -136,6 +136,7 @@ import '../detail/playlist_sort_filter_bar.dart';
 import '../playback/osd_buttons.dart';
 import '../watch_party/watch_together_route.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
+import '../../../fluxer/hub/fluxer_settings_pane.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../fluxer/setup/fluxer_own_settings_screen.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
@@ -330,6 +331,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   final _searchFieldFocus = FocusNode(debugLabel: 'SettingsSearchField');
   final _searchTvFieldKey = GlobalKey<CustomTVTextFieldState>();
   final _scenesFocus = FocusNode(debugLabel: 'SettingsPreviewScenes');
+  final _fluxerPaneScope = FocusScopeNode(debugLabel: 'FluxerSettingsPane'); // FLUXER:
 
   /// The setting Right crossed to the scenes from, for Left and Back to
   /// return to.
@@ -455,6 +457,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     _listScope.dispose();
     _pillFocus.dispose();
     _scenesFocus.dispose();
+    _fluxerPaneScope.dispose(); // FLUXER:
     _searchController.dispose();
     _searchFieldFocus.dispose();
     super.dispose();
@@ -464,7 +467,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   /// pops the list column, then (on a TV or desktop) returns to the category
   /// pill, and only then lets the panel close.
   bool _handleBack() {
-    if (_scenesFocus.hasFocus) {
+    if (_scenesFocus.hasFocus || _fluxerPaneScope.hasFocus) { // FLUXER: y el panel de la suscripción
       _leaveScenes();
       return true;
     }
@@ -552,6 +555,11 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     if (up) {
       _pillFocus.requestFocus();
     } else {
+      // FLUXER: en «Mi cuenta Fluxer» no hay vista previa, sino la suscripción.
+      if (_fluxerPaneScope.context != null) {
+        if (fluxerEnterPane(_fluxerPaneScope)) _scenesReturnFocus = primary;
+        return KeyEventResult.handled;
+      }
       _scenesReturnFocus = primary;
       _scenesFocus.requestFocus();
     }
@@ -957,7 +965,11 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       ),
     );
 
-    final fluxerPane = fluxerSettingsPane(context, (_searchedCategory ?? _categories.elementAtOrNull(_categoryIndex))?.title); // FLUXER:
+    // FLUXER:
+    var fluxerPane = fluxerSettingsPane(context, (_searchedCategory ?? _categories.elementAtOrNull(_categoryIndex))?.title);
+    if (_tv && fluxerPane != null) {
+      fluxerPane = FluxerPaneFocus(scope: _fluxerPaneScope, onLeft: _leaveScenes, onUp: _pillFocus.requestFocus, child: fluxerPane);
+    }
     return Material(
       color: AppColorScheme.background.withValues(alpha: 0.96),
       child: SafeArea(

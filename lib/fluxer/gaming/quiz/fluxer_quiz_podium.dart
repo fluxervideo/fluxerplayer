@@ -8,6 +8,8 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../ui/widgets/offline_aware_image.dart';
 import '../../fluxer_strings.dart';
+import '../fluxer_achievement_image.dart';
+import '../fluxer_rewards_screen.dart' show fluxerRarityColor;
 import 'fluxer_quiz.dart';
 import 'fluxer_quiz_widgets.dart';
 
@@ -46,6 +48,43 @@ class QuizAvatar extends StatelessWidget {
             ? initial
             : OfflineAwareImage(imageUrl: row.avatarUrl!, fit: BoxFit.cover, placeholder: (_, _) => initial, errorWidget: (_, _, _) => initial),
       ),
+    );
+  }
+}
+
+/// La medalla que lleva puesta, en la esquina de su avatar ([child]).
+class QuizWornBadge extends StatelessWidget {
+  const QuizWornBadge(this.row, {super.key, required this.size, required this.child});
+
+  final QuizRank row;
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = row.badge;
+    if (badge == null) return child;
+    final trophy = Icon(Icons.emoji_events_rounded, size: size * 0.7, color: fluxerRarityColor(badge.rarity));
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          right: -size * 0.12,
+          bottom: -size * 0.06,
+          child: Tooltip(
+            message: badge.name,
+            child: Container(
+              width: size,
+              height: size,
+              // Un borde del color del fondo, para que no se mezcle con el avatar.
+              padding: EdgeInsets.all(size * 0.05),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: AppColorScheme.background),
+              child: badge.imageUrl == null ? Center(child: trophy) : FluxerAchievementImage(badge.imageUrl!, fallback: trophy),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -174,16 +213,20 @@ class _Place extends StatelessWidget {
                       padding: EdgeInsets.only(bottom: avatar * 0.03),
                       child: CustomPaint(size: Size(avatar * 0.34, avatar * 0.22), painter: const _CrownPainter()),
                     ),
-                  Container(
-                    padding: EdgeInsets.all(ring),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [...metal, metal.first]),
-                      boxShadow: [
-                        BoxShadow(color: metal[1].withValues(alpha: focused ? 0.8 : 0.35), blurRadius: avatar * (focused ? 0.2 : 0.12)),
-                      ],
+                  QuizWornBadge(
+                    row,
+                    size: avatar * 0.3,
+                    child: Container(
+                      padding: EdgeInsets.all(ring),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [...metal, metal.first]),
+                        boxShadow: [
+                          BoxShadow(color: metal[1].withValues(alpha: focused ? 0.8 : 0.35), blurRadius: avatar * (focused ? 0.2 : 0.12)),
+                        ],
+                      ),
+                      child: QuizAvatar(row, size: avatar - ring * 2),
                     ),
-                    child: QuizAvatar(row, size: avatar - ring * 2),
                   ),
                   SizedBox(height: math.max(5, 9 * k)),
                   Container(
