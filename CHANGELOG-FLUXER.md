@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.2 — Asistente nuevo
+
+- El asistente del principio estrena diseño, con vistas previas más grandes. Vuelve a salir una vez, para que lo dejes todo a tu gusto.
+- En el ordenador, basta con pasar el ratón por una opción del asistente para verla.
+- Los temas Fluxer se eligen también en Ajustes → Apariencia, con una explicación de lo que hace cada uno.
+- Los temas Fluxer pueden traer su propia animación de carga.
+- Siempre se reproduce con la máxima calidad: ya no sale el botón para bajarla.
+- Los ajustes van más rápidos en la tele.
+
 ## 2.0.0-beta.1 — Temas Fluxer
 
 - Temas Fluxer: un tema lo deja todo puesto de una vez, desde los colores y el menú hasta los destacados, los efectos y el salvapantallas. Puedes dejarlo como viene o personalizarlo, y al quitarlo vuelve todo a como lo tenías.
