@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0-beta.8 — Medallas y títulos
+
+- Más fácil ponerse y quitarse la medalla y el título de cada logro.
+- Todos los logros dan ahora un título, y en la tele puedes cambiarlo desde los ajustes de tu cuenta.
+- La clasificación de Fluxer Quiz muestra la medalla de cada uno.
+- Los títulos largos se desplazan para leerse enteros.
+- Con el mando ya se llega a los botones de tu cuenta en los ajustes.
+
 ## 1.9.0-beta.7 — Menú y logros
 
 - Al salir de una pantalla de logros o de tu cuenta, vuelves al mismo apartado del menú.
