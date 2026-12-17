@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0-beta.9 — Medallas con marco
+
+- Las medallas se ven con su marco, también en la clasificación de Fluxer Quiz.
+- En el menú, la medalla va justo al lado de tu nombre.
+
 ## 1.9.0-beta.8 — Medallas y títulos
 
 - Más fácil ponerse y quitarse la medalla y el título de cada logro.
