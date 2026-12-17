@@ -78,7 +78,7 @@ class _Hub {
     }
     if (path.startsWith('/ranking')) {
       return {
-        'rows': [for (var i = 1; i < 6; i++) {'position': i, 'name': 'Persona $i', 'score': 9000 - i * 700, 'correct': 20, 'me': i == 3}],
+        'rows': [for (var i = 1; i < 6; i++) {'position': i, 'name': 'Persona $i', 'score': 9000 - i * 700, 'correct': 20, 'me': i == 3, 'title': i.isOdd ? 'Señor de los maratones $i' : null}],
         'me': null,
       };
     }
@@ -307,6 +307,7 @@ void main() {
       await _shot(tester, '${layout.name}_home');
       await tap(find.text('Clasificación'));
       expect(find.text('Persona 3'), findsOneWidget);
+      expect(find.text('Señor de los maratones 1'), findsOneWidget);
       await _shot(tester, '${layout.name}_ranking');
       await tap(find.byIcon(Icons.arrow_back));
       await tap(find.text('Mis estadísticas'));

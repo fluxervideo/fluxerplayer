@@ -207,7 +207,8 @@ class QuizLoader<T> extends StatelessWidget {
       );
 }
 
-/// Clasificación y estadísticas: título, contenido y volver.
+/// Clasificación y estadísticas: título, contenido y volver. [header], a la
+/// derecha del título; en el móvil, debajo.
 class QuizSubpage extends StatelessWidget {
   const QuizSubpage({super.key, required this.title, required this.child, this.header});
 
@@ -218,17 +219,15 @@ class QuizSubpage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FluxerGamingPage(
         title: title,
+        trailing: header == null ? null : (_) => header!,
+        trailingAtEnd: true,
         onBack: () {
           final navigator = Navigator.of(context);
           navigator.canPop() ? navigator.pop() : context.go(Destinations.home);
         },
         builder: (_, size) => Padding(
           padding: EdgeInsets.fromLTRB(size.side, 12, size.side, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 16,
-            children: [?header, Expanded(child: child)],
-          ),
+          child: child,
         ),
       );
 }

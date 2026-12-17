@@ -17,12 +17,15 @@ import '../../ui/widgets/focus/focusable_toolbar_button.dart';
 typedef FluxerPageSize = ({double s, double side, bool wide, double width, double height});
 
 class FluxerGamingPage extends StatelessWidget {
-  const FluxerGamingPage({super.key, required this.title, required this.builder, this.ready = true, this.onBack, this.trailing});
+  const FluxerGamingPage({super.key, required this.title, required this.builder, this.ready = true, this.onBack, this.trailing, this.trailingAtEnd = false});
 
   final String title;
 
   /// Al lado del título; en el móvil, debajo.
   final Widget Function(FluxerPageSize size)? trailing;
+
+  /// Al otro lado de la pantalla, no junto al título.
+  final bool trailingAtEnd;
   final Widget Function(BuildContext context, FluxerPageSize size) builder;
 
   /// Sin datos aún: el foco no se queda en el botón de arriba.
@@ -89,6 +92,7 @@ class FluxerGamingPage extends StatelessWidget {
                 ),
               ),
               Flexible(
+                fit: wide && trailingAtEnd ? FlexFit.tight : FlexFit.loose,
                 child: Text(
                   title,
                   maxLines: 1,

@@ -179,6 +179,7 @@ class QuizRank {
       : position = _int(j['position']),
         name = '${j['name']}',
         avatarUrl = j['avatar_url'] as String?,
+        title = j['title'] as String?,
         score = _int(j['score']),
         correct = _int(j['correct']),
         me = j['me'] == true;
@@ -188,6 +189,9 @@ class QuizRank {
 
   /// El avatar que lleva puesto, si lleva uno.
   final String? avatarUrl;
+
+  /// El título que ha elegido llevar, si lleva uno.
+  final String? title;
   final bool me;
 }
 

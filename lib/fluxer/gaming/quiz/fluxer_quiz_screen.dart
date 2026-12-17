@@ -11,7 +11,6 @@ import 'package:server_core/server_core.dart';
 import '../../../auth/repositories/user_repository.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../ui/widgets/overlay_sheet.dart';
-import '../../../ui/widgets/offline_aware_image.dart';
 import '../../../util/platform_detection.dart';
 import '../../fluxer_strings.dart';
 import '../../hub/fluxer_hub_client.dart';
@@ -22,6 +21,7 @@ import '../fluxer_gaming_page.dart';
 import 'fluxer_library_quiz.dart';
 import 'fluxer_quiz.dart';
 import 'fluxer_quiz_play_screen.dart';
+import 'fluxer_quiz_podium.dart';
 import 'fluxer_quiz_widgets.dart';
 
 /// Reto de hoy, partida libre y lo demás.
@@ -585,14 +585,29 @@ class _FluxerQuizRankingScreenState extends State<FluxerQuizRankingScreen> {
         builder: (ranking) {
           final me = ranking.me;
           final rows = [...ranking.rows, if (me != null && !ranking.rows.any((r) => r.me)) me];
+          final rest = [for (final r in rows) if (r.position > 3) r];
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!widget.listed) Text(s.quizNotListed, style: quizText(14, alpha: 0.75)),
               if (rows.isEmpty) Text(s.quizNoRanking, style: quizText(16)),
-              Expanded(
-                child: ListView.builder(itemCount: rows.length, itemBuilder: (_, i) => _RankRow(rows[i])),
-              ),
+              if (rows.isNotEmpty)
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) => ListView(
+                      children: [
+                        QuizPodium(
+                          rows: ranking.rows,
+                          width: box.maxWidth,
+                          // Con más gente, que se vea que la lista sigue.
+                          height: QuizPodium.heightFor(box.maxWidth, box.maxHeight - (rest.isEmpty ? 0 : 76)),
+                        ),
+                        if (rest.isNotEmpty) const SizedBox(height: 12),
+                        for (final row in rest) _RankRow(row),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           );
         },
@@ -607,22 +622,6 @@ class _RankRow extends StatelessWidget {
 
   final QuizRank row;
 
-  /// Sin avatar, la inicial.
-  Widget _avatar() {
-    final initial = ColoredBox(
-      color: AppColorScheme.accent.withValues(alpha: 0.3),
-      child: Center(child: Text(row.name.characters.take(1).toString().toUpperCase(), style: quizText(16, bold: true))),
-    );
-    return ClipOval(
-      child: SizedBox.square(
-        dimension: 38,
-        child: row.avatarUrl == null
-            ? initial
-            : OfflineAwareImage(imageUrl: row.avatarUrl!, fit: BoxFit.cover, placeholder: (_, _) => initial, errorWidget: (_, _, _) => initial),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => Focus(
     child: Builder(
@@ -636,13 +635,21 @@ class _RankRow extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(width: 48, child: Text('${row.position}', style: quizText(16, bold: true))),
-            _avatar(),
+            QuizAvatar(row, size: 38),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(
-                row.name,
-                overflow: TextOverflow.ellipsis,
-                style: quizText(16, bold: row.me),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(row.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: quizText(16, bold: row.me)),
+                  if (row.title case final title?)
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: quizText(13, alpha: 0.7).copyWith(fontStyle: FontStyle.italic),
+                    ),
+                ],
               ),
             ),
             Text(FluxerStrings.of(context).quizPoints(row.score), style: quizText(16)),
