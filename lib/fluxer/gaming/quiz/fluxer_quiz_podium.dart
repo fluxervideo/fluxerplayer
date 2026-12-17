@@ -9,7 +9,6 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../../ui/widgets/offline_aware_image.dart';
 import '../../fluxer_strings.dart';
 import '../fluxer_achievement_image.dart';
-import '../fluxer_rewards_screen.dart' show fluxerRarityColor;
 import 'fluxer_quiz.dart';
 import 'fluxer_quiz_widgets.dart';
 
@@ -64,7 +63,6 @@ class QuizWornBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final badge = row.badge;
     if (badge == null) return child;
-    final trophy = Icon(Icons.emoji_events_rounded, size: size * 0.7, color: fluxerRarityColor(badge.rarity));
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -75,12 +73,10 @@ class QuizWornBadge extends StatelessWidget {
           child: Tooltip(
             message: badge.name,
             child: Container(
-              width: size,
-              height: size,
               // Un borde del color del fondo, para que no se mezcle con el avatar.
-              padding: EdgeInsets.all(size * 0.05),
+              padding: EdgeInsets.all(size * 0.04),
               decoration: BoxDecoration(shape: BoxShape.circle, color: AppColorScheme.background),
-              child: badge.imageUrl == null ? Center(child: trophy) : FluxerAchievementImage(badge.imageUrl!, fallback: trophy),
+              child: FluxerMedal(rarity: badge.rarity, imageUrl: badge.imageUrl, frameUrl: badge.frameUrl, size: size * 0.92),
             ),
           ),
         ),

@@ -2137,25 +2137,32 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-              Text(
-                user?.name ?? '',
-                style: TextStyle(
-                  color: tvFocused
-                      ? Colors.black
-                      : isFocused
-                      ? focusColor
-                      : Colors.white.withValues(alpha: 0.9),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          user?.name ?? '',
+                          style: TextStyle(
+                            color: tvFocused
+                                ? Colors.black
+                                : isFocused
+                                ? focusColor
+                                : Colors.white.withValues(alpha: 0.9),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      // FLUXER: la medalla elegida, a continuación del nombre.
+                      const FluxerWornBadge(size: 24, startGap: 6),
+                    ],
+                  ),
                   FluxerSidebarUserTags(userId: user?.id, onLight: tvFocused),
                 ],
               ),
             ),
-            const FluxerWornBadge(size: 24, startGap: 6), // FLUXER: la medalla elegida
           ],
         ],
       ),

@@ -10,7 +10,6 @@ import '../../ui/widgets/marquee_text.dart';
 import '../gaming/fluxer_gaming.dart';
 import '../gaming/fluxer_achievement_image.dart';
 import '../gaming/fluxer_rewards.dart';
-import '../gaming/fluxer_rewards_screen.dart' show fluxerRarityColor;
 import '../hub/fluxer_hub_client.dart';
 
 class FluxerSidebarUserTags extends StatefulWidget {
@@ -121,15 +120,11 @@ class FluxerWornBadge extends StatelessWidget {
         builder: (context, _) {
           final badge = FluxerGaming.enabled ? FluxerRewards.equipped.value[owner ?? FluxerHubClient.activeOwner]?.badge : null;
           if (badge == null) return const SizedBox.shrink();
-          final trophy = Icon(Icons.emoji_events_rounded, size: size * 0.8, color: fluxerRarityColor(badge.rarity));
           return Padding(
             padding: EdgeInsets.only(left: startGap),
             child: Tooltip(
               message: badge.name,
-              child: SizedBox.square(
-                dimension: size,
-                child: badge.imageUrl == null ? Center(child: trophy) : FluxerAchievementImage(badge.imageUrl!, fallback: trophy),
-              ),
+              child: FluxerMedal(rarity: badge.rarity, imageUrl: badge.imageUrl, frameUrl: badge.frameUrl, size: size),
             ),
           );
         },
