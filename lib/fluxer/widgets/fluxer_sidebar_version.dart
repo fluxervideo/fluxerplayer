@@ -5,19 +5,18 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
-import 'package:server_core/server_core.dart';
 
 import '../../data/services/app_update_service.dart';
 import '../../ui/widgets/app_update_dialog.dart';
-import '../../util/app_beta.dart';
+import '../fluxer_build_info.dart';
 import '../fluxer_strings.dart';
 import '../remote/fluxer_assist_dialogs.dart';
 import '../remote/fluxer_remote.dart';
 import '../update/fluxer_android_update.dart';
 import '../update/fluxer_background_update.dart';
 import '../update/fluxer_update_gate.dart';
+import 'fluxer_version_label.dart';
 
 class FluxerSidebarVersion extends StatelessWidget {
   const FluxerSidebarVersion({super.key, required this.expanded, this.onlyNotices = false});
@@ -35,7 +34,12 @@ class FluxerSidebarVersion extends StatelessWidget {
       builder: (context, notice, child) => notice
           ? Column(mainAxisSize: MainAxisSize.min, children: [FluxerRemoteNotice(expanded: expanded), child!])
           : child!,
-      child: _version(context),
+      child: fluxerIsBeta(fluxerVersion)
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [_version(context), FluxerBetaNotice(expanded: expanded)],
+            )
+          : _version(context),
     );
   }
 
@@ -47,12 +51,6 @@ class FluxerSidebarVersion extends StatelessWidget {
           return _UpdateButton(update: update, expanded: expanded);
         }
         if (onlyNotices) return const SizedBox.shrink();
-        String version;
-        try {
-          version = AppBeta.label(GetIt.instance<DeviceInfo>().appVersion);
-        } catch (_) {
-          return const SizedBox.shrink();
-        }
         // Oculta con la barra cerrada pero con su hueco: si no, los iconos
         // se mueven al abrirla.
         return Visibility(
@@ -62,13 +60,9 @@ class FluxerSidebarVersion extends StatelessWidget {
           maintainState: true,
           child: Padding(
             padding: const EdgeInsets.only(top: 4, bottom: 2),
-            child: Text(
-              'FluxerPlayer $version',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.clip,
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+            child: Center(
+              heightFactor: 1,
+              child: const FluxerVersionLabel(version: fluxerVersion, prefix: 'FluxerPlayer ', color: Colors.white),
             ),
           ),
         );

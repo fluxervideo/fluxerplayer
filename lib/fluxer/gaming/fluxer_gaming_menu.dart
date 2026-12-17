@@ -3,24 +3,23 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get_it/get_it.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:moonfin_design/moonfin_design.dart';
-import 'package:server_core/server_core.dart';
 
 import '../../data/models/aggregated_library.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/navigation/destinations.dart';
-import '../../util/app_beta.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/input_mode_tracker.dart';
 import '../../util/game_library.dart';
 import '../../util/platform_detection.dart';
+import '../fluxer_build_info.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_servers.dart';
 import '../platforms/fluxer_platforms_screen.dart';
 import '../topics/fluxer_topics.dart';
 import '../topics/fluxer_topics_screen.dart';
+import '../widgets/fluxer_version_label.dart';
 import 'fluxer_avatars_screen.dart';
 import 'fluxer_rewards_screen.dart';
 import 'fluxer_rewards_summary_screen.dart';
@@ -881,11 +880,10 @@ class _Version extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final getIt = GetIt.instance;
-    if (!getIt.isRegistered<DeviceInfo>()) return const SizedBox.shrink();
-    return Text(
-      'v${AppBeta.label(getIt<DeviceInfo>().appVersion)}',
-      style: TextStyle(color: IconTheme.of(context).color == Colors.black ? Colors.black : Colors.white.withValues(alpha: 0.75), fontSize: 11),
+    return FluxerVersionLabel(
+      version: fluxerVersion,
+      color: IconTheme.of(context).color == Colors.black ? Colors.black : Colors.white.withValues(alpha: 0.75),
+      fontSize: 11,
     );
   }
 }

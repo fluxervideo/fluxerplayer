@@ -476,6 +476,7 @@ class FluxerStrings {
   String get profileMenu => _t('Menú de perfil', 'Profile menu');
   String get restartToUpdate => _t('Reiniciar para actualizar', 'Restart to update');
   String get sidebarUpdateAction => _t('Pulsa para actualizar', 'Press to update');
+  String get testVersion => _t('Versión de pruebas', 'Test version');
   String get remoteNoticeTitle => _t('Asistencia de Fluxer', 'Fluxer support');
   String get remoteNoticeText => _t('Un administrador está revisando la app', 'An administrator is checking the app');
   String get assistRequestTitle => _t('Asistencia remota', 'Remote assistance');
