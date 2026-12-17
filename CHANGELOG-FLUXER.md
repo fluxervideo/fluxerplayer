@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0 — Modo Gaming, logros y Fluxer Quiz
+
+- Modo Gaming: gana logros, avatares, títulos y salvapantallas con lo que ves, y ponte los que quieras junto a tu nombre. Si no lo quieres, se quita en Ajustes → FluxerPlayer.
+- Fluxer Quiz: un reto al día, partidas libres con tus películas y series, y clasificación con podio.
+- Menú lateral nuevo, más claro y con submenús.
+- Asistente nuevo al abrir la app para dejarla a tu gusto. Se puede repetir en Ajustes → FluxerPlayer.
+- Cada plataforma tiene su propia pantalla, y «Tendencias de hoy» muestra más títulos.
+- En el móvil y la tablet se reproducen más formatos de vídeo.
+- Más fluidez en la tele y muchos arreglos.
+
 ## 1.9.0-beta.9 — Medallas con marco
 
 - Las medallas se ven con su marco, también en la clasificación de Fluxer Quiz.
