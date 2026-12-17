@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0-beta.6 — Recompensas y podio (solo Android)
+
+- Pantalla nueva «Recompensas», con todo lo que has conseguido: avatares y salvapantallas.
+- Algunos logros regalan un salvapantallas.
+- La clasificación de Fluxer Quiz estrena podio y muestra el título de cada uno.
+- El menú indica cuándo usas una versión de pruebas.
+- En el móvil y la tablet se reproducen más formatos de vídeo.
+- «Tendencias de hoy» muestra más títulos.
+- Más fluidez en la tele, mejoras de Moonfin y arreglos.
+
 ## 1.9.0-beta.5 — Fluxer Quiz con tus películas y series
 
 - Fluxer Quiz estrena diseño, y la partida libre mezcla preguntas con carteles, escenas, actores y sintonías de tus películas y series.
