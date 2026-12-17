@@ -26,6 +26,7 @@ import '../fluxer_locks.dart';
 import '../fluxer_strings.dart';
 import '../fluxer_sync.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../setup/fluxer_setup_phone.dart';
 import '../setup/fluxer_setup_welcome.dart';
 import '../widgets/fluxer_hover_focus.dart';
 import 'fluxer_saved_themes.dart';
@@ -126,6 +127,9 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   /// El que se enseña: el enfocado o, en el móvil, el pulsado.
   String? _peek;
   Timer? _peekTimer;
+
+  /// En el móvil, ya ha cambiado lo propuesto.
+  bool _picked = false;
   @override
   void initState() {
     super.initState();
@@ -308,6 +312,52 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
       (s.otherThemes, others.where((c) => c.saved == null).toList()),
     ].where((g) => g.$2.isNotEmpty).toList();
 
+    // En el asistente en el móvil: vista previa, desplegable y botón para usarlo.
+    if (_phone && widget.onDone != null) {
+      final ours = fluxer.where((c) => c.fluxer != FluxerThemes.dynamicId).firstOrNull;
+      if (!_picked && ours != null && !_current.startsWith('fluxer:') && _selected == _current) {
+        _selected = ours.key;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _show(ours);
+        });
+      }
+      final chosen = byKey(_selected) ?? selected;
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _back();
+        },
+        child: FluxerSetupPhoneStep(
+          timeline: widget.timeline!,
+          title: s.pickThemeTitle,
+          preview: _preview(chosen),
+          name: _nameOf(l10n, chosen),
+          description: _description(l10n, s, chosen),
+          picker: FluxerSetupDropdown<String>(
+            label: s.pickThemeTitle,
+            value: chosen.key,
+            items: [
+              for (final (title, list) in groups) ...[
+                (null, title),
+                for (final c in list) (c.key, _nameOf(l10n, c)),
+              ],
+            ],
+            onChanged: (key) {
+              final c = byKey(key);
+              if (c == null) return;
+              _picked = true;
+              _show(c);
+              setState(() => _selected = key);
+            },
+          ),
+          useLabel: s.useTheme(_nameOf(l10n, chosen)),
+          onUse: _busy ? null : () => unawaited(_finish(apply: true)),
+          onSkip: _busy ? null : () => unawaited(_finish(apply: false)),
+          onBack: _busy ? null : _back,
+        ),
+      );
+    }
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -362,7 +412,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     final wizard = widget.onDone != null;
     final buttons = [
       if (widget.onBack != null) FluxerSetupTextButton(label: s.back, onPressed: _busy ? null : _back),
-      FluxerSetupTextButton(label: wizard ? s.skip : s.notNow, onPressed: _busy ? null : () => unawaited(_finish(apply: false))),
+      FluxerSetupTextButton(label: wizard ? s.skipKeepDefault : s.notNow, onPressed: _busy ? null : () => unawaited(_finish(apply: false))),
       if (!wizard) ...[
         FluxerSetupTextButton(
           label: s.customizeMore,

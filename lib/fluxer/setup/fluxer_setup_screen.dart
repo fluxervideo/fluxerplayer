@@ -35,6 +35,7 @@ import '../update/fluxer_background_update.dart';
 import '../update/fluxer_beta_channel.dart';
 import '../update/fluxer_update_gate.dart';
 import '../widgets/fluxer_hover_focus.dart';
+import 'fluxer_setup_phone.dart';
 import 'fluxer_setup_timeline.dart';
 import 'fluxer_setup_welcome.dart';
 
@@ -42,8 +43,8 @@ const String fluxerSetupPath = '/fluxer-setup';
 
 /// Se sube solo cuando hay algo grande que preguntar: vuelve a salir a todos,
 /// una vez. 1-3: elegir tema. 4: modo Gaming y los demás pasos. 5: temas Fluxer.
-/// 6: diseño nuevo.
-const _version = 6;
+/// 6: diseño nuevo. 7: en el móvil, vista previa y botón para usarlo.
+const _version = 7;
 final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
 
 /// Sin animación: sale en cuanto se pide, y lo que falte se carga ya dentro.
@@ -239,6 +240,16 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     });
   }
 
+  /// Saltar este paso sin guardar nada de él.
+  Future<void> _skip() async {
+    if (_busy) return;
+    if (_index == _steps.length - 1) return _leave();
+    setState(() {
+      _peek = null;
+      _index++;
+    });
+  }
+
   /// Los pasos que siguen parten de lo que trae el tema.
   void _themeChosen(bool asIs) {
     setState(() {
@@ -289,6 +300,10 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         key: ValueKey(_step),
         autofocus: true,
         child: switch (_step) {
+          _Step.mode when _phone => _phoneMode(s),
+          _Step.highlights when _phone => _phoneList(s, s.setupHighlights, s.setupHighlightsHint, _highlightOptions(l10n), _mediaBar, (v) => _mediaBar = v, mediaBarPreview),
+          _Step.effects when _phone => _phoneList(s, l10n.seasonalEffects, s.setupEffectsHint, _effectOptions(l10n), _effect, (v) => _effect = v, _effectPreview),
+          _Step.screensaver when _phone => _phoneSaver(s),
           _Step.mode => _modePage(s),
           _Step.highlights => _page(s, s.setupHighlights, (scale) => _highlights(s, l10n, scale)),
           _Step.effects => _page(s, l10n.seasonalEffects, (scale) => _effects(s, l10n, scale)),
@@ -334,7 +349,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
             buttons: [
               FluxerSetupTextButton(label: s.back, onPressed: _busy ? null : _back),
               // Elegir ya pasa al siguiente: aquí solo se deja como está.
-              FluxerSetupTextButton(label: last ? s.setupFinish : s.skip, filled: last, onPressed: _busy ? null : () => unawaited(_next())),
+              FluxerSetupTextButton(label: last ? s.setupFinish : s.skipKeepDefault, filled: last, onPressed: _busy ? null : () => unawaited(_next())),
             ],
           ),
         ],
@@ -386,7 +401,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
                 children: [
                   FluxerSetupTextButton(label: s.back, onPressed: _busy ? null : _back),
                   // Elegir ya pasa al siguiente: aquí solo se deja como está.
-                  FluxerSetupTextButton(label: _gaming ? s.skip : s.continueLabel, onPressed: _busy ? null : () => unawaited(_next())),
+                  FluxerSetupTextButton(label: _gaming ? s.skipKeepDefault : s.continueLabel, onPressed: _busy ? null : () => unawaited(_next())),
                 ],
               ),
             ),
@@ -476,10 +491,51 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     );
   }
 
+  Map<String, String> _highlightOptions(AppLocalizations l10n) => {for (final style in MediaBarStyle.values) style.name: style.label(l10n)};
+
+  Map<String, String> _effectOptions(AppLocalizations l10n) => {
+        UserPreferences.seasonalNone: l10n.none,
+        UserPreferences.seasonalSnow: l10n.snow,
+        UserPreferences.seasonalChristmas: l10n.seasonalChristmas,
+        UserPreferences.seasonalFireworks: l10n.fireworks,
+        UserPreferences.seasonalConfetti: l10n.confetti,
+        UserPreferences.seasonalPetals: l10n.seasonalPetals,
+        UserPreferences.seasonalSakura: 'Sakura',
+        UserPreferences.seasonalFireflies: l10n.seasonalFireflies,
+        UserPreferences.seasonalLeaves: l10n.fallingLeaves,
+        UserPreferences.seasonalHalloween: l10n.seasonalHalloween,
+        UserPreferences.seasonalValentines: l10n.holidayValentines,
+        UserPreferences.seasonalEaster: l10n.holidayEaster,
+        UserPreferences.seasonalPride: l10n.holidayPride,
+        UserPreferences.seasonalLunar: l10n.holidayLunarNewYear,
+        UserPreferences.seasonalDiwali: l10n.holidayDiwali,
+      };
+
+  Widget _effectPreview(String effect) => Stack(
+        fit: StackFit.expand,
+        children: [
+          settingsHomePreview(),
+          ClipRect(
+            child: FittedBox(
+              fit: BoxFit.fill,
+              child: SizedBox.fromSize(
+                size: setupPreviewSize(),
+                child: SeasonalEffectsHost(
+                  key: ValueKey(effect),
+                  effect: effect,
+                  density: _prefs.get(UserPreferences.seasonalDensity),
+                  reducedFrameRate: _prefs.resolveDevicePerformanceTier() == DevicePerformanceTier.reduced,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+
   Widget _highlights(FluxerStrings s, AppLocalizations l10n, double scale) => _withPreview(
         scale: scale,
         hint: s.setupHighlightsHint,
-        options: {for (final style in MediaBarStyle.values) style.name: style.label(l10n)},
+        options: _highlightOptions(l10n),
         selected: _mediaBar,
         onPick: (value) => _mediaBar = value,
         preview: mediaBarPreview,
@@ -488,45 +544,10 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   Widget _effects(FluxerStrings s, AppLocalizations l10n, double scale) => _withPreview(
         scale: scale,
         hint: s.setupEffectsHint,
-        options: {
-          UserPreferences.seasonalNone: l10n.none,
-          UserPreferences.seasonalSnow: l10n.snow,
-          UserPreferences.seasonalChristmas: l10n.seasonalChristmas,
-          UserPreferences.seasonalFireworks: l10n.fireworks,
-          UserPreferences.seasonalConfetti: l10n.confetti,
-          UserPreferences.seasonalPetals: l10n.seasonalPetals,
-          UserPreferences.seasonalSakura: 'Sakura',
-          UserPreferences.seasonalFireflies: l10n.seasonalFireflies,
-          UserPreferences.seasonalLeaves: l10n.fallingLeaves,
-          UserPreferences.seasonalHalloween: l10n.seasonalHalloween,
-          UserPreferences.seasonalValentines: l10n.holidayValentines,
-          UserPreferences.seasonalEaster: l10n.holidayEaster,
-          UserPreferences.seasonalPride: l10n.holidayPride,
-          UserPreferences.seasonalLunar: l10n.holidayLunarNewYear,
-          UserPreferences.seasonalDiwali: l10n.holidayDiwali,
-        },
+        options: _effectOptions(l10n),
         selected: _effect,
         onPick: (value) => _effect = value,
-        preview: (effect) => Stack(
-            fit: StackFit.expand,
-            children: [
-              settingsHomePreview(),
-              ClipRect(
-                child: FittedBox(
-                  fit: BoxFit.fill,
-                  child: SizedBox.fromSize(
-                    size: setupPreviewSize(),
-                    child: SeasonalEffectsHost(
-                      key: ValueKey(effect),
-                      effect: effect,
-                      density: _prefs.get(UserPreferences.seasonalDensity),
-                      reducedFrameRate: _prefs.resolveDevicePerformanceTier() == DevicePerformanceTier.reduced,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        preview: _effectPreview,
       );
 
   /// Las opciones en una lista y, al lado (en el móvil, encima), cómo queda la
@@ -679,6 +700,117 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           child: Column(spacing: 14 * scale, children: rows),
         ),
       ),
+    );
+  }
+
+  // ── En el móvil ───────────────────────────────────────────────────────────
+
+  Widget _framed(Widget child) => ExcludeSemantics(
+        child: IgnorePointer(
+          child: AspectRatio(
+            aspectRatio: setupPreviewSize().aspectRatio,
+            child: Container(
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFF3A4A75), width: 2),
+              ),
+              child: ClipRRect(borderRadius: BorderRadius.circular(14), child: child),
+            ),
+          ),
+        ),
+      );
+
+  Widget _phoneStep(FluxerStrings s, {required String title, required Widget preview, required String name, String? description, required Widget picker, VoidCallback? use}) =>
+      FluxerSetupPhoneStep(
+        timeline: _timeline(s),
+        title: title,
+        preview: preview,
+        name: name,
+        description: description,
+        picker: picker,
+        useLabel: s.useOption(name),
+        onUse: _busy
+            ? null
+            : () {
+                use?.call();
+                unawaited(_next());
+              },
+        onSkip: _busy ? null : () => unawaited(_skip()),
+        onBack: _busy ? null : _back,
+      );
+
+  Widget _phoneList(
+    FluxerStrings s,
+    String title,
+    String hint,
+    Map<String, String> options,
+    String selected,
+    ValueChanged<String> pick,
+    Widget Function(String value) preview,
+  ) =>
+      _phoneStep(
+        s,
+        title: title,
+        preview: _framed(SetupPreview(child: preview(selected))),
+        name: options[selected] ?? selected,
+        description: hint,
+        picker: FluxerSetupDropdown<String>(
+          label: title,
+          value: options.containsKey(selected) ? selected : options.keys.first,
+          items: [for (final e in options.entries) (e.key, e.value)],
+          onChanged: (v) => setState(() => pick(v)),
+        ),
+      );
+
+  Widget _phoneMode(FluxerStrings s) {
+    final positions = !_gaming && !FluxerGaming.classic(() => fluxerIsLocked(UserPreferences.navbarPosition.key));
+    final names = {NavbarPosition.left: s.menuLeft, NavbarPosition.top: s.menuTop, NavbarPosition.bottom: s.menuBottom};
+    return _phoneStep(
+      s,
+      title: s.setupMode,
+      preview: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Image.asset(_asset(_gaming ? 'mode_gaming' : 'mode_classic'), fit: BoxFit.contain),
+      ),
+      name: _gaming ? s.gamingMode : s.classicMode,
+      description: _gaming ? s.gamingModeHint : s.classicModeHint,
+      picker: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          FluxerSetupSegments<bool>(
+            value: _gaming,
+            items: [(false, s.classicMode, null), (true, s.gamingMode, null)],
+            onChanged: (v) => setState(() => _gaming = v),
+          ),
+          if (positions)
+            FluxerSetupSegments<NavbarPosition>(
+              label: s.menuPosition,
+              value: _navbar,
+              items: [for (final p in NavigationLayout.availableNavbarPositions) (p, names[p]!, null)],
+              onChanged: (v) => setState(() => _navbar = v),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _phoneSaver(FluxerStrings s) {
+    final savers = _offeredSavers;
+    final selected = _saver != null && savers.contains(_saver) ? _saver! : savers.first;
+    return _phoneStep(
+      s,
+      title: s.setupScreensaver,
+      preview: _framed(Image.asset(_asset('screensaver_${selected.image}'), fit: BoxFit.cover)),
+      name: s.screensaverName(selected.image),
+      description: s.setupScreensaverHint,
+      picker: FluxerSetupDropdown<_Saver>(
+        label: s.setupScreensaver,
+        value: selected,
+        items: [for (final saver in savers) (saver, s.screensaverName(saver.image))],
+        onChanged: (v) => setState(() => _saver = v),
+      ),
+      use: () => _saver = selected,
     );
   }
 }

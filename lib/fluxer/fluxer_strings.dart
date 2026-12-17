@@ -423,6 +423,8 @@ class FluxerStrings {
   String get fluxerTrendingSource => _t('Tendencias de Fluxer', 'Fluxer trending');
   String get themeFluxerSubtitle => _t('Los colores de Fluxer y su disposición en cada aparato', 'Fluxer colors and layout on every device');
   String get skip => _t('Omitir', 'Skip');
+  String get skipKeepDefault => _t('Saltar y dejarlo por defecto', 'Skip and keep the default');
+  String useOption(String name) => _t('Usar «$name»', 'Use "$name"');
   String get pickThemeTitle => _t('Elige tu tema', 'Choose your theme');
   String get fluxerThemes => _t('Temas Fluxer', 'Fluxer themes');
   String get fluxerThemesHint => _t(

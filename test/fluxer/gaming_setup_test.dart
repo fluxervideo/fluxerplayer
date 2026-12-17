@@ -170,11 +170,49 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await shot();
       await tap('Empezar');
+      if (layout == InterfaceLayout.phone) {
+        // Elegir solo cambia la vista previa; el botón lo usa.
+        await _shot(tester, 'phone_modo');
+        expect(find.text('Usar «Modo Gaming»'), findsOneWidget);
+        await tap('Modo clásico');
+        expect(prefs.get(FluxerGaming.preference), isTrue);
+        await tap('Superior');
+        await _shot(tester, 'phone_modo_clasico');
+        await tap('Usar «Modo clásico»');
+        expect(prefs.get(FluxerGaming.preference), isFalse);
+        expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.top);
+        await _shot(tester, 'phone_tema');
+        expect(find.text('Saltar y dejarlo por defecto'), findsOneWidget);
+        await tester.tap(find.textContaining('Usar «'));
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump(const Duration(milliseconds: 600));
+        final before = prefs.get(UserPreferences.mediaBarMode);
+        final other = MediaBarStyle.values.firstWhere((v) => v.name != before).label(AppLocalizations.of(tester.element(find.byType(Scaffold).first)));
+        await _shot(tester, 'phone_destacados');
+        await tester.tap(find.byType(DropdownButton<String>));
+        await tester.pump(const Duration(milliseconds: 500));
+        await _shot(tester, 'phone_desplegable');
+        await tap(other);
+        expect(prefs.get(UserPreferences.mediaBarMode), before);
+        await tap('Usar «$other»');
+        expect(prefs.get(UserPreferences.mediaBarMode), isNot(before));
+        for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
+          await shot();
+          await tap('Saltar y dejarlo por defecto');
+        }
+        await tap('Terminar');
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('inicio'), findsOneWidget);
+        expect(fluxerSetupRedirect(Destinations.home), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 2));
+        return;
+      }
       if (layout == InterfaceLayout.desktop) {
         await hover(find.text('Modo clásico'));
         await _shot(tester, 'desktop_hover');
         expect(prefs.get(FluxerGaming.preference), isTrue);
-        await hover(find.text('Omitir'));
+        await hover(find.text('Saltar y dejarlo por defecto'));
         await hover(find.text('Modo Gaming'));
       }
       await _shot(tester, '${layout.name}_modo');
@@ -216,7 +254,7 @@ void main() {
       expect(find.byKey(ValueKey(other.name)), findsNothing);
       for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
         await shot();
-        await tap('Omitir');
+        await tap('Saltar y dejarlo por defecto');
       }
       await shot();
       await tap('Terminar');
