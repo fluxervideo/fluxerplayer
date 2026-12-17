@@ -26,8 +26,10 @@ import 'package:moonfin/fluxer/widgets/fluxer_sidebar_user_tags.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/seerr_preferences.dart';
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/ui/navigation/route_lifecycle_observer.dart';
 import 'package:moonfin/ui/widgets/left_sidebar.dart';
 import 'package:moonfin/ui/widgets/navigation_layout.dart';
+import 'package:moonfin/ui/widgets/overlay_sheet.dart';
 import 'package:moonfin/util/game_library.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:playback_core/playback_core.dart';
@@ -94,7 +96,11 @@ final _shots = Platform.environment['FLUXER_SHOTS'];
 Widget _host(Widget chrome) {
   final router = GoRouter(
     initialLocation: '/home',
-    routes: [GoRoute(path: '/home', builder: (_, _) => Scaffold(backgroundColor: const Color(0xFF04102A), body: chrome))],
+    observers: [routeLifecycleObserver],
+    routes: [
+      GoRoute(path: FluxerRewardsSummaryScreen.route, builder: (_, _) => const Scaffold(body: Text('resumen abierto'))),
+      GoRoute(path: '/library/:id', builder: (_, _) => const Scaffold(body: Text('biblioteca abierta'))),
+      GoRoute(path: '/home', builder: (_, _) => Scaffold(backgroundColor: const Color(0xFF04102A), body: chrome))],
   );
   return RepaintBoundary(
     key: _boundary,
@@ -277,6 +283,15 @@ void main() {
     await tester.runAsync(_loadFonts);
     await tester.pumpWidget(_host(const LeftSidebar()));
     await tester.pump(const Duration(seconds: 1));
+    // Quien llevaba varias medallas enseña solo la primera.
+    FluxerRewards.remember('s1:u1', {
+      'title': 'Novato',
+      'badges': [
+        {'id': 1, 'name': 'Primera película', 'rarity': 'gold'},
+        {'id': 2, 'name': 'Otra', 'rarity': 'silver'},
+      ],
+    });
+    addTearDown(() => FluxerRewards.equipped.value = const {});
     await tester.tap(find.byIcon(Icons.menu));
     Future<void> settle() async {
       for (var i = 0; i < 3; i++) {
@@ -286,6 +301,8 @@ void main() {
 
     await settle();
     await _shot(tester, 'menu_phone');
+    expect(find.byTooltip('Primera película'), findsOneWidget);
+    expect(find.byTooltip('Otra'), findsNothing);
     for (final id in ['libraries', 'achievements', 'account']) {
       await tester.tap(find.byKey(ValueKey('fluxer-menu-$id')));
       await settle();
@@ -297,6 +314,80 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  for (final (layout, size) in [
+    (InterfaceLayout.tv, const Size(960, 540)),
+    (InterfaceLayout.desktop, const Size(1600, 900)),
+    (InterfaceLayout.phone, const Size(390, 844)),
+  ]) {
+    testWidgets('al volver se sigue en el submenú (${layout.name})', (tester) async {
+      PlatformDetection.setInterfaceLayout(layout);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_host(const LeftSidebar()));
+      final phone = layout == InterfaceLayout.phone;
+      Future<void> settle() async {
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+      }
+
+      Future<void> openBar() async {
+        if (phone) {
+          await tester.tap(find.byIcon(Icons.menu));
+        } else {
+          _focusOf(tester, const ValueKey('sidebar-home')).requestFocus();
+        }
+        await settle();
+      }
+
+      Finder row(String id) => find.byKey(ValueKey('fluxer-menu-$id'));
+      String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
+      NavigatorState nav() => tester.state<NavigatorState>(find.byType(Navigator).first);
+
+      await settle();
+      await openBar();
+      await tester.tap(row('achievements'));
+      await settle();
+      await tester.tap(find.text('Resumen'));
+      await settle();
+      expect(find.text('resumen abierto'), findsOneWidget);
+      // Con otra pantalla encima, Atrás no es de la barra.
+      expect(InlineBackInterceptor.handleBack(), isFalse);
+      nav().pop();
+      await settle();
+      expect(find.text('resumen abierto'), findsNothing);
+      expect(row('back'), findsOneWidget);
+      expect(row('my-avatars'), findsOneWidget);
+      if (!phone) expect(focused(), 'FluxerMenuSummary');
+
+      // Atrás: al menú principal; en el móvil, otro la cierra.
+      expect(InlineBackInterceptor.handleBack(), isTrue);
+      await settle();
+      expect(row('back'), findsNothing);
+      if (!phone) expect(focused(), 'FluxerMenuAchievements');
+      expect(InlineBackInterceptor.handleBack(), phone);
+      await settle();
+      if (phone) {
+        expect(find.byIcon(Icons.menu), findsOneWidget);
+        await openBar();
+      }
+
+      // De una biblioteca se vuelve con la barra cerrada, y al abrirla sale su submenú.
+      await tester.tap(row('libraries'));
+      await settle();
+      await tester.tap(find.text('Lib 1'));
+      await settle();
+      expect(find.text('biblioteca abierta'), findsOneWidget);
+      nav().pop();
+      await settle();
+      expect(row('back'), findsNothing);
+      if (phone) expect(find.byIcon(Icons.menu), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    }, variant: TargetPlatformVariant.only(layout == InterfaceLayout.desktop ? TargetPlatform.linux : TargetPlatform.android));
+  }
 
   for (final (layout, size) in [(InterfaceLayout.tv, const Size(960, 540)), (InterfaceLayout.phone, const Size(390, 844))]) {
     testWidgets('resumen y progreso (${layout.name})', (tester) async {
@@ -483,12 +574,12 @@ Future<void> _tryAvatars(WidgetTester tester, InterfaceLayout layout, Future<voi
 
 final _rewards = <String, dynamic>{
   'syncing': false,
-  'equipped': {'avatar_id': 1, 'title_id': null, 'title': null, 'badges': <Object>[]},
+  'equipped': {'avatar_id': 1, 'title_id': null, 'title': 'Novato', 'badges': <Object>[]},
   'rarities': [{'key': 'gold', 'frame_url': null}],
   'groups': [{'id': 1, 'name': 'Películas'}],
   'achievements': [
     {'id': 1, 'group_id': 1, 'rarity': 'bronze', 'name': 'Primera película', 'description': 'Ve una película', 'title': 'Novato', 'owned': true},
-    {'id': 2, 'group_id': 1, 'rarity': 'gold', 'name': 'Maratón de medianoche', 'description': 'Ve cien películas', 'owned': false, 'progress': {'current': 37, 'target': 100}},
+    {'id': 2, 'group_id': 1, 'rarity': 'gold', 'name': 'Maratón de medianoche', 'description': 'Ve cien películas', 'title': 'Trasnochador sin remedio', 'owned': false, 'progress': {'current': 37, 'target': 100}},
     {'id': 3, 'group_id': null, 'secret': true, 'owned': false},
   ],
   'packs': [

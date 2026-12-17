@@ -1,5 +1,6 @@
 // FluxerPlayer: la barra lateral del modo Gaming. «Bibliotecas», «Mis logros» y
-// «Mi cuenta» se deslizan a su propio menú; al cerrar la barra se vuelve al principal.
+// «Mi cuenta» se deslizan a su propio menú. Al cerrar la barra se vuelve al principal,
+// salvo si se cerró por abrir algo del submenú: entonces se queda en él.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import '../../util/game_library.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_build_info.dart';
 import '../fluxer_strings.dart';
+import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_servers.dart';
 import '../platforms/fluxer_platforms_screen.dart';
 import '../topics/fluxer_topics.dart';
@@ -32,11 +34,78 @@ enum _Page { main, libraries, achievements, account }
 const _gold = Color(0xFFFFC83C);
 const _purple = Color(0xFFB777FF);
 
+/// En qué submenú está la barra, y si hay que volver a él al cerrar lo que se abrió.
+class FluxerMenuPlace {
+  FluxerMenuPlace();
+
+  static final _web = FluxerMenuPlace();
+  static FluxerMenuPlace? _last;
+
+  /// Al volver, el foco es del menú y no de las filas de Inicio.
+  static bool get returning => _last?._returns ?? false;
+
+  /// En la web, Inicio se hace de nuevo al volver: ahí se comparte.
+  static FluxerMenuPlace create() {
+    if (!PlatformDetection.isWeb) return FluxerMenuPlace();
+    if (_web._owner != FluxerHubClient.activeOwner) _web._reset();
+    return _web;
+  }
+
+  _Page _page = _Page.main;
+
+  /// La opción que se abrió desde el submenú.
+  String? _row;
+
+  /// Se cerró por abrir algo: la próxima vez sale el submenú.
+  bool _kept = false;
+  bool _returns = false;
+  String? _owner;
+  _FluxerGamingMenuState? _menu;
+
+  bool get inSubmenu => _menu?._shown != null && _menu!._shown != _Page.main;
+
+  /// Al cerrar lo abierto, la barra tiene que volver a salir.
+  bool get returns => _returns;
+
+  /// Lo mismo, y deja de estar pendiente. Con otro usuario no se vuelve.
+  bool takeReturn() {
+    if (!_returns) return false;
+    _returns = false;
+    if (_owner == FluxerHubClient.activeOwner) return true;
+    _reset();
+    return false;
+  }
+
+  void back() => _menu?._go(_Page.main);
+
+  /// Si la barra seguía abierta; si no, lo hace ella al abrirse.
+  void restore() {
+    if (_menu case final menu? when menu.widget.showLabels) menu._restore();
+  }
+
+  void _leave(String row) {
+    _row = row;
+    _kept = true;
+    // De una biblioteca se vuelve al contenido.
+    _returns = _page != _Page.libraries;
+    _owner = FluxerHubClient.activeOwner;
+    _last = this;
+  }
+
+  void _reset() {
+    _page = _Page.main;
+    _row = null;
+    _kept = false;
+    _returns = false;
+  }
+}
+
 bool get _desktop => !PlatformDetection.isTV && !PlatformDetection.useMobileUi;
 
 class FluxerGamingMenu extends StatefulWidget {
   const FluxerGamingMenu({
     super.key,
+    required this.place,
     required this.showLabels,
     required this.homeFocus,
     required this.settingsFocus,
@@ -61,6 +130,8 @@ class FluxerGamingMenu extends StatefulWidget {
 
   /// Con la barra cerrada, los iconos normales: blancos, y más claro el de la pantalla abierta.
   static Color closedColor(bool active) => Colors.white.withValues(alpha: active ? 1 : 0.7);
+
+  final FluxerMenuPlace place;
 
   /// Con la barra cerrada solo salen los iconos, en el mismo sitio.
   final bool showLabels;
@@ -94,7 +165,11 @@ class FluxerGamingMenu extends StatefulWidget {
 }
 
 class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
-  _Page _page = _Page.main;
+  FluxerMenuPlace get _place => widget.place;
+
+  /// Con la barra cerrada se ven los iconos del principal.
+  _Page get _shown =>
+      !widget.showLabels || (_place._page == _Page.libraries && widget.libraries.isEmpty) ? _Page.main : _place._page;
 
   /// Aún no se ha movido nada: sin deslizar al abrir la barra.
   bool _moved = false;
@@ -110,36 +185,75 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   final _summary = FocusNode(debugLabel: 'FluxerMenuSummary');
   final _rewards = FocusNode(debugLabel: 'FluxerMenuRewards');
 
+  /// Los de las opciones de los submenús, para volver a la que se abrió.
+  final _rowNodes = <String, FocusNode>{};
+  final _ownNodes = <String, FocusNode>{};
+
+  FocusNode _nodeFor(String id, FocusNode? node) =>
+      _rowNodes[id] = node ?? _ownNodes.putIfAbsent(id, () => FocusNode(debugLabel: 'FluxerMenuRow $id'));
+
+  @override
+  void initState() {
+    super.initState();
+    _place._menu = this;
+  }
+
+  bool get _hasFocus =>
+      FocusManager.instance.primaryFocus?.context?.findAncestorStateOfType<_FluxerGamingMenuState>() == this;
+
   @override
   void didUpdateWidget(FluxerGamingMenu old) {
     super.didUpdateWidget(old);
-    if ((old.showLabels && !widget.showLabels) || (_page == _Page.libraries && widget.libraries.isEmpty)) {
-      _page = _Page.main;
+    if (old.showLabels && !widget.showLabels) {
+      if (!_place._kept) _place._reset();
       _moved = false;
+    } else if (!old.showLabels && widget.showLabels && _shown != _Page.main) {
+      _restore();
     }
+  }
+
+  /// De vuelta en el submenú, con el foco en la opción que se abrió.
+  void _restore() {
+    _place._kept = false;
+    // Como en [_go]: sin foco, la barra se cerraría.
+    if (!_hasFocus) return;
+    widget.homeFocus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _shown == _Page.main) return;
+      final node = _rowNodes[_place._row];
+      if (node?.context != null) node!.requestFocus();
+    });
+  }
+
+  /// Abre algo; desde un submenú, apuntando a cuál se vuelve.
+  void _open(String id, VoidCallback action) {
+    if (_shown != _Page.main) _place._leave(id);
+    action();
   }
 
   @override
   void dispose() {
-    for (final node in [_search, _favorites, _libraries, _achievements, _account, _first, _summary, _rewards]) {
+    if (_place._menu == this) _place._menu = null;
+    if (FluxerMenuPlace._last == _place) FluxerMenuPlace._last = null;
+    for (final node in [_search, _favorites, _libraries, _achievements, _account, _first, _summary, _rewards, ..._ownNodes.values]) {
       node.dispose();
     }
     super.dispose();
   }
 
   void _go(_Page page) {
-    final from = _page;
-    final keys = FocusManager.instance.primaryFocus;
-    final focused = keys != null && keys.context?.findAncestorStateOfType<_FluxerGamingMenuState>() == this;
+    final from = _shown;
+    final focused = _hasFocus;
     // Mientras cambia, en el que está en los dos: si se quedara sin foco, la barra se cerraría.
     if (focused) widget.homeFocus.requestFocus();
     setState(() {
-      _page = page;
+      _place._reset();
+      _place._page = page;
       _moved = true;
     });
     if (!focused) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _page != page) return;
+      if (!mounted || _shown != page) return;
       final node = page != _Page.main
           ? _first
           : switch (from) {
@@ -152,7 +266,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    if (_page == _Page.main || !event.isActionable) return KeyEventResult.ignored;
+    if (_shown == _Page.main || !event.isActionable) return KeyEventResult.ignored;
     if (!event.logicalKey.isBackKey && !event.logicalKey.isLeftKey) return KeyEventResult.ignored;
     if (event is KeyDownEvent) _go(_Page.main);
     return KeyEventResult.handled;
@@ -161,7 +275,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   @override
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
-    final items = switch (_page) {
+    final items = switch (_shown) {
       _Page.main => _main(s),
       _Page.libraries => _librariesPage(s),
       _Page.achievements => _achievementsPage(s),
@@ -173,8 +287,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       onKeyEvent: _onKey,
       child: ClipRect(
         child: TweenAnimationBuilder<double>(
-          key: ValueKey(_page),
-          tween: Tween(begin: _moved ? (_page == _Page.main ? -1 : 1) : 0, end: 0),
+          key: ValueKey(_shown),
+          tween: Tween(begin: _moved ? (_shown == _Page.main ? -1 : 1) : 0, end: 0),
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           builder: (_, dx, child) => FractionalTranslation(translation: Offset(dx, 0), child: child),
@@ -203,9 +317,9 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     iconColor: color,
     label: label,
     showLabel: widget.showLabels,
-    focusNode: focusNode,
+    focusNode: _shown == _Page.main ? focusNode : _nodeFor(id, focusNode),
     active: route != null && widget.isActive(route),
-    onPressed: onPressed,
+    onPressed: () => _open(id, onPressed),
     onUp: onUp,
     trailing: trailing ?? (submenu ? Icon(Icons.chevron_right_rounded, size: 22, color: FluxerGamingMenu.iconColor) : null),
   );
@@ -313,9 +427,9 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
         icon: libraryIcon(lib),
         label: lib.name,
         showLabel: true,
-        focusNode: i == 0 ? _first : null,
+        focusNode: _nodeFor('library-$i', i == 0 ? _first : null),
         onUp: i == 0 ? widget.homeFocus.requestFocus : null,
-        onPressed: () => widget.onLibrary(lib),
+        onPressed: () => _open('library-$i', () => widget.onLibrary(lib)),
       ),
   ];
 
@@ -323,8 +437,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     _back(s.achievements),
     _AchievementsCard(
       label: s.myAchievements,
-      focusNode: _first,
-      onPressed: () => widget.onOpen(FluxerRewardsScreen.route),
+      focusNode: _nodeFor('rewards', _first),
+      onPressed: () => _open('rewards', () => widget.onOpen(FluxerRewardsScreen.route)),
       onUp: widget.homeFocus.requestFocus,
       onDown: _summary.requestFocus,
     ),
@@ -338,8 +452,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
               icon: Icons.donut_large_rounded,
               color: AppColorScheme.accent,
               label: s.rewardsSummary,
-              focusNode: _summary,
-              onPressed: () => widget.onOpen(FluxerRewardsSummaryScreen.route),
+              focusNode: _nodeFor('summary', _summary),
+              onPressed: () => _open('summary', () => widget.onOpen(FluxerRewardsSummaryScreen.route)),
               onUp: _first.requestFocus,
               onRight: _rewards.requestFocus,
             ),
@@ -349,8 +463,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
               icon: Icons.redeem_rounded,
               color: _purple,
               label: s.rewardsMenu,
-              focusNode: _rewards,
-              onPressed: () => widget.onOpen(FluxerCollectionScreen.route),
+              focusNode: _nodeFor('collection', _rewards),
+              onPressed: () => _open('collection', () => widget.onOpen(FluxerCollectionScreen.route)),
               onUp: _first.requestFocus,
               onLeft: _summary.requestFocus,
             ),

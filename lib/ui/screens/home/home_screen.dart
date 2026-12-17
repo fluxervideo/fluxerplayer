@@ -124,6 +124,7 @@ import '../../widgets/seerr/seerr_genre_label.dart';
 import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
+import '../../../fluxer/gaming/fluxer_gaming_menu.dart'; // FLUXER:
 import '../../../fluxer/ads/fluxer_ad.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
@@ -1033,6 +1034,16 @@ class HomeRowListState extends State<HomeRowList>
     }
   }
   bool get _isSidebarFocus => LeftSidebar.isFocusedNotifier.value;
+
+  /// FLUXER: no se ha bajado ni media barra de arriba.
+  bool get _fluxerBarOnScreen =>
+      !_scrollController.hasClients || _scrollController.offset < _mediaBarExtent() / 2;
+
+  /// FLUXER: al bajar, la barra no se va hasta que el desplazamiento la ha movido.
+  /// Si la primera fila pone sus datos arriba, se va ya, para no pisarlos.
+  bool get _fluxerBarLeavesLate =>
+      !PlatformDetection.useMobileUi && (_isFluxerMode() || _isFluxerSliderMode()) && !_rowShowsBand(0);
+
   bool _wasSidebarFocused = false;
   VoidCallback? _previousFocusContentFromNavbarCallback;
   FocusNode? _lastGlobalPrimaryFocus;
@@ -1280,7 +1291,9 @@ class HomeRowListState extends State<HomeRowList>
               onMediaBar ||
               _holdMediaBarWhileSidebarFocused ||
               (_verticalNavInFlight && _mediaBarVisible) ||
-              (!onSidebar && _activeFocusedRowIndex == null);
+              // FLUXER: con el foco en la barra lateral también, si lo que se ve es
+              // la de arriba: ocultarla dejaba la pantalla en negro.
+              (_activeFocusedRowIndex == null && (!onSidebar || _fluxerBarOnScreen));
     final chromeChanged =
         _chromeFocusActiveNotifier.value != chromeFocusActive ||
         _chromeAudioActiveNotifier.value != chromeAudioActive;
@@ -2638,6 +2651,7 @@ class HomeRowListState extends State<HomeRowList>
   bool _mayRestoreHomeFocus() {
     return _isHomeRouteActive() &&
         !SettingsPanel.isOpenNotifier.value &&
+        !FluxerMenuPlace.returning && // FLUXER: se vuelve al submenú
         !OverlaySheetController.hasOpenSheet;
   }
 
@@ -5567,8 +5581,12 @@ class HomeRowListState extends State<HomeRowList>
                         valueListenable: _mediaBarVisibleNotifier,
                         builder: (context, mediaBarVisible, _) {
                           return AnimatedOpacity(
-                            duration: _mediaBarFadeDuration,
-                            curve: Curves.easeInOutCubic,
+                            duration: !mediaBarVisible && _fluxerBarLeavesLate // FLUXER:
+                                ? _mediaBarFadeDuration * 2
+                                : _mediaBarFadeDuration,
+                            curve: !mediaBarVisible && _fluxerBarLeavesLate // FLUXER:
+                                ? const Interval(0.5, 1, curve: Curves.easeInOutCubic)
+                                : Curves.easeInOutCubic,
                             opacity: mediaBarVisible ? 1.0 : 0.0,
                             child: IgnorePointer(
                               ignoring: !mediaBarVisible,

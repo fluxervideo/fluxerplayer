@@ -67,7 +67,7 @@ class _FluxerRewardsSummaryScreenState extends State<FluxerRewardsSummaryScreen>
           Column(spacing: 12, children: counts),
         _title(s.wearingNow),
         _Panel(
-          child: avatar == null && worn.title == null && worn.badges.isEmpty
+          child: avatar == null && worn.title == null && worn.badge == null
               ? Text(s.wearingNothing, style: _text(14, alpha: 0.75))
               : Wrap(
                   spacing: 18,
@@ -76,12 +76,12 @@ class _FluxerRewardsSummaryScreenState extends State<FluxerRewardsSummaryScreen>
                   children: [
                     if (avatar != null) _picture(avatar.imageUrl, 56, Icons.face_rounded),
                     if (worn.title != null) Text(worn.title!, style: _text(18, bold: true).copyWith(color: const Color(0xFFFFC83C))),
-                    for (final b in worn.badges)
+                    if (worn.badge case final b?)
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         spacing: 8,
                         children: [
-                          _picture(b.imageUrl, 40, Icons.emoji_events_rounded, color: fluxerRarityColor(b.rarity)),
+                          _picture(b.imageUrl, 56, Icons.emoji_events_rounded, color: fluxerRarityColor(b.rarity)),
                           Flexible(child: Text(b.name, style: _text(14))),
                         ],
                       ),

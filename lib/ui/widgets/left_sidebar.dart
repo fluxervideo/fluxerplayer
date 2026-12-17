@@ -34,6 +34,7 @@ import '../../util/user_image_url.dart';
 import '../navigation/destinations.dart';
 import '../navigation/home_refresh_bus.dart';
 import '../navigation/route_lifecycle_observer.dart';
+import 'overlay_sheet.dart'; // FLUXER:
 import 'navigation_layout.dart';
 import 'settings/settings_panel.dart';
 import '../screens/downloads/downloads_panel.dart';
@@ -163,9 +164,48 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
 
   bool get _isMobile => PlatformDetection.useMobileUi;
 
+  // FLUXER: el submenú del modo Gaming, para volver a él.
+  final _fluxerMenuPlace = FluxerMenuPlace.create();
+
+  bool get _fluxerRouteIsCurrent => RouteListener.routeOf(context)?.isCurrent ?? true;
+
+  /// FLUXER: abre la barra en el submenú del que se salió.
+  void _fluxerReopenMenu() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Si ya hay otra pantalla encima, al cerrar esa.
+      if (!mounted || !_fluxerRouteIsCurrent || !_fluxerMenuPlace.takeReturn() || !_fluxerGaming) return;
+      _expand();
+      if (!_isMobile) _homeFocusNode.requestFocus();
+      _fluxerMenuPlace.restore();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// FLUXER: Atrás va del submenú al menú y, en el móvil, del menú a cerrarlo.
+  bool _fluxerTakesBack() =>
+      mounted &&
+      _isExpanded &&
+      _fluxerGaming &&
+      _fluxerRouteIsCurrent &&
+      (_isMobile || _fluxerMenuPlace.inSubmenu);
+
+  bool _fluxerOnBack() {
+    if (!_fluxerTakesBack()) return false;
+    if (_fluxerMenuPlace.inSubmenu) {
+      _fluxerMenuPlace.back();
+    } else {
+      _collapse();
+    }
+    return true;
+  }
+
   @override
   void initState() {
     super.initState();
+    // FLUXER: en la web, Inicio se hace de nuevo al volver.
+    if (PlatformDetection.isWeb && widget.activeRoute == Destinations.home && _fluxerMenuPlace.returns) {
+      _fluxerReopenMenu();
+    }
     FluxerQuiz.available.addListener(_onFluxerQuiz); // FLUXER:
     _currentTime = ValueNotifier<String>('');
     _focusNavbarCallback = () {
@@ -239,8 +279,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     // that it targets this live one.
     NavigationLayout.focusNavbarNotifier.value = _focusNavbarCallback;
     NavigationLayout.focusNavbarAvatarNotifier.value = _focusAvatarCallback;
-    _awaitingPopFocusRestore = _openedRouteFromRail;
+    _awaitingPopFocusRestore = _openedRouteFromRail && !_fluxerMenuPlace.returns; // FLUXER:
     _openedRouteFromRail = false;
+    if (_fluxerMenuPlace.returns) _fluxerReopenMenu(); // FLUXER:
   }
 
   @override
@@ -264,6 +305,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       _sidebarFocus.removeListener(_onSidebarFocusNodeChanged);
     }
     FluxerQuiz.available.removeListener(_onFluxerQuiz); // FLUXER:
+    InlineBackInterceptor.remove(_fluxerOnBack); // FLUXER:
     _clockTimer?.cancel();
     _labelTimer?.cancel();
     _focusExpandGateTimer?.cancel();
@@ -426,6 +468,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   void _expand() {
     if (_isExpanded) return;
     unawaited(fluxerCheckForUpdate()); // FLUXER: buscar versión nueva
+    InlineBackInterceptor.push(_fluxerOnBack, wouldHandle: _fluxerTakesBack); // FLUXER:
     final style = _style;
     if (style == SidebarStyle.reel) {
       _reelCenter = currentNavEntryIndex(_styleEntriesCache);
@@ -451,6 +494,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
 
   void _collapse() {
     if (!_isExpanded) return;
+    InlineBackInterceptor.remove(_fluxerOnBack); // FLUXER:
     _labelTimer?.cancel();
     setState(() {
       _isExpanded = false;
@@ -1408,7 +1452,14 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     return MouseRegion(
       onEnter: (_) => _expand(),
       onExit: (_) => _collapse(),
-      child: rail,
+      // FLUXER: al volver a un submenú se abre sin el ratón encima; pulsar fuera la cierra.
+      child: TapRegion(
+        enabled: _fluxerGaming && _isExpanded,
+        onTapOutside: (_) {
+          if (_fluxerRouteIsCurrent) _exitSidebarToContent();
+        },
+        child: rail,
+      ),
     );
   }
 
@@ -1954,9 +2005,11 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     }
 
     Future<void> openPanel(Widget panel) async {
+      final returns = _fluxerMenuPlace.returns;
       _onNavigate();
       await SettingsPanel.open(context, panel);
-      if (mounted) _settingsFocusNode.requestFocus();
+      // Desde «Mi cuenta» se vuelve a ella.
+      if (mounted && !returns) _settingsFocusNode.requestFocus();
     }
 
     Widget more(String id, IconData? icon, String label, VoidCallback onPressed, {Widget Function(double, Color)? iconBuilder}) => _SidebarItem(
@@ -1970,6 +2023,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     );
 
     return FluxerGamingMenu(
+      place: _fluxerMenuPlace,
       showLabels: _showLabels,
       homeFocus: _homeFocusNode,
       settingsFocus: _settingsFocusNode,
@@ -2101,6 +2155,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 ],
               ),
             ),
+            const FluxerWornBadge(size: 48, startGap: 6), // FLUXER: la medalla elegida
           ],
         ],
       ),

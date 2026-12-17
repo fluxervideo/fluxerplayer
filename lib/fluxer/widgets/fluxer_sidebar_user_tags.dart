@@ -54,7 +54,7 @@ class _FluxerSidebarUserTagsState extends State<FluxerSidebarUserTags> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const SizedBox(height: 2),
-              FluxerAchievementLabel(onLight: widget.onLight),
+              FluxerAchievementLabel(onLight: widget.onLight, showBadge: false),
               if (group != null) ...[
                 const SizedBox(height: 4),
                 FluxerGroupBadge(group, onLight: widget.onLight),
@@ -65,31 +65,30 @@ class _FluxerSidebarUserTagsState extends State<FluxerSidebarUserTags> {
       );
 }
 
-/// El título y los trofeos que lleva puestos, en modo Gaming. Sin nada que
+/// El título y la medalla que lleva puestos, en modo Gaming. Sin nada que
 /// enseñar no ocupa, tampoco [bottomGap].
 class FluxerAchievementLabel extends StatelessWidget {
-  const FluxerAchievementLabel({super.key, this.owner, this.fontSize = 12, this.bottomGap = 0, this.onLight = false});
+  const FluxerAchievementLabel({super.key, this.owner, this.fontSize = 12, this.bottomGap = 0, this.onLight = false, this.showBadge = true});
 
   /// «servidor:usuario»; sin él, el usuario activo.
   final String? owner;
   final double fontSize;
   final double bottomGap;
   final bool onLight;
+  final bool showBadge;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([GetIt.instance<UserPreferences>(), FluxerRewards.equipped]),
         builder: (context, _) {
           final worn = FluxerGaming.enabled ? FluxerRewards.equipped.value[owner ?? FluxerHubClient.activeOwner] : null;
-          if (worn == null || (worn.title == null && worn.badges.isEmpty)) return const SizedBox.shrink();
+          if (worn == null || (worn.title == null && (!showBadge || worn.badge == null))) return const SizedBox.shrink();
           return Padding(padding: EdgeInsets.only(bottom: bottomGap), child: _label(worn));
         },
       );
 
   Widget _label(FluxerEquipped worn) {
     final gold = onLight ? const Color(0xFF8A6100) : const Color(0xFFFFC83C);
-    final size = fontSize + 6;
-    Widget trophy(String? rarity) => Icon(Icons.emoji_events_rounded, size: size, color: fluxerRarityColor(rarity));
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 5,
@@ -105,19 +104,40 @@ class FluxerAchievementLabel extends StatelessWidget {
             ),
           ),
         ],
-        for (final badge in worn.badges)
-          Tooltip(
-            message: badge.name,
-            child: badge.imageUrl == null
-                ? trophy(badge.rarity)
-                : SizedBox.square(
-                    dimension: size,
-                    child: FluxerAchievementImage(badge.imageUrl!, fallback: trophy(badge.rarity)),
-                  ),
-          ),
+        if (showBadge) FluxerWornBadge(owner: owner, size: fontSize * 2.6),
       ],
     );
   }
+}
+
+/// La medalla que lleva puesta, en modo Gaming. Sin ella no ocupa, tampoco [startGap].
+class FluxerWornBadge extends StatelessWidget {
+  const FluxerWornBadge({super.key, this.owner, required this.size, this.startGap = 0});
+
+  /// «servidor:usuario»; sin él, el usuario activo.
+  final String? owner;
+  final double size;
+  final double startGap;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([GetIt.instance<UserPreferences>(), FluxerRewards.equipped]),
+        builder: (context, _) {
+          final badge = FluxerGaming.enabled ? FluxerRewards.equipped.value[owner ?? FluxerHubClient.activeOwner]?.badge : null;
+          if (badge == null) return const SizedBox.shrink();
+          final trophy = Icon(Icons.emoji_events_rounded, size: size * 0.8, color: fluxerRarityColor(badge.rarity));
+          return Padding(
+            padding: EdgeInsets.only(left: startGap),
+            child: Tooltip(
+              message: badge.name,
+              child: SizedBox.square(
+                dimension: size,
+                child: badge.imageUrl == null ? Center(child: trophy) : FluxerAchievementImage(badge.imageUrl!, fallback: trophy),
+              ),
+            ),
+          );
+        },
+      );
 }
 
 /// La etiqueta morada de un grupo del cliente.

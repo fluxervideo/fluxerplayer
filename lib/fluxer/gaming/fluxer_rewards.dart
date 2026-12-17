@@ -82,17 +82,17 @@ class FluxerEquipped {
       : avatarId = (json['avatar_id'] as num?)?.toInt(),
         titleId = (json['title_id'] as num?)?.toInt(),
         title = json['title'] as String?,
-        badges = [
+        badge = [
           for (final b in ((json['badges'] as List?) ?? const []).whereType<Map>())
             (id: (b['id'] as num).toInt(), name: '${b['name']}', rarity: b['rarity'] as String?, imageUrl: b['image_url'] as String?),
-        ];
-
-  static const maxBadges = 3;
+        ].firstOrNull;
 
   final int? avatarId;
   final int? titleId;
   final String? title;
-  final List<({int id, String name, String? rarity, String? imageUrl})> badges;
+
+  /// Solo una: quien llevaba varias se queda con la primera.
+  final ({int id, String name, String? rarity, String? imageUrl})? badge;
 }
 
 typedef FluxerRewardPack = ({String name, String? description, List<FluxerRewardAvatar> avatars, bool more});

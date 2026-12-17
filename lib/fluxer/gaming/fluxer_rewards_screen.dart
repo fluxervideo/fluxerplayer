@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../ui/widgets/offline_aware_image.dart';
@@ -31,21 +32,21 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
     final s = FluxerStrings.of(context);
     final equipped = rewards!.equipped;
     final wearsTitle = equipped.titleId == a.id;
-    final badges = [for (final b in equipped.badges) b.id];
-    final shown = badges.contains(a.id);
+    final shown = equipped.badge?.id == a.id;
     var show = shown;
     final action = await _showReward(
       image: _Badge(a, frame: rewards!.frames[a.rarity], size: 160),
       title: a.name ?? s.secretAchievement,
       text: a.secret ? s.secretAchievementHint : a.description,
       state: a,
+      wearable: a.title,
       actions: [if (a.owned && a.title != null) (wearsTitle ? s.titleTakeOff : s.titleWear(a.title!), 'title')],
-      check: a.owned && (shown || badges.length < FluxerEquipped.maxBadges) ? (s.badgeShow, shown, (v) => show = v) : null,
+      check: a.owned ? (s.badgeShow, shown, (v) => show = v) : null,
     );
     if (action == 'title') await equipReward({'achievement_id': wearsTitle ? null : a.id});
-    // Se guarda al cerrar.
+    // Se guarda al cerrar. Solo se lleva una: la nueva sustituye a la otra.
     if (show != shown) {
-      await equipReward({'badges': shown ? (badges..remove(a.id)) : [...badges, a.id]});
+      await equipReward({'badges': [if (show) a.id]});
     }
   }
 
@@ -54,6 +55,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
     required String title,
     required String? text,
     required FluxerRewardState state,
+    required String? wearable,
     required List<(String, String)> actions,
     (String, bool, ValueChanged<bool>)? check,
   }) {
@@ -84,6 +86,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
                     style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.75), fontSize: 14),
                   ),
                 ],
+                if (wearable != null) ...[const SizedBox(height: 12), _TitleTag(wearable, fontSize: 14, maxLines: 2)],
                 if (!state.owned && state.progress != null) ...[const SizedBox(height: 16), FluxerRewardProgress(state)],
                 if (check case (final label, final value, final onChanged)) ...[
                   const SizedBox(height: 16),
@@ -157,7 +160,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
               sliver: SliverGrid.builder(
                 gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: wide ? 140 * k.clamp(0.85, 1.6) : 130,
-                  mainAxisExtent: wide ? 88 * k + 92 : 176,
+                  mainAxisExtent: wide ? 88 * k + 116 : 200,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                 ),
@@ -172,6 +175,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
                     image: _Badge(item, frame: data.frames[item.rarity], size: size),
                     label: item.name ?? s.secretAchievement,
                     state: item,
+                    title: item.title,
                     note: data.equipped.titleId == item.id ? s.wearing : null,
                     autofocus: autofocus,
                     onTap: () => unawaited(_openAchievement(item)),
@@ -192,6 +196,7 @@ class _RewardTile extends StatefulWidget {
     required this.image,
     required this.label,
     required this.state,
+    required this.title,
     required this.note,
     required this.autofocus,
     required this.onTap,
@@ -200,6 +205,9 @@ class _RewardTile extends StatefulWidget {
   final Widget image;
   final String label;
   final FluxerRewardState state;
+
+  /// El título que da, si da alguno: se destaca en dorado.
+  final String? title;
   final String? note;
   final bool autofocus;
   final VoidCallback onTap;
@@ -227,9 +235,20 @@ class _RewardTileState extends State<_RewardTile> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
         decoration: BoxDecoration(
-          color: _focused ? AppColorScheme.onSurface.withValues(alpha: 0.1) : null,
+          color: _focused
+              ? AppColorScheme.onSurface.withValues(alpha: 0.1)
+              : widget.title != null
+              ? _titleGold.withValues(alpha: state.owned ? 0.12 : 0.05)
+              : null,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _focused ? AppColorScheme.accent : Colors.transparent, width: 2),
+          border: Border.all(
+            color: _focused
+                ? AppColorScheme.accent
+                : widget.title != null
+                ? _titleGold.withValues(alpha: state.owned ? 0.7 : 0.3)
+                : Colors.transparent,
+            width: 2,
+          ),
         ),
         child: Column(
           children: [
@@ -247,6 +266,10 @@ class _RewardTileState extends State<_RewardTile> {
                 height: 1.15,
               ),
             ),
+            if (widget.title case final title?) ...[
+              const SizedBox(height: 4),
+              Opacity(opacity: state.owned ? 1 : 0.65, child: _TitleTag(title, maxLines: 2)),
+            ],
             const Spacer(),
             if (note != null)
               Text(
@@ -260,6 +283,34 @@ class _RewardTileState extends State<_RewardTile> {
       ),
     );
   }
+}
+
+const _titleGold = Color(0xFFFFC83C);
+
+/// El título que da un logro, con su corona.
+class _TitleTag extends StatelessWidget {
+  const _TitleTag(this.title, {this.fontSize = 11, this.maxLines = 1});
+
+  final String title;
+  final double fontSize;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 4,
+    children: [
+      Icon(Symbols.crown_rounded, size: fontSize + 4, color: _titleGold, fill: 1),
+      Flexible(
+        child: Text(
+          title,
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: _titleGold, fontSize: fontSize, fontWeight: FontWeight.w700),
+        ),
+      ),
+    ],
+  );
 }
 
 Color fluxerRarityColor(String? rarity) => switch (rarity) {
