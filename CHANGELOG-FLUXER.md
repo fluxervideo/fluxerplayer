@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.3 — Navidad decorada
+
+- El tema Navidad decora el inicio y los Ajustes con ramas y luces, y pone nieve sobre las carátulas.
+- Ajustes → Apariencia → Decoraciones: apaga los adornos de los temas si no te gustan o si tu aparato va lento.
+- En Android, las próximas actualizaciones ocuparán menos de la mitad: la app descargará solo lo que necesita tu aparato.
+
 ## 2.0.0-beta.2 — Asistente nuevo
 
 - El asistente del principio estrena diseño, con vistas previas más grandes. Vuelve a salir una vez, para que lo dejes todo a tu gusto.
