@@ -1,6 +1,6 @@
 # Novedades de FluxerPlayer
 
-## 1.9.0-beta.6 — Recompensas y podio (solo Android)
+## 1.9.0-beta.6 — Recompensas y podio
 
 - Pantalla nueva «Recompensas», con todo lo que has conseguido: avatares y salvapantallas.
 - Algunos logros regalan un salvapantallas.
