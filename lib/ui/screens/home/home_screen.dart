@@ -89,6 +89,7 @@ import '../../widgets/carousel_panel.dart';
 import '../../widgets/outside_title_details.dart';
 import '../detail/item_detail_screen.dart' show technicalDetailsFor;
 import '../../widgets/selector_builder.dart';
+import '../../widgets/staggered_build.dart';
 import '../../widgets/bottom_nav/bottom_navbar.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/responsive_layout.dart';
@@ -703,6 +704,7 @@ class _HomeShellState extends State<_HomeShell>
                       onItemSelected: _selection.select,
                       isHoverPausedNotifier: _isHoverPausedNotifier,
                       isScrolledToTopNotifier: _isScrolledToTopNotifier,
+                      route: _observedRoute,
                     ),
                   ),
                   if (seasonalEffect != UserPreferences.seasonalNone)
@@ -766,6 +768,10 @@ class HomeRowList extends StatefulWidget {
   /// act on while it's showing.
   final String hostRoute;
 
+  /// [hostRoute] itself. The host looks it up, since asking for it here would
+  /// rebuild every row whenever a screen opens or closes on top.
+  final ModalRoute<dynamic>? route;
+
   /// Up from the top row, in place of going to the navbar.
   final VoidCallback? onUpFromTop;
 
@@ -794,6 +800,7 @@ class HomeRowList extends StatefulWidget {
     required this.onItemSelected,
     required this.isHoverPausedNotifier,
     required this.isScrolledToTopNotifier,
+    required this.route,
     this.hostRoute = Destinations.home,
     this.onUpFromTop,
     this.topBar,
@@ -883,7 +890,6 @@ class HomeRowListState extends State<HomeRowList>
 
   /// A page opened from the host's own controls gives focus back to them.
   bool _returnFocusToHost = false;
-  ModalRoute<dynamic>? _observedRoute;
   // Row the viewport was anchored to when a details route covered home. An id
   // rather than an index, since the return refresh can delete a row above it.
   // Separate from _lastFocusedRowId because desktop never writes that one, as
@@ -917,6 +923,13 @@ class HomeRowListState extends State<HomeRowList>
   bool _previewUsingMedia3 = false;
   bool _previewUsingAppleTv = false;
   final ValueNotifier<double> _scrollOffsetNotifier = ValueNotifier<double>(0);
+
+  /// Everything [_buildShiftedRow] reads that changes with no row rebuilt.
+  late final _rowShiftInputs = Listenable.merge([
+    _scrollOffsetNotifier,
+    _infoRevealedNotifier,
+    _activeFocusedRowNotifier,
+  ]);
   double _previewStartScrollOffset = 0;
   final ValueNotifier<bool> _isActivelyScrollingNotifier = ValueNotifier(false);
   bool get _isActivelyScrolling => _isActivelyScrollingNotifier.value;
@@ -933,7 +946,7 @@ class HomeRowListState extends State<HomeRowList>
       _infoRevealedNotifier.value = value;
       _updateOffsets();
       if (mounted) {
-        setState(() {});
+        super.setState(() {});
       }
     }
   }
@@ -965,6 +978,10 @@ class HomeRowListState extends State<HomeRowList>
   }
 
   final ValueNotifier<bool> _previewReadyNotifier = ValueNotifier(false);
+  late final _previewShowing = Listenable.merge([
+    _activePreviewKeyNotifier,
+    _previewReadyNotifier,
+  ]);
   bool get _previewReady => _previewReadyNotifier.value;
   set _previewReady(bool value) {
     if (_previewReadyNotifier.value != value) {
@@ -1074,10 +1091,10 @@ class HomeRowListState extends State<HomeRowList>
   /// [_overlayBottom] for a row that doesn't show its details in the band.
   double _plainOverlayBottom = 0;
   // Row widgets from the last build by row id, kept while only the rows' own
-  // data changes, so a page landing in one row rebuilds only that row.
+  // data changes, so a page landing in one row rebuilds only that row, and a
+  // screen opening or closing over the rows rebuilds none of them.
   final Map<String, ({HomeRow row, int index, Widget widget})> _builtRows = {};
   Object? _builtRowsInputs;
-  bool _rowsOnlyChanged = false;
   bool _rowsStale = false;
   static const _previewScrollThreshold = 150.0;
   static const _previewOpenTimeout = Duration(seconds: 10);
@@ -1124,6 +1141,8 @@ class HomeRowListState extends State<HomeRowList>
   double get _previewAudioLevel =>
       widget.prefs.get(UserPreferences.previewVolume).toDouble();
 
+  /// Rebuilds every row. [super.setState] keeps the ones nothing has changed
+  /// for, which is enough to show or hide the media bar or the info band.
   @override
   void setState(VoidCallback fn) {
     _rowsStale = true;
@@ -1133,9 +1152,11 @@ class HomeRowListState extends State<HomeRowList>
   @override
   void didUpdateWidget(covariant HomeRowList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _rowsStale = true;
     final rowsChanged = !listEquals(oldWidget.viewModel.rows, widget.viewModel.rows);
-    if (rowsChanged || oldWidget.prefs != widget.prefs) {
+    if (rowsChanged ||
+        oldWidget.prefs != widget.prefs ||
+        oldWidget.topBarExtent != widget.topBarExtent) {
+      _rowsStale = true;
       _invalidateStaticRowHeightCache();
     }
   }
@@ -1390,6 +1411,9 @@ class HomeRowListState extends State<HomeRowList>
   @override
   void initState() {
     super.initState();
+    if (widget.route case final route?) {
+      routeLifecycleObserver.subscribe(this, route);
+    }
     HardwareKeyboard.instance.addHandler(_handleLateHardwareKey);
     FocusManager.instance.addEarlyKeyEventHandler(_handleEarlyKey);
     _scrollController.addListener(_onScroll);
@@ -1456,7 +1480,6 @@ class HomeRowListState extends State<HomeRowList>
       _updateOffsets();
       _clearSelectionOnceEmpty();
       if (!mounted) return;
-      _rowsOnlyChanged = true;
       super.setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1600,13 +1623,6 @@ class HomeRowListState extends State<HomeRowList>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _rowsStale = true;
-    final route = ModalRoute.of(context);
-    if (route == null || route == _observedRoute) return;
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-    }
-    _observedRoute = route;
-    routeLifecycleObserver.subscribe(this, route);
   }
 
   @override
@@ -1633,10 +1649,7 @@ class HomeRowListState extends State<HomeRowList>
 
   @override
   void dispose() {
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-      _observedRoute = null;
-    }
+    routeLifecycleObserver.unsubscribe(this);
     _focusedGame.dispose();
     _screensaver.setHomePreviewActive(false);
     HardwareKeyboard.instance.removeHandler(_handleLateHardwareKey);
@@ -2619,8 +2632,7 @@ class HomeRowListState extends State<HomeRowList>
     final onHomePath =
         path == widget.hostRoute || path.startsWith('${widget.hostRoute}/');
     if ((hostIsHome && !onHomePath) || !mounted) return false;
-    final route = ModalRoute.of(context);
-    return route?.isCurrent ?? true;
+    return widget.route?.isCurrent ?? true;
   }
 
   bool _mayRestoreHomeFocus() {
@@ -3092,7 +3104,7 @@ class HomeRowListState extends State<HomeRowList>
 
     if (_isMediaBarIncluded()) {
       if (mounted && !_mediaBarVisible) {
-        setState(() => _mediaBarVisible = true);
+        super.setState(() => _mediaBarVisible = true);
       }
       if (_mediaBarFocusNode.context != null) {
         _mediaBarFocusNode.requestFocus();
@@ -3206,7 +3218,7 @@ class HomeRowListState extends State<HomeRowList>
           preserveBackground: _isAyaMode(),
       );
       if (mounted) {
-        setState(() {
+        super.setState(() {
           _infoRevealedNotifier.value = false;
           _mediaBarVisible = true;
           _activeFocusedRowIndex = null;
@@ -3268,7 +3280,7 @@ class HomeRowListState extends State<HomeRowList>
           generation == _verticalNavGeneration &&
           !_mediaBarFocusNode.hasFocus) {
         if (!_mediaBarVisible) {
-          setState(() => _mediaBarVisible = true);
+          super.setState(() => _mediaBarVisible = true);
         }
         _requestMediaBarFocus(force: true);
       }
@@ -4237,7 +4249,7 @@ class HomeRowListState extends State<HomeRowList>
           !_isBannerMode() &&
           !_isAyaMode() &&
           !_isBookshelfMode()) {
-        setState(() => _mediaBarVisible = false);
+        super.setState(() => _mediaBarVisible = false);
       }
     } else if (_activeFocusedRowIndex == rowIndex) {
       if (_isSidebarFocus) {
@@ -4942,7 +4954,9 @@ class HomeRowListState extends State<HomeRowList>
           ),
           child: SizedBox(
             height: carouselPanelHeight(scale),
-            child: _buildCarouselPanel(row, scale),
+            child: StaggeredBuild(
+              builder: (_) => _buildCarouselPanel(row, scale),
+            ),
           ),
         ),
       ],
@@ -5326,9 +5340,9 @@ class HomeRowListState extends State<HomeRowList>
       : math.max(_safeTop + 56, _infoTopPadding());
 
   Widget _buildRows(BuildContext context) {
-    final rowsOnlyChanged = _rowsOnlyChanged && !_rowsStale;
-    _rowsOnlyChanged = _rowsStale = false;
-    if (!rowsOnlyChanged) _builtRows.clear();
+    final rowsStale = _rowsStale;
+    _rowsStale = false;
+    if (rowsStale) _builtRows.clear();
     final rows = widget.viewModel.rows;
     // Guard against a stale focused-row index pointing past the end of the
     // (potentially shorter) new row list
@@ -5418,6 +5432,8 @@ class HomeRowListState extends State<HomeRowList>
     // row's spacing, and rows only read their tops where there is none.
     final rowsInputs = (
       _layoutPrefsVersion,
+      ThemeRegistry.active,
+      Localizations.localeOf(context),
       rowTopOffsets.firstOrNull,
       rowExtents,
       overlayBottom,
@@ -5426,7 +5442,7 @@ class HomeRowListState extends State<HomeRowList>
       rowLeftInset,
       headerCount,
     );
-    final reuseRows = rowsOnlyChanged && rowsInputs == _builtRowsInputs;
+    final reuseRows = !rowsStale && rowsInputs == _builtRowsInputs;
     if (!reuseRows) _builtRows.clear();
     _builtRowsInputs = rowsInputs;
     Widget keepRow(HomeRow row, int index, Widget built) {
@@ -5779,9 +5795,9 @@ class HomeRowListState extends State<HomeRowList>
                     if (row.isLoading) {
                       final itemWidget = Padding(
                         padding: EdgeInsets.only(left: rowLeftInset),
-                        child: ValueListenableBuilder<double>(
-                          valueListenable: _scrollOffsetNotifier,
-                          builder: (context, scrollOffset, _) {
+                        child: ListenableBuilder(
+                          listenable: _rowShiftInputs,
+                          builder: (context, _) {
                             return _buildShiftedRow(
                               child: shownRowChild,
                               rowIndex: rowIndex,
@@ -5802,9 +5818,9 @@ class HomeRowListState extends State<HomeRowList>
                       return itemWidget;
                     }
 
-                    final shiftedRow = ValueListenableBuilder<double>(
-                      valueListenable: _scrollOffsetNotifier,
-                      builder: (context, scrollOffset, _) {
+                    final shiftedRow = ListenableBuilder(
+                      listenable: _rowShiftInputs,
+                      builder: (context, _) {
                         return _buildShiftedRow(
                           child: shownRowChild,
                           rowIndex: rowIndex,
@@ -6795,14 +6811,7 @@ class HomeRowListState extends State<HomeRowList>
             widget.prefs.resolveMediaPreviewMode(),
           );
 
-          return ValueListenableBuilder<String?>(
-            valueListenable: _activePreviewKeyNotifier,
-            builder: (context, activePreviewKey, _) {
-              return ValueListenableBuilder<bool>(
-                valueListenable: _previewReadyNotifier,
-                builder: (context, previewReady, _) {
-                  final showPreviewVideo = activePreviewKey == previewKey && previewReady;
-
+          Widget cardShowing(BuildContext context, bool showPreviewVideo) {
                   void navigateToItem() {
                     if (_playedOnSelect(row, item)) return;
                     if (row.rowType == HomeRowType.libraryTiles) {
@@ -7113,9 +7122,17 @@ class HomeRowListState extends State<HomeRowList>
                   }
 
                   return previewWrappedCard;
-                },
-              );
-            },
+          }
+
+          // A row holds a lot of cards, so only those that can play a preview
+          // watch for one.
+          if (!canPreview) return cardShowing(ctx, false);
+          return SelectorBuilder<bool>(
+            listenable: _previewShowing,
+            select: () =>
+                _activePreviewKeyNotifier.value == previewKey &&
+                _previewReadyNotifier.value,
+            builder: cardShowing,
           );
           }
 

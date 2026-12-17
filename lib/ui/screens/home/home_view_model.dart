@@ -908,11 +908,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
             (c) => c.isBuiltin && c.type == HomeSectionType.sonarrCalendar,
           );
     }
-    // The media bar matches recently released rows too, but it never builds
-    // a row of its own.
-    return configs.firstWhereOrNull(
-      (c) => c.type != HomeSectionType.mediaBar && _rowBelongsToConfig(row, c),
-    );
+    return configs.firstWhereOrNull((c) => _rowBelongsToConfig(row, c));
   }
 
   static bool _rowBelongsToConfig(HomeRow row, HomeSectionConfig cfg) {
@@ -1070,10 +1066,6 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         return row.id == 'sonarr_calendar';
       case HomeSectionType.seasonal:
         return row.id == 'seasonal';
-      // FLUXER: la barra de inicio no tiene filas; si se queda las de
-      // estrenos, salen duplicadas debajo de ella.
-      case HomeSectionType.mediaBar:
-        return false;
       case HomeSectionType.recentlyReleased:
         return row.rowType == HomeRowType.recentlyReleased;
       case HomeSectionType.sinceYouWatched1:
@@ -1085,6 +1077,8 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         return row.rowType == HomeRowType.latestMedia && row.id == 'sinceYouWatched$idx';
       case HomeSectionType.rewatch:
         return row.rowType == HomeRowType.latestMedia && row.id == 'rewatch';
+      // The media bar builds no row of its own.
+      case HomeSectionType.mediaBar:
       case HomeSectionType.resumeBook:
       case HomeSectionType.none:
         return false;
@@ -2549,11 +2543,13 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           rowType: HomeRowType.liveTvOnNow,
           isLoading: true,
         );
-      // FLUXER: la barra de inicio no lleva marcador de fila.
-      case HomeSectionType.mediaBar:
-        return null;
       case HomeSectionType.liveTv:
-      case HomeSectionType.activeRecordings:
+        return HomeRow(
+          id: 'liveTv',
+          title: l10n.liveTv,
+          rowType: HomeRowType.liveTv,
+          isLoading: true,
+        );
       case HomeSectionType.recentlyReleased:
         return HomeRow(
           id: 'recentlyReleased',
@@ -2580,6 +2576,8 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           rowType: HomeRowType.latestMedia,
           isLoading: true,
         );
+      case HomeSectionType.mediaBar:
+      case HomeSectionType.activeRecordings:
       case HomeSectionType.resumeBook:
       case HomeSectionType.none:
         return null;

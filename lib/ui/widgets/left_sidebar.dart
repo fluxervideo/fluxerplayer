@@ -232,20 +232,6 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     });
   }
 
-  ModalRoute<dynamic>? _observedRoute;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route == null || route == _observedRoute) return;
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-    }
-    _observedRoute = route;
-    routeLifecycleObserver.subscribe(this, route);
-  }
-
   @override
   void didPopNext() {
     // Our route is current again. An out of order route teardown can leave
@@ -259,10 +245,6 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
 
   @override
   void dispose() {
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-      _observedRoute = null;
-    }
     if (identical(
       NavigationLayout.focusNavbarNotifier.value,
       _focusNavbarCallback,
@@ -702,8 +684,12 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   @override
   Widget build(BuildContext context) {
     final style = _style;
-    if (style == SidebarStyle.classic) return _buildDrawerLayout();
-    return _buildStyledLayout(style);
+    return RouteListener(
+      listener: this,
+      child: style == SidebarStyle.classic
+          ? _buildDrawerLayout()
+          : _buildStyledLayout(style),
+    );
   }
 
   // FLUXER: el modo Gaming tiene su propio menú.
