@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 1.9.0-beta.7 — Menú y logros
+
+- Al salir de una pantalla de logros o de tu cuenta, vuelves al mismo apartado del menú.
+- La medalla junto a tu nombre ahora es una sola y se ve más grande.
+- En la lista de logros destacan los que dan un título para llevar.
+- Arreglado el inicio, que a veces se quedaba en negro en la tele.
+- Los ajustes cambiados en otro aparato se actualizan al volver a la app.
+- Más arreglos en la reproducción y los ajustes.
+
 ## 1.9.0-beta.6 — Recompensas y podio
 
 - Pantalla nueva «Recompensas», con todo lo que has conseguido: avatares y salvapantallas.
