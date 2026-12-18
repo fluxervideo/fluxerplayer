@@ -67,6 +67,19 @@ void main() {
     expect(data['TotalRecordCount'], 4);
   });
 
+  test('the collections view is not listed as a library', () async {
+    Map<String, Object> view(String id, String type) => {'Id': id, 'Name': id, 'Type': 'CollectionFolder', 'CollectionType': type};
+    server.body = {'Items': [view('pelis', 'movies'), view('colecciones', 'boxsets'), view('series', 'tvshows')], 'TotalRecordCount': 3};
+    for (final path in ['/UserViews', '/Users/u/Views']) {
+      final data = (await dio.get(path)).data;
+      expect(ids(data['Items']), ['pelis', 'series']);
+      expect(data['TotalRecordCount'], 2);
+    }
+    // En lo demás, una colección de verdad sí sale.
+    server.body = {'Items': [view('colecciones', 'boxsets')]};
+    expect(ids((await dio.get('/Users/u/Items')).data['Items']), ['colecciones']);
+  });
+
   test('later pages ask the server to leave them out, keeping other exclusions', () async {
     server.body = {'Items': [movie('1', 'fluxer')], 'TotalRecordCount': 1};
     await dio.get('/Items');

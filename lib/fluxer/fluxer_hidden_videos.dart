@@ -2,23 +2,25 @@
 // que cumplen a la vez dos cosas: se llaman «fluxer…» y su archivo es
 // «blank….mkv». Se quitan de las respuestas del servidor, así que no salen en
 // ninguna pantalla. Una colección «fluxer…» con solo vídeos de esos, tampoco.
+// Y en la lista de bibliotecas no sale la de colecciones, que no es una.
 
 import 'package:dio/dio.dart';
 
 class FluxerHiddenVideos extends Interceptor {
-  FluxerHiddenVideos(this._getItem, {Future<List<Object?>> Function(String id)? children}) : _children = children;
+  FluxerHiddenVideos(this._getItem, {this.children});
 
   /// La ficha completa: las listas no siempre traen el archivo.
   final Future<Map<String, dynamic>> Function(String id) _getItem;
 
   /// Lo que hay dentro de una colección.
-  final Future<List<Object?>> Function(String id)? _children;
+  final Future<List<Object?>> Function(String id)? children;
 
   final _hidden = <String>{};
   final _checks = <String, Future<bool>>{};
 
   static final _file = RegExp(r'^blank.*\.mkv$', caseSensitive: false);
   static final _itemsPath = RegExp(r'/Items/?$', caseSensitive: false);
+  static final _viewsPath = RegExp(r'/(User)?Views/?$', caseSensitive: false);
   static const _types = {'Movie', 'Video', 'Episode', 'MusicVideo', 'Trailer'};
 
   static bool _named(Map item) => '${item['Name'] ?? ''}'.trim().toLowerCase().startsWith('fluxer');
@@ -63,7 +65,15 @@ class FluxerHiddenVideos extends Interceptor {
   Future<void> onResponse(Response response, ResponseInterceptorHandler handler) async {
     if (response.requestOptions.method == 'GET') {
       try {
-        await _clean(response.data);
+        final data = response.data;
+        if (_viewsPath.hasMatch(response.requestOptions.uri.path) && data is Map && data['Items'] is List) {
+          final list = data['Items'] as List;
+          final before = list.length;
+          list.removeWhere((view) => view is Map && '${view['CollectionType'] ?? ''}'.toLowerCase() == 'boxsets');
+          final total = data['TotalRecordCount'];
+          if (total is int && total >= before - list.length) data['TotalRecordCount'] = total - (before - list.length);
+        }
+        await _clean(data);
       } catch (_) {
         // Nunca deja sin respuesta a la pantalla.
       }
@@ -111,7 +121,7 @@ class FluxerHiddenVideos extends Interceptor {
 
   /// Oculta si tiene algo y todo es de lo que se oculta.
   Future<bool> _checkCollection(String id) async {
-    final children = _children;
+    final children = this.children;
     if (children == null) return false;
     try {
       final items = (await children(id)).whereType<Map>().toList();
