@@ -7287,7 +7287,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adminPremiereNoteBackups =>
-      'Backup & Restore needs Emby Premiere once its trial ends.';
+      'Copia de seguridad y Restauración necesita Emby Premiere una vez que finalice su prueba.';
 
   @override
   String get adminGeneralRunAtStartup => 'Run the server at startup';
@@ -7342,7 +7342,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adminPluginNeedsPremiere =>
-      'Needs Emby Premiere after a 14-day free trial';
+      'Necesita Emby Premiere después de una prueba gratuita de 14 días';
 
   @override
   String get adminEmbyBackupsHelp =>
@@ -7706,7 +7706,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Introducciones y Tráilers antes de la reproducción';
 
   @override
-  String get adminCinemaIntrosPlayBefore => 'Play intros before';
+  String get adminCinemaIntrosPlayBefore => 'Reproducir introducciones antes';
 
   @override
   String get adminCinemaIntrosUpcoming =>
@@ -7727,7 +7727,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get adminCinemaIntrosCount => 'Número de trailers para reproducir';
 
   @override
-  String get adminCinemaIntrosParental => 'Smart parental control';
+  String get adminCinemaIntrosParental => 'Control parental inteligente';
 
   @override
   String get adminCinemaIntrosParentalHelp =>
@@ -7735,7 +7735,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adminCinemaIntrosUnwatchedOnly =>
-      'Only play intros before unwatched content';
+      'Reproduzca solo introducciones antes de contenido no visto';
 
   @override
   String get adminCinemaIntrosSimilarOnly =>
@@ -7749,7 +7749,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get adminCinemaIntrosCustom => 'Custom intros';
 
   @override
-  String get adminCinemaIntrosCustomPath => 'Custom intros folder';
+  String get adminCinemaIntrosCustomPath =>
+      'Carpeta de introducciones personalizadas';
 
   @override
   String get adminCinemaIntrosCustomPathHelp =>
@@ -7760,7 +7761,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adminCinemaIntrosCodecPathHelp =>
-      'A folder of videos. One whose file name matches the video codec, audio codec, audio profile or a tag plays before the main feature.';
+      'Una carpeta de vídeos. Uno cuyo nombre de archivo coincida con el códec de video, códec de audio, perfil de audio o una etiqueta se reproduce antes de la función principal.';
 
   @override
   String get adminDrawerDlna => 'DLNA';
@@ -7876,11 +7877,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get embyPremiereRequiredBody =>
-      'This needs an active Emby Premiere subscription on the server.';
+      'Esto necesita una suscripción activa a Emby Premiere en el servidor.';
 
   @override
   String get embyPremiereRequiredSaveBody =>
-      'This needs an active Emby Premiere subscription. Emby keeps the setting but won\'t use it until Premiere is active.';
+      'Esto necesita una suscripción activa a Emby Premiere. Emby mantiene la configuración pero no la usará hasta que Premiere esté activo.';
 
   @override
   String get embyPremiereLearnMore => 'Learn more';
@@ -7893,7 +7894,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adminPremiereNote =>
-      'Needs Emby Premiere. The server keeps this setting but won\'t use it until Premiere is active.';
+      'Necesita Emby Premiere. El servidor mantiene esta configuración pero no la usará hasta que Premiere esté activo.';
 
   @override
   String adminExternalIdLabel(String name) {
@@ -8119,13 +8120,13 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get adminLiveTvTabSources => 'Tuners and guide';
+  String get adminLiveTvTabSources => 'Sintonizadores y Guía';
 
   @override
   String get adminLiveTvTabRecordings => 'Grabaciones';
 
   @override
-  String get adminLiveTvAddTuner => 'Add tuner device';
+  String get adminLiveTvAddTuner => 'Añadir dispositivo sintonizador';
 
   @override
   String get adminLiveTvEditTuner => 'Edit tuner device';
@@ -8134,7 +8135,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get adminLiveTvTunerType => 'Tuner type';
 
   @override
-  String get adminLiveTvDetectDevices => 'Detect my devices';
+  String get adminLiveTvDetectDevices => 'Detectar mis dispositivos';
 
   @override
   String get adminLiveTvNoNewDevices => 'No new devices found';
@@ -8163,7 +8164,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get adminLiveTvProviderSaved => 'Guide provider saved';
 
   @override
-  String get adminLiveTvAddProvider => 'Add provider';
+  String get adminLiveTvAddProvider => 'Añadir proveedor';
 
   @override
   String get adminLiveTvRefreshGuide => 'Actualizar datos de la guía';

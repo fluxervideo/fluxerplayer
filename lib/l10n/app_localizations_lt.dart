@@ -357,7 +357,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get spotlightPlaylistOrder => 'Playlist Order';
 
   @override
-  String get spotlightMoviesAndShows => 'Movies & Shows';
+  String get spotlightMoviesAndShows => 'Filmai ir serialai';
 
   @override
   String get spotlightSimilarSeerr => 'Similar (Seerr)';
@@ -5516,7 +5516,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Pirmiausia rodomi serialai, kuriuos jau pradėjote žiūrėti arba pažymėjote kaip mėgstamus.';
 
   @override
-  String get moviesAndTvShows => 'Filmai ir TV laidos';
+  String get moviesAndTvShows => 'Filmai ir TV serialai';
 
   @override
   String get moviesOnly => 'Tik filmai';
@@ -17042,10 +17042,11 @@ class AppLocalizationsLt extends AppLocalizations {
   String get setupNavbarStyleQuestion => 'Kaip turėtų atrodyti apatinė juosta?';
 
   @override
-  String get setupTopNavbarStyleQuestion => 'How should the top bar look?';
+  String get setupTopNavbarStyleQuestion =>
+      'Kaip turėtų atrodyti viršutinė juosta?';
 
   @override
-  String get setupSidebarStyleQuestion => 'How should the sidebar look?';
+  String get setupSidebarStyleQuestion => 'Kaip turėtų atrodyti šoninė juosta?';
 
   @override
   String get setupNavbarStyleDockHint =>
@@ -20191,7 +20192,7 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get shufflePickTypeTitle => 'Movie or a show?';
+  String get shufflePickTypeTitle => 'Filmas ar serialas?';
 
   @override
   String get shufflePickTypeSub => 'Pick one, or let it be either.';
@@ -20209,7 +20210,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get shufflePickAnythingGoes => 'Anything goes';
 
   @override
-  String get shufflePickMovieOrShow => 'Movie or show';
+  String get shufflePickMovieOrShow => 'Filmas ar serialas';
 
   @override
   String shufflePickMovieCount(int count) {
