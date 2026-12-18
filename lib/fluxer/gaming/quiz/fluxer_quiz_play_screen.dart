@@ -53,10 +53,16 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     unawaited(_session.next());
   }
 
-  /// Solo las de la app esperan: en las del Hub el tiempo ya corre.
+  /// Solo las de la app esperan: en las del Hub el tiempo ya corre (su
+  /// sonido empieza en cuanto se puede, y si no se puede, se sigue sin él).
   Future<bool> _prepare(QuizQuestion q) async {
     if (_playing) _themes.stop();
     _playing = false;
+    if (q.kind == null && q.audioUrl != null && mounted) {
+      _playing = true;
+      unawaited(_themes.playUrlForQuiz(q.audioUrl!));
+      return true;
+    }
     if (q.kind == null || !mounted) return true;
     if (q.sound case final id?) return _playing = await _themes.playForQuiz(id);
     var ok = true;
@@ -286,8 +292,8 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         child: switch (_session.question!) {
           _ when url != null => OfflineAwareImage(imageUrl: url, fit: BoxFit.cover),
           // Al contestar, entera.
-          QuizQuestion(kind: final kind && (QuizKind.pixels || QuizKind.tiles), :final imageUrl?, :final id) when _session.result == null =>
-            QuizHiddenCover(image: CachedNetworkImageProvider(imageUrl), left: _session.left, pixels: kind == QuizKind.pixels, seed: id),
+          QuizQuestion(:final cover?, :final imageUrl?, :final id) when _session.result == null =>
+            QuizHiddenCover(image: CachedNetworkImageProvider(imageUrl), left: _session.left, pixels: cover == QuizKind.pixels, seed: id),
           QuizQuestion(:final kind, :final imageUrl) => OfflineAwareImage(imageUrl: imageUrl!, fit: kind == null ? BoxFit.contain : BoxFit.cover),
         },
       );
@@ -295,7 +301,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   /// La imagen o, si suena algo, que se vea que suena.
   Widget? _media({required bool phone}) {
     final q = _session.question!;
-    if (q.sound != null) {
+    if (q.hasSound) {
       return QuizSound(width: phone ? double.infinity : 230, height: phone ? 130 : 230, playing: _session.phase != QuizPhase.loading);
     }
     if (q.photos.isNotEmpty) {

@@ -105,6 +105,7 @@ class FluxerStrings {
   String get quizDailyPlaying => _t('Lo dejaste a medias. La pregunta que tenías delante sigue corriendo.', 'You left it halfway. The question you were on is still running.');
   String get quizDailyDone => _t('Hecho. Mañana hay otro.', 'Done. There is a new one tomorrow.');
   String get quizNoDaily => _t('Hoy no hay reto.', 'There is no challenge today.');
+  String get quizDailyUpdate => _t('Para jugar el reto de hoy, actualiza FluxerPlayer.', "Update FluxerPlayer to play today's challenge.");
   String get quizPlay => _t('Jugar', 'Play');
   String get quizResume => _t('Seguir', 'Resume');
   String get quizFree => _t('Partida libre', 'Free play');

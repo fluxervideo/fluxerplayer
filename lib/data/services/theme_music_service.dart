@@ -205,19 +205,23 @@ class ThemeMusicService implements AudioOwnable {
 
   /// FLUXER: la sintonía de [itemId] para Fluxer Quiz: suena entera desde ya,
   /// aunque la música de las fichas esté quitada. False si no se puede.
-  Future<bool> playForQuiz(String itemId) async {
+  Future<bool> playForQuiz(String itemId) => _playQuiz(() async {
+        final data = await _client.itemsApi.getThemeMedia(itemId);
+        final result = data['ThemeSongsResult'] as Map?;
+        final song = (result?['Items'] as List?)?.whereType<Map>().firstOrNull;
+        if (song == null) return null;
+        return _audioUrl(result?['OwnerId']?.toString() ?? itemId, '${song['Id']}');
+      });
+
+  /// FLUXER: un sonido de Fluxer Quiz por su dirección (subido al Hub).
+  Future<bool> playUrlForQuiz(String url) => _playQuiz(() async => url);
+
+  Future<bool> _playQuiz(Future<String?> Function() resolve) async {
     stop();
     final generation = ++_playGeneration;
     ThemeAudioPlayer? player;
     try {
-      final data = await _client.itemsApi.getThemeMedia(itemId);
-      final result = data['ThemeSongsResult'] as Map?;
-      final song = (result?['Items'] as List?)?.whereType<Map>().firstOrNull;
-      if (song == null) return false;
-      final url = await _audioUrl(
-        result?['OwnerId']?.toString() ?? itemId,
-        '${song['Id']}',
-      );
+      final url = await resolve();
       if (url == null || generation != _playGeneration) return false;
       await _audioArbiter.acquire(AudioProducer.themeMusic);
       if (generation != _playGeneration) return false;

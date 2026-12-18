@@ -45,6 +45,12 @@ class QuizQuestion {
       : id = _int(j['id']),
         kind = QuizKind.values.asNameMap()[j['kind']],
         sound = j['sound'] as String?,
+        audioUrl = j['audio_url'] as String?,
+        reveal = switch (j['reveal']) {
+          'pixels' => QuizKind.pixels,
+          'tiles' => QuizKind.tiles,
+          _ => null,
+        },
         detail = j['detail'] as String?,
         photos = [for (final i in j['photos'] as List? ?? const []) '$i'],
         answerImages = [for (final i in j['answer_images'] as List? ?? const []) i as String?],
@@ -68,6 +74,17 @@ class QuizQuestion {
 
   /// La serie de la que suena la sintonía.
   final String? sound;
+
+  /// El sonido subido al Hub, en las del reto.
+  final String? audioUrl;
+
+  /// En las del Hub, si la imagen se va destapando (pixels o tiles).
+  final QuizKind? reveal;
+
+  /// La imagen se va destapando: cómo.
+  QuizKind? get cover => kind == QuizKind.pixels || kind == QuizKind.tiles ? kind : reveal;
+
+  bool get hasSound => sound != null || audioUrl != null;
 
   /// Debajo de la pregunta: la sinopsis.
   final String? detail;
@@ -143,6 +160,7 @@ class QuizHome {
           _ => QuizDailyStatus.fresh,
         },
         dailyGame = _map(j['daily'])['game'] is Map ? QuizGame(_map(_map(j['daily'])['game'])) : null,
+        dailyUpdate = _map(j['daily'])['update'] == true,
         hasFree = j['free'] != null,
         freeQuestions = _int(_map(j['free'])['questions']),
         _min = _int(_map(j['free'])['min_questions']),
@@ -161,6 +179,9 @@ class QuizHome {
   final int? dailyTotal;
   final QuizDailyStatus dailyStatus;
   final QuizGame? dailyGame;
+
+  /// El reto de hoy lleva algo que esta versión no sabe enseñar.
+  final bool dailyUpdate;
 
   final bool hasFree;
   final int freeQuestions, _min, _freeTotal;

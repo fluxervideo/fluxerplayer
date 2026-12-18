@@ -437,10 +437,19 @@ class FluxerHubClient {
 
   /// Fluxer Quiz (fluxer_quiz.dart). [FluxerHubMessage] si no se puede, sin
   /// texto cuando no hay conexión.
+  /// Lo que sabe enseñar la app en las preguntas del reto, aparte de texto,
+  /// cuatro respuestas e imagen: el Hub no deja jugar el reto de un día que
+  /// lleve algo que no esté aquí.
+  static const quizFeatures = ['answers2', 'answers3', 'reveal', 'detail', 'photos', 'answer_images', 'audio'];
+
   Future<Map<String, dynamic>> quiz(String method, String path, Map<String, dynamic>? data) async {
     try {
       final response = await _request(
-        (options) => _dio.request<Map<String, dynamic>>('quiz$path', data: data, options: options.copyWith(method: method)),
+        (options) => _dio.request<Map<String, dynamic>>(
+          'quiz$path',
+          data: data,
+          options: options.copyWith(method: method, headers: {...?options.headers, 'X-Fluxer-Quiz': quizFeatures.join(',')}),
+        ),
         rethrowErrors: true,
       );
       return response?.data ?? (throw const FluxerHubMessage(null));

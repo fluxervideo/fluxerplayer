@@ -143,7 +143,8 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
     final done = home.dailyStatus == QuizDailyStatus.done;
     final playing = home.dailyStatus == QuizDailyStatus.playing;
     final body = math.max(13.0, 16 * k);
-    final button = total == null || done
+    final update = home.dailyUpdate && !done;
+    final button = total == null || done || update
         ? null
         : _PlayButton(
             key: const ValueKey('quiz-daily'),
@@ -162,6 +163,8 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
         Text(
           total == null
               ? s.quizNoDaily
+              : update
+              ? s.quizDailyUpdate
               : done
               ? s.quizDailyDone
               : playing

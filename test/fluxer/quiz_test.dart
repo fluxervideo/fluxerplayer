@@ -415,4 +415,23 @@ void main() {
     expect(home.canPlay(category: home.categories.single), isTrue);
     expect(home.canPlay(category: home.categories.single, difficulty: 1), isFalse);
   });
+
+  test('las del reto traen sus piezas y el inicio avisa si hay que actualizar', () {
+    final q = QuizQuestion({
+      'id': 7, 'text': '¿Qué suena?', 'answers': ['A', 'B'], 'image_url': 'https://hub/i.png', 'reveal': 'tiles',
+      'audio_url': 'https://hub/s.mp3', 'detail': 'Apoyo', 'photos': ['https://hub/p.png'], 'answer_images': [null, 'https://hub/a.png'],
+    });
+    expect(q.kind, isNull);
+    expect(q.cover, QuizKind.tiles);
+    expect(q.hasSound, isTrue);
+    expect(q.duel, isTrue);
+    expect(q.answerImages, [null, 'https://hub/a.png']);
+    expect(QuizQuestion({'id': 1, 'kind': 'pixels', 'image_url': 'x'}).cover, QuizKind.pixels);
+    expect(QuizQuestion({'id': 1, 'text': 'Sin nada'}).cover, isNull);
+    expect(FluxerHubClient.quizFeatures, containsAll(['answers2', 'answers3', 'reveal', 'detail', 'photos', 'answer_images', 'audio']));
+
+    final home = QuizHome({'profile': {}, 'daily': {'total': 30, 'status': 'new', 'update': true}, 'free': null});
+    expect(home.dailyUpdate, isTrue);
+    expect(QuizHome({'profile': {}, 'daily': {'total': 30, 'status': 'new'}, 'free': null}).dailyUpdate, isFalse);
+  });
 }
