@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.9 — Arreglos
+
+- Repetir el asistente desde Ajustes vuelve a funcionar.
+- En el trivial, la categoría y la dificultad caben en pantallas estrechas.
+- Traducciones actualizadas.
+
 ## 2.0.0-beta.8 — Reto diario con más tipos de pregunta
 
 - El reto diario trae preguntas nuevas: imágenes que se van destapando, sintonías, fotos de actores, logos y respuestas con imagen.
