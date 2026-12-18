@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.11 — Icono en la tele
+
+- Nuevo icono de la app en Android TV y Google TV.
+- Traducciones actualizadas.
+
 ## 2.0.0-beta.10 — Inicio y bibliotecas
 
 - El botón de inicio, pulsado en el inicio, sube arriba del todo.
