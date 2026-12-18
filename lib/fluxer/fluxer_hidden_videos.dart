@@ -2,7 +2,8 @@
 // que cumplen a la vez dos cosas: se llaman «fluxer…» y su archivo es
 // «blank….mkv». Se quitan de las respuestas del servidor, así que no salen en
 // ninguna pantalla. Una colección «fluxer…» con solo vídeos de esos, tampoco.
-// Y en la lista de bibliotecas no sale la de colecciones, que no es una.
+// Y en la lista de bibliotecas no salen colecciones ni listas de reproducción,
+// que no son bibliotecas.
 
 import 'package:dio/dio.dart';
 
@@ -69,7 +70,7 @@ class FluxerHiddenVideos extends Interceptor {
         if (_viewsPath.hasMatch(response.requestOptions.uri.path) && data is Map && data['Items'] is List) {
           final list = data['Items'] as List;
           final before = list.length;
-          list.removeWhere((view) => view is Map && '${view['CollectionType'] ?? ''}'.toLowerCase() == 'boxsets');
+          list.removeWhere((view) => view is Map && const {'boxsets', 'playlists'}.contains('${view['CollectionType'] ?? ''}'.toLowerCase()));
           final total = data['TotalRecordCount'];
           if (total is int && total >= before - list.length) data['TotalRecordCount'] = total - (before - list.length);
         }

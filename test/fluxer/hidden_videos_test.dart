@@ -67,9 +67,9 @@ void main() {
     expect(data['TotalRecordCount'], 4);
   });
 
-  test('the collections view is not listed as a library', () async {
+  test('collections and playlists are not listed as libraries', () async {
     Map<String, Object> view(String id, String type) => {'Id': id, 'Name': id, 'Type': 'CollectionFolder', 'CollectionType': type};
-    server.body = {'Items': [view('pelis', 'movies'), view('colecciones', 'boxsets'), view('series', 'tvshows')], 'TotalRecordCount': 3};
+    server.body = {'Items': [view('pelis', 'movies'), view('colecciones', 'boxsets'), view('series', 'tvshows'), view('listas', 'playlists')], 'TotalRecordCount': 4};
     for (final path in ['/UserViews', '/Users/u/Views']) {
       final data = (await dio.get(path)).data;
       expect(ids(data['Items']), ['pelis', 'series']);
