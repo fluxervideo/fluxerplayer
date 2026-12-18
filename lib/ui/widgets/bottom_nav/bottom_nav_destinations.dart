@@ -21,6 +21,7 @@ import 'bottom_nav_tab.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
+import '../../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
 
 String bottomNavTabLabel(AppLocalizations l10n, BottomNavTab tab) =>
     switch (tab) {
@@ -180,6 +181,7 @@ void openBottomNavTab(BuildContext context, BottomNavTab tab) {
 void openBottomNavHome(BuildContext context, {required bool alreadyHome}) {
   if (alreadyHome) {
     homeRefreshBus.request(newMediaBar: true);
+    FluxerHomeToTop.instance.request(); // FLUXER: y sube arriba
     return;
   }
   homeRefreshBus.requestAfterNavigation();

@@ -136,6 +136,7 @@ import '../../../fluxer/seasonal/fluxer_sakura.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../fluxer/media_bar/fluxer_media_bar_widget.dart'; // FLUXER:
+import '../../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
 
 Color get _homeBackground => AppColorScheme.background;
 
@@ -274,6 +275,7 @@ class _HomeShellState extends State<_HomeShell>
     appRouter.routerDelegate.addListener(_onRouteChanged);
     _lastObservedPath = appRouter.routerDelegate.currentConfiguration.uri.path;
     homeRefreshBus.addListener(_onHomeRefreshRequested);
+    FluxerHomeToTop.instance.addListener(_fluxerToTop); // FLUXER:
     userDataSync.addListener(_onUserDataChanged);
     unawaited(FluxerHomeLayout.refresh()); // FLUXER: filas de inicio del Hub al entrar
     if (homeRefreshBus.consumePending()) {
@@ -366,6 +368,7 @@ class _HomeShellState extends State<_HomeShell>
     _partyRooms?.setHomeVisible(false);
     appRouter.routerDelegate.removeListener(_onRouteChanged);
     homeRefreshBus.removeListener(_onHomeRefreshRequested);
+    FluxerHomeToTop.instance.removeListener(_fluxerToTop); // FLUXER:
     userDataSync.removeListener(_onUserDataChanged);
     WidgetsBinding.instance.removeObserver(this);
     _hoverPauseTimer?.cancel();
@@ -421,6 +424,16 @@ class _HomeShellState extends State<_HomeShell>
             !PlatformDetection.isWeb)) {
       _themeMusicService.fadeOutAndStop();
     }
+  }
+
+  // FLUXER: el botón de inicio, ya en el inicio, sube arriba del todo. Tras
+  // el frame, cuando el foco ya ha vuelto de la barra a las filas, para
+  // subirlo con ellas.
+  void _fluxerToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _contentRowsKey.currentState?.returnToTop();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _onHomeRefreshRequested() {

@@ -78,6 +78,7 @@ import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_user_tags.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
+import '../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
 
 const _kExpandedWidthDesktop = 240.0;
 const _kExpandedWidthMobile = 260.0;
@@ -877,6 +878,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           if (_isActive(Destinations.home)) {
             homeRefreshBus.request(newMediaBar: true);
             _exitSidebarToContent();
+            FluxerHomeToTop.instance.request(); // FLUXER: y sube arriba
             return;
           }
           _collapse();
@@ -1614,6 +1616,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                     if (_isActive(Destinations.home)) {
                       homeRefreshBus.request(newMediaBar: true);
                       _exitSidebarToContent();
+                      FluxerHomeToTop.instance.request(); // FLUXER: y sube arriba
                       return;
                     }
                     homeRefreshBus.requestAfterNavigation();
@@ -2025,6 +2028,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         if (_isActive(Destinations.home)) {
           homeRefreshBus.request(newMediaBar: true);
           _exitSidebarToContent();
+          FluxerHomeToTop.instance.request(); // FLUXER: y sube arriba
           return;
         }
         homeRefreshBus.requestAfterNavigation();

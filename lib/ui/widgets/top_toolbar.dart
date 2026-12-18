@@ -66,6 +66,7 @@ import '../navigation/app_router.dart';
 import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER: punto rojo de actualización
+import '../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
 
 const _kToolbarHeightTV = 95.0;
 const _kToolbarHeightDesktop = 80.0;
@@ -1493,6 +1494,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                   onPressed: () {
                     if (_isActive(Destinations.home)) {
                       homeRefreshBus.request(newMediaBar: true);
+                      FluxerHomeToTop.instance.request(); // FLUXER: y sube arriba
                       return;
                     }
                     homeRefreshBus.requestAfterNavigation();
