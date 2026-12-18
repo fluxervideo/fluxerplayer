@@ -368,7 +368,10 @@ void main() {
     expect(text(), 'Jugar');
     for (var i = 0; i < 8 && text() != 'Cine'; i++) {
       await press(text() == 'Todo' ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft);
-      if (['Cualquiera', 'Dibujos animados y animación'].contains(text())) await press(LogicalKeyboardKey.arrowUp);
+      // Si las categorías ocupan dos líneas, de la segunda se sube a la primera.
+      for (var j = 0; j < 3 && ['Cualquiera', 'Anime y manga', 'Dibujos animados y animación'].contains(text()); j++) {
+        await press(LogicalKeyboardKey.arrowUp);
+      }
     }
     expect(text(), 'Cine');
     await press(LogicalKeyboardKey.select);

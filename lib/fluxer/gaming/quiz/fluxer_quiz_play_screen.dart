@@ -339,16 +339,20 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 spacing: 4,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  // En pantallas estrechas, lo que no cabe baja a otra línea.
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 8,
+                    runSpacing: 2,
                     children: [
-                      if (q.category != null)
-                        Flexible(child: Text(q.category!, overflow: TextOverflow.ellipsis, style: quizText(13, alpha: 0.7))),
-                      if (q.difficulty case >= 1 && <= 3) ...[
-                        QuizLevel(q.difficulty),
-                        Text(s.quizDifficulty(q.difficulty), style: quizText(13, alpha: 0.7)),
-                      ],
+                      if (q.category != null) Text(q.category!, maxLines: 1, overflow: TextOverflow.ellipsis, style: quizText(13, alpha: 0.7)),
+                      if (q.difficulty case >= 1 && <= 3)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 8,
+                          children: [QuizLevel(q.difficulty), Text(s.quizDifficulty(q.difficulty), style: quizText(13, alpha: 0.7))],
+                        ),
                       if (q.duel) Text(s.quizHalfPoints, style: quizText(13, alpha: 0.7)),
                     ],
                   ),
@@ -476,13 +480,16 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         spacing: 14,
         children: [
           QuizDpad(size: 38, sides: _session.question!.duel),
-          Text.rich(
-            TextSpan(
-              style: quizText(16, bold: true),
-              children: [
-                for (final (i, part) in parts.indexed)
-                  TextSpan(text: part, style: i.isOdd ? TextStyle(color: AppColorScheme.accent) : null),
-              ],
+          // Si no cabe en una línea, en dos.
+          Flexible(
+            child: Text.rich(
+              TextSpan(
+                style: quizText(16, bold: true),
+                children: [
+                  for (final (i, part) in parts.indexed)
+                    TextSpan(text: part, style: i.isOdd ? TextStyle(color: AppColorScheme.accent) : null),
+                ],
+              ),
             ),
           ),
         ],
