@@ -1,5 +1,17 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0 — Temas Fluxer
+
+- Temas Fluxer: un tema lo deja todo puesto de una vez, desde los colores y el menú hasta los destacados y el salvapantallas. Los primeros: Tema Fluxer y Navidad, con adornos, luces y nieve.
+- Tema dinámico: cambia solo según la época del año, y el día de tu cumpleaños llena la app de globos y confeti, con un regalo.
+- Asistente del principio renovado, más claro y con vistas previas. Vuelve a salir una vez para elegir tema.
+- Fluxer Quiz: el reto diario trae preguntas nuevas, con imágenes, sintonías, fotos de actores y logos.
+- Nuevas transiciones entre pantallas.
+- En Android, las actualizaciones ocupan menos de la mitad.
+- Nuevo icono en Android TV, Google TV y Fire TV.
+- Siempre se reproduce con la máxima calidad.
+- Más rapidez en la tele, traducciones al día y muchos arreglos.
+
 ## 2.0.0-beta.12 — Tele y traducciones
 
 - Nuevo icono de la app en Android TV y Google TV.
