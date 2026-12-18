@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.6 — Asistente más claro
+
+- En el asistente, el tema Dinámico sale el primero y viene marcado.
+- En el móvil, los botones del asistente siempre abajo.
+- En la tele y el ordenador, botones más grandes y un aviso de cómo elegir.
+
 ## 2.0.0-beta.5 — Asistente más sencillo en el móvil
 
 - En el móvil, cada paso del asistente enseña cómo queda arriba y deja cambiarlo con un desplegable, sin pasar de paso. Un botón lo usa y otro lo deja por defecto.
