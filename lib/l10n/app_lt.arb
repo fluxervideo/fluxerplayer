@@ -9872,7 +9872,7 @@
     "@setupNavbarQuestion": {
         "description": "Setup question asking where the navigation bar should sit"
     },
-    "setupCurrent": "Dabar",
+    "setupCurrent": "Dabartinis",
     "@setupCurrent": {
         "description": "Tag beside the option that is chosen right now in a setup wizard list"
     },
@@ -13116,5 +13116,17 @@
     "setupNavbarStyleQuestion": "Kaip turėtų atrodyti apatinė juosta?",
     "@setupNavbarStyleQuestion": {
         "description": "Setup question asking which style the bottom navigation bar should use"
+    },
+    "setupNavbarLeftHint": "Siaura piktogramų juosta kairėje pusėje.",
+    "@setupNavbarLeftHint": {
+        "description": "What the Left Sidebar navigation position gives you"
+    },
+    "bottomNavbarTabsLimit": "Galite prisegti iki 3 skirtukų. Pašalinkite vieną, kad prisegtumėte kitą.",
+    "@bottomNavbarTabsLimit": {
+        "description": "Hint shown when the maximum number of bottom bar tabs is already pinned"
+    },
+    "setupNavbarTopHint": "Skirtukai ekrano viršuje.",
+    "@setupNavbarTopHint": {
+        "description": "What the Top Bar navigation position gives you"
     }
 }
