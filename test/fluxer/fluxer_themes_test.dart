@@ -13,6 +13,9 @@ import 'package:moonfin/data/models/media_bar_slide_item.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/fluxer/hub/fluxer_servers.dart';
 import 'package:moonfin/fluxer/setup/fluxer_own_settings_screen.dart';
+import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
+import 'package:moonfin/ui/navigation/destinations.dart';
+import 'package:go_router/go_router.dart';
 import 'package:moonfin/fluxer/theme/fluxer_page_transition.dart';
 import 'package:moonfin/fluxer/theme/fluxer_theme_picker.dart';
 import 'package:moonfin/fluxer/theme/fluxer_themes.dart';
@@ -48,11 +51,21 @@ Map<String, dynamic> _theme(String id, String name, Map<String, dynamic> options
       'options': {'global': options, 'tv': <String, dynamic>{}, 'desktop': <String, dynamic>{}, 'mobile': <String, dynamic>{}},
     };
 
+Future<void> _shot(WidgetTester tester, String name) async {
+  if (_shots == null) return;
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.runAsync(() async {
+    final image = await (_boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_shots/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
 void main() {
   late UserPreferences prefs;
   final data = Preference<String>(key: 'fluxer_themes_data', defaultValue: '');
 
-  Future<void> receive(String today) => prefs.set(
+  Future<void> receive(String today, {String? birthday = '1988-02-29'}) => prefs.set(
         data,
         jsonEncode({
           'themes': [
@@ -69,7 +82,7 @@ void main() {
             _theme('dos', 'Dos', {'seasonalSurprise': 'christmas', 'loadingImage': 'https://hub.example/a.webp', 'loadingAnimationSize': 'large', 'showLoadingAnimationText': true}, selectable: today == 'uno'),
           ],
           'today': {'id': today, 'kind': 'default'},
-          'birthday': '1988-02-29',
+          'birthday': birthday,
         }),
       );
 
@@ -103,6 +116,67 @@ void main() {
     await GetIt.instance.reset();
     FluxerThemes.resetForTest();
   });
+
+  test('a quien ya hizo el asistente solo se le pregunta el cumpleaños, si falta', () async {
+    FluxerThemes.restore();
+    await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 7);
+    await receive('dos');
+    expect(fluxerSetupRedirect(Destinations.home), isNull);
+    await receive('dos', birthday: null);
+    expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
+  });
+
+  for (final (layout, size, platform) in [
+    (InterfaceLayout.tv, const Size(960, 540), TargetPlatform.android),
+    (InterfaceLayout.phone, const Size(390, 844), TargetPlatform.android),
+  ]) {
+    testWidgets('el paso del cumpleaños (${layout.name})', (tester) async {
+      PlatformDetection.setInterfaceLayout(layout);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      FluxerThemes.restore();
+      await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 7);
+      await receive('dos', birthday: null);
+      final controller = AppThemeController.fromPreferences(prefs);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(RepaintBoundary(
+        key: _boundary,
+        child: AppThemeScope(
+          controller: controller,
+          child: MaterialApp.router(
+            theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Roboto'),
+            locale: const Locale('es'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: GoRouter(
+              initialLocation: fluxerSetupPath,
+              routes: [fluxerSetupRoute, GoRoute(path: Destinations.home, builder: (_, _) => const Text('inicio'))],
+            ),
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('¿Cuándo es tu cumpleaños?'), findsOneWidget);
+      await _shot(tester, 'cumple_${layout.name}');
+      if (layout == InterfaceLayout.phone) {
+        await tester.drag(find.text('1990'), const Offset(0, -120));
+        await tester.drag(find.text('enero'), const Offset(0, -200));
+      } else {
+        await tester.tap(find.text('+').first);
+        await tester.tap(find.text('−10'));
+      }
+      await tester.pumpAndSettle();
+      await _shot(tester, 'cumple_${layout.name}_elegido');
+      await tester.tap(find.text('Saltar y dejarlo para más tarde'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('inicio'), findsOneWidget);
+      expect(fluxerSetupRedirect(Destinations.home), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    }, variant: TargetPlatformVariant.only(platform));
+  }
 
   testWidgets('el tema va por encima de los ajustes, que vuelven al quitarlo', (tester) async {
     await prefs.set(UserPreferences.seasonalSurprise, 'snow');

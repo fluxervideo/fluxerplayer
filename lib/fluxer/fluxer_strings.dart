@@ -488,6 +488,9 @@ class FluxerStrings {
   String get transitionSlide => _t('Deslizar', 'Slide');
   String get transitionNone => _t('Ninguna', 'None');
   String get birthday => _t('Fecha de nacimiento', 'Date of birth');
+  String get birthdayAsk => _t('¿Cuándo es tu cumpleaños?', 'When is your birthday?');
+  String get setupStepBirthday => _t('Cumpleaños', 'Birthday');
+  String get skipForLater => _t('Saltar y dejarlo para más tarde', 'Skip for now');
   String get birthdayHint => _t('Opcional. El día de tu cumpleaños tendrás un regalo y, con el tema dinámico, un tema especial.', 'Optional. On your birthday you get a gift and, with the dynamic theme, a special theme.');
   String get testDay => _t('Qué día es hoy (pruebas)', 'What day it is (testing)');
   String get testDayReal => _t('El de verdad. Solo cambia el tema dinámico.', 'The real one. It only changes the dynamic theme.');

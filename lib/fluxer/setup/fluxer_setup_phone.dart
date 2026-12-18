@@ -22,7 +22,11 @@ class FluxerSetupPhoneStep extends StatelessWidget {
     required this.onSkip,
     required this.onBack,
     this.skippable = true,
+    this.skipLabel,
   });
+
+  /// Por defecto, «Saltar y dejarlo por defecto».
+  final String? skipLabel;
 
   final Widget timeline;
   final String title;
@@ -106,7 +110,7 @@ class FluxerSetupPhoneStep extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       textStyle: style(15, Colors.white, FontWeight.w600),
                     ),
-                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.skipKeepDefault, maxLines: 1)),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(skipLabel ?? s.skipKeepDefault, maxLines: 1)),
                   ),
                 ),
               ],

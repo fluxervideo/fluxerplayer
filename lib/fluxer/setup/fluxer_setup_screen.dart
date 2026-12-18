@@ -26,6 +26,8 @@ import '../ads/fluxer_banners.dart';
 import '../fluxer_locks.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
+import '../hub/fluxer_servers.dart';
+import '../kids/fluxer_kids.dart';
 import '../screensaver/fluxer_screensaver.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../theme/fluxer_theme_picker.dart';
@@ -34,6 +36,7 @@ import '../update/fluxer_auto_install.dart';
 import '../update/fluxer_background_update.dart';
 import '../update/fluxer_beta_channel.dart';
 import '../update/fluxer_update_gate.dart';
+import '../widgets/fluxer_date_dialog.dart';
 import '../widgets/fluxer_hover_focus.dart';
 import 'fluxer_setup_phone.dart';
 import 'fluxer_setup_timeline.dart';
@@ -44,7 +47,10 @@ const String fluxerSetupPath = '/fluxer-setup';
 /// Se sube solo cuando hay algo grande que preguntar: vuelve a salir a todos,
 /// una vez. 1-3: elegir tema. 4: modo Gaming y los demás pasos. 5: temas Fluxer.
 /// 6: diseño nuevo. 7: en el móvil, vista previa y botón para usarlo.
-const _version = 7;
+/// 8: el cumpleaños; a quien ya tenía la 7 solo se le pregunta eso, y solo si
+/// no lo ha puesto.
+const _version = 8;
+const _birthdayOnlyFrom = 7;
 final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
 
 /// Sin animación: sale en cuanto se pide, y lo que falte se carga ya dentro.
@@ -59,14 +65,20 @@ void openFluxerSetup(BuildContext context) => context.navigateTopLevel(fluxerSet
 String? fluxerSetupRedirect(String path) {
   if (path != Destinations.home || PreviewMode.active) return null;
   try {
-    if (GetIt.instance<UserPreferences>().get(_shownPref) >= _version) return null;
+    final shown = GetIt.instance<UserPreferences>().get(_shownPref);
+    if (shown >= _version) return null;
+    if (shown >= _birthdayOnlyFrom && !_birthdayMissing) return null;
   } catch (_) {
     return null;
   }
   return fluxerSetupPath;
 }
 
-enum _Step { intro, mode, theme, highlights, effects, screensaver, updates }
+enum _Step { intro, mode, theme, birthday, highlights, effects, screensaver, updates }
+
+/// Sin fecha de nacimiento, en una cuenta que no es infantil y con el Hub.
+bool get _birthdayMissing =>
+    !FluxerKids.isKidsAccount && FluxerServers.activeIsFluxer && FluxerThemes.hasAny && FluxerThemes.birthday == null;
 
 /// Los salvapantallas que se ofrecen aquí; en Ajustes están todos. Un vídeo
 /// que ya no esté en el Hub no sale.
@@ -99,9 +111,18 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
 
   /// Con un tema Fluxer tal como viene, lo que ya pone él no se pregunta.
   bool _themeAsIs = false;
+
+  /// Se decide al empezar (o cuando llega lo del Hub, si aún no se ha pasado
+  /// del tema): guardarla no quita el paso.
+  bool _askBirthday = _birthdayMissing;
+  late DateTime _birthday = DateTime(1990);
+  bool _birthdayPicked = false;
+
   List<_Step> get _steps => [
         for (final step in _allSteps)
-          if (!_themeAsIs || !const {_Step.highlights, _Step.effects, _Step.screensaver}.contains(step)) step,
+          if ((!_themeAsIs || !const {_Step.highlights, _Step.effects, _Step.screensaver}.contains(step)) &&
+              (step != _Step.birthday || _askBirthday))
+            step,
       ];
   int _index = 0;
   bool _busy = false;
@@ -129,10 +150,12 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     super.initState();
     // Lo que fija el Hub no se pregunta.
     bool free(Preference<dynamic> pref) => !fluxerIsLocked(pref.key);
-    _allSteps = [
+    final shown = _prefs.get(_shownPref);
+    _allSteps = shown >= _birthdayOnlyFrom ? const [_Step.birthday] : [
       _Step.intro,
       if (FluxerGaming.offered) _Step.mode,
       _Step.theme,
+      _Step.birthday,
       if (free(UserPreferences.mediaBarMode)) _Step.highlights,
       if (free(UserPreferences.seasonalSurprise)) _Step.effects,
       if (free(FluxerScreensaver.preference)) _Step.screensaver,
@@ -157,7 +180,11 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     } catch (_) {
       // Lo que no llegue a tiempo sale luego, en su paso.
     }
-    if (mounted) setState(() => _ready = true);
+    if (!mounted) return;
+    setState(() {
+      _ready = true;
+      if (_steps.indexOf(_Step.theme) >= _index) _askBirthday = _birthdayMissing;
+    });
   }
 
   @override
@@ -195,7 +222,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     }
 
     switch (_step) {
-      case _Step.intro || _Step.theme:
+      case _Step.intro || _Step.theme || _Step.birthday:
         break;
       case _Step.mode:
         await put(FluxerGaming.preference, _gaming);
@@ -238,6 +265,21 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
       _peek = null;
       _index++;
     });
+  }
+
+  Future<void> _saveBirthday() async {
+    if (_busy) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final s = FluxerStrings.of(context);
+    setState(() => _busy = true);
+    final ok = await FluxerThemes.setBirthday(_birthday);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ok) {
+      messenger?.showSnackBar(SnackBar(content: Text(s.hubUnavailable)));
+      return;
+    }
+    await _next();
   }
 
   /// Saltar este paso sin guardar nada de él.
@@ -314,6 +356,17 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
               onBack: _busy ? null : _back,
               skippable: false,
             ),
+          _Step.birthday when _phone => FluxerSetupPhoneStep(
+              timeline: _timeline(s),
+              title: s.birthdayAsk,
+              body: _birthdayBody(s, 1),
+              useLabel: s.save,
+              onUse: _busy || !_birthdayPicked ? null : () => unawaited(_saveBirthday()),
+              onSkip: _busy ? null : () => unawaited(_skip()),
+              onBack: _busy ? null : _back,
+              skipLabel: s.skipForLater,
+            ),
+          _Step.birthday => _birthdayPage(s),
           _Step.mode => _modePage(s),
           _Step.highlights => _page(s, s.setupHighlights, (scale) => _highlights(s, l10n, scale)),
           _Step.effects => _page(s, l10n.seasonalEffects, (scale) => _effects(s, l10n, scale)),
@@ -330,11 +383,13 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     );
   }
 
+  /// Sin la bienvenida (solo el cumpleaños), empieza en el primero.
   Widget _timeline(FluxerStrings s) => FluxerSetupTimeline(
-        current: _index - 1,
+        current: _steps.first == _Step.intro ? _index - 1 : _index,
         steps: [
-          for (final step in _steps.skip(1))
+          for (final step in _steps.skip(_steps.first == _Step.intro ? 1 : 0))
             switch (step) {
+              _Step.birthday => s.setupStepBirthday,
               _Step.mode => s.setupStepMode,
               _Step.theme || _Step.intro => s.setupStepTheme,
               _Step.highlights => s.setupStepHighlights,
@@ -366,6 +421,55 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
       ),
     );
   }
+
+  // ── Cumpleaños ────────────────────────────────────────────────────────────
+
+  Widget _birthdayBody(FluxerStrings s, double scale) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            s.birthdayHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: fluxerSetupFont, color: FluxerSetupBrand.text, fontSize: 15 * scale, height: 1.3, fontWeight: FontWeight.w500),
+          ),
+          SizedBox(height: 24 * scale),
+          FluxerDatePicker(
+            value: _birthday,
+            first: DateTime(1901),
+            last: DateTime.now(),
+            color: Colors.white,
+            onChanged: (date) => setState(() {
+              _birthday = date;
+              _birthdayPicked = true;
+            }),
+          ),
+        ],
+      );
+
+  Widget _birthdayPage(FluxerStrings s) => FluxerSetupBrandPage(
+        timeline: _timeline(s),
+        builder: (context, scale, pad) => Column(
+          children: [
+            SizedBox(height: 14 * scale),
+            Padding(padding: EdgeInsets.symmetric(horizontal: pad), child: FluxerSetupTitle(s.birthdayAsk)),
+            SizedBox(height: 12 * scale),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 480 * scale), child: _birthdayBody(s, scale)),
+                ),
+              ),
+            ),
+            FluxerSetupFooter(
+              buttons: [
+                FluxerSetupTextButton(label: s.back, onPressed: _busy ? null : _back),
+                FluxerSetupTextButton(label: s.skipForLater, onPressed: _busy ? null : () => unawaited(_skip())),
+                FluxerSetupTextButton(label: s.save, filled: true, onPressed: _busy || !_birthdayPicked ? null : () => unawaited(_saveBirthday())),
+              ],
+            ),
+          ],
+        ),
+      );
 
   /// Elegir una opción la guarda y pasa al siguiente paso, después de verla
   /// marcada. En el móvil, sin foco ni ratón, la vista previa sale entonces.
