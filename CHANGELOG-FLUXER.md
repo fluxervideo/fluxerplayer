@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.7 — Tu cumpleaños
+
+- El asistente pregunta tu fecha de nacimiento, para tener un regalo ese día. Se puede saltar.
+- En el móvil, la fecha se elige deslizando día, mes y año.
+- Traducciones actualizadas.
+
 ## 2.0.0-beta.6 — Asistente más claro
 
 - En el asistente, el tema Dinámico sale el primero y viene marcado.
