@@ -169,7 +169,7 @@ class MediaServerClientFactory {
                   handler.next(error);
                 },
               ),
-            FluxerHiddenVideos((id) => jellyfin.itemsApi.getItem(id)), // FLUXER:
+            FluxerHiddenVideos((id) => jellyfin.itemsApi.getItem(id), children: (id) => _fluxerChildren(jellyfin.itemsApi.getItems(parentId: id, fields: 'Path,MediaSources', limit: 20))), // FLUXER:
           ],
         );
       case ServerType.emby:
@@ -177,7 +177,7 @@ class MediaServerClientFactory {
         return emby = EmbyMediaServerClient(
           baseUrl: baseUrl,
           deviceInfo: deviceInfo,
-          interceptors: [FluxerHiddenVideos((id) => emby.itemsApi.getItem(id))], // FLUXER:
+          interceptors: [FluxerHiddenVideos((id) => emby.itemsApi.getItem(id), children: (id) => _fluxerChildren(emby.itemsApi.getItems(parentId: id, fields: 'Path,MediaSources', limit: 20)))], // FLUXER:
         );
       case ServerType.plex:
         return PlexMediaServerClient(
@@ -242,3 +242,6 @@ String _siloDevicePlatform() {
   if (PlatformDetection.isLinux) return 'Linux';
   return 'Unknown';
 }
+
+// FLUXER: lo que hay dentro de una colección, para ocultar las «fluxer…».
+Future<List<Object?>> _fluxerChildren(Future<Map<String, dynamic>> page) async => ((await page)['Items'] as List?) ?? const [];

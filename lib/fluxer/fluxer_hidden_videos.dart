@@ -1,15 +1,18 @@
 // FluxerPlayer: no enseña los vídeos con un aviso para otras aplicaciones, los
 // que cumplen a la vez dos cosas: se llaman «fluxer…» y su archivo es
 // «blank….mkv». Se quitan de las respuestas del servidor, así que no salen en
-// ninguna pantalla.
+// ninguna pantalla. Una colección «fluxer…» con solo vídeos de esos, tampoco.
 
 import 'package:dio/dio.dart';
 
 class FluxerHiddenVideos extends Interceptor {
-  FluxerHiddenVideos(this._getItem);
+  FluxerHiddenVideos(this._getItem, {Future<List<Object?>> Function(String id)? children}) : _children = children;
 
   /// La ficha completa: las listas no siempre traen el archivo.
   final Future<Map<String, dynamic>> Function(String id) _getItem;
+
+  /// Lo que hay dentro de una colección.
+  final Future<List<Object?>> Function(String id)? _children;
 
   final _hidden = <String>{};
   final _checks = <String, Future<bool>>{};
@@ -18,9 +21,11 @@ class FluxerHiddenVideos extends Interceptor {
   static final _itemsPath = RegExp(r'/Items/?$', caseSensitive: false);
   static const _types = {'Movie', 'Video', 'Episode', 'MusicVideo', 'Trailer'};
 
-  static bool _named(Map item) =>
-      '${item['Name'] ?? ''}'.trim().toLowerCase().startsWith('fluxer') &&
-      (_types.contains(item['Type']) || item['MediaType'] == 'Video');
+  static bool _named(Map item) => '${item['Name'] ?? ''}'.trim().toLowerCase().startsWith('fluxer');
+
+  static bool _video(Map item) => _types.contains(item['Type']) || item['MediaType'] == 'Video';
+
+  static bool _collection(Map item) => item['Type'] == 'BoxSet';
 
   /// Null si [item] no trae el archivo.
   static bool? _blankFile(Map item) {
@@ -87,7 +92,7 @@ class FluxerHiddenVideos extends Interceptor {
   Future<int> _cleanList(List list) async {
     final hide = <Object>{};
     for (final item in List.of(list)) {
-      if (item is Map && _named(item) && await _isHidden(item)) hide.add(item['Id'] ?? item['ItemId']);
+      if (item is Map && _named(item) && (_video(item) || _collection(item)) && await _isHidden(item)) hide.add(item['Id'] ?? item['ItemId']);
     }
     if (hide.isEmpty) return 0;
     final before = list.length;
@@ -99,9 +104,26 @@ class FluxerHiddenVideos extends Interceptor {
     final id = (item['Id'] ?? item['ItemId'])?.toString();
     if (id == null || id.isEmpty) return false;
     if (_hidden.contains(id)) return true;
-    final hidden = _blankFile(item) ?? await (_checks[id] ??= _check(id));
+    final hidden = _collection(item) ? await (_checks[id] ??= _checkCollection(id)) : _blankFile(item) ?? await (_checks[id] ??= _check(id));
     if (hidden) _hidden.add(id);
     return hidden;
+  }
+
+  /// Oculta si tiene algo y todo es de lo que se oculta.
+  Future<bool> _checkCollection(String id) async {
+    final children = _children;
+    if (children == null) return false;
+    try {
+      final items = (await children(id)).whereType<Map>().toList();
+      if (items.isEmpty) return false;
+      for (final item in items) {
+        if (!_named(item) || !_video(item) || !await _isHidden(item)) return false;
+      }
+      return true;
+    } catch (_) {
+      _checks.remove(id)?.ignore();
+      return false;
+    }
   }
 
   Future<bool> _check(String id) async {

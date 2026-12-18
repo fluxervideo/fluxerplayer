@@ -28,6 +28,7 @@ void main() {
   final files = {'1': '/pelis/blank.mkv', '2': r'D:\pelis\Blank 2.mkv', '3': '/pelis/fluxer.mkv', '4': '/pelis/blank.mkv'};
 
   Map<String, Object> movie(String id, String name) => {'Id': id, 'Name': name, 'Type': 'Movie'};
+  final collections = {'c1': ['1'], 'c2': ['1', '3'], 'c3': ['1', '4'], 'c4': <String>[]};
 
   setUp(() {
     asked = [];
@@ -37,7 +38,9 @@ void main() {
       ..interceptors.add(FluxerHiddenVideos((id) async {
         asked.add(id);
         return {'Id': id, 'Path': files[id]};
-      }));
+      }, children: (id) async => [
+            for (final child in collections[id] ?? const <String>[]) movie(child, child == '4' ? 'Otra' : 'fluxer'),
+          ]));
   });
 
   List<String> ids(dynamic list) => [for (final item in list as List) item['Id'] as String];
@@ -51,6 +54,17 @@ void main() {
     expect(ids(data['Items']), ['3', '4']);
     expect(data['TotalRecordCount'], 38);
     expect(asked, ['1', '2', '3']);
+  });
+
+  test('a «fluxer» collection is hidden only if everything in it is hidden', () async {
+    Map<String, Object> box(String id, String name) => {'Id': id, 'Name': name, 'Type': 'BoxSet'};
+    server.body = {
+      'Items': [box('c1', 'FluxerPlayer'), box('c2', 'Fluxer'), box('c3', 'fluxer'), box('c4', 'fluxer'), box('c5', 'Otra')],
+      'TotalRecordCount': 5,
+    };
+    final data = (await dio.get('/Users/u/Items')).data;
+    expect(ids(data['Items']), ['c2', 'c3', 'c4', 'c5']);
+    expect(data['TotalRecordCount'], 4);
   });
 
   test('later pages ask the server to leave them out, keeping other exclusions', () async {
