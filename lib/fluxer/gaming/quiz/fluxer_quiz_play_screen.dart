@@ -373,7 +373,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         ? null
         : i == result.rightChoice
             ? QuizColors.right
-            : i == _session.picked
+            : i == _session.picked && !result.lost
                 ? QuizColors.wrong
                 : null;
     final accent = AppColorScheme.accent;
@@ -493,10 +493,16 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   /// Bien o mal, la explicación y siguiente.
   Widget _outcome(FluxerStrings s, {required bool phone}) {
     final result = _session.result!;
-    final color = result.correct ? QuizColors.right : QuizColors.wrong;
+    final color = result.correct
+        ? QuizColors.right
+        : result.lost
+            ? AppColorScheme.onBackground.withValues(alpha: 0.5)
+            : QuizColors.wrong;
     final title = result.correct
         ? '${s.quizRight} +${s.quizPoints(result.points)}'
-        : _session.picked == null
+        : result.lost
+            ? s.quizHubLost
+            : _session.picked == null
             ? s.quizTimeUp
             : s.quizWrong;
     final next = ExcludeFocus(
@@ -513,7 +519,9 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
         Icon(
           result.correct
               ? Icons.check_circle_rounded
-              : _session.picked == null
+              : result.lost
+                  ? Icons.cloud_off_rounded
+                  : _session.picked == null
                   ? Icons.timer_off_rounded
                   : Icons.cancel_rounded,
           size: 34,

@@ -111,9 +111,18 @@ class QuizResult {
       : correct = j['correct'] == true,
         rightChoice = _int(j['correct_choice']),
         points = _int(j['points']),
-        explanation = j['explanation'] as String?;
+        explanation = j['explanation'] as String?,
+        lost = false;
 
-  final bool correct;
+  /// Se ha perdido el Hub al responder una suya: ni bien ni mal, no cuenta.
+  QuizResult.lost()
+      : correct = false,
+        rightChoice = -1,
+        points = 0,
+        explanation = null,
+        lost = true;
+
+  final bool correct, lost;
   final int rightChoice, points;
   final String? explanation;
 }

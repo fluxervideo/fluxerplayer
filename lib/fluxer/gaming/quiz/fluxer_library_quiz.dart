@@ -637,7 +637,13 @@ class FluxerMixedQuiz extends QuizSource {
   @override
   Future<QuizNext> next() async {
     while (_turns.isNotEmpty) {
-      final r = await (_turns.first ? _hub : _library).next();
+      final QuizNext r;
+      try {
+        r = await (_turns.first ? _hub : _library).next();
+      } on Object {
+        if (!_turns.first || !_dropHub()) rethrow;
+        continue;
+      }
       if (_turns.first) _hubGame = r.game;
       if (r.question case final q?) {
         final now = game;
@@ -653,9 +659,28 @@ class FluxerMixedQuiz extends QuizSource {
   @override
   bool replace() => _turns.isNotEmpty && !_turns.first && _library.replace();
 
+  /// Sin Hub a media partida: si quedan de la biblioteca, se sigue con ellas
+  /// y las suyas que faltan dejan de contar. false: no queda ninguna.
+  bool _dropHub() {
+    if (!_turns.contains(false)) return false;
+    _turns.removeWhere((t) => t);
+    final h = _hubGame;
+    _hubGame = QuizGame({
+      'id': h.id, 'mode': 'free', 'total': h.answered, 'answered': h.answered, 'correct': h.correct,
+      'score': h.score, 'finished': true, 'perfect_bonus': 0,
+    });
+    return true;
+  }
+
   @override
   Future<QuizAnswered> answer(QuizQuestion question, int? choice, Duration took) async {
-    final r = await (_turns.first ? _hub : _library).answer(question, choice, took);
+    final QuizAnswered r;
+    try {
+      r = await (_turns.first ? _hub : _library).answer(question, choice, took);
+    } on Object {
+      if (!_turns.first || !_dropHub()) rethrow;
+      return (game: game, result: QuizResult.lost(), rewards: const <QuizReward>[]);
+    }
     if (_turns.removeAt(0)) _hubGame = r.game;
     _streak = r.result.correct ? _streak + 1 : 0;
     _best = max(_best, _streak);

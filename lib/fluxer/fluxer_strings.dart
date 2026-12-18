@@ -165,6 +165,7 @@ class FluxerStrings {
   String get quizRight => _t('¡Correcto!', 'Correct!');
   String get quizWrong => _t('Incorrecto', 'Wrong');
   String get quizTimeUp => _t('Se acabó el tiempo', "Time's up");
+  String get quizHubLost => _t('Sin conexión: esta no cuenta, sigues con las de tu biblioteca', "No connection: this one doesn't count, you go on with your library's");
   String get quizNext => _t('Siguiente', 'Next');
   String get quizSeeResult => _t('Ver resultado', 'See result');
   String get quizLeaveTitle => _t('¿Salir de la partida?', 'Leave the game?');

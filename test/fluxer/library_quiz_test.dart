@@ -352,6 +352,52 @@ void main() {
     expect(await FluxerMixedQuiz.start(client, s, count: 10), isA<QuizHubSource>());
   });
 
+  testWidgets('si se pierde el Hub a media partida libre, sigue con las de la biblioteca', (tester) async {
+    await strings(tester);
+    var answered = 0, given = 10;
+    var down = false;
+    Map<String, dynamic> hub() => {'id': 7, 'mode': 'free', 'total': given, 'answered': answered, 'correct': answered, 'score': answered * 100, 'finished': answered == given};
+    FluxerQuiz.send = (method, path, data) async {
+      if (path == '/games') {
+        answered = 0;
+        given = (data! as Map)['questions'] as int? ?? 10;
+        return {'game': hub()};
+      }
+      if (down) throw const FluxerHubMessage(null);
+      if (path.endsWith('/next')) {
+        return {'game': hub(), 'question': answered == given ? null : {'id': answered, 'number': answered + 1, 'total': given, 'text': 'Hub $answered', 'answers': ['a', 'b', 'c', 'd'], 'seconds': 20, 'left_ms': 20000}};
+      }
+      answered++;
+      return {'game': hub(), 'correct': true, 'correct_choice': 0, 'points': 100};
+    };
+
+    // Primero se cae al responder una suya (esa no cuenta, ni bien ni mal);
+    // luego, al pedir la siguiente.
+    for (final atAnswer in [true, false]) {
+      down = false;
+      final quiz = await FluxerMixedQuiz.start(client, s, count: 10, random: Random(1));
+      final session = FluxerQuizSession(quiz, prepare: (q) async => true);
+      await session.next();
+      var own = 0, lost = 0;
+      while (true) {
+        expect(session.phase, QuizPhase.asking);
+        final mine = session.question!.kind != null;
+        if (mine) own++;
+        if (!mine && answered == 1 && atAnswer) down = true;
+        await session.answer(0);
+        expect(session.phase, QuizPhase.answered);
+        if (session.result!.lost) lost++;
+        if (!mine && answered == 1 && !atAnswer) down = true;
+        if (session.game.finished) break;
+        await session.next();
+      }
+      expect(lost, atAnswer ? 1 : 0);
+      expect(own, greaterThan(0));
+      expect((session.game.total, session.game.answered), (own + 1, own + 1));
+      session.dispose();
+    }
+  });
+
   testWidgets('sin películas ni series suficientes, lo dice', (tester) async {
     await strings(tester);
     when(() => client.itemsApi).thenThrow(StateError('sin conexión'));
