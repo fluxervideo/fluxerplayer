@@ -89,7 +89,7 @@ class _FluxerDateTilesState extends State<FluxerDateTiles> {
             enabled: !_busy,
             leading: const Icon(Icons.event_outlined),
             title: Text(s.testDay),
-            subtitle: Text(testDay == null ? s.testDayReal : s.dateText(testDay)),
+            subtitle: Text(testDay == null ? s.testDayReal : s.testDaySet(s.dateText(testDay))),
             onTap: () => _pick(
               title: s.testDay,
               current: testDay,

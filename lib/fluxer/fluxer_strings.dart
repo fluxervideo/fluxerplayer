@@ -494,8 +494,12 @@ class FluxerStrings {
   String get setupStepBirthday => _t('Cumpleaños', 'Birthday');
   String get skipForLater => _t('Saltar y dejarlo para más tarde', 'Skip for now');
   String get birthdayHint => _t('Opcional. El día de tu cumpleaños tendrás un regalo y, con el tema dinámico, un tema especial.', 'Optional. On your birthday you get a gift and, with the dynamic theme, a special theme.');
-  String get testDay => _t('Qué día es hoy (pruebas)', 'What day it is (testing)');
-  String get testDayReal => _t('El de verdad. Solo cambia el tema dinámico.', 'The real one. It only changes the dynamic theme.');
+  String get testDay => _t('Simular otro día (solo en betas)', 'Pretend it is another day (betas only)');
+  String get testDayReal => _t(
+        'Para ver cómo queda el tema dinámico en Navidad, en tu cumpleaños u otro día especial. Ahora usa la fecha real.',
+        'To see how the dynamic theme looks at Christmas, on your birthday or another special day. Using the real date now.',
+      );
+  String testDaySet(String date) => _t('Simulando el $date. Solo cambia el tema dinámico.', 'Pretending it is $date. Only the dynamic theme changes.');
   String get dateDay => _t('Día', 'Day');
   String get dateMonth => _t('Mes', 'Month');
   String get dateYear => _t('Año', 'Year');
