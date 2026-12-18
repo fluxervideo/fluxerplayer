@@ -200,6 +200,8 @@ void main() {
           await shot();
           await tap('Saltar y dejarlo por defecto');
         }
+        await _shot(tester, 'phone_avisos');
+        expect(find.text('Saltar y dejarlo por defecto'), findsNothing);
         await tap('Terminar');
         await tester.pump(const Duration(seconds: 1));
         expect(find.text('inicio'), findsOneWidget);

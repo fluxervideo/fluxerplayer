@@ -12,30 +12,38 @@ class FluxerSetupPhoneStep extends StatelessWidget {
     super.key,
     required this.timeline,
     required this.title,
-    required this.preview,
-    required this.name,
+    this.preview,
+    this.name,
     this.description,
-    required this.picker,
+    this.picker,
+    this.body,
     required this.useLabel,
     required this.onUse,
     required this.onSkip,
     required this.onBack,
+    this.skippable = true,
   });
 
   final Widget timeline;
   final String title;
 
   /// Cómo queda lo elegido; se encoge si no cabe.
-  final Widget preview;
-  final String name;
+  final Widget? preview;
+  final String? name;
+
+  /// En lugar de la vista previa, el nombre y el selector (p. ej. interruptores).
+  final Widget? body;
   final String? description;
 
   /// Un desplegable ([FluxerSetupDropdown]) o, con dos opciones, un
   /// [FluxerSetupSegments]. Puede ser una columna con varios.
-  final Widget picker;
+  final Widget? picker;
   final String useLabel;
   final VoidCallback? onUse;
   final VoidCallback? onSkip;
+
+  /// El último paso no se salta: solo «Volver» y el botón.
+  final bool skippable;
   final VoidCallback? onBack;
 
   @override
@@ -50,21 +58,26 @@ class FluxerSetupPhoneStep extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(child: FluxerSetupTitle(title)),
+            // Todos los títulos del mismo tamaño; los largos, en dos líneas.
+            Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: style(28, Colors.white, FontWeight.w800).copyWith(height: 1.15)),
             const SizedBox(height: 14),
-            Flexible(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 300), child: preview),
+            if (body case final body?)
+              Expanded(child: body)
+            else ...[
+              Flexible(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 300), child: preview),
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(20, Colors.white, FontWeight.w800)),
-            if (description case final description? when description.isNotEmpty)
-              Text(description, maxLines: 3, overflow: TextOverflow.ellipsis, style: style(13, FluxerSetupBrand.text, FontWeight.w500)),
-            const SizedBox(height: 14),
-            picker,
-            const Spacer(),
+              const SizedBox(height: 12),
+              Text(name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: style(20, Colors.white, FontWeight.w800)),
+              if (description case final description? when description.isNotEmpty)
+                Text(description, maxLines: 3, overflow: TextOverflow.ellipsis, style: style(13, FluxerSetupBrand.text, FontWeight.w500)),
+              const SizedBox(height: 14),
+              ?picker,
+              const Spacer(),
+            ],
             const SizedBox(height: 12),
             FilledButton(
               onPressed: onUse,
@@ -82,7 +95,8 @@ class FluxerSetupPhoneStep extends StatelessWidget {
               spacing: 6,
               children: [
                 TextButton(onPressed: onBack, child: Text(s.back, style: style(15, FluxerSetupBrand.text, FontWeight.w600))),
-                Expanded(
+                if (!skippable) const Spacer(),
+                if (skippable) Expanded(
                   child: OutlinedButton(
                     onPressed: onSkip,
                     style: OutlinedButton.styleFrom(

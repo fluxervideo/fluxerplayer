@@ -231,17 +231,22 @@ void main() {
       bool? asIs;
       await show(FluxerThemePickerScreen(timeline: const SizedBox(), onDone: (v) => asIs = v, onBack: () {}));
       if (layout == InterfaceLayout.phone) {
-        // En el móvil se propone el primer tema Fluxer, y elegir otro no lo pone.
+        // Se propone el dinámico, y elegir otro no lo pone.
         await tester.pump(const Duration(milliseconds: 300));
-        expect(find.text('Usar «${FluxerThemes.selectable.first.name}»'), findsOneWidget);
+        expect(find.text('Usar «Dinámico»'), findsOneWidget);
         await shot('elegir');
         await tester.tap(find.byType(DropdownButton<String>));
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text('Temas Fluxer'), findsOneWidget);
         await shot('desplegable');
-        await tester.tap(find.text('Dinámico').last);
+        await tester.tap(find.text(FluxerThemes.selectable.first.name).last);
         await tester.pump(const Duration(milliseconds: 500));
         expect(asIs, isNull);
+        expect(find.text('Usar «${FluxerThemes.selectable.first.name}»'), findsOneWidget);
+        await tester.tap(find.byType(DropdownButton<String>));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.tap(find.text('Dinámico').last);
+        await tester.pump(const Duration(milliseconds: 500));
         await tester.tap(find.text('Usar «Dinámico»'));
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pump(const Duration(milliseconds: 400));
@@ -256,6 +261,9 @@ void main() {
         return;
       }
       expect(find.text('Temas Fluxer'), findsOneWidget);
+      // El dinámico viene marcado y enfocado.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Dinámico'), findsNWidgets(2));
       await shot('elegir');
       // Al enfocar uno (en el móvil, al pulsarlo) se ve su inicio.
       if (layout == InterfaceLayout.desktop) {

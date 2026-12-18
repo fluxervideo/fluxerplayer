@@ -304,6 +304,16 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           _Step.highlights when _phone => _phoneList(s, s.setupHighlights, s.setupHighlightsHint, _highlightOptions(l10n), _mediaBar, (v) => _mediaBar = v, mediaBarPreview),
           _Step.effects when _phone => _phoneList(s, l10n.seasonalEffects, s.setupEffectsHint, _effectOptions(l10n), _effect, (v) => _effect = v, _effectPreview),
           _Step.screensaver when _phone => _phoneSaver(s),
+          _Step.updates when _phone => FluxerSetupPhoneStep(
+              timeline: _timeline(s),
+              title: s.setupUpdates,
+              body: Builder(builder: (context) => _updates(s, 1)),
+              useLabel: s.setupFinish,
+              onUse: _busy ? null : () => unawaited(_next()),
+              onSkip: null,
+              onBack: _busy ? null : _back,
+              skippable: false,
+            ),
           _Step.mode => _modePage(s),
           _Step.highlights => _page(s, s.setupHighlights, (scale) => _highlights(s, l10n, scale)),
           _Step.effects => _page(s, l10n.seasonalEffects, (scale) => _effects(s, l10n, scale)),
@@ -342,7 +352,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
       builder: (context, scale, pad) => Column(
         children: [
           SizedBox(height: (_phone ? 12 : 14) * scale),
-          Padding(padding: EdgeInsets.symmetric(horizontal: pad), child: FluxerSetupTitle(title)),
+          Padding(padding: EdgeInsets.symmetric(horizontal: pad), child: FluxerSetupTitle(title, pick: _step != _Step.updates)),
           SizedBox(height: 12 * scale),
           Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: _phone ? pad : pad * 0.85), child: child(scale))),
           FluxerSetupFooter(
@@ -390,7 +400,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
             SizedBox(height: (_phone ? 14 : 22) * scale),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: pad),
-              child: FluxerSetupTitle(s.setupMode),
+              child: FluxerSetupTitle(s.setupMode, pick: true),
             ),
             Expanded(child: _mode(s, scale, pad)),
             Padding(

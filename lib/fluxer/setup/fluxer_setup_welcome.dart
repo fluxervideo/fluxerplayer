@@ -79,105 +79,119 @@ class FluxerSetupWelcome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
+    // En el móvil, los botones abajo, como en los demás pasos.
+    if (PlatformDetection.useMobileUi) {
+      return FluxerSetupBrandPage(
+        timeline: timeline,
+        builder: (context, scale, pad) => Padding(
+          padding: EdgeInsets.fromLTRB(pad, 12, pad, 8),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(child: SingleChildScrollView(child: _intro(s, true, scale))),
+              ),
+              ..._buttons(s, true, scale),
+            ],
+          ),
+        ),
+      );
+    }
     return FluxerSetupBrandPage(
       timeline: timeline,
       builder: (context, scale, pad) => Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(pad, 12, pad, 12 + 56 * scale),
-          child: _content(s, PlatformDetection.useMobileUi, scale),
-        ),
+        child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(pad, 12, pad, 12 + 56 * scale), child: _content(s, PlatformDetection.useMobileUi, scale)),
       ),
     );
   }
 
-  Widget _content(FluxerStrings s, bool phone, double scale) {
+  Widget _content(FluxerStrings s, bool phone, double scale) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _intro(s, phone, scale),
+      SizedBox(height: 32 * scale),
+      ..._buttons(s, phone, scale),
+    ],
+  );
+
+  Widget _intro(FluxerStrings s, bool phone, double scale) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Image.asset('assets/icons/app_icon.png', width: 128 * scale, height: 128 * scale, filterQuality: FilterQuality.medium),
+      SizedBox(height: 22 * scale),
+      // En una sola línea, también en el móvil.
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          s.setupTitle,
+          style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: phone ? 30 : 48 * scale, height: 1.15, fontWeight: FontWeight.w800),
+        ),
+      ),
+      SizedBox(height: 14 * scale),
+      Text(
+        s.setupSubtitle,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontFamily: fluxerSetupFont, color: const Color(0xFFD5D9E6), fontSize: phone ? 15 : 20 * scale, height: 1.35, fontWeight: FontWeight.w500),
+      ),
+    ],
+  );
+
+  List<Widget> _buttons(FluxerStrings s, bool phone, double scale) {
     final buttonHeight = phone ? 56.0 : 64 * scale;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Image.asset('assets/icons/app_icon.png', width: 128 * scale, height: 128 * scale, filterQuality: FilterQuality.medium),
-        SizedBox(height: 22 * scale),
-        // En una sola línea, también en el móvil.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            s.setupTitle,
-            style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: phone ? 30 : 48 * scale, height: 1.15, fontWeight: FontWeight.w800),
-          ),
-        ),
-        SizedBox(height: 14 * scale),
-        Text(
-          s.setupSubtitle,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: fluxerSetupFont,
-            color: const Color(0xFFD5D9E6),
-            fontSize: phone ? 15 : 20 * scale,
-            height: 1.35,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        SizedBox(height: 32 * scale),
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: phone ? 420 : 424 * scale),
-          child: SizedBox(
-            height: buttonHeight,
-            child: ready
-                ? FluxerSetupButton(
-                    autofocus: true,
-                    onPressed: onStart,
-                    builder: (focused) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0033FF),
-                        borderRadius: BorderRadius.circular(14 * scale),
-                        border: Border.all(color: focused || phone ? Colors.white : const Color(0x00FFFFFF), width: 2.5),
-                        boxShadow: [BoxShadow(color: Color(focused || phone ? 0xB30A46FF : 0x400A46FF), blurRadius: 26 * scale, spreadRadius: 1)],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: 18 * scale,
-                        children: [
-                          Text(
-                            s.setupStart,
-                            style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: phone ? 20 : 26 * scale, fontWeight: FontWeight.w800),
-                          ),
-                          Icon(Icons.arrow_forward_rounded, color: Colors.white, size: phone ? 26 : 34 * scale),
-                        ],
-                      ),
+    return [
+      ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: phone ? 420 : 424 * scale),
+        child: SizedBox(
+          height: buttonHeight,
+          child: ready
+              ? FluxerSetupButton(
+                  autofocus: true,
+                  onPressed: onStart,
+                  builder: (focused) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0033FF),
+                      borderRadius: BorderRadius.circular(14 * scale),
+                      border: Border.all(color: focused || phone ? Colors.white : const Color(0x00FFFFFF), width: 2.5),
+                      boxShadow: [BoxShadow(color: Color(focused || phone ? 0xB30A46FF : 0x400A46FF), blurRadius: 26 * scale, spreadRadius: 1)],
                     ),
-                  )
-                : const Center(child: CircularProgressIndicator(color: Color(0xFF00E5F5))),
-          ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 18 * scale,
+                      children: [
+                        Text(
+                          s.setupStart,
+                          style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: phone ? 20 : 26 * scale, fontWeight: FontWeight.w800),
+                        ),
+                        Icon(Icons.arrow_forward_rounded, color: Colors.white, size: phone ? 26 : 34 * scale),
+                      ],
+                    ),
+                  ),
+                )
+              : const Center(child: CircularProgressIndicator(color: Color(0xFF00E5F5))),
         ),
-        SizedBox(height: 14 * scale),
-        // Ocupa su sitio desde el principio, para que nada se mueva.
-        Visibility.maintain(
-          visible: ready,
-          child: FluxerSetupButton(
-            onPressed: ready ? onSkip : null,
-            builder: (focused) => Container(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: phone ? 12 : 8 * scale),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: focused ? Colors.white : const Color(0x00FFFFFF), width: 2),
-              ),
-              child: Text(
-                s.setupSkipAll,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: fluxerSetupFont,
-                  color: focused ? Colors.white : const Color(0xFFC3C8D6),
-                  fontSize: phone ? 14 : 18 * scale,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+      ),
+      SizedBox(height: 14 * scale),
+      // Ocupa su sitio desde el principio, para que nada se mueva.
+      Visibility.maintain(
+        visible: ready,
+        child: FluxerSetupButton(
+          onPressed: ready ? onSkip : null,
+          builder: (focused) => Container(
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: phone ? 12 : 8 * scale),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: focused ? Colors.white : const Color(0x00FFFFFF), width: 2),
+            ),
+            child: Text(
+              s.setupSkipAll,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontFamily: fluxerSetupFont, color: focused ? Colors.white : const Color(0xFFC3C8D6), fontSize: phone ? 14 : 18 * scale, fontWeight: FontWeight.w500),
             ),
           ),
         ),
-      ],
-    );
+      ),
+    ];
   }
 }
 
@@ -201,21 +215,23 @@ class _ButtonState extends State<FluxerSetupButton> {
     final onPressed = widget.onPressed;
     return Semantics(
       button: true,
-      child: FluxerHoverFocus(child: Focus(
-        autofocus: widget.autofocus,
-        focusNode: widget.focusNode,
-        canRequestFocus: onPressed != null,
-        onFocusChange: (value) => setState(() => _focused = value),
-        onKeyEvent: (node, event) {
-          if (onPressed == null || !isActivateKey(event)) return KeyEventResult.ignored;
-          onPressed();
-          return KeyEventResult.handled;
-        },
-        child: MouseRegion(
-          cursor: onPressed == null ? MouseCursor.defer : SystemMouseCursors.click,
-          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onPressed, child: widget.builder(_focused)),
+      child: FluxerHoverFocus(
+        child: Focus(
+          autofocus: widget.autofocus,
+          focusNode: widget.focusNode,
+          canRequestFocus: onPressed != null,
+          onFocusChange: (value) => setState(() => _focused = value),
+          onKeyEvent: (node, event) {
+            if (onPressed == null || !isActivateKey(event)) return KeyEventResult.ignored;
+            onPressed();
+            return KeyEventResult.handled;
+          },
+          child: MouseRegion(
+            cursor: onPressed == null ? MouseCursor.defer : SystemMouseCursors.click,
+            child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onPressed, child: widget.builder(_focused)),
+          ),
         ),
-      )),
+      ),
     );
   }
 }
@@ -233,19 +249,25 @@ class FluxerSetupTextButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final phone = PlatformDetection.useMobileUi;
     final scale = FluxerSetupBrand.scaleOf(context);
+    // En la tele y el ordenador, grandes y con borde: que se vean como botones.
     return FluxerSetupButton(
       onPressed: onPressed,
       focusNode: focusNode,
-      builder: (focused) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 14 * scale, vertical: (phone ? 10 : 6) * scale),
+      builder: (focused) => AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: EdgeInsets.symmetric(horizontal: (phone ? 14 : 26) * scale, vertical: (phone ? 10 : 12) * scale),
         decoration: BoxDecoration(
-          color: filled ? const Color(0xFF0033FF) : null,
-          borderRadius: BorderRadius.circular(10 * scale),
-          border: Border.all(color: focused ? Colors.white : const Color(0x00FFFFFF), width: 2),
+          color: filled ? const Color(0xFF0033FF) : (phone ? null : const Color(0xCC0B1530)),
+          borderRadius: BorderRadius.circular(12 * scale),
+          border: Border.all(
+            color: focused ? Colors.white : (phone || filled ? const Color(0x00FFFFFF) : const Color(0xFF3A4A75)),
+            width: phone ? 2 : 2.5,
+          ),
+          boxShadow: [if (focused && !phone) BoxShadow(color: FluxerSetupBrand.accent.withValues(alpha: 0.45), blurRadius: 16)],
         ),
         child: Text(
           label,
-          style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: (phone ? 16 : 18) * scale, fontWeight: FontWeight.w500),
+          style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: (phone ? 16 : 20) * scale, fontWeight: phone ? FontWeight.w500 : FontWeight.w700),
         ),
       ),
     );
@@ -254,19 +276,42 @@ class FluxerSetupTextButton extends StatelessWidget {
 
 /// El título de un paso, en una línea.
 class FluxerSetupTitle extends StatelessWidget {
-  const FluxerSetupTitle(this.text, {super.key});
+  const FluxerSetupTitle(this.text, {super.key, this.pick = false});
 
   final String text;
+
+  /// En la tele y el ordenador, debajo, cómo se elige.
+  final bool pick;
 
   @override
   Widget build(BuildContext context) {
     final scale = FluxerSetupBrand.scaleOf(context);
-    return FittedBox(
+    final title = FittedBox(
       fit: BoxFit.scaleDown,
       child: Text(
         text,
         style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: 38 * scale, height: 1.15, fontWeight: FontWeight.w800),
       ),
+    );
+    if (!pick || PlatformDetection.useMobileUi) return title;
+    final s = FluxerStrings.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        title,
+        SizedBox(height: 4 * scale),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8 * scale,
+          children: [
+            Icon(PlatformDetection.isTV ? Icons.settings_remote_outlined : Icons.mouse_outlined, color: FluxerSetupBrand.accent, size: 22 * scale),
+            Text(
+              PlatformDetection.isTV ? s.setupPickTv : s.setupPickMouse,
+              style: TextStyle(fontFamily: fluxerSetupFont, color: FluxerSetupBrand.accent, fontSize: 17 * scale, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -286,12 +331,7 @@ class FluxerSetupFooter extends StatelessWidget {
       child: phone
           ? SizedBox(
               width: double.infinity,
-              child: Wrap(
-                alignment: buttons.length == 2 ? WrapAlignment.spaceBetween : WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: buttons,
-              ),
+              child: Wrap(alignment: buttons.length == 2 ? WrapAlignment.spaceBetween : WrapAlignment.center, spacing: 8, runSpacing: 4, children: buttons),
             )
           : Row(
               spacing: 12 * scale,
@@ -379,8 +419,7 @@ class FluxerSetupDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final scale = FluxerSetupBrand.scaleOf(context);
     final phone = PlatformDetection.useMobileUi;
-    TextStyle style(double size, Color color, FontWeight weight) =>
-        TextStyle(fontFamily: fluxerSetupFont, color: color, fontSize: size * scale, height: 1.25, fontWeight: weight);
+    TextStyle style(double size, Color color, FontWeight weight) => TextStyle(fontFamily: fluxerSetupFont, color: color, fontSize: size * scale, height: 1.25, fontWeight: weight);
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -395,7 +434,13 @@ class FluxerSetupDetail extends StatelessWidget {
       ],
     );
     if (phone) {
-      return Row(spacing: 14, children: [preview, Expanded(child: text)]);
+      return Row(
+        spacing: 14,
+        children: [
+          preview,
+          Expanded(child: text),
+        ],
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,7 +448,9 @@ class FluxerSetupDetail extends StatelessWidget {
         // Siempre el mismo alto, para que la vista previa no salte.
         SizedBox(height: (note == null ? 72 : 110) * scale, child: text),
         SizedBox(height: 8 * scale),
-        Expanded(child: Align(alignment: Alignment.topLeft, child: preview)),
+        Expanded(
+          child: Align(alignment: Alignment.topLeft, child: preview),
+        ),
       ],
     );
   }
@@ -455,18 +502,15 @@ class _WavesPainter extends CustomPainter {
     );
 
     for (final side in [_left, _right]) {
-      final curves = [for (final line in side) _curve([for (final p in line) at(p)])];
+      final curves = [
+        for (final line in side) _curve([for (final p in line) at(p)]),
+      ];
       final edge = side.first.first.dx * sx;
       final fade = Rect.fromLTRB(0, at(const Offset(0, 350)).dy, size.width, size.height);
       void ribbon(int a, int b, List<Color> colors) {
         canvas.drawPath(
           _between(curves[a], curves[b]),
-          Paint()
-            ..shader = LinearGradient(
-              begin: edge == 0 ? Alignment.centerLeft : Alignment.centerRight,
-              end: Alignment.center,
-              colors: colors,
-            ).createShader(fade),
+          Paint()..shader = LinearGradient(begin: edge == 0 ? Alignment.centerLeft : Alignment.centerRight, end: Alignment.center, colors: colors).createShader(fade),
         );
       }
 
@@ -475,11 +519,7 @@ class _WavesPainter extends CustomPainter {
       ribbon(0, 1, const [Color(0x73004DE6), Color(0x800A5BFF), Color(0x26008CFF)]);
 
       void light(int i, List<Color> colors, double width) {
-        final shader = LinearGradient(
-          begin: edge == 0 ? Alignment.centerLeft : Alignment.centerRight,
-          end: Alignment.center,
-          colors: colors,
-        ).createShader(fade);
+        final shader = LinearGradient(begin: edge == 0 ? Alignment.centerLeft : Alignment.centerRight, end: Alignment.center, colors: colors).createShader(fade);
         for (final (w, blur) in [(width * 5, 9.0), (width, 0.6)]) {
           canvas.drawPath(
             _path(curves[i]),

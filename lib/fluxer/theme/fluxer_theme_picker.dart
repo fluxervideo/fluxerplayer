@@ -128,7 +128,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
   String? _peek;
   Timer? _peekTimer;
 
-  /// En el móvil, ya ha cambiado lo propuesto.
+  /// En el asistente, ya ha cambiado lo propuesto.
   bool _picked = false;
   @override
   void initState() {
@@ -223,6 +223,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
 
   Future<void> _tap(_Choice choice) async {
     if (_busy) return;
+    _picked = true;
     _peekTimer?.cancel();
     _show(choice);
     setState(() => _selected = choice.key);
@@ -304,6 +305,14 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     final others = _others;
     final choices = [...fluxer, ...others];
     _Choice? byKey(String? key) => choices.where((c) => c.key == key).firstOrNull;
+    // En el asistente, quien no tiene un tema Fluxer empieza con el dinámico marcado.
+    if (widget.onDone != null && !_picked && _selected == _current && !_current.startsWith('fluxer:') && fluxer.isNotEmpty) {
+      final proposed = fluxer.first;
+      _selected = proposed.key;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _peek == null) _show(proposed);
+      });
+    }
     final selected = byKey(_selected) ?? byKey(_current) ?? choices.first;
     final shown = byKey(_peek) ?? selected;
     final groups = [
@@ -314,13 +323,6 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
 
     // En el asistente en el móvil: vista previa, desplegable y botón para usarlo.
     if (_phone && widget.onDone != null) {
-      final ours = fluxer.where((c) => c.fluxer != FluxerThemes.dynamicId).firstOrNull;
-      if (!_picked && ours != null && !_current.startsWith('fluxer:') && _selected == _current) {
-        _selected = ours.key;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _show(ours);
-        });
-      }
       final chosen = byKey(_selected) ?? selected;
       return PopScope(
         canPop: false,
@@ -379,7 +381,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
             child: Column(
               children: [
                 SizedBox(height: (_phone ? 12 : 14) * scale),
-                Padding(padding: EdgeInsets.symmetric(horizontal: pad), child: FluxerSetupTitle(s.pickThemeTitle)),
+                Padding(padding: EdgeInsets.symmetric(horizontal: pad), child: FluxerSetupTitle(s.pickThemeTitle, pick: widget.onDone != null)),
                 SizedBox(height: 12 * scale),
                 Expanded(
                   child: Padding(
@@ -461,7 +463,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
                                 name: _nameOf(l10n, list[k]),
                                 rows: _settingsOf(list[k]).containsKey(UserPreferences.homeRowsStyle) ? s.themeWithRows : null,
                                 selected: list[k].key == _selected,
-                                autofocus: list[k].key == _current,
+                                autofocus: list[k].key == (widget.onDone != null ? _selected : _current),
                                 scale: scale,
                                 onFocus: () => _focus(list[k]),
                                 onTap: () => unawaited(_tap(list[k])),
