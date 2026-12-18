@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.10 — Inicio y bibliotecas
+
+- El botón de inicio, pulsado en el inicio, sube arriba del todo.
+- En la lista de bibliotecas ya no salen colecciones ni listas de reproducción.
+- La fecha de nacimiento sale solo en Ajustes → FluxerPlayer.
+
 ## 2.0.0-beta.9 — Arreglos
 
 - Repetir el asistente desde Ajustes vuelve a funcionar.
