@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 2.0.0-beta.8 — Reto diario con más tipos de pregunta
+
+- El reto diario trae preguntas nuevas: imágenes que se van destapando, sintonías, fotos de actores, logos y respuestas con imagen.
+- Algunas preguntas del reto tienen solo dos o tres respuestas.
+- Si se pierde la conexión en mitad de una partida libre, sigues jugando con las preguntas de tu biblioteca.
+- Traducciones actualizadas.
+
 ## 2.0.0-beta.7 — Tu cumpleaños
 
 - El asistente pregunta tu fecha de nacimiento, para tener un regalo ese día. Se puede saltar.
