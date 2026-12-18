@@ -178,6 +178,33 @@ void main() {
     }, variant: TargetPlatformVariant.only(platform));
   }
 
+  testWidgets('repetir el asistente con el cumpleaños puesto lo recorre entero', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    FluxerThemes.restore();
+    await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 8);
+    await receive('dos');
+    final controller = AppThemeController.fromPreferences(prefs);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(AppThemeScope(
+      controller: controller,
+      child: MaterialApp.router(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: GoRouter(initialLocation: fluxerSetupPath, routes: [fluxerSetupRoute]),
+      ),
+    ));
+    await tester.pump(const Duration(seconds: 5));
+    expect(tester.takeException(), isNull);
+    expect(find.text('¿Cuándo es tu cumpleaños?'), findsNothing);
+    expect(find.byType(FluxerSetupScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('el tema va por encima de los ajustes, que vuelven al quitarlo', (tester) async {
     await prefs.set(UserPreferences.seasonalSurprise, 'snow');
     FluxerThemes.restore();

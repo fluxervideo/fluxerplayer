@@ -151,7 +151,10 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     // Lo que fija el Hub no se pregunta.
     bool free(Preference<dynamic> pref) => !fluxerIsLocked(pref.key);
     final shown = _prefs.get(_shownPref);
-    _allSteps = shown >= _birthdayOnlyFrom ? const [_Step.birthday] : [
+    // Solo el cumpleaños cuando sale solo por eso; al repetirlo desde
+    // Ajustes, entero.
+    final birthdayOnly = shown >= _birthdayOnlyFrom && shown < _version && _birthdayMissing;
+    _allSteps = birthdayOnly ? const [_Step.birthday] : [
       _Step.intro,
       if (FluxerGaming.offered) _Step.mode,
       _Step.theme,
