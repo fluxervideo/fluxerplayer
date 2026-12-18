@@ -59,7 +59,6 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                       subtitle: Text(FluxerThemesScreen.current(FluxerStrings.of(context))),
                       onTap: () => context.pushSettingsScreen(const FluxerThemesScreen()),
                     ),
-                    const FluxerDateTiles(),
                   ],
                 ),
               ],
