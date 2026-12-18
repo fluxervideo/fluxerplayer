@@ -30811,6 +30811,9 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
   String get unknown => 'Desconocido';
 
   @override
+  String get unknownSize => 'Tamaño desconocido';
+
+  @override
   String get unknownCodec => 'Códec desconocido';
 
   @override
@@ -31623,7 +31626,7 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'T$season E$first-$last';
+    return 'T$season:E$first-$last';
   }
 
   @override
@@ -44911,6 +44914,16 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
   String get playlistSortOptions => 'Opciones de orden de lista';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Orden: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filtro: $filter';
+  }
+
+  @override
   String get resetSort => 'Restablecer orden';
 
   @override
@@ -46304,6 +46317,22 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
   @override
   String get advancedPlaybackSubtitle =>
       'Enrutamiento del reproductor, reproductores externos y mpv';
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer =>
+      'Abrir en reproductor externo';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcodificar stream: Calidad alta (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcodificar stream: Calidad media (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcodificar stream: Calidad baja (480p)';
 
   @override
   String get settingsAccountSubtitle =>

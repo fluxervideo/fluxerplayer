@@ -2321,7 +2321,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get unknown => 'Tuntematon';
 
   @override
-  String get unknownSize => 'Unknown Size';
+  String get unknownSize => 'Tuntematon koko';
 
   @override
   String get unknownCodec => 'Tuntematon Koodekki';
@@ -3138,7 +3138,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'K$season J$first-$last';
   }
 
   @override
@@ -16335,12 +16335,12 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String playlistSortPill(String sort) {
-    return 'Sort: $sort';
+    return 'Järjestys: $sort';
   }
 
   @override
   String playlistFilterPill(String filter) {
-    return 'Filter: $filter';
+    return 'Suodatin: $filter';
   }
 
   @override
@@ -17732,19 +17732,20 @@ class AppLocalizationsFi extends AppLocalizations {
       'Soittimen reititys, ulkoiset soittimet ja mpv';
 
   @override
-  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+  String get advancedPlaybackOpenInExternalPlayer =>
+      'Avaa ulkoisessa soittimessa';
 
   @override
   String get advancedPlaybackTranscodeHigh =>
-      'Transcode Stream: High Quality (1080p)';
+      'Muuntovirta: Korkea laatu (1080p)';
 
   @override
   String get advancedPlaybackTranscodeMedium =>
-      'Transcode Stream: Medium Quality (720p)';
+      'Koodaa siirto uudelleen: Keskilaatu (720p)';
 
   @override
   String get advancedPlaybackTranscodeLow =>
-      'Transcode Stream: Low Quality (480p)';
+      'Muunnosvirta: Heikko laatu (480p)';
 
   @override
   String get settingsAccountSubtitle =>
@@ -18405,7 +18406,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String recordPromptSameEpisode(int season, int episode) {
-    return 'Sama jakso (S${season}E$episode)';
+    return 'Sama jakso (K$season:J$episode)';
   }
 
   @override

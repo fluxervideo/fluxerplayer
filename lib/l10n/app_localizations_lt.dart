@@ -3141,7 +3141,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String seasonEpisodeLabel(int season, int episode) {
-    return 'S$season E$episode';
+    return 'S$season:E$episode';
   }
 
   @override
@@ -3555,13 +3555,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get loadingAnimationPositionMiddleRight => 'Middle-Right';
 
   @override
-  String get loadingAnimationPositionBottomLeft => 'Bottom-Left';
+  String get loadingAnimationPositionBottomLeft => 'Apačioje kairėje';
 
   @override
-  String get loadingAnimationPositionBottomCenter => 'Bottom-Center';
+  String get loadingAnimationPositionBottomCenter => 'Apačioje centre';
 
   @override
-  String get loadingAnimationPositionBottomRight => 'Bottom-Right';
+  String get loadingAnimationPositionBottomRight => 'Apačioje dešinėje';
 
   @override
   String get loadingAnimationPositionBouncing => 'Šokinėjantis';
@@ -5047,10 +5047,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get navigationStyle => 'Navigacijos stilius';
 
   @override
-  String get topBar => 'Viršutinis skydelis';
+  String get topBar => 'Viršutinė juosta';
 
   @override
-  String get leftSidebar => 'Kairysis šoninis skydelis';
+  String get leftSidebar => 'Kairioji šoninė juosta';
 
   @override
   String get showShuffleButton => 'Rodyti „Nustebink mane“ mygtuką';
@@ -5075,19 +5075,20 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get showLibrariesIndividuallySubtitle =>
-      'Rodyti kiekvieną biblioteką kaip atskirą mygtuką naršymo skydelyje, o ne meniu „Bibliotekos“';
+      'Rodyti kiekvieną biblioteką kaip atskirą mygtuką navigacijos juostoje, o ne meniu „Bibliotekos“';
 
   @override
-  String get navbarAlwaysExpanded => 'Visada rodyti naršymo skydelio užrašus';
+  String get navbarAlwaysExpanded =>
+      'Visada rodyti navigacijos juostos užrašus';
 
   @override
   String get showSeerrButton => 'Rodyti Seerr mygtuką';
 
   @override
-  String get navbarOpacity => 'Naršymo skydelio neskaidrumas';
+  String get navbarOpacity => 'Navigacijos juostos neskaidrumas';
 
   @override
-  String get navbarColor => 'Naršymo skydelio spalva';
+  String get navbarColor => 'Navigacijos juostos spalva';
 
   @override
   String get mediaBarOverlayColor => 'Sluoksnio spalva';
@@ -5367,7 +5368,7 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get mediaBar => 'Medijos skydelis';
+  String get mediaBar => 'Medijos juosta';
 
   @override
   String get mediaSources => 'Medijos šaltiniai';
@@ -5379,18 +5380,18 @@ class AppLocalizationsLt extends AppLocalizations {
   String get seconds => 'sekundžių';
 
   @override
-  String get mediaBarMode => 'Medijos skydelio stilius';
+  String get mediaBarMode => 'Medijos juostos stilius';
 
   @override
   String get mediaBarModeDescription =>
-      'Pasirinkite iš įvairių medijos skydelo stilių arba išjunkite medijos skydelį';
+      'Pasirinkite iš įvairių medijos juostos stilių arba išjunkite medijos juostą';
 
   @override
   String get peekHomeRows => 'Pradinio ekrano eilučių užuomina';
 
   @override
   String get peekHomeRowsDescription =>
-      'Show the top half of the first row along the bottom of the media bar';
+      'Rodyti viršutinę pirmos eilutės pusę medijos juostos apačioje';
 
   @override
   String get mediaBarModeMoonfin => 'Moonfin';
@@ -5414,7 +5415,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get mediaBarModeAya => 'Aya';
 
   @override
-  String get enableMediaBar => 'Įjungti medijos skydelį';
+  String get enableMediaBar => 'Įjungti medijos juostą';
 
   @override
   String get showFeaturedContentSlideshow =>
@@ -5434,7 +5435,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get mediaBarSortOrderDescription =>
-      'Order in which selected media bar slides are displayed';
+      'Pasirinktų medijos juostos skaidrių rodymo tvarka';
 
   @override
   String get mediaBarSortDefault => 'Šaltinio numatytasis';
@@ -5546,19 +5547,20 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get autoPlayTrailers =>
-      'Automatiškai paleisti anonsus medijos skydelyje po 3 sekundžių';
+      'Automatiškai paleisti anonsus medijos juostoje po 3 sekundžių';
 
   @override
   String get trailerAudio => 'Anonsų garsas';
 
   @override
-  String get enableTrailerAudio => 'Įjungti anonsų garsą medijos skydelyje';
+  String get enableTrailerAudio => 'Įjungti anonsų garsą medijos juostoje';
 
   @override
   String get trailerVolume => 'Trailer Volume';
 
   @override
-  String get trailerVolumeDescription => 'How loud media bar trailers play';
+  String get trailerVolumeDescription =>
+      'Kokiu garsumu leidžiami anonsai medijos juostoje';
 
   @override
   String get trailerCaptions => 'Trailer Captions';
@@ -6486,7 +6488,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get navbarStyleToolbarAppearance =>
-      'Naršymo skydelio stilius, įrankių skydelio mygtukai, išvaizda';
+      'Navigacijos juostos stilius, įrankių juostos mygtukai, išvaizda';
 
   @override
   String get featuredContentAppearance => 'Teminis turinys, išvaizda';
@@ -11970,10 +11972,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get remoteControl => 'Nuotolinio valdymo pultas';
 
   @override
-  String get mediaBarLoading => 'Įkeliamas medijos skydelis...';
+  String get mediaBarLoading => 'Įkeliama medijos juosta...';
 
   @override
-  String get mediaBarError => 'Medijos skydelio nepavyko įkelti';
+  String get mediaBarError => 'Medijos juostos nepavyko įkelti';
 
   @override
   String get offlineServerUnavailable =>
@@ -12552,7 +12554,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsDynamicContentSubtitle =>
-      'Medijos skydelis ir vaizdo sluoksniai';
+      'Medijos juosta ir vaizdiniai sluoksniai';
 
   @override
   String get settingsAboutSubtitle =>
@@ -12700,31 +12702,31 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsShowShuffleButtonInNavigation =>
-      'Rodyti „Nustebink mane“ mygtuką naršymo skydelyje';
+      'Rodyti „Nustebink mane“ mygtuką navigacijos juostoje';
 
   @override
   String get settingsShowGenresButtonInNavigation =>
-      'Rodyti žanrų mygtuką naršymo skydelyje';
+      'Rodyti žanrų mygtuką navigacijos juostoje';
 
   @override
   String get settingsShowFavoritesButtonInNavigation =>
-      'Rodyti mėgstamų mygtuką naršymo skydelyje';
+      'Rodyti mėgstamų mygtuką navigacijos juostoje';
 
   @override
   String get settingsShowLiveTvButtonInNavigation =>
-      'Rodyti tiesioginės TV mygtuką naršymo skydelyje, kai serveryje yra tiesioginės TV biblioteka';
+      'Rodyti tiesioginės TV mygtuką navigacijos juostoje, kai serveryje yra tiesioginės TV biblioteka';
 
   @override
   String get settingsShowLibrariesButtonInNavigation =>
-      'Rodyti bibliotekų mygtuką naršymo skydelyje';
+      'Rodyti bibliotekų mygtuką navigacijos juostoje';
 
   @override
   String get settingsShowSeerrButtonInNavigation =>
-      'Rodyti Seerr mygtuką naršymo skydelyje';
+      'Rodyti Seerr mygtuką navigacijos juostoje';
 
   @override
   String get settingsAlwaysExpandNavbarLabels =>
-      'Visada rodyti tekstinius pavadinimus viršutiniame naršymo skydelyje';
+      'Visada rodyti tekstinius pavadinimus viršutinėje navigacijos juostoje';
 
   @override
   String get settingsLibraryVisibilitySubtitle =>
@@ -12732,10 +12734,10 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsMediaBarAndLocalPreviews =>
-      'Medijos skydelis ir vietinės peržiūros';
+      'Medijos juosta ir vietinės peržiūros';
 
   @override
-  String get settingsVisualOverlays => 'Vaizdo sluoksniai';
+  String get settingsVisualOverlays => 'Vaizdiniai sluoksniai';
 
   @override
   String get settingsSeasonalSurprise => 'Sezoninė staigmena';
@@ -13131,7 +13133,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsSyncplayButtonSubtitle =>
-      'Rodyti bendro žiūrėjimo mygtuką naršymo skydelyje';
+      'Rodyti bendro žiūrėjimo mygtuką navigacijos juostoje';
 
   @override
   String get settingsSyncplayAdvancedCorrection => 'Išplėstinis koregavimas';
@@ -13400,14 +13402,14 @@ class AppLocalizationsLt extends AppLocalizations {
   String get themeLayoutScreens => 'Details Page Layout';
 
   @override
-  String get themeLayoutMediaBar => 'Media Bar Layout';
+  String get themeLayoutMediaBar => 'Medijos juostos išdėstymas';
 
   @override
   String get themeScreenLayouts => 'Use the Theme\'s Layout';
 
   @override
   String themeMediaBarLayoutSubtitle(String themeName) {
-    return '$themeName lays out the media bar its own way, in place of the mode above';
+    return '$themeName išdėsto medijos juostą savaip, vietoj aukščiau pasirinkto režimo';
   }
 
   @override
@@ -13426,7 +13428,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get homeScreen => 'Pagrindinis ekranas';
 
   @override
-  String get bottomBar => 'Apatinis skydelis';
+  String get bottomBar => 'Apatinė juosta';
 
   @override
   String get homeRowsStyleClassic => 'Classic';
@@ -16499,11 +16501,11 @@ class AppLocalizationsLt extends AppLocalizations {
   String get currentTime => 'Current Time';
 
   @override
-  String get playbackTimeDisplay => 'Progress Bar Time';
+  String get playbackTimeDisplay => 'Eigos juostos laikas';
 
   @override
   String get settingsPlaybackTimeDisplayDescription =>
-      'Choose which time labels appear around the playback progress bar.';
+      'Pasirinkite, kurie laiko rodmenys rodomi aplink atkūrimo eigos juostą.';
 
   @override
   String get playbackTimeTotal => 'Total duration';
@@ -16537,17 +16539,17 @@ class AppLocalizationsLt extends AppLocalizations {
   String get playbackTimeAboveBarRight => 'Virš juostos, dešinėje';
 
   @override
-  String get playbackTimeBelowBarLeft => 'Below bar, left';
+  String get playbackTimeBelowBarLeft => 'Po juosta, kairėje';
 
   @override
-  String get playbackTimeBelowBarCenter => 'Below bar, center';
+  String get playbackTimeBelowBarCenter => 'Po juosta, centre';
 
   @override
-  String get playbackTimeBelowBarRight => 'Below bar, right';
+  String get playbackTimeBelowBarRight => 'Po juosta, dešinėje';
 
   @override
   String get settingsMusicPlaybackTimeDescription =>
-      'Choose what is shown on the right side of the music progress bar.';
+      'Pasirinkite, kas rodoma dešinėje muzikos eigos juostos pusėje.';
 
   @override
   String get groupByTitle => 'Grupuoti pagal';
@@ -16812,7 +16814,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get hideHomeWatchProgressSubtitle =>
-      'Hide the progress bar on posters you\'ve started watching.';
+      'Slėpti eigos juostą plakatuose, kuriuos jau pradėjote žiūrėti.';
 
   @override
   String get hideHomeUnwatchedCount => 'Hide Unwatched Count';
@@ -16828,7 +16830,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get setupSkip => 'Praleisti sąranką';
 
   @override
-  String get setupNavbarQuestion => 'Kur turėtų būti naršymo skydelis?';
+  String get setupNavbarQuestion => 'Kur turėtų būti navigacijos juosta?';
 
   @override
   String get setupMediaBarQuestion =>
@@ -17037,7 +17039,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get marqueeDirectPlayNo => 'Transcodes on this device';
 
   @override
-  String get setupNavbarStyleQuestion => 'How should the bottom bar look?';
+  String get setupNavbarStyleQuestion => 'Kaip turėtų atrodyti apatinė juosta?';
 
   @override
   String get setupTopNavbarStyleQuestion => 'How should the top bar look?';
@@ -17604,7 +17606,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'In landscape the camera housing covers one edge of the screen. This holds the picture back from it, which only changes anything for video wide enough to reach that far.';
 
   @override
-  String get bottomNavbarStyle => 'Apatinio skydelio stilius';
+  String get bottomNavbarStyle => 'Apatinės juostos stilius';
 
   @override
   String get bottomNavbarStyleDock => 'Dock';
@@ -17616,7 +17618,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get bottomNavbarStyleStrip => 'Strip';
 
   @override
-  String get bottomNavbarTabs => 'Apatinio skydelio skirtukai';
+  String get bottomNavbarTabs => 'Apatinės juostos skirtukai';
 
   @override
   String get bottomNavbarTabsDescription =>
@@ -17626,7 +17628,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get bottomNavbarTabsAutomatic => 'Automatinis';
 
   @override
-  String get bottomNavbarTabsPinned => 'Pinned';
+  String get bottomNavbarTabsPinned => 'Prisegta';
 
   @override
   String get bottomNavbarTabsAvailable => 'Pasiekiama';
@@ -17647,7 +17649,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get bottomNavbarButtonsNote =>
-      'Tai nulemia, kas rodoma apatiniame naršymo skydelyje centre ir kuriuos skirtukus galite prisegti prie apatinio skydelio. Skirtukai, kurie jau yra skydelyje, čia nerodomi.';
+      'Tai nulemia, kas rodoma apatinėje navigacijos juostoje centre ir kuriuos skirtukus galite prisegti prie apatinės juostos. Skirtukai, kurie jau yra juostoje, čia nerodomi.';
 
   @override
   String get navYou => 'You';
@@ -17676,7 +17678,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Moonbase papildinio sinchronizavimas ir tinkinimo profiliai';
 
   @override
-  String get navigationBar => 'Naršymo skydelis';
+  String get navigationBar => 'Navigacijos juosta';
 
   @override
   String get homeRows => 'Eilutės';
@@ -18308,7 +18310,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get playerTransportPositionDescription =>
-      'Rodyti paleidimo, praleidimo ir prasukimo mygtukus vaizdo viduryje arba apatiniame skydelyje';
+      'Rodyti paleidimo, praleidimo ir prasukimo mygtukus vaizdo viduryje arba apatinėje juostoje';
 
   @override
   String get playerTransportOnScreen => 'On screen';
@@ -18402,7 +18404,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String recordPromptSameEpisode(int season, int episode) {
-    return 'Tas pats epizodas (S${season}E$episode)';
+    return 'Tas pats epizodas (S$season:E$episode)';
   }
 
   @override
@@ -18988,7 +18990,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get showCalendarButtonSubtitle =>
-      'Rodyti būsimų epizodų ir filmų kalendorių naršymo skydelyje';
+      'Rodyti būsimų epizodų ir filmų kalendorių navigacijos juostoje';
 
   @override
   String get calendarFullCalendar => 'Full calendar';
@@ -19628,7 +19630,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get clickpadSeekingPausedOnly => 'Tik kai pristabdyta';
 
   @override
-  String get topNavbarStyle => 'Viršutinio skydelio stilius';
+  String get topNavbarStyle => 'Viršutinės juostos stilius';
 
   @override
   String get topNavbarStyleClassic => 'Classic';
@@ -19640,7 +19642,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topNavbarStyleAtlas => 'Atlas';
 
   @override
-  String get topNavbarStyleClassicHint => 'Standartinis skydelis';
+  String get topNavbarStyleClassicHint => 'Standartinė juosta';
 
   @override
   String get topNavbarStyleTablineHint =>
@@ -19651,7 +19653,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Skirtukai atidaro skydelį su nuorodomis ir paveikslėliais';
 
   @override
-  String get sidebarStyle => 'Šoninio skydelio stilius';
+  String get sidebarStyle => 'Šoninės juostos stilius';
 
   @override
   String get sidebarStyleClassic => 'Classic';
@@ -19663,7 +19665,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get sidebarStyleMosaic => 'Mosaic';
 
   @override
-  String get sidebarStyleClassicHint => 'Standartinis šoninis skydelis';
+  String get sidebarStyleClassicHint => 'Standartinė šoninė juosta';
 
   @override
   String get sidebarStyleReelHint => 'Ratas, besisukantis per tikslus';
