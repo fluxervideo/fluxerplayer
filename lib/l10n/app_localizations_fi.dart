@@ -162,7 +162,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get signedInOnThisDevice => 'Kirjautunut sisään tällä laitteella';
 
   @override
-  String get pinRequired => 'PIN koodi vaaditaan';
+  String get pinRequired => 'PIN-koodi vaaditaan';
 
   @override
   String get passwordRequired => 'Salasana vaaditaan';
@@ -704,7 +704,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get oledModeSubtle => 'Hienovarainen';
 
   @override
-  String get oledModeVivid => 'Vivid';
+  String get oledModeVivid => 'Elävä';
 
   @override
   String get glassQualitySubtitle =>
@@ -786,7 +786,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get keyboardSpace => 'välilyönti';
 
   @override
-  String get keyboardHoldForAccents => 'varata aksentteja varten';
+  String get keyboardHoldForAccents => 'Pidä painettuna isoja kirjaimia varten';
 
   @override
   String get keyboardClose => 'sulje';
@@ -1864,7 +1864,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get searchingSubtitles => 'Etsitään tekstityksiä…';
 
   @override
-  String get fetchingSubtitles => 'Tekstitysten lataaminen';
+  String get fetchingSubtitles => 'Ladataan tekstityksiä';
 
   @override
   String get downloadingSubtitle => 'Lataa tekstitys…';
@@ -9934,7 +9934,7 @@ class AppLocalizationsFi extends AppLocalizations {
       'Plugin asetusten integrointi on vielä kokeellista. Jotkin asetussivut eivät välttämättä näy oikein.';
 
   @override
-  String get continueAction => 'Jatkaa';
+  String get continueAction => 'Jatka';
 
   @override
   String adminPluginRemoveAfterRestart(String name) {
@@ -11888,7 +11888,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get syncPlayJoinGroupWarning =>
-      'SyncPlay ryhmään liittyminen voi korvata nykyisen toistojonosi. Jatkaa?';
+      'SyncPlay-ryhmään liittyminen voi korvata nykyisen toistojonosi. Jatketaanko?';
 
   @override
   String get syncPlayJoinReplacesQueueNote =>
@@ -12439,7 +12439,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get stillWatchingStop => 'Pysäytä';
 
   @override
-  String get stillWatchingContinue => 'Jatkaa';
+  String get stillWatchingContinue => 'Jatka';
 
   @override
   String skipSegment(String segment) {
@@ -12509,10 +12509,10 @@ class AppLocalizationsFi extends AppLocalizations {
   String get playerTooltipPrevious => 'Edellinen';
 
   @override
-  String get playerTooltipSeekBack => 'Etsi takaisin';
+  String get playerTooltipSeekBack => 'Hyppää taaksepäin';
 
   @override
-  String get playerTooltipSeekForward => 'Etsi eteenpäin';
+  String get playerTooltipSeekForward => 'Hyppää eteenpäin';
 
   @override
   String get playerTooltipMinimize => 'Pienennä soitin';
@@ -17262,7 +17262,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get autoDownloadTranscodedRunningNote =>
-      'Transkoodattujen latausten lataamista ei voi jatkaa keskeytyksen jälkeen, vaan ne alkavat alusta. Alkuperäisellä laadulla olevien latausten lataamista voi jatkaa.';
+      'Transkoodattujen latauksia ei voi jatkaa keskeytyksen jälkeen, vaan ne alkavat alusta. Alkuperäisellä laadulla olevien lataamista voi jatkaa.';
 
   @override
   String get autoDownloadForegroundOnly =>

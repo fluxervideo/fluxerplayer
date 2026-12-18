@@ -17083,7 +17083,7 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get setupCurrent => 'Dabar';
+  String get setupCurrent => 'Dabartinis';
 
   @override
   String get setupMoonbaseTitle => 'Pridėti Moonbase prie jūsų serverį';
@@ -17148,10 +17148,10 @@ class AppLocalizationsLt extends AppLocalizations {
       'Up and down to preview · OK to choose · Back twice to skip';
 
   @override
-  String get setupNavbarTopHint => 'Tabs across the top of the screen.';
+  String get setupNavbarTopHint => 'Skirtukai ekrano viršuje.';
 
   @override
-  String get setupNavbarLeftHint => 'A slim rail of icons down the left side.';
+  String get setupNavbarLeftHint => 'Siaura piktogramų juosta kairėje pusėje.';
 
   @override
   String get setupNavbarBottomHint =>
@@ -17638,7 +17638,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get bottomNavbarTabsLimit =>
-      'You can pin up to 3 tabs. Remove one to pin another.';
+      'Galite prisegti iki 3 skirtukų. Pašalinkite vieną, kad prisegtumėte kitą.';
 
   @override
   String get bottomNavbarTabTurnedOff => 'Išjungta skiltyje „Mygtukai“';

@@ -5067,11 +5067,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get showLiveTvButton => 'Show Live TV Button';
 
   @override
-  String get showDownloadsButton => 'Show Downloads Button';
+  String get showDownloadsButton => 'Mostrar Botón de Descargas';
 
   @override
-  String get showLibrariesInButton =>
-      'Mostrar bibliotecas en la barra de herramientas';
+  String get showLibrariesInButton => 'Mostrar Botón Bibliotecas';
 
   @override
   String get showLibrariesIndividually => 'Show Libraries Individually';
@@ -13463,7 +13462,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Abra el editor de temas Moonfin en su navegador';
 
   @override
-  String get homeScreen => 'Pantalla de inicio';
+  String get homeScreen => 'Pantalla de Inicio';
 
   @override
   String get bottomBar => 'Barra inferior';
@@ -18961,7 +18960,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsPreviewRowsOffInKidsMode =>
-      'El modo infantil mantiene estas filas fuera de la pantalla de inicio, por lo que esta configuración no lo modifica.';
+      'El Modo Niños mantiene estas filas fuera de la pantalla de inicio, por lo que esta configuración no lo modifica.';
 
   @override
   String settingsPreviewNeedsRowInRows(String disabled) {
@@ -34622,7 +34621,7 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
 
   @override
   String get showSeerrAvailabilityBadgesDescription =>
-      'Muestra el estado de Seerr en pósteres y temporadas en toda la app';
+      'Muestra el estado de Seerr en pósteres y temporadas en toda la aplicación';
 
   @override
   String get seerrBadgeStyle => 'Estilo de insignia';
