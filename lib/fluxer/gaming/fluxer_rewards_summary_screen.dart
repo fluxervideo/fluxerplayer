@@ -1,5 +1,7 @@
-// FluxerPlayer: «Resumen» y «Progreso por títulos» del modo Gaming. Con los
-// mismos datos que logros y avatares: no piden nada más al Hub.
+// FluxerPlayer: «Resumen» del modo Gaming. Con los mismos datos que logros y
+// avatares: no pide nada más al Hub. Cada cosa lleva a su pantalla.
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -7,11 +9,14 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import '../platforms/fluxer_platform_dialogs.dart';
 import 'fluxer_achievement_image.dart';
+import 'fluxer_avatars_screen.dart';
 import 'fluxer_gaming_page.dart';
 import 'fluxer_rewards.dart';
 import 'fluxer_rewards_loader.dart';
 import 'fluxer_rewards_screen.dart';
+import 'quiz/fluxer_quiz_widgets.dart';
 
 TextStyle _text(double size, {bool bold = false, double alpha = 1}) => TextStyle(
   color: AppColorScheme.onBackground.withValues(alpha: alpha),
@@ -54,36 +59,50 @@ class _FluxerRewardsSummaryScreenState extends State<FluxerRewardsSummaryScreen>
     ]..sort((a, b) => b.state.progress!.compareTo(a.state.progress!));
 
     final counts = [
-      _Count(s.achievements, data.achievements, autofocus: true),
-      _Count(s.avatars, avatars),
+      _Count(s.achievements, data.achievements, autofocus: true, onPressed: () => _push(const FluxerRewardsScreen())),
+      _Count(s.avatars, avatars, onPressed: () => _push(const FluxerAvatarsScreen())),
     ];
+    final titles = [...data.achievements.where((a) => a.owned && a.title != null)];
     return ListView(
       padding: EdgeInsets.fromLTRB(size.side, 16, size.side, 48),
       children: [
-        if (data.syncing) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(s.rewardsSyncing, style: _text(14, alpha: 0.75))),
-        if (size.wide)
-          Row(spacing: 12, children: [for (final c in counts) Expanded(child: c)])
-        else
-          Column(spacing: 12, children: counts),
+        if (data.syncing)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(s.rewardsSyncing, style: _text(14, alpha: 0.75)),
+          ),
+        if (size.wide) Row(spacing: 12, children: [for (final c in counts) Expanded(child: c)]) else Column(spacing: 12, children: counts),
         _title(s.wearingNow),
         _Panel(
+          focusable: false,
           child: avatar == null && worn.title == null && worn.badge == null
               ? Text(s.wearingNothing, style: _text(14, alpha: 0.75))
               : Wrap(
-                  spacing: 18,
-                  runSpacing: 12,
+                  spacing: 12,
+                  runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (avatar != null) _picture(avatar.imageUrl, 56, Icons.face_rounded),
-                    if (worn.title != null) Text(worn.title!, style: _text(18, bold: true).copyWith(color: const Color(0xFFFFC83C))),
+                    if (avatar != null)
+                      _Worn(
+                        onPressed: () => _push(FluxerAvatarsScreen(selected: avatar.id)),
+                        child: _picture(avatar.imageUrl, 56, Icons.face_rounded),
+                      ),
+                    if (worn.title != null)
+                      _Worn(
+                        onPressed: titles.isEmpty ? null : () => unawaited(_chooseTitle(titles, worn.titleId)),
+                        child: Text(worn.title!, style: _text(18, bold: true).copyWith(color: const Color(0xFFFFC83C))),
+                      ),
                     if (worn.badge case final b?)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 8,
-                        children: [
-                          _picture(b.imageUrl, 56, Icons.emoji_events_rounded, color: fluxerRarityColor(b.rarity)),
-                          Flexible(child: Text(b.name, style: _text(14))),
-                        ],
+                      _Worn(
+                        onPressed: () => _push(const FluxerRewardsScreen()),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 8,
+                          children: [
+                            FluxerMedal(rarity: b.rarity, imageUrl: b.imageUrl, frameUrl: b.frameUrl ?? data.frames[b.rarity], size: 56),
+                            Flexible(child: Text(b.name, style: _text(14))),
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -98,7 +117,9 @@ class _FluxerRewardsSummaryScreenState extends State<FluxerRewardsSummaryScreen>
                   spacing: 14,
                   children: [
                     _picture(n.image, 48, Icons.emoji_events_rounded),
-                    Expanded(child: _Progress(name: n.name, detail: n.how, part: n.state.progress!, count: '${n.state.current ?? 0}/${n.state.target}')),
+                    Expanded(
+                      child: _Progress(name: n.name, detail: n.how, part: n.state.progress!, count: '${n.state.current ?? 0}/${n.state.target}'),
+                    ),
                   ],
                 ),
               ),
@@ -107,84 +128,44 @@ class _FluxerRewardsSummaryScreenState extends State<FluxerRewardsSummaryScreen>
       ],
     );
   }
-}
 
-/// Cada pack de avatares (una serie, una saga…): cuánto lleva y qué le falta.
-class FluxerRewardsProgressScreen extends StatefulWidget {
-  const FluxerRewardsProgressScreen({super.key});
+  /// Encima de esta, para volver aquí.
+  void _push(Widget page) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)));
 
-  static const route = '${FluxerRewardsScreen.route}/progress';
-
-  @override
-  State<FluxerRewardsProgressScreen> createState() => _FluxerRewardsProgressScreenState();
-}
-
-class _FluxerRewardsProgressScreenState extends State<FluxerRewardsProgressScreen> with FluxerRewardsLoader {
-  @override
-  Widget build(BuildContext context) {
+  /// Lo mismo que el título de «Mi cuenta».
+  Future<void> _chooseTitle(List<FluxerAchievement> titles, int? current) async {
     final s = FluxerStrings.of(context);
-    final data = rewards;
-    return FluxerGamingPage(
-      title: s.rewardsByTitle,
-      ready: data != null || rewardsFailed,
-      builder: (context, size) => data == null ? rewardsWaiting(s) : _content(data, s, size),
+    final picked = await showFluxerOptions<int>(
+      context,
+      title: s.titlePick,
+      selected: current ?? 0,
+      options: [(0, s.titleNone, null), for (final a in titles) (a.id, a.title!, null)],
     );
+    if (picked == null || picked == (current ?? 0) || !mounted) return;
+    await equipReward({'achievement_id': picked == 0 ? null : picked});
   }
+}
 
-  Widget _content(FluxerRewardsData data, FluxerStrings s, FluxerPageSize size) {
-    // Los empezados primero, de más a menos; los completos, al final.
-    final packs = [
-      for (final p in data.packs)
-        if (p.avatars.isNotEmpty) (pack: p, next: _next(p.avatars)),
-    ];
-    double rank(({FluxerRewardAvatar? next, FluxerRewardPack pack}) p) =>
-        p.pack.completed ? -1 : p.pack.part + (p.next?.progress ?? 0) / p.pack.avatars.length;
-    packs.sort((a, b) => rank(b).compareTo(rank(a)));
-    if (packs.isEmpty) return Center(child: Text(s.rewardsByTitleNone, style: _text(15, alpha: 0.75)));
-    return ListView.builder(
-      padding: EdgeInsets.fromLTRB(size.side, 16, size.side, 48),
-      itemCount: packs.length,
-      itemBuilder: (context, i) {
-        final (:pack, :next) = packs[i];
-        final picture = pack.avatars.where((a) => a.owned).firstOrNull ?? pack.avatars.where((a) => !a.secret).firstOrNull;
-        final progress = next?.target == null ? '' : ' (${next!.current ?? 0}/${next.target})';
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _Panel(
-            autofocus: i == 0,
-            child: Row(
-              spacing: 14,
-              children: [
-                if (picture == null)
-                  _picture(null, 52, Icons.question_mark_rounded)
-                else
-                  fluxerFaded(picture, _picture(picture.imageUrl, 52, Icons.face_rounded)),
-                Expanded(
-                  child: _Progress(
-                    name: pack.name,
-                    detail: pack.completed
-                        ? s.completed
-                        : next?.how == null
-                        ? null
-                        : '${next!.how}$progress',
-                    part: pack.part,
-                    count: pack.count,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
+/// Lo que lleva puesto, cada cosa por separado.
+class _Worn extends StatelessWidget {
+  const _Worn({required this.onPressed, required this.child});
 
-  /// El que tiene más cerca.
-  static FluxerRewardAvatar? _next(List<FluxerRewardAvatar> avatars) {
-    final missing = [...avatars.where((a) => !a.owned && !a.secret && a.how != null)]
-      ..sort((a, b) => (b.progress ?? 0).compareTo(a.progress ?? 0));
-    return missing.firstOrNull;
-  }
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => QuizPressable(
+    onPressed: onPressed,
+    builder: (focused, hovered) => Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: hovered ? AppColorScheme.onBackground.withValues(alpha: 0.08) : null,
+        borderRadius: AppRadius.circular(12),
+        border: Border.all(color: focused ? AppColorScheme.onBackground : Colors.transparent, width: 1.5),
+      ),
+      child: child,
+    ),
+  );
 }
 
 Widget _title(String text) => Padding(
@@ -200,47 +181,58 @@ Widget _picture(String? url, double size, IconData icon, {Color? color}) {
         ? fallback
         : color != null
         ? FluxerAchievementImage(url, fallback: fallback)
-        : ClipOval(child: OfflineAwareImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => fallback)),
+        : ClipOval(
+            child: OfflineAwareImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => fallback),
+          ),
   );
 }
 
-/// Se puede enfocar para bajar por la página con el mando.
+/// Se puede enfocar para bajar por la página con el mando; con [onPressed],
+/// además, se pulsa.
 class _Panel extends StatelessWidget {
-  const _Panel({required this.child, this.autofocus = false});
+  const _Panel({required this.child, this.autofocus = false, this.focusable = true, this.onPressed});
 
   final Widget child;
   final bool autofocus;
 
-  @override
-  Widget build(BuildContext context) => Focus(
-    autofocus: autofocus && PlatformDetection.isTV,
-    onFocusChange: (f) {
-      if (f) Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200));
-    },
-    child: Builder(
-      builder: (context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColorScheme.accent.withValues(alpha: 0.1),
-          borderRadius: AppRadius.circular(14),
-          border: Border.all(
-            color: Focus.of(context).hasFocus ? AppColorScheme.onBackground : AppColorScheme.onBackground.withValues(alpha: 0.12),
-            width: 1.5,
-          ),
-        ),
-        child: child,
-      ),
+  /// Sin foco propio: lo llevan las cosas de dentro.
+  final bool focusable;
+  final VoidCallback? onPressed;
+
+  Widget _box(bool focused, bool hovered) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColorScheme.accent.withValues(alpha: hovered ? 0.18 : 0.1),
+      borderRadius: AppRadius.circular(14),
+      border: Border.all(color: focused ? AppColorScheme.onBackground : AppColorScheme.onBackground.withValues(alpha: 0.12), width: 1.5),
     ),
+    child: child,
   );
+
+  @override
+  Widget build(BuildContext context) {
+    if (!focusable) return _box(false, false);
+    if (onPressed case final onPressed?) {
+      return QuizPressable(autofocus: autofocus && PlatformDetection.isTV, onPressed: onPressed, builder: _box);
+    }
+    return Focus(
+      autofocus: autofocus && PlatformDetection.isTV,
+      onFocusChange: (f) {
+        if (f) Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200));
+      },
+      child: Builder(builder: (context) => _box(Focus.of(context).hasFocus, false)),
+    );
+  }
 }
 
 class _Count extends StatelessWidget {
-  const _Count(this.label, this.all, {this.autofocus = false});
+  const _Count(this.label, this.all, {this.autofocus = false, required this.onPressed});
 
   final String label;
   final List<FluxerRewardState> all;
   final bool autofocus;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -248,12 +240,8 @@ class _Count extends StatelessWidget {
     final part = all.isEmpty ? 0.0 : owned / all.length;
     return _Panel(
       autofocus: autofocus,
-      child: _Progress(
-        name: label,
-        detail: FluxerStrings.of(context).rewardsCount(owned, all.length),
-        part: part,
-        count: '${(part * 100).floor()} %',
-      ),
+      onPressed: onPressed,
+      child: _Progress(name: label, detail: FluxerStrings.of(context).rewardsCount(owned, all.length), part: part, count: '${(part * 100).floor()} %'),
     );
   }
 }

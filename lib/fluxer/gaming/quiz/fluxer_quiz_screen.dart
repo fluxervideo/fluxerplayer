@@ -582,7 +582,28 @@ class _FluxerQuizRankingScreenState extends State<FluxerQuizRankingScreen> {
             ),
         ],
       ),
-      child: QuizLoader(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: _list()),
+          const SizedBox(height: 12),
+          // Los detalles, para quien los quiera.
+          Center(
+            child: _Action(
+              Icons.bar_chart_rounded,
+              s.quizStats,
+              () => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FluxerQuizStatsScreen()))),
+              end: Icons.chevron_right_rounded,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _list() {
+    final s = FluxerStrings.of(context);
+    return QuizLoader(
         future: _ranking,
         onRetry: () => _show(_period),
         builder: (ranking) {
@@ -619,8 +640,7 @@ class _FluxerQuizRankingScreenState extends State<FluxerQuizRankingScreen> {
             ],
           );
         },
-      ),
-    );
+      );
   }
 }
 
@@ -670,8 +690,6 @@ class _RankRow extends StatelessWidget {
 
 class FluxerQuizStatsScreen extends StatefulWidget {
   const FluxerQuizStatsScreen({super.key});
-
-  static const route = '${FluxerQuizScreen.route}/stats';
 
   @override
   State<FluxerQuizStatsScreen> createState() => _FluxerQuizStatsScreenState();

@@ -390,7 +390,7 @@ void main() {
   }
 
   for (final (layout, size) in [(InterfaceLayout.tv, const Size(960, 540)), (InterfaceLayout.phone, const Size(390, 844))]) {
-    testWidgets('resumen y progreso (${layout.name})', (tester) async {
+    testWidgets('resumen (${layout.name})', (tester) async {
       PlatformDetection.setInterfaceLayout(layout);
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -399,15 +399,11 @@ void main() {
       addTearDown(() => FluxerRewards.fetch = fetch);
       FluxerRewards.fetch = () async => _rewards;
       await tester.runAsync(_loadFonts);
-      for (final (name, screen) in [('summary', const FluxerRewardsSummaryScreen()), ('progress', const FluxerRewardsProgressScreen())]) {
-        await tester.pumpWidget(_host(KeyedSubtree(key: ValueKey(name), child: screen)));
-        await tester.pump(const Duration(seconds: 1));
-        await tester.pump(const Duration(seconds: 1));
-        await _shot(tester, '${name}_${layout.name}');
-        expect(find.text(name == 'summary' ? 'Maratón de medianoche' : 'Básicos'), findsOneWidget);
-        // Con avatares ocultos no se dice cuántos hay.
-        if (name == 'progress') expect(find.text('1/??'), findsOneWidget);
-      }
+      await tester.pumpWidget(_host(const FluxerRewardsSummaryScreen()));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await _shot(tester, 'summary_${layout.name}');
+      expect(find.text('Maratón de medianoche'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));

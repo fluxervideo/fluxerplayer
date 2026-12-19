@@ -32,9 +32,6 @@ class FluxerStrings {
   String get screensaverUse => _t('Usar como salvapantallas', 'Use as screensaver');
   String get screensaverInUse => _t('Es tu salvapantallas.', 'This is your screensaver.');
   String get screensaverNotOnWeb => _t('Los salvapantallas de vídeo no están en la versión web.', 'Video screensavers are not available on the web version.');
-  String get rewardsByTitle => _t('Progreso por títulos', 'Progress by title');
-  String get rewardsByTitleNone => _t('Aún no hay nada por aquí.', 'Nothing here yet.');
-  String get menuStats => _t('Estadísticas', 'Stats');
   String get mySubscription => _t('Mi suscripción', 'My subscription');
   String get switchProfile => _t('Cambiar de perfil', 'Switch profile');
   String get wearingNow => _t('Llevas puesto', 'Wearing now');

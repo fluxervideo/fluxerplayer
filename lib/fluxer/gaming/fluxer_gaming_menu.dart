@@ -481,11 +481,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       onUp: _summary.requestFocus,
       submenu: true,
     ),
-    _row('progress', Icons.movie_outlined, s.rewardsByTitle, () => widget.onOpen(FluxerRewardsProgressScreen.route), submenu: true),
-    if (FluxerQuiz.offered) ...[
+    if (FluxerQuiz.offered)
       _row('ranking', Icons.leaderboard_outlined, s.quizRanking, () => widget.onOpen(FluxerQuizRankingScreen.route), submenu: true),
-      _row('stats', Symbols.finance_mode_rounded, s.menuStats, () => widget.onOpen(FluxerQuizStatsScreen.route), submenu: true),
-    ],
   ];
 
   List<Widget> _accountPage(FluxerStrings s) => [

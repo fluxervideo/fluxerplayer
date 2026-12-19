@@ -506,10 +506,8 @@ final appRouter = GoRouter(
     ),
     // FLUXER: las del menú del modo Gaming.
     GoRoute(path: FluxerQuizRankingScreen.route, builder: (context, state) => const FluxerQuizRankingScreen()),
-    GoRoute(path: FluxerQuizStatsScreen.route, builder: (context, state) => const FluxerQuizStatsScreen()),
     GoRoute(path: FluxerCollectionScreen.route, builder: (context, state) => const FluxerCollectionScreen()),
     GoRoute(path: FluxerRewardsSummaryScreen.route, builder: (context, state) => const FluxerRewardsSummaryScreen()),
-    GoRoute(path: FluxerRewardsProgressScreen.route, builder: (context, state) => const FluxerRewardsProgressScreen()),
     // FLUXER: «Temáticas» del menú.
     GoRoute(
       path: FluxerTopicsScreen.route,

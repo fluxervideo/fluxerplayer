@@ -72,7 +72,9 @@ class FluxerGamingPage extends StatelessWidget {
     final size = (s: s, side: wide ? 52 * s : 16.0, wide: wide, width: box.maxWidth, height: box.maxHeight);
     final l10n = AppLocalizations.of(context);
     final trailing = this.trailing?.call(size);
-    final back = onBack;
+    // Abierta encima de otra (desde el resumen, por ejemplo): se vuelve a ella.
+    final navigator = Navigator.of(context);
+    final back = onBack ?? (navigator.canPop() ? navigator.pop : null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
