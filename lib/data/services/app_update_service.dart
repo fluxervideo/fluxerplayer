@@ -42,8 +42,12 @@ class DesktopUpdateInfo {
   // FLUXER: tamaño y SHA-256 del archivo, para comprobar la descarga.
   final int? fluxerSize;
   final String? fluxerSha256;
+  // FLUXER: diferencias desde otras versiones, por los 16 primeros caracteres
+  // del SHA-256 del APK instalado (fluxer_apk_patch.dart).
+  final Map<String, FluxerPatchAsset> fluxerPatches;
 
   const DesktopUpdateInfo({
+    this.fluxerPatches = const {}, // FLUXER:
     this.fluxerSize, // FLUXER:
     this.fluxerSha256, // FLUXER:
     required this.version,
@@ -193,6 +197,7 @@ class AppUpdateService {
             : Uri.parse(release.releaseNotesUrl),
         fluxerSize: asset?.size, // FLUXER:
         fluxerSha256: asset?.sha256, // FLUXER:
+        fluxerPatches: _fluxerPatches(release.assets, asset), // FLUXER:
         releaseNotesUrl: release.releaseNotesUrl,
       ),
     );
@@ -316,6 +321,20 @@ class AppUpdateService {
     }
   }
 
+  // FLUXER: «FluxerPlayer_Android_arm64-v8a_<huella>.patch», solo si se baja
+  // el de este procesador (los hace fluxer/make_patch.py).
+  Map<String, FluxerPatchAsset> _fluxerPatches(List<_ReleaseAsset> assets, _ReleaseAsset? chosen) {
+    final suffix = fluxerApkSuffix();
+    if (AppDistribution.channel != DistributionChannel.apk || suffix == null || chosen == null) return const {};
+    if (!chosen.name.toLowerCase().endsWith(suffix)) return const {};
+    final pattern = RegExp('${RegExp.escape(suffix.replaceFirst('.update', ''))}_([0-9a-f]{16})\\.patch\$');
+    return {
+      for (final a in assets)
+        if (pattern.firstMatch(a.name.toLowerCase()) case final m?)
+          m.group(1)!: FluxerPatchAsset(Uri.parse(a.downloadUrl), a.size),
+    };
+  }
+
   _ReleaseAsset? _firstWhere(
     List<_ReleaseAsset> assets,
     String extension, {
@@ -433,6 +452,13 @@ class _LatestRelease {
     required this.assets,
     required this.releaseNotesUrl,
   });
+}
+
+// FLUXER: un fichero de diferencias de la versión.
+class FluxerPatchAsset {
+  final Uri uri;
+  final int? size;
+  const FluxerPatchAsset(this.uri, this.size);
 }
 
 class _ReleaseAsset {

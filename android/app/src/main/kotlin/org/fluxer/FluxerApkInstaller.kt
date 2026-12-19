@@ -279,6 +279,34 @@ object FluxerApkInstaller {
                         result.error("no_installer", e.message, null)
                     }
                 }
+                "baseSha256" -> {
+                    val context = activity.applicationContext
+                    Thread {
+                        val hash = try { FluxerApkPatch.baseSha256(context) } catch (_: Exception) { null }
+                        mainHandler.post { result.success(hash) }
+                    }.start()
+                }
+                "applyPatch" -> {
+                    // Los dos en cache/fluxer_update/: patch, las diferencias; out, el APK nuevo.
+                    val patch = call.argument<String>("patch")
+                    val out = call.argument<String>("out")
+                    if (patch.isNullOrBlank() || patch.contains('/') || out.isNullOrBlank() || out.contains('/')) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    val dir = File(activity.cacheDir, DIR)
+                    val context = activity.applicationContext
+                    Thread {
+                        val ok = try {
+                            FluxerApkPatch.apply(context, File(dir, patch), File(dir, out))
+                            true
+                        } catch (_: Exception) {
+                            File(dir, out).delete()
+                            false
+                        }
+                        mainHandler.post { result.success(ok) }
+                    }.start()
+                }
                 "canUpdateSilently" -> result.success(canUpdateSilently(activity))
                 "dropPrepared" -> {
                     dropPrepared(activity)

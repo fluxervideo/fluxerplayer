@@ -14,6 +14,7 @@ import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/app_distribution.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import 'fluxer_apk_patch.dart';
 import 'fluxer_background_update.dart';
 
 const _channel = MethodChannel('fluxer/apk_installer');
@@ -108,14 +109,26 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
     if (FluxerBackgroundUpdate.ready.value?.version != update.version || !await File(path).exists()) {
       if (await dir.exists()) await dir.delete(recursive: true);
       await dir.create(recursive: true);
-      await Dio().downloadUri(
-        update.downloadUri,
-        path,
-        cancelToken: cancel,
-        onReceiveProgress: (received, total) {
-          if (total > 0) progress.value = received / total;
-        },
-      );
+      // Primero solo lo que cambia; si no hay o no cuadra, entera.
+      final patched = await fluxerTryPatch(
+            update,
+            File(path),
+            cancel: cancel,
+            onProgress: (v) => progress.value = v,
+          ) &&
+          await FluxerBackgroundUpdate.isValid(File(path), update);
+      if (cancel.isCancelled) return;
+      if (!patched) {
+        progress.value = null;
+        await Dio().downloadUri(
+          update.downloadUri,
+          path,
+          cancelToken: cancel,
+          onReceiveProgress: (received, total) {
+            if (total > 0) progress.value = received / total;
+          },
+        );
+      }
       if (cancel.isCancelled) return;
     }
 

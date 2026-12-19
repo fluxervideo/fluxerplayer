@@ -7,5 +7,6 @@
   "sourceCodeUrl": "https://github.com/fluxervideo/fluxerplayer",
   "updatesGithubRepo": "fluxervideo/fluxerplayer",
   "urlScheme": "fluxerplayer",
-  "androidAppId": "video.fluxer.player"
+  "androidAppId": "video.fluxer.player",
+  "languages": ["es", "ca", "en"]
 }

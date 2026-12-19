@@ -20,6 +20,7 @@ import '../../util/app_distribution.dart';
 import '../fluxer_build_info.dart';
 import 'fluxer_android_update.dart';
 import 'fluxer_apk_asset.dart';
+import 'fluxer_apk_patch.dart';
 import 'fluxer_auto_install.dart';
 import 'fluxer_beta_channel.dart';
 
@@ -116,16 +117,22 @@ class FluxerBackgroundUpdate {
         final part = File('${file.path}.part');
         progress.value = null;
         downloading.value = update.version;
-        await Dio(
-          BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 60)),
-        ).downloadUri(
-          update.downloadUri,
-          part.path,
-          onReceiveProgress: (received, total) {
-            if (total > 0) progress.value = received / total;
-          },
-        );
-        if (!await isValid(part, update)) {
+        // Primero solo lo que cambia; si no hay o no cuadra, entera.
+        final patched = await fluxerTryPatch(update, part, onProgress: (v) => progress.value = v) &&
+            await isValid(part, update);
+        if (!patched) {
+          progress.value = null;
+          await Dio(
+            BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 60)),
+          ).downloadUri(
+            update.downloadUri,
+            part.path,
+            onReceiveProgress: (received, total) {
+              if (total > 0) progress.value = received / total;
+            },
+          );
+        }
+        if (!patched && !await isValid(part, update)) {
           await part.delete();
           return FluxerUpdateDownload.manual;
         }
@@ -310,7 +317,6 @@ class FluxerBackgroundUpdate {
   }
 
   /// El tamaño y el SHA-256 que da GitHub, si los da.
-  @visibleForTesting
   static Future<bool> isValid(File file, DesktopUpdateInfo update) async {
     final length = await file.length();
     if (length == 0 || (update.fluxerSize != null && length != update.fluxerSize)) return false;

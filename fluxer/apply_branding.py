@@ -175,6 +175,30 @@ WORD = re.compile(r"\bMoonfin\b")
 arbs = sorted((ROOT / "lib" / "l10n").glob("*.arb"))
 if not arbs:
     errors.append("lib/l10n: no hay ficheros .arb")
+
+# --- Idiomas (branding.json "languages") ------------------------------------
+# Solo se compilan esos idiomas (con sus variantes, p. ej. es_MX): las
+# traducciones de Moonfin pesan ~15 MB en la app. Los selectores de idioma de
+# audio y subtítulos salen de los idiomas de la app, así que se les deja la
+# lista completa de Moonfin para que sigan ofreciendo todos.
+KEEP_LANGS = set(CFG["languages"])
+def arb_lang(arb: Path) -> str:
+    return arb.stem.removeprefix("app_").split("_")[0]
+all_langs = list(dict.fromkeys(arb_lang(a) for a in arbs))
+missing = KEEP_LANGS - set(all_langs)
+if missing:
+    errors.append(f"branding.json languages: no hay .arb para {sorted(missing)}")
+sub("lib/util/language_codes.dart", [(
+    r"for \(final locale in AppLocalizations\.supportedLocales\)\s*\n(\s*)kIso6391To6392\[locale\.languageCode\] \?\? locale\.languageCode,",
+    "for (final code in const " + json.dumps(all_langs).replace('"', "'") + ")\n\\1kIso6391To6392[code] ?? code,",
+)])
+for arb in arbs:
+    if arb_lang(arb) not in KEEP_LANGS:
+        arb.unlink()
+for gen in (ROOT / "lib" / "l10n").glob("app_localizations_*.dart"):
+    if gen.stem.removeprefix("app_localizations_").split("_")[0] not in KEEP_LANGS:
+        gen.unlink()
+arbs = [a for a in arbs if a.exists()]
 changed_en = 0
 for arb in arbs:
     # Reemplazo en el texto, línea a línea (no se reescribe el JSON entero:

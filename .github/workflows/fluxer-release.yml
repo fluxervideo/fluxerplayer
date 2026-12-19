@@ -213,6 +213,15 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # Android: diferencias desde las versiones anteriores, para que la app
+      # baje solo lo que cambia (fluxer/release_files.py).
+      - name: Android patches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(python3 -c "import json;print(json.load(open('fluxer/version.json'))['version'])")"
+          python3 fluxer/release_files.py patches "$v" dist
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -235,7 +244,7 @@ jobs:
 
           **Descargas**
           {windows}- Android (móvil, tablet, Android TV, Google TV y Fire TV): `FluxerPlayer_Android.apk`.
-          - Los archivos `.update` los usa la app para actualizarse sola: no hace falta descargarlos.
+          - Los archivos `.update` y `.patch` los usa la app para actualizarse sola: no hace falta descargarlos.
           - Teles Samsung, LG y Fire TV con Vega OS: en [FluxerPlayer TV](https://github.com/fluxervideo/fluxerplayer-tv/releases).""".replace("\n          ", "\n"))
           PY
           title="$(grep -m1 -E "^## ${v//./\\.}\b" CHANGELOG-FLUXER.md | sed 's/^## *//')"
@@ -248,3 +257,12 @@ jobs:
           esac
           gh release create "$FLUXER_RELEASE_TAG" dist/* --verify-tag $kind \
             --title "FluxerPlayer $title" --notes-file release-notes.md
+
+      # En una versión normal: fuera los ficheros de las de hace 2 o más
+      # versiones normales (la versión y sus notas se quedan).
+      - name: Remove old files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(python3 -c "import json;print(json.load(open('fluxer/version.json'))['version'])")"
+          python3 fluxer/release_files.py prune "$v"
