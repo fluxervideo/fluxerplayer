@@ -2,10 +2,8 @@
 
 ## 2.1.0-beta.1 — Actualizaciones más ligeras
 
-- En Android, a partir de ahora las actualizaciones bajan solo lo que cambia: mucho menos que antes.
-- Nueva pantalla para ver cómo va la descarga de una actualización.
-- La app ocupa menos: ahora viene en español, catalán e inglés.
-- Arreglos y mejoras.
+- Actualizaciones más pequeñas en Android.
+- La app ocupa menos.
 
 ## 2.0.0 — Temas Fluxer
 

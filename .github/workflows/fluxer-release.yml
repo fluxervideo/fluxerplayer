@@ -231,21 +231,16 @@ jobs:
           import re, sys
           v = sys.argv[1]
           import glob
-          windows = (f"- Windows: `FluxerPlayer_Windows_v{v}.exe`. Si Windows avisa, «Más información» → «Ejecutar de todas formas».\n"
-                     if glob.glob("dist/*.exe") else "")
+          windows = f"- Windows: `FluxerPlayer_Windows_v{v}.exe`\n" if glob.glob("dist/*.exe") else ""
           text = open("CHANGELOG-FLUXER.md", encoding="utf-8").read()
           m = re.search(rf"^## {re.escape(v)}\b(.*?)$\n(.*?)(?=^## |\Z)", text, re.M | re.S)
           if not m:
               sys.exit(f"CHANGELOG-FLUXER.md no tiene la sección ## {v}")
           print(m.group(2).strip())
           print(f"""
-          ---
-          **Ahora tenemos reproductor propio.** Con FluxerPlayer podrás ver más contenido y más rápido.
-
           **Descargas**
-          {windows}- Android (móvil, tablet, Android TV, Google TV y Fire TV): `FluxerPlayer_Android.apk`.
-          - Los archivos `.update` y `.patch` los usa la app para actualizarse sola: no hace falta descargarlos.
-          - Teles Samsung, LG y Fire TV con Vega OS: en [FluxerPlayer TV](https://github.com/fluxervideo/fluxerplayer-tv/releases).""".replace("\n          ", "\n"))
+          {windows}- Android: `FluxerPlayer_Android.apk`
+          - Samsung y LG: [FluxerPlayer TV](https://github.com/fluxervideo/fluxerplayer-tv/releases)""".replace("\n          ", "\n"))
           PY
           title="$(grep -m1 -E "^## ${v//./\\.}\b" CHANGELOG-FLUXER.md | sed 's/^## *//')"
           ls -la dist
