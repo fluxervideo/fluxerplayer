@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.1 — Actualizaciones más ligeras
+
+- En Android, a partir de ahora las actualizaciones bajan solo lo que cambia: mucho menos que antes.
+- Nueva pantalla para ver cómo va la descarga de una actualización.
+- La app ocupa menos: ahora viene en español, catalán e inglés.
+- Arreglos y mejoras.
+
 ## 2.0.0 — Temas Fluxer
 
 - Temas Fluxer: un tema lo deja todo puesto de una vez, desde los colores y el menú hasta los destacados y el salvapantallas. Los primeros: Tema Fluxer y Navidad, con adornos, luces y nieve.
