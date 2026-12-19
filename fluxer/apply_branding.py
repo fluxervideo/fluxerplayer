@@ -223,6 +223,19 @@ for arb in arbs:
 if changed_en == 0:
     errors.append("lib/l10n/app_en.arb: no se cambió ningún texto")
 
+# --- Fuente china/japonesa de mpv (13,6 MB) ---------------------------------
+# Solo la usa mpv en Android para dibujar subtítulos (libass no ve las fuentes
+# del sistema). El reproductor normal de Android (Media3) usa las del aparato y
+# en Windows no se usa. mpv pasa a Noto Sans (0,5 MB, ya incluida): latín,
+# griego y cirílico; los subtítulos en chino/japonés con mpv saldrían en cuadros.
+CJK_FONT = ROOT / "assets" / "fonts" / "NotoSansCJK-Regular.otf"
+if CJK_FONT.exists():
+    CJK_FONT.unlink()
+sub("lib/playback/media_kit_player_backend.dart", [
+    (r"_libassFontAsset = 'assets/fonts/NotoSansCJK-Regular\.otf';", "_libassFontAsset = 'assets/fonts/NotoSans-Regular.ttf';"),
+    (r"_libassFontFamily = 'Noto Sans CJK SC';", "_libassFontFamily = 'Noto Sans';"),
+])
+
 # --- Textos propios (fluxer/branding/strings.json) --------------------------
 # Sustituyen el texto de una clave en todos los idiomas: 'es' en es_*, 'en' en
 # el resto. Si el idioma no tiene la clave (sale en inglés), se añade.
