@@ -23,6 +23,7 @@ import 'fluxer_android_update.dart';
 import 'fluxer_auto_install.dart';
 import 'fluxer_background_update.dart';
 import 'fluxer_beta_channel.dart';
+import 'fluxer_min_version.dart';
 
 /// La versión nueva que se ofrece en la barra lateral, el menú y «Acerca de»:
 /// ya descargada, o por descargar si no se ha podido en segundo plano.
@@ -43,6 +44,7 @@ Future<void> fluxerCheckForUpdate() async {
   if (last != null && DateTime.now().difference(last) < const Duration(seconds: 10)) return;
   try {
     if (!GetIt.instance.isRegistered<AppUpdateService>()) return;
+    unawaited(FluxerMinVersion.refresh());
     final update = await _checkNow();
     if (update != null) await fluxerOfferUpdate(update);
   } catch (_) {}
@@ -109,6 +111,7 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
   void initState() {
     super.initState();
     if (fluxerAndroidInAppUpdate) FluxerAutoInstall.instance.start();
+    unawaited(FluxerMinVersion.load());
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_check()));
     _recheck = Timer.periodic(_tick, (_) {
       _ticks++;
@@ -163,18 +166,26 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
   @override
   Widget build(BuildContext context) {
     final update = _update;
-    return Stack(
-      children: [
-        ExcludeFocus(excluding: update != null, child: widget.child),
-        if (update != null)
-          Positioned.fill(
-            child: _UpdateScreen(
-              version: update.version.replaceFirst(RegExp('^[vV]'), ''),
-              onAccept: _accept,
-              onCancel: _cancel,
-            ),
-          ),
-      ],
+    return ValueListenableBuilder<String?>(
+      valueListenable: FluxerMinVersion.required,
+      builder: (context, minimum, _) {
+        final blocked = minimum != null && FluxerMinVersion.blocks;
+        return Stack(
+          children: [
+            ExcludeFocus(excluding: update != null || blocked, child: widget.child),
+            if (update != null && !blocked)
+              Positioned.fill(
+                child: _UpdateScreen(
+                  version: update.version.replaceFirst(RegExp('^[vV]'), ''),
+                  onAccept: _accept,
+                  onCancel: _cancel,
+                ),
+              ),
+            // Versión mínima: encima de todo y sin poder cerrarla.
+            if (blocked) Positioned.fill(child: FluxerMinVersionScreen(minimum: minimum)),
+          ],
+        );
+      },
     );
   }
 }

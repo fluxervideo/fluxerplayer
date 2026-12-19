@@ -19,6 +19,7 @@ import '../fluxer_config.dart';
 import '../remote/fluxer_direct.dart';
 import '../remote/fluxer_remote.dart';
 import '../update/fluxer_beta_channel.dart';
+import '../update/fluxer_min_version.dart';
 import 'fluxer_hub_client.dart';
 
 class FluxerInstall {
@@ -106,6 +107,7 @@ class FluxerInstall {
         await _save(_codeKey, newCode);
       }
       _lastSignedIn = signedIn;
+      unawaited(FluxerMinVersion.set(data['min_version']?.toString()));
       final direct = data['direct'];
       if (!signedIn && direct is Map) startAnonymous(Map<String, dynamic>.from(direct));
     } catch (_) {

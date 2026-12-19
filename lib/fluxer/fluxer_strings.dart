@@ -1004,6 +1004,16 @@ class FluxerStrings {
   String get updateOnDevice => _t('Ya en tu aparato', 'Already on your device');
   String get updateDownloaded => _t('Descargado', 'Downloaded');
   String get updateToDownload => _t('Por descargar', 'Left to download');
+  // Versión mínima (update/fluxer_min_version.dart).
+  String get minVersionTitle => _t('Hay que actualizar FluxerPlayer', 'FluxerPlayer needs updating');
+  String minVersionBody(String minimum, String current, String? latest) => _t(
+        'Para seguir usando la app necesitas como mínimo la versión $minimum. Tienes la $current.'
+            '${latest == null ? '' : '\nSe instalará la última, la $latest.'}',
+        'To keep using the app you need at least version $minimum. You have $current.'
+            '${latest == null ? '' : '\nThe latest one, $latest, will be installed.'}',
+      );
+  String get minVersionSearching => _t('Buscando la versión nueva…', 'Looking for the new version…');
+  String get minVersionFailed => _t('No se ha podido actualizar sola.', 'It could not update by itself.');
   String get updateApplying => _t('Preparando la instalación…', 'Getting the installation ready…');
   String get updateInstallingNow => _t(
         'Instalando… La app se cerrará y se volverá a abrir sola.',
