@@ -49,9 +49,25 @@ class FluxerEvents {
     _schedule(const Duration(seconds: 10));
   }
 
+  // Claves y tokens (api_key=…, X-Emby-Token: …, Bearer …): se queda el
+  // nombre y se quita el valor. Lo demás (direcciones, rutas) se manda tal cual,
+  // que es lo que sirve para saber qué ha fallado.
+  static final _credential = RegExp(
+    r"""\b(api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|"""
+    r"""authorization|token|password|passwd|pass|pwd|client[_-]?secret|"""
+    r"""secret|signature|sig)"""
+    r"""(\s*[:=]\s*"?)"""
+    r"""((?:(?:Bearer|Basic|MediaBrowser)\s+)?[^\s&"',;<>{}\[\]]+)""",
+    caseSensitive: false,
+  );
+
+  @visibleForTesting
+  static String hide(String text) =>
+      text.replaceAllMapped(_credential, (m) => '${m.group(1)}${m.group(2)}***');
+
   static String? _cut(Object? value, int max) {
     if (value == null) return null;
-    final text = value.toString().trim();
+    final text = hide(value.toString()).trim();
     if (text.isEmpty) return null;
     return text.length <= max ? text : text.substring(0, max);
   }

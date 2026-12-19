@@ -120,8 +120,16 @@ class MultiServerRepository {
   AppLocalizations get _l10n => currentAppLocalizations();
 
   ImageApi getImageApiForServer(String serverId) {
-    final client = _clientFactory.getClientIfExists(serverId);
-    return client?.imageApi ?? _clientFactory.getActiveClient().imageApi;
+    // FLUXER: si ese servidor no está cargado, el de su sesión de la última
+    // carga y si no el activo de verdad (getActiveClient da el último creado,
+    // que puede ser otro servidor y pedir la carátula a quien no la tiene).
+    final client =
+        _clientFactory.getClientIfExists(serverId) ??
+        _cachedSessions
+            ?.where((s) => s.server.id == serverId)
+            .firstOrNull
+            ?.client;
+    return (client ?? _clientFactory.clientForServerOrActive(null)).imageApi;
   }
 
   Future<List<ServerUserSession>> getLoggedInServers() async {
