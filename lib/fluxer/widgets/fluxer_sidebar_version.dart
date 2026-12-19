@@ -15,6 +15,7 @@ import '../remote/fluxer_assist_dialogs.dart';
 import '../remote/fluxer_remote.dart';
 import '../update/fluxer_android_update.dart';
 import '../update/fluxer_background_update.dart';
+import '../update/fluxer_install_dialog.dart';
 import '../update/fluxer_update_gate.dart';
 import 'fluxer_version_label.dart';
 
@@ -157,6 +158,14 @@ class _UpdateButtonState extends State<_UpdateButton> {
   // Android: instala lo descargado directamente, sin ventanas.
   Future<void> _open() async {
     if (!fluxerAndroidInAppUpdate) return fluxerStartUpdate(context, widget.update);
+    // Aún descargándose: la ventana con cómo va (y al acabar, instala).
+    if (FluxerBackgroundUpdate.ready.value?.version != widget.update.version &&
+        FluxerBackgroundUpdate.supports(widget.update)) {
+      if (await fluxerConfirmUpdateSpace(context, widget.update) && mounted) {
+        if (await fluxerInstallWithDialog(context, widget.update)) return;
+      }
+      if (!mounted) return;
+    }
     if (await fluxerConfirmUpdateSpace(context, widget.update)) await FluxerBackgroundUpdate.installNow(widget.update);
   }
 

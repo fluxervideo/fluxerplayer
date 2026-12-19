@@ -16,6 +16,7 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_apk_patch.dart';
 import 'fluxer_background_update.dart';
+import 'fluxer_update_progress.dart';
 
 const _channel = MethodChannel('fluxer/apk_installer');
 
@@ -57,6 +58,8 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
   if (!await fluxerConfirmUpdateSpace(context, update) || !context.mounted) return;
   final s = FluxerStrings.of(context);
   final progress = ValueNotifier<double?>(null);
+  final patchSizes = ValueNotifier<(int, int)?>(null);
+  final applying = ValueNotifier<bool>(false);
   final error = ValueNotifier<String?>(null);
   final installing = ValueNotifier<bool>(false);
   final cancel = CancelToken();
@@ -66,11 +69,11 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
     context: context,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
-      title: Text(s.updateDownloading(update.version)),
+      title: Text(s.updateDownloadingRelease(update.version.replaceFirst(RegExp('^[vV]'), ''))),
       content: SizedBox(
         width: 420,
         child: AnimatedBuilder(
-          animation: Listenable.merge([progress, error, installing]),
+          animation: Listenable.merge([progress, error, installing, patchSizes, applying]),
           builder: (_, _) {
             final message = error.value;
             if (message != null) return Text(message, style: const TextStyle(color: Colors.redAccent));
@@ -78,9 +81,17 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                LinearProgressIndicator(value: value, minHeight: 8),
-                const SizedBox(height: 12),
-                Text(installing.value ? s.updateInstalling : value == null ? s.updatePreparing : '${(value * 100).toStringAsFixed(0)} %'),
+                if (installing.value) ...[
+                  const LinearProgressIndicator(minHeight: 8),
+                  const SizedBox(height: 12),
+                  Text(s.updateInstalling),
+                ] else
+                  FluxerUpdateProgress(
+                    progress: value,
+                    total: update.fluxerSize,
+                    patch: patchSizes.value,
+                    applying: applying.value,
+                  ),
                 const SizedBox(height: 8),
                 Text(s.updateInstallHint, style: const TextStyle(fontSize: 12)),
               ],
@@ -115,10 +126,14 @@ Future<void> fluxerDownloadAndInstallApk(BuildContext context, DesktopUpdateInfo
             File(path),
             cancel: cancel,
             onProgress: (v) => progress.value = v,
+            onStart: (reused, download) => patchSizes.value = (reused, download),
+            onApplying: () => applying.value = true,
           ) &&
           await FluxerBackgroundUpdate.isValid(File(path), update);
       if (cancel.isCancelled) return;
+      applying.value = false;
       if (!patched) {
+        patchSizes.value = null;
         progress.value = null;
         await Dio().downloadUri(
           update.downloadUri,

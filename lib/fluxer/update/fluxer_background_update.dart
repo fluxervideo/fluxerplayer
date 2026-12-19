@@ -47,6 +47,12 @@ class FluxerBackgroundUpdate {
   static final downloading = ValueNotifier<String?>(null);
   static final progress = ValueNotifier<double?>(null);
 
+  /// Con diferencias: lo que se aprovecha del APK instalado y lo que se baja
+  /// (bytes); [progress] es entonces de lo que se baja. [applying]: ya
+  /// bajadas, rehaciendo el APK.
+  static final patchSizes = ValueNotifier<(int, int)?>(null);
+  static final applying = ValueNotifier<bool>(false);
+
   static final _status = StreamController<(FluxerInstallStatus, String?)>.broadcast();
   static Stream<(FluxerInstallStatus, String?)> get installStatus => _status.stream;
 
@@ -118,9 +124,17 @@ class FluxerBackgroundUpdate {
         progress.value = null;
         downloading.value = update.version;
         // Primero solo lo que cambia; si no hay o no cuadra, entera.
-        final patched = await fluxerTryPatch(update, part, onProgress: (v) => progress.value = v) &&
+        final patched = await fluxerTryPatch(
+              update,
+              part,
+              onProgress: (v) => progress.value = v,
+              onStart: (reused, download) => patchSizes.value = (reused, download),
+              onApplying: () => applying.value = true,
+            ) &&
             await isValid(part, update);
+        applying.value = false;
         if (!patched) {
+          patchSizes.value = null;
           progress.value = null;
           await Dio(
             BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 60)),
@@ -161,6 +175,8 @@ class FluxerBackgroundUpdate {
     } finally {
       downloading.value = null;
       progress.value = null;
+      patchSizes.value = null;
+      applying.value = false;
     }
   }
 

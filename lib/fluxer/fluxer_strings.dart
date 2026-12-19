@@ -993,6 +993,18 @@ class FluxerStrings {
   }
   String get updateInstallSubtitle => _t('Instalar la versión nueva', 'Install the new version');
   String updateDownloadingPercent(int percent) => _t('Descargando… $percent %', 'Downloading… $percent %');
+  /// «Descargando la beta 4» o «Descargando la versión 1.7.0».
+  String updateDownloadingRelease(String version) {
+    final beta = RegExp(r'-beta\.(\d+)$').firstMatch(version)?.group(1);
+    return beta != null
+        ? _t('Descargando la beta $beta', 'Downloading beta $beta')
+        : _t('Descargando la versión $version', 'Downloading version $version');
+  }
+  String updateMbOf(int done, int total) => _t('$done de $total MB', '$done of $total MB');
+  String get updateOnDevice => _t('Ya en tu aparato', 'Already on your device');
+  String get updateDownloaded => _t('Descargado', 'Downloaded');
+  String get updateToDownload => _t('Por descargar', 'Left to download');
+  String get updateApplying => _t('Preparando la instalación…', 'Getting the installation ready…');
   String get updateInstallingNow => _t(
         'Instalando… La app se cerrará y se volverá a abrir sola.',
         'Installing… The app will close and open again by itself.',

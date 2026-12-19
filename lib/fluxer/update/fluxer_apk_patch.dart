@@ -19,6 +19,8 @@ Future<bool> fluxerTryPatch(
   File target, {
   CancelToken? cancel,
   void Function(double)? onProgress,
+  void Function(int reused, int download)? onStart,
+  void Function()? onApplying,
 }) async {
   if (kIsWeb || !Platform.isAndroid || update.fluxerPatches.isEmpty || update.fluxerSha256 == null) return false;
   final patchFile = File('${target.path}.patch');
@@ -27,6 +29,9 @@ Future<bool> fluxerTryPatch(
     if (hash == null || hash.length < 16) return false;
     final patch = update.fluxerPatches[hash.substring(0, 16).toLowerCase()];
     if (patch == null) return false;
+    final total = update.fluxerSize;
+    final size = patch.size;
+    if (total != null && size != null && total > size) onStart?.call(total - size, size);
     await Dio(BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 60)))
         .downloadUri(
           patch.uri,
@@ -38,6 +43,7 @@ Future<bool> fluxerTryPatch(
         );
     if (cancel?.isCancelled ?? false) return false;
     if (patch.size != null && await patchFile.length() != patch.size) return false;
+    onApplying?.call();
     return await _channel.invokeMethod<bool>('applyPatch', {
           'patch': patchFile.uri.pathSegments.last,
           'out': target.uri.pathSegments.last,

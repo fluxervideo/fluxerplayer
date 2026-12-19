@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../data/services/app_update_service.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_background_update.dart';
+import 'fluxer_update_progress.dart';
 
 enum _Phase { downloading, installing, slow, failed }
 
@@ -80,20 +81,24 @@ Future<bool> fluxerInstallWithDialog(BuildContext context, DesktopUpdateInfo upd
     builder: (ctx) => PopScope(
       canPop: false,
       child: AnimatedBuilder(
-        animation: Listenable.merge([phase, error, FluxerBackgroundUpdate.progress]),
+        animation: Listenable.merge([
+          phase,
+          error,
+          FluxerBackgroundUpdate.progress,
+          FluxerBackgroundUpdate.patchSizes,
+          FluxerBackgroundUpdate.applying,
+        ]),
         builder: (ctx, _) {
           final p = phase.value;
           final progress = FluxerBackgroundUpdate.progress.value;
           final Widget content;
           switch (p) {
             case _Phase.downloading:
-              content = Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LinearProgressIndicator(value: progress, minHeight: 8),
-                  const SizedBox(height: 12),
-                  Text(progress == null ? s.updatePreparing : s.updateDownloadingPercent((progress * 100).round())),
-                ],
+              content = FluxerUpdateProgress(
+                progress: progress,
+                total: update.fluxerSize,
+                patch: FluxerBackgroundUpdate.patchSizes.value,
+                applying: FluxerBackgroundUpdate.applying.value,
               );
             case _Phase.installing:
             case _Phase.slow:
@@ -116,7 +121,11 @@ Future<bool> fluxerInstallWithDialog(BuildContext context, DesktopUpdateInfo upd
               );
           }
           return AlertDialog(
-            title: Text(s.updateToRelease(update.version.replaceFirst(RegExp('^[vV]'), ''))),
+            title: Text(
+              p == _Phase.downloading
+                  ? s.updateDownloadingRelease(update.version.replaceFirst(RegExp('^[vV]'), ''))
+                  : s.updateToRelease(update.version.replaceFirst(RegExp('^[vV]'), '')),
+            ),
             content: SizedBox(width: 420, child: content),
             actions: [
               if (p == _Phase.downloading)
