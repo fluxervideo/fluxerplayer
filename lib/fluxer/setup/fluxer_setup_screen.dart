@@ -417,7 +417,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
             buttons: [
               FluxerSetupTextButton(label: s.back, onPressed: _busy ? null : _back),
               // Elegir ya pasa al siguiente: aquí solo se deja como está.
-              FluxerSetupTextButton(label: last ? s.setupFinish : s.skipKeepDefault, filled: last, onPressed: _busy ? null : () => unawaited(_next())),
+              FluxerSetupTextButton(label: last ? s.setupFinish : s.skipKeepDefault, filled: last, autofocus: last, onPressed: _busy ? null : () => unawaited(_next())),
             ],
           ),
         ],
@@ -789,7 +789,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           label: s.setupAutoUpdates,
           hint: s.setupAutoUpdatesHint,
           value: _autoInstall,
-          autofocus: true,
           onTap: () => setState(() => _autoInstall = !_autoInstall),
         ),
       if (AppDistribution.supportsInAppUpdates)
@@ -797,7 +796,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           label: s.betaUpdates,
           hint: s.betaUpdatesSubtitle,
           value: _beta,
-          autofocus: !FluxerBackgroundUpdate.supported,
           onTap: () => setState(() => _beta = !_beta),
         ),
       _SwitchRow(
@@ -805,7 +803,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         hint: s.bannersHint,
         value: _banners,
         picture: picture,
-        autofocus: !FluxerBackgroundUpdate.supported && !AppDistribution.supportsInAppUpdates,
         onTap: () => setState(() => _banners = !_banners),
       ),
     ];
@@ -934,7 +931,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
 
 /// Una tarjeta de encender y apagar.
 class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({required this.label, required this.hint, required this.value, this.picture, this.autofocus = false, required this.onTap});
+  const _SwitchRow({required this.label, required this.hint, required this.value, this.picture, required this.onTap});
 
   final String label;
   final String hint;
@@ -942,7 +939,6 @@ class _SwitchRow extends StatelessWidget {
 
   /// Al lado del texto; en el móvil, debajo.
   final Widget? picture;
-  final bool autofocus;
   final VoidCallback onTap;
 
   @override
@@ -972,7 +968,7 @@ class _SwitchRow extends StatelessWidget {
     return MergeSemantics(
       child: _Choice(
         selected: value,
-        autofocus: autofocus,
+        autofocus: false,
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 8 * scale, vertical: 4 * scale),

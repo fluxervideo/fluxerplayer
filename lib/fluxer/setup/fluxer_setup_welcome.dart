@@ -238,11 +238,12 @@ class _ButtonState extends State<FluxerSetupButton> {
 
 /// Un botón de abajo: solo texto o, si es el principal, relleno.
 class FluxerSetupTextButton extends StatelessWidget {
-  const FluxerSetupTextButton({super.key, required this.label, required this.onPressed, this.filled = false, this.focusNode});
+  const FluxerSetupTextButton({super.key, required this.label, required this.onPressed, this.filled = false, this.autofocus = false, this.focusNode});
 
   final String label;
   final VoidCallback? onPressed;
   final bool filled;
+  final bool autofocus;
   final FocusNode? focusNode;
 
   @override
@@ -252,6 +253,7 @@ class FluxerSetupTextButton extends StatelessWidget {
     // En la tele y el ordenador, grandes y con borde: que se vean como botones.
     return FluxerSetupButton(
       onPressed: onPressed,
+      autofocus: autofocus,
       focusNode: focusNode,
       builder: (focused) => AnimatedContainer(
         duration: const Duration(milliseconds: 150),
