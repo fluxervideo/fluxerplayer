@@ -474,6 +474,15 @@ class FluxerHubClient {
     return response?.data;
   }
 
+  /// Los documentos (PDF) de una película (`movie`) o serie (`series`), con
+  /// su enlace firmado: `{documents: [...]}`, null sin conexión o sin vincular.
+  Future<Map<String, dynamic>?> documents(String type, String tmdbId) async {
+    final response = await _request(
+      (options) => _dio.get<Map<String, dynamic>>('documents', queryParameters: {'type': type, 'tmdb_id': tmdbId}, options: options),
+    );
+    return response?.data;
+  }
+
   /// Ajustes de este perfil en este tipo de aparato (mobile, desktop, tv):
   /// `{}` si aún no hay nada guardado, null sin conexión o sin vincular.
   Future<Map<String, dynamic>?> playerSettings(String profile) async {

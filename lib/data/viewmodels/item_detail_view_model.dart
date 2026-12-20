@@ -37,6 +37,7 @@ import 'seerr_media_detail_view_model.dart';
 import 'book_browse_view_model.dart';
 import '../models/upcoming_episode_info.dart';
 import '../services/upcoming_episode_service.dart';
+import '../../fluxer/documents/fluxer_documents.dart'; // FLUXER:
 
 enum CollectionSortOption {
   server,
@@ -651,9 +652,18 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// What the extras rows show. On a show's page that's the show's own, then
   /// those of the season picked there, since a season folder can hold extras
   /// of its own.
-  List<AggregatedItem> get extras => _pickedSeasonExtras.isEmpty
-      ? _features
-      : [..._features, ..._pickedSeasonExtras];
+  List<AggregatedItem> get extras {
+    final moonfin = _pickedSeasonExtras.isEmpty
+        ? _features
+        : [..._features, ..._pickedSeasonExtras];
+    // FLUXER: y los documentos PDF del Hub.
+    final docs = FluxerDocuments.forPage(_fluxerDocuments, _item, pickedSeason: _pickedSeason);
+    if (docs.isEmpty) return moonfin;
+    return [...moonfin, for (final d in docs) FluxerDocuments.toItem(d, _serverId ?? _client.baseUrl)];
+  }
+
+  // FLUXER: documentos PDF del Hub de esta película o serie.
+  List<FluxerDocument> _fluxerDocuments = const [];
 
   int? _pickedSeason;
   List<AggregatedItem> _pickedSeasonExtras = const [];
@@ -3005,6 +3015,7 @@ class ItemDetailViewModel extends ChangeNotifier {
   }
 
   Future<void> _loadFeatures() async {
+    unawaited(_loadFluxerDocuments()); // FLUXER:
     final parts = _loadAdditionalParts();
     try {
       final items = await _client.itemsApi.getSpecialFeatures(itemId);
@@ -3019,6 +3030,16 @@ class ItemDetailViewModel extends ChangeNotifier {
       _features = await parts;
       notifyListeners();
     }
+  }
+
+  // FLUXER: los documentos PDF del Hub, sin esperar a los extras del servidor.
+  Future<void> _loadFluxerDocuments() async {
+    final item = _item;
+    if (item == null) return;
+    final docs = await FluxerDocuments.loadFor(item, _client);
+    if (!identical(item, _item) || (docs.isEmpty && _fluxerDocuments.isEmpty)) return;
+    _fluxerDocuments = docs;
+    notifyListeners();
   }
 
   // A movie split across files, like DVD1 and DVD2, lists the other files as

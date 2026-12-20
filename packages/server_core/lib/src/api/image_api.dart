@@ -1,4 +1,8 @@
 abstract class ImageApi {
+  // FLUXER: portadas que no son del servidor (documentos PDF del Hub), por id
+  // del ítem (lib/fluxer/documents/fluxer_documents.dart).
+  static final Map<String, String> fluxerPrimaryUrls = {};
+
   String getPrimaryImageUrl(
     String itemId, {
     int? maxWidth,

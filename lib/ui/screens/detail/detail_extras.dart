@@ -1,5 +1,7 @@
 import '../../../data/models/aggregated_item.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../fluxer/documents/fluxer_documents.dart'; // FLUXER:
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 
 /// The kinds of extras in the order a details page lists them.
 const extraCategoriesOrder = [
@@ -12,6 +14,10 @@ const extraCategoriesOrder = [
   'scenes',
   'shorts',
   'trailers',
+  // FLUXER: documentos PDF del Hub, uno por categoría.
+  'fluxerDocs_books',
+  'fluxerDocs_art',
+  'fluxerDocs_other',
 ];
 
 /// One kind of extras: its key from [extraCategoriesOrder], its heading and
@@ -20,6 +26,8 @@ typedef ExtrasGroup = ({String key, String label, List<AggregatedItem> items});
 
 String getExtraCategory(AggregatedItem item) {
   if (item.rawData['__moonfinAdditionalPart'] == true) return 'additionalParts';
+  // FLUXER: documentos PDF del Hub.
+  if (item.rawData[FluxerDocuments.categoryKey] case final String category) return 'fluxerDocs_$category';
   final extraType = item.rawData['ExtraType'] as String?;
   if (extraType == null) return 'extras';
   switch (extraType) {
@@ -43,6 +51,10 @@ String getExtraCategory(AggregatedItem item) {
 }
 
 String _extraCategoryLabel(String key, AppLocalizations l10n) {
+  // FLUXER: documentos PDF del Hub.
+  if (key.startsWith('fluxerDocs_')) {
+    return FluxerStrings.forLanguage(l10n.localeName).documentsCategory(key.substring('fluxerDocs_'.length));
+  }
   switch (key) {
     case 'additionalParts':
       return l10n.additionalParts;

@@ -21,6 +21,8 @@ class JellyfinImageApi implements ImageApi {
     int? maxHeight,
     String? tag,
   }) {
+    final fluxer = ImageApi.fluxerPrimaryUrls[itemId]; // FLUXER: documentos
+    if (fluxer != null) return fluxer;
     final query = _buildQuery({
       if (maxWidth != null) 'maxWidth': maxWidth.toString(),
       if (maxHeight != null) 'maxHeight': maxHeight.toString(),

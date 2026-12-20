@@ -105,6 +105,7 @@ import 'focus_route_observer.dart';
 import 'route_lifecycle_observer.dart';
 import '../screens/watch_party/watch_together_route.dart';
 import '../../fluxer/fluxer_routes.dart'; // FLUXER:
+import '../../fluxer/documents/fluxer_documents.dart'; // FLUXER:
 import '../../fluxer/theme/fluxer_theme_picker.dart'; // FLUXER: elegir tema
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
@@ -248,6 +249,8 @@ final appRouter = GoRouter(
       return Destinations.startup;
     }
     if (fluxerBlockedPath(path)) return Destinations.home; // FLUXER:
+    final fluxerDocument = FluxerDocuments.redirect(path); // FLUXER: un PDF de los extras
+    if (fluxerDocument != null) return fluxerDocument;
 
     // Has to sit above every other rule and below the signed-out one: the
     // wizard needs a user to set up, and nothing else is worth showing until
@@ -318,6 +321,7 @@ final appRouter = GoRouter(
     fluxerLoginRoute, // FLUXER:
     fluxerThemePickerRoute, // FLUXER: elegir tema
     fluxerSetupRoute, // FLUXER: el asistente del principio
+    fluxerDocumentRoute, // FLUXER: un PDF de los extras
     GoRoute(
       path: Destinations.embyConnect,
       builder: (context, state) => const EmbyConnectScreen(),

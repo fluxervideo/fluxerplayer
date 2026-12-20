@@ -19,6 +19,17 @@ class FluxerStrings {
 
   String _t(String es, String en) => _es ? es : en;
 
+  // Documentos (PDF) de la ficha.
+  String documentsCategory(String category) => switch (category) {
+        'books' => _t('Libros', 'Books'),
+        'art' => _t('Arte', 'Art'),
+        _ => _t('Otros documentos', 'Other documents'),
+      };
+  String get documentNotFound => _t('Este documento ya no está disponible.', 'This document is no longer available.');
+  String get documentLoadFailed => _t('No se ha podido abrir el documento.', 'The document could not be opened.');
+  String get documentRetry => _t('Reintentar', 'Retry');
+  String documentPage(int page, int total) => _t('Página $page de $total', 'Page $page of $total');
+
   // Modo Gaming: logros y avatares.
   String get menuContent => _t('Contenido', 'Content');
   String get menuGames => _t('Logros y juegos', 'Achievements & games');

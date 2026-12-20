@@ -33,6 +33,7 @@ import 'widgets/minimalist_episodes_section.dart';
 import '../../../../util/original_title.dart';
 import '../../../../util/overview_text.dart';
 import '../detail_hold.dart';
+import '../../../../fluxer/documents/fluxer_documents.dart'; // FLUXER:
 
 /// The smallest detail screen: artwork, the title, one play button and the
 /// episodes. No cast, no chapters, no recommendations. Extras and collections
@@ -550,6 +551,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   }
 
   Future<void> _playExtra(AggregatedItem extra) async {
+    if (FluxerDocuments.open(context, extra)) return; // FLUXER: un PDF se abre
     final manager = GetIt.instance<PlaybackManager>();
     await launchPlayerWhilePreparing(
       context,

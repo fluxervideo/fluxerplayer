@@ -52,6 +52,7 @@ import 'spotlight_landscape_layout.dart';
 import 'spotlight_portrait_layout.dart';
 import 'widgets/spotlight_section_modal.dart';
 import 'widgets/spotlight_summary_card.dart';
+import '../../../../fluxer/documents/fluxer_documents.dart'; // FLUXER:
 
 /// "Spotlight" detail-screen style: a hero-first layout with Play plus at most
 /// three action buttons (the rest behind an ellipsis menu, ordered by the
@@ -394,7 +395,11 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
       playFromChapter: (position) =>
           _closeModalThen(() => widget.onPlayFromChapter?.call(position)),
       playExtra: (extra) => _closeModalThen(
-        () => playDetailTracks(context, [extra], 0, fromStart: true),
+        // FLUXER: un documento PDF se abre, no se reproduce.
+        () {
+          if (FluxerDocuments.open(context, extra)) return;
+          playDetailTracks(context, [extra], 0, fromStart: true);
+        },
       ),
       playTrack: (index, {fromStart = false}) => _closeModalThen(
         () =>
