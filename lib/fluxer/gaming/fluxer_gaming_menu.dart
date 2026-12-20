@@ -10,6 +10,8 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../data/models/aggregated_library.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/navigation/destinations.dart';
+import '../../ui/widgets/bounded_network_image.dart';
+import '../../ui/widgets/marquee_text.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/input_mode_tracker.dart';
 import '../../util/game_library.dart';
@@ -23,6 +25,8 @@ import '../topics/fluxer_topics.dart';
 import '../topics/fluxer_topics_screen.dart';
 import '../widgets/fluxer_version_label.dart';
 import 'fluxer_avatars_screen.dart';
+import '../libraries/fluxer_libraries_screen.dart';
+import '../sagas/fluxer_sagas_screen.dart';
 import 'fluxer_collection_screen.dart';
 import 'fluxer_menu_lists.dart';
 import 'fluxer_rewards_screen.dart';
@@ -30,10 +34,10 @@ import 'fluxer_rewards_summary_screen.dart';
 import 'quiz/fluxer_quiz.dart';
 import 'quiz/fluxer_quiz_screen.dart';
 
-enum _Page { main, libraries, sagas, genres, achievements, account }
+enum _Page { main, platforms, libraries, sagas, genres, achievements, account }
 
 /// Los submenús que son listas de contenido: al cerrar lo abierto se vuelve a él, no a la barra.
-const _contentLists = {_Page.libraries, _Page.sagas, _Page.genres};
+const _contentLists = {_Page.platforms, _Page.libraries, _Page.sagas, _Page.genres};
 
 const _gold = Color(0xFFFFC83C);
 const _purple = Color(0xFFB777FF);
@@ -129,6 +133,10 @@ class FluxerGamingMenu extends StatefulWidget {
     this.moreAccount = const [],
   });
 
+  /// Para las pruebas: las carátulas sin red.
+  @visibleForTesting
+  static ImageProvider Function(String url)? debugThumb;
+
   /// El color de los iconos, el mismo para todos salvo logros y quiz.
   static Color get iconColor => Color.lerp(Colors.white, AppColorScheme.accent, 0.3)!;
 
@@ -180,6 +188,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
 
   final _search = FocusNode(debugLabel: 'FluxerMenuSearch');
   final _favorites = FocusNode(debugLabel: 'FluxerMenuFavorites');
+  final _platforms = FocusNode(debugLabel: 'FluxerMenuPlatforms');
   final _libraries = FocusNode(debugLabel: 'FluxerMenuLibraries');
   final _sagas = FocusNode(debugLabel: 'FluxerMenuSagas');
   final _genres = FocusNode(debugLabel: 'FluxerMenuGenres');
@@ -241,7 +250,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   void dispose() {
     if (_place._menu == this) _place._menu = null;
     if (FluxerMenuPlace._last == _place) FluxerMenuPlace._last = null;
-    for (final node in [_search, _favorites, _libraries, _sagas, _genres, _achievements, _account, _first, _summary, _rewards, ..._ownNodes.values]) {
+    for (final node in [_search, _favorites, _platforms, _libraries, _sagas, _genres, _achievements, _account, _first, _summary, _rewards, ..._ownNodes.values]) {
       node.dispose();
     }
     super.dispose();
@@ -253,7 +262,9 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     // Mientras cambia, en el que está en los dos: si se quedara sin foco, la barra se cerraría.
     if (focused) widget.homeFocus.requestFocus();
     setState(() {
-      _sagasFailed = _genresFailed = false;
+      for (final list in [_sagaList, _genreList, _platformList]) {
+        list.failed = false;
+      }
       _place._reset();
       _place._page = page;
       _moved = true;
@@ -264,6 +275,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       final node = page != _Page.main
           ? _first
           : switch (from) {
+              _Page.platforms => _platforms,
               _Page.libraries => _libraries,
               _Page.sagas => _sagas,
               _Page.genres => _genres,
@@ -286,6 +298,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     final s = FluxerStrings.of(context);
     final items = switch (_shown) {
       _Page.main => _main(s),
+      _Page.platforms => _platformsPage(s),
       _Page.libraries => _librariesPage(s),
       _Page.sagas => _sagasPage(s),
       _Page.genres => _genresPage(s),
@@ -387,7 +400,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
         ],
       ),
       _Section(s.menuContent, showLabel: labels),
-      if (FluxerServers.activeIsFluxer) _link('platforms', Icons.layers_outlined, s.platforms, FluxerPlatformsScreen.route),
+      if (FluxerServers.activeIsFluxer)
+        _row('platforms', Icons.layers_outlined, s.platforms, () => _go(_Page.platforms), focusNode: _platforms, submenu: true),
       if (FluxerServers.activeIsFluxer)
         _row('sagas', Icons.movie_filter_outlined, s.sagasRow, () => _go(_Page.sagas), focusNode: _sagas, submenu: true),
       if (widget.libraries.isNotEmpty)
@@ -434,6 +448,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
 
   List<Widget> _librariesPage(FluxerStrings s) => [
     _back(AppLocalizations.of(context).libraries),
+    ..._seeAll(s.allLibrariesButton, FluxerLibrariesScreen.route),
     for (final (i, lib) in widget.libraries.indexed)
       _MenuRow(
         // Dos servidores pueden repetir el id.
@@ -441,94 +456,69 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
         icon: libraryIcon(lib),
         label: lib.name,
         showLabel: true,
-        focusNode: _nodeFor('library-$i', i == 0 ? _first : null),
-        onUp: i == 0 ? widget.homeFocus.requestFocus : null,
+        scrolls: true,
+        focusNode: _nodeFor('library-$i', null),
         onPressed: () => _open('library-$i', () => widget.onLibrary(lib)),
       ),
   ];
 
-  List<FluxerMenuEntry>? _sagaList;
-  List<FluxerMenuEntry>? _genreList;
-  bool _sagasFailed = false;
-  bool _genresFailed = false;
-  bool _sagasLoading = false;
-  bool _genresLoading = false;
+  late final _sagaList = _MenuList(FluxerMenuLists.cachedSagas, FluxerMenuLists.sagas);
+  late final _genreList = _MenuList(FluxerMenuLists.cachedGenres, FluxerMenuLists.genres);
+  late final _platformList = _MenuList(FluxerMenuLists.cachedPlatforms, FluxerMenuLists.platforms);
 
-  /// Al entrar en el submenú; con lo guardado de hace poco, sin esperar.
-  void _loadSagas() {
-    _sagaList ??= FluxerMenuLists.cachedSagas();
-    // Tras un error, se vuelve a probar al volver a entrar ([_go]).
-    if (_sagaList != null || _sagasLoading || _sagasFailed) return;
-    _sagasLoading = true;
-    FluxerMenuLists.sagas().then((list) {
-      _sagasLoading = false;
-      if (mounted) setState(() => _sagaList = list);
-    }, onError: (Object _) {
-      _sagasLoading = false;
-      if (mounted) setState(() => _sagasFailed = true);
-    });
-  }
-
-  void _loadGenres() {
-    _genreList ??= FluxerMenuLists.cachedGenres();
-    // Tras un error, se vuelve a probar al volver a entrar ([_go]).
-    if (_genreList != null || _genresLoading || _genresFailed) return;
-    _genresLoading = true;
-    FluxerMenuLists.genres().then((list) {
-      _genresLoading = false;
-      if (mounted) setState(() => _genreList = list);
-    }, onError: (Object _) {
-      _genresLoading = false;
-      if (mounted) setState(() => _genresFailed = true);
-    });
-  }
+  /// El botón de arriba de un submenú («Ver todas…»), que abre la pantalla entera.
+  List<Widget> _seeAll(String label, String route) => [
+    _MenuRow(
+      key: ValueKey('fluxer-menu-all-$route'),
+      icon: Icons.grid_view_rounded,
+      label: label,
+      showLabel: true,
+      scrolls: true,
+      focusNode: _nodeFor('all-$route', _first),
+      onUp: widget.homeFocus.requestFocus,
+      onPressed: () => _open('all-$route', () => widget.onOpen(route)),
+    ),
+    const _Section(null, showLabel: true),
+  ];
 
   /// Las opciones de una lista, o el aviso de que carga, está vacía o ha fallado.
-  List<Widget> _entries(String prefix, List<FluxerMenuEntry>? list, IconData icon,
-      {required bool failed, required String empty, required FluxerStrings s, bool firstTaken = false}) {
+  List<Widget> _entries(String prefix, _MenuList source, {required String empty, required FluxerStrings s}) {
+    source.load(this);
+    final list = source.items;
     if (list == null || list.isEmpty) {
-      return [_Note(list == null ? (failed ? s.menuListFailed : s.menuLoading) : empty)];
+      return [_Note(list == null ? (source.failed ? s.menuListFailed : s.menuLoading) : empty)];
     }
     return [
-      for (final (i, entry) in list.indexed)
+      for (final entry in list)
         _MenuRow(
           key: ValueKey('fluxer-menu-$prefix-${entry.key}'),
-          icon: icon,
+          image: entry.image,
           label: entry.name,
           showLabel: true,
-          focusNode: _nodeFor('$prefix-${entry.key}', i == 0 && !firstTaken ? _first : null),
-          onUp: i == 0 && !firstTaken ? widget.homeFocus.requestFocus : null,
+          scrolls: true,
+          focusNode: _nodeFor('$prefix-${entry.key}', null),
           onPressed: () => _open('$prefix-${entry.key}', () => widget.onOpen(entry.route())),
         ),
     ];
   }
 
-  List<Widget> _sagasPage(FluxerStrings s) {
-    _loadSagas();
-    return [
-      _back(s.sagasRow),
-      ..._entries('saga', _sagaList, Icons.movie_outlined, failed: _sagasFailed, empty: s.noSagas, s: s),
-    ];
-  }
+  List<Widget> _sagasPage(FluxerStrings s) => [
+    _back(s.sagasRow),
+    ..._seeAll(s.allSagasButton, FluxerSagasScreen.route),
+    ..._entries('saga', _sagaList, empty: s.noSagas, s: s),
+  ];
 
-  List<Widget> _genresPage(FluxerStrings s) {
-    _loadGenres();
-    return [
-      _back(AppLocalizations.of(context).genres),
-      _MenuRow(
-        key: const ValueKey('fluxer-menu-all-genres'),
-        icon: Icons.grid_view_rounded,
-        label: s.allGenresButton,
-        showLabel: true,
-        focusNode: _nodeFor('all-genres', _first),
-        onUp: widget.homeFocus.requestFocus,
-        onPressed: () => _open('all-genres', () => widget.onOpen(Destinations.allGenres)),
-      ),
-      const _Section(null, showLabel: true),
-      ..._entries('genre', _genreList, Icons.label_outline_rounded,
-          failed: _genresFailed, empty: s.noGenres, s: s, firstTaken: true),
-    ];
-  }
+  List<Widget> _genresPage(FluxerStrings s) => [
+    _back(AppLocalizations.of(context).genres),
+    ..._seeAll(s.allGenresButton, Destinations.allGenres),
+    ..._entries('genre', _genreList, empty: s.noGenres, s: s),
+  ];
+
+  List<Widget> _platformsPage(FluxerStrings s) => [
+    _back(s.platforms),
+    ..._seeAll(s.allPlatformsButton, FluxerPlatformsScreen.route),
+    ..._entries('platform', _platformList, empty: s.noPlatforms, s: s),
+  ];
 
   List<Widget> _achievementsPage(FluxerStrings s) => [
     _back(s.achievements),
@@ -691,6 +681,52 @@ Widget _label(String text, Color color, {FontWeight weight = FontWeight.w500, do
   ),
 );
 
+/// Las filas con carátula (sagas, plataformas).
+const _imageRowHeight = 58.0;
+
+/// El texto de una fila de lista: a tamaño normal; sin seleccionar acaba en
+/// «…», y seleccionado se desplaza si no cabe.
+Widget _scrollingLabel(String text, Color color, bool lit) {
+  final style = TextStyle(color: color, fontSize: _fontSize, fontWeight: FontWeight.w500);
+  if (!lit) return Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: style);
+  // Con la fuente del tema: sin ella mide otra anchura y cree que no cabe.
+  return Builder(
+    builder: (context) =>
+        MarqueeText(text: text, style: DefaultTextStyle.of(context).style.merge(style), showDotSeparator: false, gap: 40),
+  );
+}
+
+/// La carátula pequeña de una fila.
+class _Thumb extends StatelessWidget {
+  const _Thumb(this.url);
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final test = FluxerGamingMenu.debugThumb?.call(url);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(5),
+      child: SizedBox(
+        width: 34,
+        height: 50,
+        child: ColoredBox(
+          color: Colors.white.withValues(alpha: 0.08),
+          child: test != null
+              ? Image(image: test, fit: BoxFit.cover)
+              : BoundedNetworkImage(
+                  imageUrl: url,
+                  fit: BoxFit.cover,
+                  maxWidth: 120,
+                  sourceAspectRatio: 2 / 3,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
     super.key,
@@ -704,10 +740,19 @@ class _MenuRow extends StatelessWidget {
     this.active = false,
     this.onUp,
     this.trailing,
+    this.image,
+    this.scrolls = false,
   });
 
   final String label;
   final bool showLabel;
+
+  /// Una carátula en lugar del icono (la fila es más alta).
+  final String? image;
+
+  /// En las listas: el texto entero a tamaño normal, y el que no cabe se
+  /// desplaza solo al seleccionarlo (sin seleccionar acaba en «…»).
+  final bool scrolls;
   final VoidCallback onPressed;
   final IconData? icon;
   final Widget Function(double size, Color color)? iconBuilder;
@@ -732,10 +777,12 @@ class _MenuRow extends StatelessWidget {
           : showLabel
           ? iconColor ?? FluxerGamingMenu.iconColor
           : FluxerGamingMenu.closedColor(active);
+      final textColor = white ? Colors.black : Colors.white;
+      final image = this.image;
       return Container(
-        height: _desktop ? 42 : 40,
+        height: image != null ? _imageRowHeight : (_desktop ? 42 : 40),
         margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        padding: const EdgeInsets.only(left: _iconLeft - 6, right: 8),
+        padding: EdgeInsets.only(left: image != null ? 8 : _iconLeft - 6, right: 8),
         decoration: BoxDecoration(
           color: white
               ? Colors.white
@@ -750,15 +797,21 @@ class _MenuRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: _iconSlot,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: iconBuilder?.call(_iconSize, color) ?? Icon(icon, size: _iconSize, color: color),
+            if (image != null)
+              _Thumb(image)
+            else if (icon != null || iconBuilder != null)
+              SizedBox(
+                width: _iconSlot,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: iconBuilder?.call(_iconSize, color) ?? Icon(icon, size: _iconSize, color: color),
+                ),
               ),
-            ),
             if (showLabel) ...[
-              const SizedBox(width: 8),
+              SizedBox(width: image != null ? 12 : (icon != null || iconBuilder != null ? 8 : 6)),
+              if (scrolls)
+                Expanded(child: _scrollingLabel(label, textColor, lit))
+              else
               // Con cola, el texto ocupa lo suyo; sin ella, todo.
               if (trailing is _QuizTail) ...[
                 _label(label, white ? Colors.black : Colors.white),
@@ -903,6 +956,39 @@ class _Section extends StatelessWidget {
           Expanded(child: Container(height: 1, color: color.withValues(alpha: 0.4))),
         ],
       ),
+    );
+  }
+}
+
+/// Una lista de un submenú: lo guardado, si se está pidiendo y si falló.
+class _MenuList {
+  _MenuList(this._cached, this._fetch);
+
+  final List<FluxerMenuEntry>? Function() _cached;
+  final Future<List<FluxerMenuEntry>> Function() _fetch;
+
+  List<FluxerMenuEntry>? items;
+  bool loading = false;
+
+  /// Tras un error no se vuelve a pedir hasta volver a entrar ([_FluxerGamingMenuState._go]).
+  bool failed = false;
+
+  /// Al pintar el submenú; con lo guardado de hace poco, sin esperar.
+  void load(State state) {
+    items ??= _cached();
+    if (items != null || loading || failed) return;
+    loading = true;
+    _fetch().then(
+      (list) {
+        loading = false;
+        // ignore: invalid_use_of_protected_member
+        if (state.mounted) state.setState(() => items = list);
+      },
+      onError: (Object _) {
+        loading = false;
+        // ignore: invalid_use_of_protected_member
+        if (state.mounted) state.setState(() => failed = true);
+      },
     );
   }
 }

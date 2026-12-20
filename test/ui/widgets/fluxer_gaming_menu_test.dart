@@ -17,6 +17,10 @@ import 'package:moonfin/data/services/media_server_client_factory.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_avatars_screen.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_gaming_menu.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_menu_lists.dart';
+import 'package:moonfin/fluxer/hub/fluxer_servers.dart';
+import 'package:moonfin/ui/widgets/marquee_text.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_rewards.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_rewards_screen.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_rewards_summary_screen.dart';
@@ -487,6 +491,87 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   }
+
+  testWidgets('Sagas: arriba «Ver todas», cada una con su carátula y el texto entero', (tester) async {
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await FluxerServers.add('s1');
+    const names = [
+      'Anexo:Fase Seis del Universo cinematográfico de Marvel',
+      'Saga de Los Vengadores',
+      'Universo cinematográfico de Marvel',
+      'tetralogía de Los juegos del hambre',
+      'Trilogía de Spider-Man',
+      'Dune',
+      'Fase Uno del Universo cinematográfico de Marvel',
+    ];
+    FluxerMenuLists.debugSet(sagas: [
+      for (final (i, name) in names.indexed) (key: '$i', name: name, image: 'poster-$i', route: () => '/fluxer/saga-$i'),
+    ]);
+    addTearDown(() => FluxerMenuLists.debugSet());
+    final posters = <String, ImageProvider>{};
+    await tester.runAsync(() async {
+      await _loadFonts();
+      for (var i = 0; i < names.length; i++) {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        final hue = (i * 47.0) % 360;
+        canvas.drawRect(
+          const Rect.fromLTWH(0, 0, 120, 180),
+          Paint()
+            ..shader = ui.Gradient.linear(Offset.zero, const Offset(120, 180), [
+              HSVColor.fromAHSV(1, hue, 0.7, 0.9).toColor(),
+              HSVColor.fromAHSV(1, (hue + 40) % 360, 0.8, 0.25).toColor(),
+            ]),
+        );
+        canvas.drawCircle(const Offset(60, 70), 30, Paint()..color = const Color(0x66FFFFFF));
+        final image = await recorder.endRecording().toImage(120, 180);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        posters['poster-$i'] = MemoryImage(png!.buffer.asUint8List());
+      }
+    });
+    FluxerGamingMenu.debugThumb = (url) => posters[url]!;
+    addTearDown(() => FluxerGamingMenu.debugThumb = null);
+
+    await tester.pumpWidget(_host(const LeftSidebar()));
+    await tester.pump(const Duration(seconds: 1));
+    _focusOf(tester, const ValueKey('sidebar-home')).requestFocus();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    for (var i = 0; i < 6 && focused() != 'FluxerMenuSagas'; i++) {
+      await press(LogicalKeyboardKey.arrowDown);
+    }
+    expect(focused(), 'FluxerMenuSagas');
+    await press(LogicalKeyboardKey.enter);
+    expect(focused(), 'FluxerMenuFirst');
+    // Seleccionado, con el texto que se desplaza (solo esa fila).
+    final seeAll = find.byKey(const ValueKey('fluxer-menu-all-/fluxer/sagas'));
+    expect(tester.widget<MarqueeText>(find.descendant(of: seeAll, matching: find.byType(MarqueeText))).text, 'Ver todas las sagas');
+    expect(find.descendant(of: find.byKey(const ValueKey('fluxer-menu-saga-1')), matching: find.byType(MarqueeText)), findsNothing);
+    await _shot(tester, 'menu_sagas');
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(focused(), 'FluxerMenuRow saga-0');
+    final start = tester.getTopLeft(find.text(names.first).first).dx;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // Pasada la espera del principio, el nombre largo se desplaza.
+    expect(tester.getTopLeft(find.text(names.first).first).dx, lessThan(start));
+    await _shot(tester, 'menu_sagas_scroll');
+    // El texto no se encoge: todas con el mismo tamaño.
+    final sizes = {for (final name in names.skip(1)) tester.widget<Text>(find.text(name)).style?.fontSize};
+    expect(sizes.length, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }
 
 /// Moverse enseña cada uno, las pestañas filtran y solo se puede poner lo que tiene.

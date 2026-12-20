@@ -2,9 +2,11 @@
 // Se piden al entrar en el submenú y se guardan un rato, para que volver a
 // entrar sea inmediato.
 
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../data/services/media_server_client_factory.dart';
 import '../../data/utils/genre_browse_utils.dart';
 import '../../ui/navigation/destinations.dart';
 import '../../ui/widgets/genre_grid_card.dart';
@@ -14,7 +16,7 @@ import '../hub/fluxer_hub_client.dart';
 import '../sagas/fluxer_sagas_screen.dart';
 
 /// Una opción de la lista: lo que se lee y la pantalla que abre.
-typedef FluxerMenuEntry = ({String key, String name, String Function() route});
+typedef FluxerMenuEntry = ({String key, String name, String? image, String Function() route});
 
 class FluxerMenuLists {
   const FluxerMenuLists._();
@@ -23,6 +25,52 @@ class FluxerMenuLists {
 
   static (DateTime, String?, List<FluxerMenuEntry>)? _sagas;
   static (DateTime, MediaServerClient, List<FluxerMenuEntry>)? _genres;
+  static (DateTime, MediaServerClient, List<FluxerMenuEntry>)? _platforms;
+
+  /// La carátula pequeña: la portada de la saga del Hub, o la del elemento.
+  static String? _poster(MediaServerClient client, Map<String, dynamic> item) {
+    if (item['FluxerSagaPoster'] case final String poster when poster.isNotEmpty) return poster;
+    final tag = (item['ImageTags'] as Map?)?['Primary'] as String?;
+    if (tag == null) return null;
+    return client.imageApi.getPrimaryImageUrl(item['Id'] as String, maxWidth: 120, tag: tag);
+  }
+
+  static List<FluxerMenuEntry>? cachedPlatforms() {
+    final cached = _platforms;
+    if (cached == null || !GetIt.instance.isRegistered<MediaServerClient>()) return null;
+    if (!identical(cached.$2, GetIt.instance<MediaServerClient>())) return null;
+    return DateTime.now().difference(cached.$1) < _maxAge ? cached.$3 : null;
+  }
+
+  /// Las plataformas, como en la pantalla «Plataformas».
+  static Future<List<FluxerMenuEntry>> platforms() async {
+    if (cachedPlatforms() case final list?) return list;
+    final client = GetIt.instance<MediaServerClient>();
+    final serverId = GetIt.instance<MediaServerClientFactory>().serverIdOf(client);
+    final result = await FluxerHomeLayout.platforms(client);
+    final list = [
+      for (final item in result?.$2 ?? const <Map<String, dynamic>>[])
+        if (item['Id'] case final String id)
+          (
+            key: id,
+            name: item['Name'] as String? ?? '',
+            image: _poster(client, item),
+            route: () => Destinations.item(id, serverId: serverId),
+          ),
+    ];
+    _platforms = (DateTime.now(), client, list);
+    return list;
+  }
+
+  /// Para las pruebas: listas ya cargadas.
+  @visibleForTesting
+  static void debugSet({List<FluxerMenuEntry>? sagas, List<FluxerMenuEntry>? platforms}) {
+    final now = DateTime.now();
+    _sagas = sagas == null ? null : (now, FluxerHubClient.activeOwner, sagas);
+    _platforms = platforms == null || !GetIt.instance.isRegistered<MediaServerClient>()
+        ? null
+        : (now, GetIt.instance<MediaServerClient>(), platforms);
+  }
 
   /// Lo que ya hay sin pedir nada (null: hay que esperar a [sagas]).
   static List<FluxerMenuEntry>? cachedSagas() {
@@ -47,6 +95,7 @@ class FluxerMenuLists {
         (
           key: '${item['FluxerSagaId'] ?? item['Id']}',
           name: item['Name'] as String? ?? '',
+          image: _poster(client, item),
           route: () => FluxerSagasScreen.routeOf(client, item),
         ),
     ];
@@ -87,7 +136,7 @@ class FluxerMenuLists {
     ];
     final list = [
       for (final genre in fluxerGroupGenres(cards))
-        (key: genre.id, name: genre.name, route: () => Destinations.genre(genre.name, genreId: genre.id)),
+        (key: genre.id, name: genre.name, image: null, route: () => Destinations.genre(genre.name, genreId: genre.id)),
     ];
     _genres = (DateTime.now(), client, list);
     return list;

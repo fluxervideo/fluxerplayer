@@ -1,3 +1,4 @@
+import '../../fluxer/libraries/fluxer_libraries_screen.dart'; // FLUXER:
 import '../../fluxer/favorites/fluxer_favorites_screen.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platform_screen.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
@@ -516,6 +517,11 @@ final appRouter = GoRouter(
     GoRoute(
       path: FluxerTopicsScreen.route,
       builder: (context, state) => const FluxerTopicsScreen(),
+    ),
+    // FLUXER: «Ver todas las bibliotecas» del menú.
+    GoRoute(
+      path: FluxerLibrariesScreen.route,
+      builder: (context, state) => const FluxerLibrariesScreen(),
     ),
     // FLUXER: «Ver todo» de la fila «Sagas».
     GoRoute(

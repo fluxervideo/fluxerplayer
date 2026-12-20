@@ -422,6 +422,9 @@ class FluxerStrings {
   String get sagaMoreInfo => _t('Más información', 'More info');
   String get noSagas => _t('No hay sagas ahora mismo.', 'No sagas right now.');
   String get allGenresButton => _t('Mostrar todos los géneros', 'Show all genres');
+  String get allSagasButton => _t('Ver todas las sagas', 'See all sagas');
+  String get allLibrariesButton => _t('Ver todas las bibliotecas', 'See all libraries');
+  String get allPlatformsButton => _t('Ver todas las plataformas', 'See all platforms');
   String get menuLoading => _t('Cargando…', 'Loading…');
   String get noGenres => _t('No hay géneros.', 'No genres.');
   String get menuListFailed => _t('No se ha podido cargar.', 'Could not load.');
