@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.6 — Casita y bibliotecas con imagen
+
+- La primera pantalla que abres desde el inicio lleva una casita para volver a él; las que abres desde otra llevan flecha.
+- Bibliotecas con su imagen en el menú, y su miniatura apaisada en «Ver todas las bibliotecas».
+- Ya se puede cambiar el tamaño de los carteles en Sagas.
+
 ## 2.1.0-beta.5 — Mantenimiento
 
 - Sin cambios en la app: misma versión que la beta.4, compilada de nuevo.
