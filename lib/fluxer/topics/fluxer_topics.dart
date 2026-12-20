@@ -43,6 +43,7 @@ class FluxerTopic {
             path: 'subtopics/${subId.toInt()}',
             name: (sub['name'] ?? '').toString(),
             icon: (sub['icon'] ?? '').toString(),
+            years: [for (final year in (sub['years'] as List?) ?? const []) ?(year as num?)?.toInt()],
           ),
     ];
     if (subtopics.isEmpty) return null;
@@ -63,12 +64,14 @@ class FluxerTopic {
 }
 
 class FluxerSubtopic {
-  const FluxerSubtopic({required this.path, required this.name, this.icon = ''}) : isFeatured = false;
+  const FluxerSubtopic({required this.path, required this.name, this.icon = '', this.years = const []})
+      : isFeatured = false;
 
   const FluxerSubtopic.featured(int topicId)
       : path = '$topicId/featured',
         name = '',
         icon = 'star',
+        years = const [],
         isFeatured = true;
 
   /// Dónde están sus títulos en el Hub.
@@ -76,6 +79,13 @@ class FluxerSubtopic {
   final String name;
   final String icon;
   final bool isFeatured;
+
+  /// Si va por años (de un premio…), los años, del más reciente al más
+  /// antiguo; cada título llega con su `edition`, una vez por año.
+  final List<int> years;
+
+  /// Lo que se pide al Hub: con años, cada título con el suyo.
+  String get titlesPath => years.isEmpty ? path : '$path?years=1';
 
   IconData get iconData => _icons[icon] ?? Icons.movie_outlined;
 
@@ -148,7 +158,7 @@ class FluxerTopics {
   /// Los títulos de un subgrupo, aún sin los datos del servidor. Null si no
   /// se han podido leer.
   static Future<List<Map<String, dynamic>>?> titles(FluxerSubtopic subtopic) =>
-      FluxerHubClient.instance.topicTitles(subtopic.path).timeout(const Duration(seconds: 20));
+      FluxerHubClient.instance.topicTitles(subtopic.titlesPath).timeout(const Duration(seconds: 20));
 
   /// Los ítems de [titles], en ese orden, cada uno de la primera copia que
   /// puede ver. Lanza si ningún servidor responde.

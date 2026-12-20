@@ -29,6 +29,10 @@ final _topics = [
 ];
 
 class _Harness {
+  _Harness({this.topics, this.titles});
+
+  final List<FluxerTopic>? topics;
+  final List<Map<String, dynamic>>? titles;
   final asked = <String>[];
   final batches = <int>[];
   final opened = <String>[];
@@ -41,11 +45,11 @@ class _Harness {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: FluxerTopicsView(
-            topics: _topics,
+            topics: topics ?? _topics,
             loadTitles: (sub) async {
-              asked.add(sub.path);
+              asked.add(sub.titlesPath);
               if (fail) return null;
-              return [for (var i = 0; i < count; i++) {'title': '${sub.path} n$i'}];
+              return titles ?? [for (var i = 0; i < count; i++) {'title': '${sub.path} n$i'}];
             },
             loadItems: (titles) async {
               batches.add(titles.length);
@@ -102,6 +106,45 @@ void main() {
     expect(FluxerTopic.parse({'id': 1, 'name': 'Vacío', 'subtopics': []}), isNull);
     expect(_topics[0].subtopics.first.path, '1/featured');
     expect(_topics[0].subtopics[1].path, 'subtopics/10');
+    expect(_topics[0].subtopics[1].titlesPath, 'subtopics/10');
+  });
+
+  testWidgets('por años: una fila de años y en cada uno solo los suyos', (tester) async {
+    screen(tester, const Size(1280, 720));
+    final topic = FluxerTopic.parse({
+      'id': 1,
+      'name': 'Selecciones',
+      'subtopics': [
+        {'id': 7, 'name': 'Premiados', 'icon': 'trophy', 'years': [2026, 2025]},
+      ],
+    })!;
+    expect(topic.subtopics.single.titlesPath, 'subtopics/7?years=1');
+    final h = _Harness(topics: [topic], titles: [
+      {'title': 'Uno 2026', 'edition': 2026},
+      {'title': 'Dos 2026', 'edition': 2026},
+      {'title': 'Uno 2025', 'edition': 2025},
+    ]);
+    await tester.pumpWidget(h.app());
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('2026'), findsOneWidget);
+    expect(find.text('2025'), findsOneWidget);
+    expect(find.byType(MediaCard), findsNWidgets(2));
+
+    // Grupo → subgrupo → años: a la derecha, 2025, sin volver a pedirlo al Hub.
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await key(tester, LogicalKeyboardKey.arrowRight);
+    expect(find.byType(MediaCard), findsOneWidget);
+    expect(h.asked, ['subtopics/7?years=1']);
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await key(tester, LogicalKeyboardKey.enter);
+    expect(h.opened, ['Uno 2025']);
+    // Desde la primera fila, arriba vuelve a los años.
+    await key(tester, LogicalKeyboardKey.arrowUp);
+    await key(tester, LogicalKeyboardKey.arrowLeft);
+    expect(find.byType(MediaCard), findsNWidgets(2));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('con el mando: grupo, subgrupo y título', (tester) async {

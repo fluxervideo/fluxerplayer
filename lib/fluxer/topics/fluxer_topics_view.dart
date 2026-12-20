@@ -1,5 +1,6 @@
 // FluxerPlayer: lo que se ve en «Temáticas» (fluxer_topics_screen.dart):
-// arriba el grupo elegido, debajo los grupos, sus subgrupos y los títulos.
+// arriba el grupo elegido, debajo los grupos, sus subgrupos, sus años si va
+// por años, y los títulos.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -62,7 +63,7 @@ class FluxerTopicsView extends StatefulWidget {
   State<FluxerTopicsView> createState() => _FluxerTopicsViewState();
 }
 
-enum _Zone { topics, subtopics, grid }
+enum _Zone { topics, subtopics, years, grid }
 
 /// Lo cargado de un subgrupo.
 class _Titles {
@@ -83,12 +84,16 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
 
   int _topic = 0;
   int _subtopic = 0;
+  int _year = 0;
   int _cursor = 0;
   _Zone _zone = _Zone.topics;
 
   /// Del subgrupo elegido; null mientras se lee.
   _Titles? _titles;
   final _cache = <String, _Titles>{};
+
+  /// Lo que dio el Hub de cada subgrupo (con todos sus años).
+  final _hub = <String, List<Map<String, dynamic>>>{};
   Timer? _wait;
   int _request = 0;
 
@@ -99,6 +104,11 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
 
   FluxerTopic get _current => widget.topics[_topic];
   FluxerSubtopic get _sub => _current.subtopics[_subtopic];
+  List<int> get _years => _sub.years;
+
+  /// El año elegido, si el subgrupo va por años.
+  int? get _edition => _years.isEmpty ? null : _years[_year.clamp(0, _years.length - 1)];
+  String get _key => _edition == null ? _sub.path : '${_sub.path}@$_edition';
   List<AggregatedItem> get _items => _titles?.items ?? const [];
   FluxerStrings get _s => FluxerStrings.of(context);
   Color _ink([double alpha = 1]) => AppColorScheme.onBackground.withValues(alpha: alpha);
@@ -142,6 +152,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
     if (index == _topic) return _changed();
     _topic = index;
     _subtopic = 0;
+    _year = 0;
     _pick(wait: wait);
   }
 
@@ -150,6 +161,15 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
     _zone = _Zone.subtopics;
     if (index == _subtopic) return _changed();
     _subtopic = index;
+    _year = 0;
+    _pick(wait: wait);
+  }
+
+  void _selectYear(int index, {bool wait = false}) {
+    if (index < 0 || index >= _years.length) return;
+    _zone = _Zone.years;
+    if (index == _year) return _changed();
+    _year = index;
     _pick(wait: wait);
   }
 
@@ -157,7 +177,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
     _wait?.cancel();
     _request++;
     _cursor = 0;
-    setState(() => _titles = _cache[_sub.path]);
+    setState(() => _titles = _cache[_key]);
     if (_titles != null) return _fillScreen();
     if (wait) {
       _wait = Timer(FluxerTopicsView.settle, _load);
@@ -169,17 +189,23 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
   Future<void> _load() async {
     final request = ++_request;
     final sub = _sub;
+    final edition = _edition;
+    final key = _key;
     final loaded = _Titles(const []);
     try {
-      final titles = await widget.loadTitles(sub);
+      final titles = _hub[sub.path] ?? await widget.loadTitles(sub);
+      if (titles != null) _hub[sub.path] = titles;
       loaded.failed = titles == null;
-      loaded.pending = titles ?? const [];
+      loaded.pending = [
+        for (final title in titles ?? const <Map<String, dynamic>>[])
+          if (edition == null || (title['edition'] as num?)?.toInt() == edition) title,
+      ];
       if (request == _request) await _take(loaded);
     } catch (_) {
       loaded.failed = true;
     }
     if (!mounted || request != _request) return;
-    if (!loaded.failed) _cache[sub.path] = loaded;
+    if (!loaded.failed) _cache[key] = loaded;
     setState(() => _titles = loaded);
     _fillScreen();
   }
@@ -236,7 +262,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
     final target = switch (_zone) {
       _Zone.topics => 0.0,
       // En pantallas bajas, que se vean los títulos de debajo.
-      _Zone.subtopics => math.max(0.0, _gridTop - view * 0.7),
+      _Zone.subtopics || _Zone.years => math.max(0.0, _gridTop - view * 0.7),
       _Zone.grid => _gridTop + (_cursor ~/ _columns) * _rowExtent - (view - _rowExtent) / 2,
     };
     _scroll.animateTo(
@@ -268,6 +294,8 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
     } else if (isActivateKey(event)) {
       if (_zone == _Zone.topics) {
         _goTo(_Zone.subtopics);
+      } else if (_zone == _Zone.subtopics && _years.isNotEmpty) {
+        _goTo(_Zone.years);
       } else {
         _enterGrid();
       }
@@ -286,6 +314,11 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
         if (key.isLeftKey) _selectSubtopic(_subtopic - 1, wait: true);
         if (key.isRightKey) _selectSubtopic(_subtopic + 1, wait: true);
         if (key.isUpKey || page < 0) _goTo(_Zone.topics);
+        if (key.isDownKey || page > 0) _years.isEmpty ? _enterGrid() : _goTo(_Zone.years);
+      case _Zone.years:
+        if (key.isLeftKey) _selectYear(_year - 1, wait: true);
+        if (key.isRightKey) _selectYear(_year + 1, wait: true);
+        if (key.isUpKey || page < 0) _goTo(_Zone.subtopics);
         if (key.isDownKey || page > 0) _enterGrid();
       case _Zone.grid:
         _moveInGrid(key, page);
@@ -310,7 +343,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
     if (key.isUpKey) next -= _columns;
     if (key.isDownKey) next += _columns;
     if (page != 0) next += page * _columns * 2;
-    if (next < 0) return _goTo(_Zone.subtopics);
+    if (next < 0) return _goTo(_years.isEmpty ? _Zone.subtopics : _Zone.years);
     if (next >= count) {
       // A la última fila si está a medias; en ella, quieto.
       if (_cursor ~/ _columns == (count - 1) ~/ _columns) return;
@@ -346,6 +379,8 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
     final topics = cardWidth * 9 / 16 + 24 * s;
     final chip = wide ? 44 * s : 42.0;
     final subtopics = chip + 20 * s;
+    final yearChip = chip * 0.8;
+    final years = _years.isEmpty ? 0.0 : yearChip + 12 * s;
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
         if (n.metrics.axis == Axis.vertical && n.metrics.extentAfter < 900) _loadMore();
@@ -396,7 +431,28 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
               ),
             ),
           ),
-          _grid(box, side, s, top: hero + topics + subtopics, wide: wide),
+          if (_years.isNotEmpty)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: years,
+                child: FluxerStrip(
+                  key: ValueKey('years-${_sub.path}'),
+                  count: _years.length,
+                  index: _year,
+                  side: side,
+                  gap: 8 * s,
+                  vertical: 2 * s,
+                  builder: (i) => _SubtopicChip(
+                    label: '${_years[i]}',
+                    height: yearChip,
+                    selected: i == _year,
+                    focused: i == _year && _at(_Zone.years),
+                    onTap: () => _selectYear(i),
+                  ),
+                ),
+              ),
+            ),
+          _grid(box, side, s, top: hero + topics + subtopics + years, wide: wide),
         ],
       ),
     );
@@ -641,7 +697,7 @@ class _TopicCard extends StatelessWidget {
 
 class _SubtopicChip extends StatelessWidget {
   const _SubtopicChip({
-    required this.icon,
+    this.icon,
     required this.label,
     required this.height,
     required this.selected,
@@ -649,7 +705,8 @@ class _SubtopicChip extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  /// Sin icono, los años.
+  final IconData? icon;
   final String label;
   final double height;
   final bool selected;
@@ -681,7 +738,7 @@ class _SubtopicChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: height * 0.18,
           children: [
-            Icon(icon, size: height * 0.45, color: fg),
+            if (icon != null) Icon(icon, size: height * 0.45, color: fg),
             Text(
               label,
               maxLines: 1,
