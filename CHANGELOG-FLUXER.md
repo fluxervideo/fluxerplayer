@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.3 — Menú reordenado
+
+- Nuevo orden del menú: Plataformas, Sagas, Bibliotecas, Géneros, Recomendaciones temáticas y Sorpréndeme.
+- Arreglado un cierre de la app al salir el salvapantallas antes de entrar en un servidor.
+
 ## 2.1.0-beta.2 — Sagas y géneros en el menú
 
 - Sagas y Géneros en el menú, con su lista como Bibliotecas. Todos los géneros, desde el botón de arriba.
