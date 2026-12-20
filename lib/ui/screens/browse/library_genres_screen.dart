@@ -22,6 +22,7 @@ import '../../widgets/skeleton/skeleton_library_grid.dart';
 import '../../../l10n/app_localizations.dart';
 import 'browse_backdrop.dart';
 import '../../../fluxer/fluxer_genres.dart'; // FLUXER: géneros iguales juntos
+import '../../../fluxer/widgets/fluxer_first_screen.dart'; // FLUXER:
 
 Color get _navyBackground => AppColorScheme.background;
 const _horizontalPadding = 60.0;
@@ -570,7 +571,7 @@ class _GenresHeader extends StatelessWidget {
           else
             IconButton(
               icon: Icon(
-                Icons.arrow_back,
+                fluxerBackIcon(context), // FLUXER: casita si es la primera
                 color: AppColorScheme.onSurface.withValues(alpha: 0.7),
                 size: 22 * desktopScale,
               ),

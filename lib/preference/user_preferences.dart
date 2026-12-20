@@ -774,6 +774,8 @@ class UserPreferences extends ChangeNotifier {
     'poster_size_seerr',
     'fluxer_platforms_poster_size', // FLUXER: Plataformas
     'fluxer_topics_poster_size', // FLUXER: Temáticas
+    'fluxer_sagas_poster_size', // FLUXER: Sagas
+    'fluxer_platform_poster_size', // FLUXER: una plataforma
     'pref_screensaver_fluxer_category', // FLUXER: vídeos del salvapantallas
     'pref_screensaver_fluxer_video', // FLUXER: vídeos del salvapantallas
     'pref_screensaver_fluxer_style', // FLUXER: salvapantallas elegido

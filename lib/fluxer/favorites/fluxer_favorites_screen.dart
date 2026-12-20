@@ -34,6 +34,7 @@ import '../../ui/widgets/sliding_pill_tabs.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../posters/fluxer_poster_info.dart';
+import '../widgets/fluxer_first_screen.dart';
 import '../widgets/fluxer_reveal_cell.dart';
 import 'fluxer_favorites_view_model.dart';
 
@@ -146,10 +147,9 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
     _vm.openGroup(type);
   }
 
+  // Vuelve a la pantalla de debajo; si es el inicio, al inicio.
   void _goBack() {
-    if (PlatformDetection.isTV) {
-      context.go(Destinations.home);
-    } else if (context.canPop()) {
+    if (context.canPop()) {
       context.pop();
     } else {
       context.go(Destinations.home);
@@ -246,7 +246,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
       children: [
         FocusableToolbarButton(
           focusNode: _navNode,
-          icon: PlatformDetection.isTV ? Icons.home : Icons.arrow_back,
+          icon: open != null ? Icons.arrow_back : fluxerBackIcon(context),
           size: 34 * scale,
           iconSize: 22 * scale,
           unfocusedIconAlpha: 160,

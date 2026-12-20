@@ -15,6 +15,7 @@ import '../../util/focus/dpad_keys.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_sagas.dart';
+import '../widgets/fluxer_first_screen.dart';
 
 class FluxerSagaListView extends StatefulWidget {
   const FluxerSagaListView({
@@ -277,7 +278,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
               iconSize: 26 * s,
               tooltip: _s.back,
               color: _ink(),
-              icon: const Icon(Icons.arrow_back),
+              icon: Icon(fluxerBackIcon(context)),
             ),
           ),
         _title(eyebrow: 15 * s, name: 40 * s),
@@ -431,7 +432,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
                         onPressed: widget.onBack,
                         tooltip: _s.back,
                         color: _ink(),
-                        icon: const Icon(Icons.arrow_back),
+                        icon: Icon(fluxerBackIcon(context)),
                       ),
                     ),
                     // Con portada, sitio para verla.

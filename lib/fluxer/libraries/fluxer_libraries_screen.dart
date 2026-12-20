@@ -26,6 +26,7 @@ import '../../util/game_library.dart';
 import '../../util/live_tv_library.dart';
 import '../../util/platform_detection.dart';
 import '../widgets/fluxer_reveal_cell.dart';
+import '../widgets/fluxer_first_screen.dart';
 
 class FluxerLibrariesScreen extends StatefulWidget {
   const FluxerLibrariesScreen({super.key});
@@ -109,10 +110,12 @@ class _FluxerLibrariesScreenState extends State<FluxerLibrariesScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   FocusableToolbarButton(
-                    icon: Icons.arrow_back,
+                    icon: fluxerBackIcon(context),
                     size: 42 * _scale,
                     iconSize: 24 * _scale,
-                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    tooltip: fluxerFirstScreen(context)
+                        ? AppLocalizations.of(context).home
+                        : MaterialLocalizations.of(context).backButtonTooltip,
                     onTap: () => context.canPop() ? context.pop() : context.go(Destinations.home),
                   ),
                   SizedBox(width: 12 * _scale),

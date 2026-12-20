@@ -26,6 +26,7 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../home/fluxer_home_layout.dart';
 import '../widgets/fluxer_reveal_cell.dart';
+import '../widgets/fluxer_first_screen.dart';
 import 'fluxer_saga_list.dart';
 import 'fluxer_sagas.dart';
 
@@ -128,10 +129,12 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   FocusableToolbarButton(
-                    icon: Icons.arrow_back,
+                    icon: fluxerBackIcon(context),
                     size: 42 * _scale,
                     iconSize: 24 * _scale,
-                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    tooltip: fluxerFirstScreen(context)
+                        ? AppLocalizations.of(context).home
+                        : MaterialLocalizations.of(context).backButtonTooltip,
                     onTap: () => context.canPop() ? context.pop() : context.go(Destinations.home),
                   ),
                   SizedBox(width: 4 * _scale),

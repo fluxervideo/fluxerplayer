@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
+import '../../../fluxer/widgets/fluxer_first_screen.dart'; // FLUXER:
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
@@ -2416,7 +2417,7 @@ class _LibraryHeader extends StatelessWidget {
               else
                 FocusableToolbarButton(
                   focusNode: homeFocusNode,
-                  icon: Icons.arrow_back,
+                  icon: fluxerBackIcon(context), // FLUXER: casita si es la primera
                   size: 30 * desktopScale,
                   iconSize: 20 * desktopScale,
                   unfocusedIconAlpha: 128,
