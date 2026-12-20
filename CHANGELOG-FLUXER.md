@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.2 — Sagas y géneros en el menú
+
+- Sagas y Géneros en el menú, con su lista como Bibliotecas. Todos los géneros, desde el botón de arriba.
+- Mis logros: menú más corto y un resumen que lleva a cada sitio.
+- El asistente del principio termina antes.
+- La app ocupa menos.
+- Arreglos en las carátulas y traducciones al día.
+
 ## 2.1.0-beta.1 — Actualizaciones más ligeras
 
 - Actualizaciones más pequeñas en Android.
