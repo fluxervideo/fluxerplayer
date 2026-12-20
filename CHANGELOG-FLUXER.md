@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.4 — Listas del menú más claras
+
+- Plataformas, Sagas, Bibliotecas y Géneros muestran su lista en el menú, con un botón arriba para verlas todas. Nueva pantalla con todas las bibliotecas.
+- Las sagas y plataformas del menú llevan su carátula.
+- Los nombres largos ya no se encogen: al seleccionarlos se desplazan para leerlos enteros.
+
 ## 2.1.0-beta.3 — Menú reordenado
 
 - Nuevo orden del menú: Plataformas, Sagas, Bibliotecas, Géneros, Recomendaciones temáticas y Sorpréndeme.
