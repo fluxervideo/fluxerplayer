@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../data/models/aggregated_library.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../data/utils/genre_browse_utils.dart';
 import '../../ui/navigation/destinations.dart';
@@ -33,6 +34,19 @@ class FluxerMenuLists {
     final tag = (item['ImageTags'] as Map?)?['Primary'] as String?;
     if (tag == null) return null;
     return client.imageApi.getPrimaryImageUrl(item['Id'] as String, maxWidth: 120, tag: tag);
+  }
+
+  /// La imagen principal de una biblioteca, pequeña, para el menú. Sin ella,
+  /// la fila se queda con su icono.
+  static String? libraryImage(AggregatedLibrary lib) {
+    final tag = lib.imageTags?['Primary'];
+    if (tag is! String || !GetIt.instance.isRegistered<MediaServerClientFactory>()) return null;
+    try {
+      final client = GetIt.instance<MediaServerClientFactory>().clientForServerOrActive(lib.serverId);
+      return client.imageApi.getPrimaryImageUrl(lib.imageItemId ?? lib.id, maxWidth: 120, tag: tag);
+    } catch (_) {
+      return null;
+    }
   }
 
   static List<FluxerMenuEntry>? cachedPlatforms() {

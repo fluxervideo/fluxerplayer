@@ -454,6 +454,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
         // Dos servidores pueden repetir el id.
         key: ObjectKey(lib),
         icon: libraryIcon(lib),
+        image: FluxerMenuLists.libraryImage(lib),
         label: lib.name,
         showLabel: true,
         scrolls: true,

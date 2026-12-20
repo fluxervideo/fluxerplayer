@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
+import 'package:server_core/server_core.dart';
 
 import '../../data/models/aggregated_item.dart';
 import '../../data/models/aggregated_library.dart';
@@ -83,6 +84,14 @@ class _FluxerLibrariesScreenState extends State<FluxerLibrariesScreen> {
           if (lib.backdropImageTags != null) 'BackdropImageTags': lib.backdropImageTags,
         },
       );
+
+  /// La miniatura apaisada si la tiene, que es la que encaja en la tarjeta;
+  /// si no, la principal.
+  String? _imageUrl(AggregatedLibrary lib, AggregatedItem item, ImageApi imageApi, int width) {
+    final thumb = lib.imageTags?['Thumb'];
+    if (thumb is String) return imageApi.getThumbImageUrl(item.id, maxWidth: width, tag: thumb);
+    return resolvePrimaryImageUrl(item, imageApi, maxWidth: width);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +173,7 @@ class _FluxerLibrariesScreenState extends State<FluxerLibrariesScreen> {
               growth: headroom,
               child: MediaCard(
                 title: lib.name,
-                art: LibraryCardArt(item: item, imageUrl: resolvePrimaryImageUrl(item, imageApi, maxWidth: imageWidth)),
+                art: LibraryCardArt(item: item, imageUrl: _imageUrl(lib, item, imageApi, imageWidth)),
                 width: double.infinity,
                 aspectRatio: _aspectRatio,
                 itemType: 'CollectionFolder',
