@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.7 — Temáticas por años
+
+- Algunas recomendaciones temáticas, como las de premios, se pueden ver por años: debajo del subgrupo sale una fila con los años.
+
 ## 2.1.0-beta.6 — Casita y bibliotecas con imagen
 
 - La primera pantalla que abres desde el inicio lleva una casita para volver a él; las que abres desde otra llevan flecha.
