@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.5 — Mantenimiento
+
+- Sin cambios en la app: misma versión que la beta.4, compilada de nuevo.
+
 ## 2.1.0-beta.4 — Listas del menú más claras
 
 - Plataformas, Sagas, Bibliotecas y Géneros muestran su lista en el menú, con un botón arriba para verlas todas. Nueva pantalla con todas las bibliotecas.
