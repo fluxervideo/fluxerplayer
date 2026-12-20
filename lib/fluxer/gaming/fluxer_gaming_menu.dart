@@ -388,6 +388,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       ),
       _Section(s.menuContent, showLabel: labels),
       if (FluxerServers.activeIsFluxer) _link('platforms', Icons.layers_outlined, s.platforms, FluxerPlatformsScreen.route),
+      if (FluxerServers.activeIsFluxer)
+        _row('sagas', Icons.movie_filter_outlined, s.sagasRow, () => _go(_Page.sagas), focusNode: _sagas, submenu: true),
       if (widget.libraries.isNotEmpty)
         _row(
           'libraries',
@@ -398,11 +400,9 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
           focusNode: _libraries,
           submenu: true,
         ),
-      if (FluxerServers.activeIsFluxer)
-        _row('sagas', Icons.movie_filter_outlined, s.sagasRow, () => _go(_Page.sagas), focusNode: _sagas, submenu: true),
-      if (FluxerTopics.available) _link('topics', Icons.grid_view_outlined, s.menuTopics, FluxerTopicsScreen.route),
       if (widget.genres)
         _row('genres', Icons.theater_comedy_outlined, l10n.genres, () => _go(_Page.genres), focusNode: _genres, submenu: true),
+      if (FluxerTopics.available) _link('topics', Icons.grid_view_outlined, s.menuTopics, FluxerTopicsScreen.route),
       if (widget.onSurprise case final surprise?) _row('surprise', Symbols.deployed_code_rounded, l10n.shufflePickSurprise, surprise),
       ...widget.moreContent,
       _Section(s.menuGames, showLabel: labels),
