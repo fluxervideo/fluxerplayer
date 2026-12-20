@@ -1,0 +1,128 @@
+# FluxerPlayer: prepara en main las cachés que usan las versiones (vcpkg en
+# Windows y Gradle en Android). Una versión sale de una etiqueta, y una
+# etiqueta solo puede leer las cachés de main: guardadas en otra etiqueta no
+# le sirven a la siguiente. Cada día mira si siguen al día; solo compila
+# cuando ha cambiado algo (la máquina de GitHub, vcpkg o las dependencias).
+name: FluxerPlayer Cache
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'pubspec.lock'
+      - '**/*.gradle*'
+      - '**/gradle-wrapper.properties'
+      - '.github/workflows/fluxer-cache.yml'
+
+env:
+  # Igual que en fluxer-release.yml.
+  FLUTTER_VERSION: '3.47.9'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      # La misma clave que en fluxer-release.yml.
+      - name: Find the runner's vcpkg and image versions
+        id: vcpkg
+        shell: pwsh
+        run: |
+          $commit = git -C $env:VCPKG_INSTALLATION_ROOT rev-parse HEAD
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+          "image=$env:ImageVersion" >> $env:GITHUB_OUTPUT
+
+      - name: Is it already saved?
+        id: saved
+        uses: actions/cache/restore@v5
+        with:
+          path: ~\AppData\Local\vcpkg\archives
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ steps.vcpkg.outputs.commit }}-${{ steps.vcpkg.outputs.image }}
+          lookup-only: true
+
+      # Lo mismo que instala build-windows.ps1.
+      - name: Build libarchive and its dependencies
+        if: steps.saved.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install libarchive:x64-windows
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - uses: actions/cache/save@v5
+        if: steps.saved.outputs.cache-hit != 'true'
+        with:
+          path: ~\AppData\Local\vcpkg\archives
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ steps.vcpkg.outputs.commit }}-${{ steps.vcpkg.outputs.image }}
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # La clave antes de compilar (la marca toca archivos de Gradle), igual
+      # que la calcula fluxer-release.yml.
+      - name: Cache key
+        id: key
+        run: echo "key=gradle-${{ runner.os }}-flutter-${{ env.FLUTTER_VERSION }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'pubspec.lock') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Is it already saved?
+        id: saved
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+      # Lo anterior como punto de partida: baja menos.
+      - uses: actions/cache/restore@v5
+        if: steps.saved.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.key.outputs.key }}
+          restore-keys: gradle-${{ runner.os }}-flutter-${{ env.FLUTTER_VERSION }}-
+
+      - uses: actions/setup-java@v5
+        if: steps.saved.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        if: steps.saved.outputs.cache-hit != 'true'
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      # Como en fluxer-release.yml, sin firma: solo interesa lo que baja Gradle.
+      - name: Build APK
+        if: steps.saved.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m -XX:+HeapDumpOnOutOfMemoryError
+          kotlin.daemon.jvmargs=-Xmx2G
+          EOF
+          python3 fluxer/apply_branding.py
+          flutter gen-l10n
+          flutter pub get
+          flutter build apk --release --flavor mobile --dart-define=DISTRIBUTION_CHANNEL=apk
+
+      - name: Stop Gradle
+        if: steps.saved.outputs.cache-hit != 'true'
+        run: cd android && ./gradlew --stop || true
+
+      - uses: actions/cache/save@v5
+        if: steps.saved.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.key.outputs.key }}

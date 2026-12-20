@@ -51,7 +51,9 @@ jobs:
         shell: pwsh
         run: choco install innosetup -y --no-progress
 
-      # Caché de vcpkg (libarchive + OpenSSL compilados): ahorra ~13 min.
+      # Caché de vcpkg (libarchive + OpenSSL compilados): ahorra ~10 min. Solo
+      # se lee: la prepara fluxer-cache.yml en main (una etiqueta no ve las
+      # cachés de otras etiquetas).
       - name: Find the runner's vcpkg and image versions
         id: vcpkg
         shell: pwsh
@@ -60,7 +62,7 @@ jobs:
           "commit=$commit" >> $env:GITHUB_OUTPUT
           "image=$env:ImageVersion" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/cache@v5
+      - uses: actions/cache/restore@v5
         with:
           path: ~\AppData\Local\vcpkg\archives
           key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ steps.vcpkg.outputs.commit }}-${{ steps.vcpkg.outputs.image }}
@@ -113,7 +115,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: actions/cache@v5
+      # Solo se lee, como la de vcpkg: guardarla aquí son 3,5 GB por etiqueta
+      # que nadie más usa y que echan a las de main.
+      - uses: actions/cache/restore@v5
         with:
           path: |
             ~/.gradle/caches
