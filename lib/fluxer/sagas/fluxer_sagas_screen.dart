@@ -41,6 +41,16 @@ class FluxerSagasScreen extends StatefulWidget {
     values: PosterSize.gridValues,
   );
 
+  /// Adónde se va al abrir una saga de [FluxerHomeLayout.allSagas].
+  static String routeOf(MediaServerClient client, Map<String, dynamic> item) {
+    final serverId = GetIt.instance<MediaServerClientFactory>().serverIdOf(client);
+    final saga = AggregatedItem(id: item['Id'] as String, serverId: serverId, rawData: item);
+    final page = FluxerSagaList.locationOf(saga);
+    // Sin SagaList, la ficha de su película se abre enseñando esta saga.
+    if (page == null) FluxerSagas.noteOpening(saga);
+    return page ?? Destinations.item(saga.id, serverId: serverId);
+  }
+
   @override
   State<FluxerSagasScreen> createState() => _FluxerSagasScreenState();
 }
@@ -165,7 +175,6 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
       );
     }
     final expansion = _prefs.get(UserPreferences.cardFocusExpansion);
-    final factory = GetIt.instance<MediaServerClientFactory>();
     return LayoutBuilder(
       builder: (context, constraints) {
         final targetWidth = _targetWidth;
@@ -207,14 +216,7 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
               itemType: 'Movie',
               cardFocusExpansion: expansion,
               autofocus: index == 0,
-              onTap: () {
-                final serverId = factory.serverIdOf(client);
-                final saga = AggregatedItem(id: item['Id'] as String, serverId: serverId, rawData: item);
-                final page = FluxerSagaList.locationOf(saga);
-                // Sin SagaList, la ficha de su película se abre enseñando esta saga.
-                if (page == null) FluxerSagas.noteOpening(saga);
-                context.push(page ?? Destinations.item(saga.id, serverId: serverId));
-              },
+              onTap: () => context.push(FluxerSagasScreen.routeOf(client, item)),
             ),
             );
           },

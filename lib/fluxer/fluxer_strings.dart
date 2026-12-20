@@ -421,6 +421,10 @@ class FluxerStrings {
   String get sagaResume => _t('Continuar', 'Resume');
   String get sagaMoreInfo => _t('Más información', 'More info');
   String get noSagas => _t('No hay sagas ahora mismo.', 'No sagas right now.');
+  String get allGenresButton => _t('Mostrar todos los géneros', 'Show all genres');
+  String get menuLoading => _t('Cargando…', 'Loading…');
+  String get noGenres => _t('No hay géneros.', 'No genres.');
+  String get menuListFailed => _t('No se ha podido cargar.', 'Could not load.');
   String sagaMoviesCount(int available, int total) =>
       _t('$available de $total películas', '$available of $total movies');
 
