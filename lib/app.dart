@@ -1131,8 +1131,12 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
 
   // When the screensaver comes up, silence the theme song playing under it.
   void _onScreensaverVisibleChanged() {
-    if (_screensaverController.visible.value) {
-      GetIt.instance<ThemeMusicService>().forceStop();
+    // FLUXER: sin sesión aún no existe (ni puede sonar nada) y crearlo fallaba.
+    final getIt = GetIt.instance;
+    if (_screensaverController.visible.value &&
+        getIt.isRegistered<ThemeMusicService>() &&
+        getIt.checkLazySingletonInstanceExists<ThemeMusicService>()) {
+      getIt<ThemeMusicService>().forceStop();
     }
   }
 
