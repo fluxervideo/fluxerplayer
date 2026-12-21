@@ -1,6 +1,7 @@
 // FluxerPlayer: Instala el APK descargado. Primero con PackageInstaller: desde
 // Android 12, al actualizarse a sí misma, puede hacerlo sin preguntar. Si no
-// se puede, abre el instalador de Android como siempre.
+// se puede, abre el instalador de Android como siempre. Antes que nada, si
+// la versión nueva se puede usar sin reinstalar (FluxerRuntime.kt), así.
 
 package org.fluxer
 
@@ -350,70 +351,107 @@ object FluxerApkInstaller {
                         result.error("missing", "No está el APK descargado", null)
                         return@setMethodCallHandler
                     }
-                    // «visible» (Ajustes) o un aparato donde la instalación desde la
-                    // app no funciona: el instalador de Android, que va en todos.
-                    if (call.argument<Boolean>("visible") == true || sessionBroken(activity)) {
-                        dropPrepared(activity)
-                        installingSince.set(0)
-                        try {
-                            activity.startActivity(viewIntent(activity, name))
-                            result.success("installer")
-                        } catch (e: Exception) {
-                            result.error("no_installer", e.message, null)
-                        }
-                        return@setMethodCallHandler
-                    }
-                    // Ya hay una en marcha (se ha pulsado otra vez): no se empieza otra.
-                    val now = System.currentTimeMillis()
-                    val since = installingSince.get()
-                    if (since != 0L && now - since < BUSY_MS) {
-                        result.success("busy")
-                        return@setMethodCallHandler
-                    }
-                    installingSince.set(now)
-                    quiet = call.argument<Boolean>("quiet") == true
-                    // Copiar el APK a la sesión tarda: fuera del hilo principal.
-                    // Si tarda demasiado, el instalador de Android de siempre.
-                    val done = AtomicBoolean(false)
-                    var session: PackageInstaller.Session? = null
-                    fun openInstaller() {
-                        installingSince.set(0)
-                        try {
-                            activity.startActivity(viewIntent(activity, name))
-                            result.success("installer")
-                        } catch (e: Exception) {
-                            result.error("no_installer", e.message, null)
-                        }
-                    }
-                    val main = Handler(Looper.getMainLooper())
-                    main.postDelayed({
-                        if (!done.compareAndSet(false, true)) return@postDelayed
-                        setUpdateNotice(activity, false)
-                        silentFailed(activity)
-                        try { session?.abandon() } catch (_: Exception) {}
-                        openInstaller()
-                    }, SESSION_TIMEOUT_MS)
+                    val quietInstall = call.argument<Boolean>("quiet") == true
+                    val visible = call.argument<Boolean>("visible") == true
+                    // Primero sin reinstalar (FluxerRuntime.kt): si solo cambia el
+                    // código de la app, se reinicia con él y Android no pregunta nada.
                     Thread {
-                        var claimed = false
-                        val sessionError = try {
-                            installWithSession(activity.applicationContext, file, { session = it }, { done.compareAndSet(false, true).also { claimed = it } })
-                            null
-                        } catch (e: Exception) {
-                            e
-                        }
-                        main.post {
-                            if (sessionError == null) {
-                                result.success("committed")
-                            } else if (claimed || done.compareAndSet(false, true)) {
-                                silentFailed(activity)
-                                openInstaller()
+                        val staged = FluxerRuntime.stage(activity.applicationContext, file)
+                        mainHandler.post {
+                            if (staged) {
+                                dropPrepared(activity)
+                                result.success("hot")
+                                FluxerRuntime.restart(activity, reopen = !quietInstall)
+                            } else {
+                                installApk(activity, name, file, visible, quietInstall, result)
                             }
                         }
                     }.start()
                 }
+                "canApplyHot" -> {
+                    val name = call.argument<String>("name")
+                    val file = if (name.isNullOrBlank() || name.contains('/')) null else File(File(activity.cacheDir, DIR), name)
+                    if (file == null || !file.exists()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    val context = activity.applicationContext
+                    Thread {
+                        val ok = FluxerRuntime.canApply(context, file)
+                        mainHandler.post { result.success(ok) }
+                    }.start()
+                }
+                "runtimeStarted" -> {
+                    FluxerRuntime.started(activity.applicationContext, call.argument<String>("version").orEmpty())
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** Instala el APK [file] como siempre: sin preguntar si Android deja; si no, su instalador. */
+    private fun installApk(activity: Activity, name: String, file: File, visible: Boolean, quietInstall: Boolean, result: MethodChannel.Result) {
+        // «visible» (Ajustes) o un aparato donde la instalación desde la
+        // app no funciona: el instalador de Android, que va en todos.
+        if (visible || sessionBroken(activity)) {
+            dropPrepared(activity)
+            installingSince.set(0)
+            try {
+                activity.startActivity(viewIntent(activity, name))
+                result.success("installer")
+            } catch (e: Exception) {
+                result.error("no_installer", e.message, null)
+            }
+            return
+        }
+        // Ya hay una en marcha (se ha pulsado otra vez): no se empieza otra.
+        val now = System.currentTimeMillis()
+        val since = installingSince.get()
+        if (since != 0L && now - since < BUSY_MS) {
+            result.success("busy")
+            return
+        }
+        installingSince.set(now)
+        quiet = quietInstall
+        // Copiar el APK a la sesión tarda: fuera del hilo principal.
+        // Si tarda demasiado, el instalador de Android de siempre.
+        val done = AtomicBoolean(false)
+        var session: PackageInstaller.Session? = null
+        fun openInstaller() {
+            installingSince.set(0)
+            try {
+                activity.startActivity(viewIntent(activity, name))
+                result.success("installer")
+            } catch (e: Exception) {
+                result.error("no_installer", e.message, null)
+            }
+        }
+        val main = Handler(Looper.getMainLooper())
+        main.postDelayed({
+            if (!done.compareAndSet(false, true)) return@postDelayed
+            setUpdateNotice(activity, false)
+            silentFailed(activity)
+            try { session?.abandon() } catch (_: Exception) {}
+            openInstaller()
+        }, SESSION_TIMEOUT_MS)
+        Thread {
+            var claimed = false
+            val sessionError = try {
+                installWithSession(activity.applicationContext, file, { session = it }, { done.compareAndSet(false, true).also { claimed = it } })
+                null
+            } catch (e: Exception) {
+                e
+            }
+            main.post {
+                if (sessionError == null) {
+                    result.success("committed")
+                } else if (claimed || done.compareAndSet(false, true)) {
+                    silentFailed(activity)
+                    openInstaller()
+                }
+            }
+        }.start()
     }
 }
 

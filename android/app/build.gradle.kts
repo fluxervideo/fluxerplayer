@@ -45,6 +45,9 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // FLUXER: la «base» para actualizar sin reinstalar; solo la pone la
+        // compilación de las versiones (fluxer/runtime_base.sh). Vacía: nunca.
+        manifestPlaceholders["fluxerRuntimeBase"] = System.getenv("FLUXER_RUNTIME_BASE").orEmpty()
     }
 
     flavorDimensions += "device"

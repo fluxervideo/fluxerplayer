@@ -26,6 +26,16 @@ class MoonfinApplication : Application() {
         )
     }
 
+    // FLUXER: versión descargada sin reinstalar (org/fluxer/FluxerRuntime.kt).
+    override fun onCreate() {
+        super.onCreate()
+        org.fluxer.FluxerRuntime.onAppCreate(this)
+    }
+
+    // FLUXER: los archivos de Flutter, de la versión descargada si la hay.
+    override fun createPackageContext(packageName: String, flags: Int): Context =
+        org.fluxer.FluxerRuntime.wrapPackageContext(this, super.createPackageContext(packageName, flags), packageName)
+
     companion object {
         /** Which renderer this process asked for and why, for the diagnostic report. */
         internal var rendererSummary: String? = null
@@ -76,11 +86,14 @@ private class RendererLoader :
         args: Array<String>?,
     ) {
         val flag = if (initialized()) null else impellerFlag(applicationContext)
+        // FLUXER: el código de la versión descargada, si la hay (FluxerRuntime.kt).
+        val fluxer = if (initialized()) emptyArray() else org.fluxer.FluxerRuntime.engineArgs(applicationContext)
+        val extra = listOfNotNull(flag) + fluxer
         // Runtime args land after the manifest's, and the engine keeps the
         // last value of a flag.
         super.ensureInitializationComplete(
             applicationContext,
-            if (flag == null) args else (args ?: emptyArray()) + flag,
+            if (extra.isEmpty()) args else (args ?: emptyArray()) + extra,
         )
     }
 

@@ -376,6 +376,10 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
     // Null travels back to Dart as "ask again" rather than as "not a TV".
     private fun isTvDevice(): Boolean? = isTelevisionOrNull(this)
 
+    // FLUXER: los archivos de Flutter, de la versión descargada si la hay (org/fluxer/FluxerRuntime.kt).
+    override fun createPackageContext(packageName: String, flags: Int): Context =
+        org.fluxer.FluxerRuntime.wrapPackageContext(this, super.createPackageContext(packageName, flags), packageName)
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         engineHandedToActivity = flutterEngine

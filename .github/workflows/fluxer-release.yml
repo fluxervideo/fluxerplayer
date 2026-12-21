@@ -174,6 +174,10 @@ jobs:
         run: |
           v="${{ steps.brand.outputs.version }}"
           flutter pub get
+          # La «base»: las versiones con la misma se usan sin reinstalar.
+          base="$(fluxer/runtime_base.sh)"
+          echo "Base: $base"
+          export FLUXER_RUNTIME_BASE="$base"
           flutter build apk --release \
             --flavor mobile \
             --build-name "$v" \

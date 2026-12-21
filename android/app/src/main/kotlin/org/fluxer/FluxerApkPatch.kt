@@ -1,7 +1,7 @@
 // FluxerPlayer: actualizar bajando solo lo que cambia. Rehace el APK nuevo con
-// el instalado (base.apk) y el fichero de diferencias de fluxer/make_patch.py.
-// La app comprueba después el SHA-256 del resultado; si algo falla, se baja
-// el APK entero como siempre.
+// el que está en uso (base.apk o el de la versión descargada) y el fichero de
+// diferencias de fluxer/make_patch.py. La app comprueba después el SHA-256 del
+// resultado; si algo falla, se baja el APK entero como siempre.
 
 package org.fluxer
 
@@ -20,11 +20,14 @@ object FluxerApkPatch {
     private const val KEY_HASH_STAMP = "base_sha256_stamp"
     private val MAGIC = "FXPATCH1".toByteArray()
 
-    /** SHA-256 del APK instalado; se guarda hasta que cambie la app. */
+    /**
+     * SHA-256 del APK en uso (el instalado o el de la versión descargada,
+     * FluxerRuntime.kt); se guarda hasta que cambie la app.
+     */
     fun baseSha256(context: Context): String {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        val base = File(context.applicationInfo.sourceDir)
-        val stamp = "${info.lastUpdateTime}:${base.length()}"
+        val base = FluxerRuntime.baseApk(context)
+        val stamp = "${info.lastUpdateTime}:${base.path}:${base.length()}:${base.lastModified()}"
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getString(KEY_HASH, null)?.let { if (prefs.getString(KEY_HASH_STAMP, null) == stamp) return it }
         val digest = MessageDigest.getInstance("SHA-256")
@@ -41,9 +44,9 @@ object FluxerApkPatch {
         return hash
     }
 
-    /** Escribe en [out] el APK nuevo: el instalado más [patch]. */
+    /** Escribe en [out] el APK nuevo: el que está en uso más [patch]. */
     fun apply(context: Context, patch: File, out: File) {
-        val base = File(context.applicationInfo.sourceDir)
+        val base = FluxerRuntime.baseApk(context)
         DataInputStream(BufferedInputStream(FileInputStream(patch), 1 shl 16)).use { input ->
             val magic = ByteArray(MAGIC.size)
             input.readFully(magic)

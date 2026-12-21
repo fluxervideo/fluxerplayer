@@ -169,6 +169,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- FLUXER: la «base» de esta compilación (fluxer/runtime_base.sh). Una
+             versión nueva con la misma base se usa sin reinstalar
+             (org/fluxer/FluxerRuntime.kt). -->
+        <meta-data
+            android:name="org.fluxer.runtime_base"
+            android:value="${fluxerRuntimeBase}" />
+
         <meta-data android:name="com.google.android.gms.car.application"
                    android:resource="@xml/automotive_app_desc"/>
     </application>

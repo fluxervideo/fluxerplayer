@@ -62,9 +62,13 @@ class FluxerBackgroundUpdate {
   static bool _androidSilent = false;
   static bool _sessionReady = false;
 
-  /// ¿Se puede instalar sin preguntar y sin esperas (el APK ya está copiado al
-  /// instalador de Android)?
-  static bool get canInstallSilently => _androidSilent && _sessionReady;
+  /// Android: lo descargado se puede usar sin reinstalar (solo cambia el
+  /// código de la app; FluxerRuntime.kt): basta con reiniciar la app.
+  static bool _hotReady = false;
+
+  /// ¿Se puede instalar sin preguntar y sin esperas (sin reinstalar, o con el
+  /// APK ya copiado al instalador de Android)?
+  static bool get canInstallSilently => _hotReady || (_androidSilent && _sessionReady);
   static bool _listening = false;
 
   static bool get _windows =>
@@ -160,7 +164,15 @@ class FluxerBackgroundUpdate {
       if (Platform.isAndroid) {
         _sessionReady = false;
         try {
-          if (_androidSilent) {
+          _hotReady = await _channel.invokeMethod<bool>('canApplyHot', {'name': fileName(update)}) ?? false;
+        } catch (_) {
+          _hotReady = false;
+        }
+        try {
+          if (_hotReady) {
+            // Sin reinstalar no hace falta la copia para el instalador.
+            await _channel.invokeMethod<void>('dropPrepared');
+          } else if (_androidSilent) {
             _sessionReady = await _channel.invokeMethod<bool>('prepare', {'name': fileName(update)}) ?? false;
           } else {
             await _channel.invokeMethod<void>('dropPrepared');
@@ -271,7 +283,7 @@ class FluxerBackgroundUpdate {
   /// de la app. Si no se puede, queda el botón de la barra y del menú.
   static Future<void> installReady({bool quiet = false}) async {
     if (!Platform.isAndroid) return;
-    if (_androidSilent) {
+    if (_androidSilent || _hotReady) {
       final started = await install(quiet: quiet);
       if (started == FluxerInstallStart.committed || started == FluxerInstallStart.installer || started == FluxerInstallStart.busy) return;
     }
@@ -306,6 +318,10 @@ class FluxerBackgroundUpdate {
   /// como antes) y quita lo descargado de versiones que ya no son nuevas.
   static Future<void> cleanOld() async {
     if (fluxerAndroidInAppUpdate) {
+      // Esta versión arranca bien: si es una descargada, se queda.
+      try {
+        await _channel.invokeMethod<void>('runtimeStarted', {'version': fluxerVersion});
+      } catch (_) {}
       try {
         _androidSilent = await _channel.invokeMethod<bool>('canUpdateSilently') ?? false;
       } catch (_) {
