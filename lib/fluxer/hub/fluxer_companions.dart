@@ -5,9 +5,15 @@
 // mismo usuario (companion-sessions). La app los guarda como servidores más y
 // la fusión de bibliotecas de Moonfin (fijada en cuentas de Fluxer) los junta.
 // No salen como perfiles: se apuntan aparte, ligados a su usuario de Fluxer.
+//
+// Las sesiones se piden solo si falta alguna o si el servidor ya no acepta la
+// que hay: cada inicio de sesión del Hub con los datos del aparato hace que
+// Jellyfin anule la anterior, y lo que la app tuviera en marcha con ella
+// fallaba con 401 unos segundos.
 
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 
@@ -25,7 +31,8 @@ class FluxerCompanions {
   /// `{"<servidor>:<usuario> de Fluxer": {"at": ms, "accounts": ["<servidor>:<usuario>", …]}}`
   static final _pref = Preference<String>(key: 'fluxer_companion_accounts', defaultValue: '');
 
-  static const _refreshEvery = Duration(hours: 12);
+  /// Cada cuánto se comprueba que las sesiones guardadas siguen valiendo.
+  static const _checkEvery = Duration(hours: 12);
 
   static UserPreferences? get _prefs =>
       GetIt.instance.isRegistered<UserPreferences>() ? GetIt.instance<UserPreferences>() : null;
@@ -86,8 +93,17 @@ class FluxerCompanions {
 
     final stored = ((entry?['accounts'] as List?) ?? const []).cast<String>();
     final at = DateTime.fromMillisecondsSinceEpoch((entry?['at'] as num?)?.toInt() ?? 0);
-    final fresh = stored.length >= companions.length && DateTime.now().difference(at) < _refreshEvery;
-    if (fresh) return;
+    final store = GetIt.instance<AuthenticationStore>();
+    final complete = stored.length >= companions.length && stored.every((key) => _hasSession(store, key));
+    if (complete) {
+      if (DateTime.now().difference(at) < _checkEvery) return;
+      // Sin pedir sesiones nuevas si las de ahora siguen valiendo.
+      if (await _sessionsStillWork(store, stored)) {
+        data[owner] = {...?entry, 'at': DateTime.now().millisecondsSinceEpoch};
+        await _write(data);
+        return;
+      }
+    }
 
     final sessions = await FluxerHubClient.instance.companionSessions();
     if (sessions == null) return;
@@ -120,6 +136,58 @@ class FluxerCompanions {
     data[owner] = {'at': DateTime.now().millisecondsSinceEpoch, 'accounts': accounts};
     await _write(data);
   }
+
+  /// ¿Está guardado en el aparato el usuario `<servidor>:<usuario>` con su token?
+  static bool _hasSession(AuthenticationStore store, String key) {
+    final parts = key.split(':');
+    if (parts.length != 2 || store.getServer(parts[0]) == null) return false;
+    return store.getUser(parts[0], parts[1])?.accessToken.isNotEmpty ?? false;
+  }
+
+  /// false si algún servidor rechaza su sesión (401/403). Si no se puede
+  /// comprobar (sin red, servidor caído…) se da por buena: pedir otra no
+  /// arreglaría nada y anularía la que hay.
+  static Future<bool> _sessionsStillWork(AuthenticationStore store, List<String> keys) async {
+    final dio = Dio(BaseOptions(
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
+      validateStatus: (_) => true,
+    ));
+    try {
+      for (final key in keys) {
+        final parts = key.split(':');
+        final server = store.getServer(parts[0]);
+        final user = store.getUser(parts[0], parts[1]);
+        if (server == null || user == null) return false;
+        final status = await sessionStatus(dio, server.address, user.id, user.accessToken);
+        if (sessionRejected(status)) return false;
+      }
+      return true;
+    } finally {
+      dio.close();
+    }
+  }
+
+  /// Código HTTP de pedir el propio usuario con ese token (null sin respuesta).
+  /// Las dos cabeceras: Jellyfin solo acepta Authorization; Emby, X-Emby-Token.
+  static Future<int?> sessionStatus(Dio dio, String address, String userId, String token) async {
+    try {
+      final base = address.endsWith('/') ? address.substring(0, address.length - 1) : address;
+      final res = await dio.get<dynamic>(
+        '$base/Users/$userId',
+        options: Options(headers: {
+          'Authorization': 'MediaBrowser Token="$token"',
+          'X-Emby-Token': token,
+        }),
+      );
+      return res.statusCode;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// ¿Ese código quiere decir que el servidor ya no acepta la sesión?
+  static bool sessionRejected(int? status) => status == 401 || status == 403;
 
   /// Al cerrar la sesión de un usuario de Fluxer: fuera sus acompañantes.
   static Future<void> removeFor(String serverId, String userId) async {
