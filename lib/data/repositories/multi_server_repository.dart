@@ -36,6 +36,7 @@ import 'user_views_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
+import '../../fluxer/hub/fluxer_server_health.dart'; // FLUXER:
 
 /// One server's library inside a merged library.
 typedef MergedLibrarySource = ({ServerUserSession session, String libraryId});
@@ -138,7 +139,7 @@ class MultiServerRepository {
     if (_cachedSessionGeneration == generation &&
         _cachedSessions != null &&
         DateTime.now().isBefore(_cacheExpiry)) {
-      return _cachedSessions!;
+      return _withoutDownServers(_cachedSessions!); // FLUXER:
     }
 
     final servers = _authStore.getServers();
@@ -261,7 +262,26 @@ class MultiServerRepository {
     _cachedSessions = sessions;
     _cachedSessionGeneration = generation;
     _cacheExpiry = DateTime.now().add(_sessionCacheDuration);
-    return sessions;
+    return _withoutDownServers(sessions); // FLUXER:
+  }
+
+  /// FLUXER: sin los servidores que no contestan (nunca el activo).
+  List<ServerUserSession> _withoutDownServers(List<ServerUserSession> sessions) {
+    final activeId = _sessionRepo.activeServerId;
+    if (!sessions.any((s) => s.server.id != activeId && FluxerServerHealth.isDown(s.server.id))) {
+      return sessions;
+    }
+    return [
+      for (final s in sessions)
+        if (s.server.id == activeId || !FluxerServerHealth.isDown(s.server.id)) s,
+    ];
+  }
+
+  /// FLUXER: todos los servidores de la sesión, también los que no contestan
+  /// (para comprobarlos en la pantalla de carga).
+  Future<List<ServerUserSession>> allLoggedInServers() async {
+    await getLoggedInServers();
+    return _cachedSessions ?? const [];
   }
 
   // Share an in-flight aggregation only within the same account generation.
@@ -401,7 +421,7 @@ class MultiServerRepository {
       try {
         final response = await _withTimeout(
           () => loadVisibleUserViews(session.client),
-          label: 'merged libraries from ${session.server.name}',
+          session: session, label: 'merged libraries from ${session.server.name}',
         );
         return [
           for (final view in response['Items'] as List? ?? const [])
@@ -466,7 +486,7 @@ class MultiServerRepository {
             imageTypeLimit: _imageTypeLimit,
           );
           return _parseItems(response, session.server.id);
-        }, label: 'resume audio from ${session.server.name}'),
+        }, session: session, label: 'resume audio from ${session.server.name}'),
       ),
     );
 
@@ -551,7 +571,7 @@ class MultiServerRepository {
           _rowTotals['${cacheKeyPrefix}_${session.server.id}'] =
               response['TotalRecordCount'] as int? ?? items.length;
           return items;
-        }, label: '$cacheKeyPrefix from ${session.server.name}'),
+        }, session: session, label: '$cacheKeyPrefix from ${session.server.name}'),
       ),
     );
 
@@ -790,7 +810,7 @@ class MultiServerRepository {
             return _parseItems(response, session.server.id);
           }
           return _collectStudios(selectedSet, session.server.id, fetchPage);
-        }, label: '$cacheKeyPrefix from ${session.server.name}'),
+        }, session: session, label: '$cacheKeyPrefix from ${session.server.name}'),
       ),
     );
 
@@ -1166,7 +1186,7 @@ class MultiServerRepository {
             default:
               return const <AggregatedItem>[];
           }
-        }, label: 'loadMore ${row.rowType} from ${session.server.name}'),
+        }, session: session, label: 'loadMore ${row.rowType} from ${session.server.name}'),
       ),
     );
     // Every server answered, so this page counts. Moving the offsets on and
@@ -1438,7 +1458,7 @@ class MultiServerRepository {
             imageTypeLimit: 0,
             enableTotalRecordCount: true,
           ),
-          label: 'played titles from ${home.server.name}',
+          session: home, label: 'played titles from ${home.server.name}',
         );
         final items = response['Items'] as List? ?? const [];
         for (final raw in items) {
@@ -1594,7 +1614,7 @@ class MultiServerRepository {
       try {
         final views = await _withTimeout(
           () => loadUserViews(session.client, includeHidden: true),
-          label: 'views from ${session.server.name}',
+          session: session, label: 'views from ${session.server.name}',
         );
 
         Set<String> latestExcludes = const {};
@@ -1634,7 +1654,7 @@ class MultiServerRepository {
                 enableImageTypes: _imageTypes,
                 imageTypeLimit: _imageTypeLimit,
               ),
-              label: 'latest $name from ${session.server.name}',
+              session: session, label: 'latest $name from ${session.server.name}',
             );
 
             var parsed = _parseItems(latestResponse, session.server.id);
@@ -1659,7 +1679,7 @@ class MultiServerRepository {
                     enableImageTypes: _imageTypes,
                     imageTypeLimit: _imageTypeLimit,
                   ),
-                  label: 'latest $name from ${session.server.name}',
+                  session: session, label: 'latest $name from ${session.server.name}',
                 );
                 parsed = _parseItems(latestResponse, session.server.id);
                 if (parsed.isEmpty) continue;
@@ -1849,11 +1869,16 @@ class MultiServerRepository {
   Future<T> _withTimeout<T>(
     Future<T> Function() fn, {
     required String label,
+    ServerUserSession? session, // FLUXER: el que no contesta se aparta 5 min
   }) async {
     try {
       return await fn().timeout(_serverTimeout);
     } on TimeoutException {
       _logger.w('MultiServer: Timeout $label');
+      if (session != null) { // FLUXER:
+        FluxerServerHealth.markDown(session.server.id, session.server.address,
+            activeServerId: _sessionRepo.activeServerId);
+      }
       rethrow;
     }
   }
@@ -1877,7 +1902,7 @@ class MultiServerRepository {
       sessions.map(
         (session) => _withTimeout(
           () => task(session),
-          label: '$label from ${session.server.name}',
+          session: session, label: '$label from ${session.server.name}',
         ).then((answer) {
           onAnswer?.call(session, answer);
           return answer;

@@ -11,6 +11,7 @@ import '../../../auth/repositories/session_repository.dart';
 import '../../../auth/store/authentication_preferences.dart';
 import '../../../auth/store/credential_store.dart';
 import '../../../data/services/connectivity_service.dart';
+import '../../../fluxer/hub/fluxer_server_startup_list.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
 import '../../../util/pin_code_util.dart';
 import '../../../preference/preference_constants.dart';
@@ -81,6 +82,8 @@ class _StartupScreenState extends State<StartupScreen>
         await connectivity.recheckNow(budget: const Duration(seconds: 2));
       } catch (_) {}
     }
+    // FLUXER: los demás servidores de la sesión; el que no contesta, apartado.
+    if (connectivity.isOnline) await FluxerServerStartupList.check();
   }
 
   Future<void> _initialize() async {
@@ -253,6 +256,7 @@ class _StartupScreenState extends State<StartupScreen>
                     color: AppColorScheme.accent.withValues(alpha: 0.7),
                   ),
                 ),
+                const FluxerServerStartupList(), // FLUXER:
               ],
             ),
           ),
