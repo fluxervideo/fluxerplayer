@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.8 — Más estabilidad
+
+- Arreglado un fallo por el que a veces, tras un rato con la app abierta, alguna pantalla no cargaba a la primera.
+- Traducciones actualizadas.
+
 ## 2.1.0-beta.7 — Temáticas por años
 
 - Algunas recomendaciones temáticas, como las de premios, se pueden ver por años: debajo del subgrupo sale una fila con los años.
