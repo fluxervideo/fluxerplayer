@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.10 — Actualizaciones sin cortes
+
+- Cuando se manda actualizar la app a distancia, espera a que no estés viendo nada y te avisa arriba 10 segundos antes de instalar.
+
 ## 2.1.0-beta.9 — Gorro de Navidad
 
 - Los temas pueden poner un adorno en tu avatar: con el de Navidad, un gorro de Papá Noel.
