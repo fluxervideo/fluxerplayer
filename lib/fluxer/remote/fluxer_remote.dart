@@ -42,6 +42,7 @@ import '../hub/fluxer_speed_test_screen.dart';
 import '../update/fluxer_android_update.dart';
 import '../update/fluxer_apk_asset.dart';
 import '../update/fluxer_background_update.dart';
+import '../server_message/fluxer_server_message.dart';
 import '../../data/repositories/multi_server_repository.dart';
 import '../../data/repositories/user_views_repository.dart';
 import '../../data/services/library_scope_service.dart';
@@ -1153,18 +1154,37 @@ class FluxerRemote {
         _ => 'no_update',
       };
     }
-    _wake();
     fluxerKnownUpdate.value = update;
-    if (fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && fluxerIsApk(update.downloadUri)) {
-      unawaited(FluxerBackgroundUpdate.installNow(update));
-      return null;
-    }
-    unawaited(Future<void>.delayed(const Duration(seconds: 1), () async {
-      final context = appRouter.routerDelegate.navigatorKey.currentContext;
-      if (context != null && context.mounted) await fluxerStartUpdate(context, update);
-    }));
+    unawaited(_installAfterNotice(update));
     return null;
   }
+
+  /// Descarga sin molestar, espera a que no se esté viendo nada, avisa arriba
+  /// unos segundos y entonces instala. Si en ese rato se pone un vídeo, vuelve
+  /// a esperar a que acabe.
+  Future<void> _installAfterNotice(DesktopUpdateInfo update) async {
+    final apk = fluxerAndroidInAppUpdate && update.downloadUri.isScheme('https') && fluxerIsApk(update.downloadUri);
+    if (apk && Platform.isAndroid && await FluxerBackgroundUpdate.prepare(update, force: true) != FluxerUpdateDownload.ready) return;
+    do {
+      await fluxerWaitForNoPlayer();
+      _wake();
+      final context = appRouter.routerDelegate.navigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        final s = FluxerStrings.of(context);
+        showFluxerServerMessage(header: s.updateRemoteNoticeTitle, text: s.updateRemoteNoticeBody, timeoutMs: '$_noticeMs');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: _noticeMs + 500));
+    } while (fluxerPlayerOnScreen());
+    if (apk) {
+      await FluxerBackgroundUpdate.installReady();
+      return;
+    }
+    final context = appRouter.routerDelegate.navigatorKey.currentContext;
+    if (context != null && context.mounted) await fluxerStartUpdate(context, update);
+  }
+
+  /// Lo que dura el aviso antes de actualizar desde el control remoto.
+  static const _noticeMs = 10000;
 
   /// Vacía las cachés (imágenes, listas guardadas en memoria y, en Android,
   /// la carpeta de caché de la app) y recarga el inicio. La sesión y los

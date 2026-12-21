@@ -1006,6 +1006,12 @@ class FluxerStrings {
         ? _t('Actualizar a la beta $beta', 'Update to beta $beta')
         : _t('Actualizar a la versión $version', 'Update to version $version');
   }
+  // Actualizar desde el control remoto del Hub: aviso antes de instalar.
+  String get updateRemoteNoticeTitle => _t('Actualizando FluxerPlayer', 'Updating FluxerPlayer');
+  String get updateRemoteNoticeBody => _t(
+        'En unos segundos la app se cerrará un momento para instalar la versión nueva y se volverá a abrir sola.',
+        'In a few seconds the app will close for a moment to install the new version and will open again by itself.',
+      );
   String get updateInstallSubtitle => _t('Instalar la versión nueva', 'Install the new version');
   String updateDownloadingPercent(int percent) => _t('Descargando… $percent %', 'Downloading… $percent %');
   /// «Descargando la beta 4» o «Descargando la versión 1.7.0».
