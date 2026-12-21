@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.9 — Gorro de Navidad
+
+- Los temas pueden poner un adorno en tu avatar: con el de Navidad, un gorro de Papá Noel.
+- El tema del día cambia solo al pasar la medianoche.
+- Traducciones actualizadas.
+
 ## 2.1.0-beta.8 — Más estabilidad
 
 - Arreglado un fallo por el que a veces, tras un rato con la app abierta, alguna pantalla no cargaba a la primera.
