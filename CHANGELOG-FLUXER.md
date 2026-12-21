@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.11 — Servidores sin esperas
+
+- Al abrir la app se ven tus servidores conectando. Si alguno no está disponible, la app entra sin él y no se queda esperándolo; cuando vuelve, su contenido aparece solo.
+- En el reproductor, el logo de carga ya no tapa los botones.
+
 ## 2.1.0-beta.10 — Actualizaciones sin cortes
 
 - Cuando se manda actualizar la app a distancia, espera a que no estés viendo nada y te avisa arriba 10 segundos antes de instalar.
