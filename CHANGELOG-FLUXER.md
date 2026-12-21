@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.12 — Actualizaciones más rápidas
+
+- A partir de la próxima versión, muchas actualizaciones en Android se aplican solas en un momento, sin la ventana de instalar.
+- Mejor detección de los servidores que no están disponibles.
+- Traducciones actualizadas.
+
 ## 2.1.0-beta.11 — Servidores sin esperas
 
 - Al abrir la app se ven tus servidores conectando. Si alguno no está disponible, la app entra sin él y no se queda esperándolo; cuando vuelve, su contenido aparece solo.
