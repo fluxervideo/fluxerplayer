@@ -10,8 +10,10 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -164,6 +166,11 @@ abstract final class FluxerThemes {
   static bool _own = false;
   static bool _listening = false;
   static Future<bool>? _refreshing;
+
+  /// El día (AAAA-MM-DD) por el que se preguntó la última vez.
+  static String? _askedDay;
+  static Timer? _midnight;
+  static AppLifecycleListener? _lifecycle;
 
   static UserPreferences get _prefs => GetIt.instance<UserPreferences>();
 
@@ -366,10 +373,12 @@ abstract final class FluxerThemes {
     _sync();
     if (!FluxerServers.activeIsFluxer) return false;
     final owner = FluxerHubClient.activeOwner;
-    final data = await FluxerHubClient.instance.fluxerThemes(format: format, day: _iso(day), theme: isDynamic ? '' : _choice);
+    final asked = _iso(day);
+    final data = await FluxerHubClient.instance.fluxerThemes(format: format, day: asked, theme: isDynamic ? '' : _choice);
     if (data == null || data['themes'] is! List) return false;
     if (_active != null) await fluxerWaitForNoPlayer();
     if (owner != FluxerHubClient.activeOwner) return false;
+    _askedDay = asked;
     final raw = jsonEncode(data);
     if (raw == _prefs.get(_data)) {
       // Puede que ahora ya estén los vídeos del salvapantallas.
@@ -382,8 +391,42 @@ abstract final class FluxerThemes {
     return true;
   }
 
+  // ── Cambio de día ───────────────────────────────────────────────────────────
+
+  /// Con el tema dinámico, al pasar la medianoche (y al volver a la app, por
+  /// si el aparato estaba dormido) vuelve a preguntar qué tema toca. Unos
+  /// minutos al azar después de las 0:00, para no preguntar todos a la vez.
+  /// Lo arranca FluxerHubWatcher.start, una vez.
+  static void watchDay() {
+    if (_midnight != null) return;
+    _scheduleMidnight();
+    try {
+      _lifecycle ??= AppLifecycleListener(onResume: _checkDay);
+    } catch (_) {}
+  }
+
+  static void _scheduleMidnight() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1).add(Duration(seconds: 5 + Random().nextInt(240)));
+    _midnight = Timer(next.difference(now), () {
+      _checkDay();
+      _scheduleMidnight();
+    });
+  }
+
+  static void _checkDay() {
+    if (!isDynamic || _askedDay == null || _askedDay == _iso(day)) return;
+    unawaited(refresh());
+  }
+
   @visibleForTesting
   static void resetForTest() {
+    _midnight?.cancel();
+    _midnight = null;
+    _lifecycle?.dispose();
+    _lifecycle = null;
+    _askedDay = null;
     _listening = false;
     _loadedFrom = null;
     _active = null;

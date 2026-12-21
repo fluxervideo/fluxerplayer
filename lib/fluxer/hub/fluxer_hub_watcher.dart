@@ -45,6 +45,8 @@ class FluxerHubWatcher {
     FluxerThemes.restore();
     // Pronto, por si hoy toca otro tema.
     Timer(const Duration(seconds: 2), () => unawaited(FluxerThemes.refresh()));
+    // Y otra vez al pasar la medianoche, por si mañana toca otro.
+    FluxerThemes.watchDay();
     FluxerRewards.install();
     Timer(const Duration(seconds: 8), check);
     _timer = Timer.periodic(_interval, (_) => check());
