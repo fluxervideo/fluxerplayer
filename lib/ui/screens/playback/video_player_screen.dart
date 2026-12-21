@@ -4458,6 +4458,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                       if (_castOwnsTransport) _buildCastingCover(),
                       _buildTrickplayVideoCover(),
                       _buildBringupOverlay(context),
+                      // Under the controls, so the logo never covers the
+                      // buttons in the middle.
+                      _buildBufferingIndicator(),
                       if (_isRestoringPosition)
                         const Positioned.fill(
                           child: ColoredBox(color: Colors.black),
@@ -4545,7 +4548,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                               ? _bottomOverlayHeight ?? 0
                               : 0,
                         ),
-                      _buildBufferingIndicator(),
                       _buildVolumeOverlay(),
                       if (PlatformDetection.useMobileUi)
                         _buildBrightnessOverlay(),
