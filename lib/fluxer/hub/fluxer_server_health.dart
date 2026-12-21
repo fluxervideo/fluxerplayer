@@ -41,8 +41,9 @@ class FluxerServerHealth {
     _timer ??= Timer.periodic(recheckEvery, (_) => _recheck());
   }
 
-  /// ¿Contesta? Cualquier respuesta HTTP vale (también un error del servidor):
-  /// lo que importa es que está encendido y se llega a él.
+  /// ¿Contesta? Cualquier respuesta HTTP vale (también 401 o 404) salvo
+  /// 502/503/504: esas las da el proxy de delante cuando el servidor de
+  /// detrás está parado.
   static Future<bool> probe(String address) async {
     final dio = Dio(BaseOptions(
       connectTimeout: timeout,
@@ -52,8 +53,8 @@ class FluxerServerHealth {
     ));
     try {
       final base = address.endsWith('/') ? address.substring(0, address.length - 1) : address;
-      await dio.get<dynamic>('$base/System/Info/Public').timeout(timeout);
-      return true;
+      final res = await dio.get<dynamic>('$base/System/Info/Public').timeout(timeout);
+      return !const {502, 503, 504}.contains(res.statusCode);
     } catch (_) {
       return false;
     } finally {
