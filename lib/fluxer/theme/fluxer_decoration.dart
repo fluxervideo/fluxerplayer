@@ -16,7 +16,7 @@ import '../../ui/widgets/offline_aware_image.dart';
 import 'fluxer_themes.dart';
 
 class FluxerDecoration {
-  const FluxerDecoration._({this.left, this.right, this.top, this.background, this.panel, this.cards, required this.scale, required this.opacity, required this.home, required this.settings});
+  const FluxerDecoration._({this.left, this.right, this.top, this.background, this.panel, this.avatar, this.cards, required this.scale, required this.opacity, required this.home, required this.settings});
 
   /// El usuario puede apagarlas todas, del tema que sean, en este aparato.
   static final enabledPreference = Preference<bool>(key: 'fluxer_theme_decoration', defaultValue: true);
@@ -26,6 +26,9 @@ class FluxerDecoration {
   final String? top;
   final String? background;
   final String? panel;
+
+  /// Lo que se pone encima del avatar (un gorro, unas orejas…).
+  final String? avatar;
 
   /// La lámina con las piezas de las carátulas.
   final String? cards;
@@ -46,6 +49,7 @@ class FluxerDecoration {
       top: url('decorationTop'),
       background: url('decorationBackground'),
       panel: url('decorationPanel'),
+      avatar: url('decorationAvatar'),
       cards: url('decorationCards'),
       scale: switch (options['decorationSize']) { 'small' => 0.72, 'large' => 1.3, _ => 1 },
       opacity: switch (options['decorationOpacity']) { final num value => (value / 100).clamp(0.1, 1).toDouble(), _ => 1 },
@@ -55,7 +59,7 @@ class FluxerDecoration {
     return result.urls.isEmpty ? null : result;
   }
 
-  List<String> get urls => [?left, ?right, ?top, ?background, ?panel, ?cards];
+  List<String> get urls => [?left, ?right, ?top, ?background, ?panel, ?avatar, ?cards];
 
   /// La del tema puesto, si el usuario no la ha quitado.
   static FluxerDecoration? get active =>
@@ -198,6 +202,53 @@ class FluxerPanelDecoration extends StatelessWidget {
           );
         },
       );
+}
+
+/// El adorno del tema encima de un avatar redondo de [size]. La imagen es
+/// cuadrada y mide vez y media el avatar: el avatar es el círculo de abajo en
+/// el centro, y lo de alrededor asoma por arriba y por los lados.
+class FluxerAvatarDecoration extends StatelessWidget {
+  const FluxerAvatarDecoration({super.key, required this.size, required this.child});
+
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!GetIt.instance.isRegistered<UserPreferences>()) return child;
+    return ListenableBuilder(
+      listenable: GetIt.instance<UserPreferences>(),
+      child: child,
+      builder: (context, child) {
+        final decoration = FluxerDecoration.active;
+        final url = decoration?.avatar;
+        if (decoration == null || url == null) return child!;
+        return SizedBox.square(
+          dimension: size,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(child: child!),
+              Positioned(
+                left: -size * 0.25,
+                top: -size * 0.5,
+                width: size * 1.5,
+                height: size * 1.5,
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: Opacity(
+                      opacity: decoration.opacity,
+                      child: FluxerDecoration._image(url, height: size * 1.5, fit: BoxFit.contain),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// Las piezas (nieve, telarañas…) que asoman por arriba de las carátulas del

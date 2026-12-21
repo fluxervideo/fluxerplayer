@@ -79,6 +79,7 @@ import '../../fluxer/widgets/fluxer_sidebar_user_tags.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
 import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 import '../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
+import '../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 
 const _kExpandedWidthDesktop = 240.0;
 const _kExpandedWidthMobile = 260.0;
@@ -774,7 +775,8 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     final initial = (user?.name.isNotEmpty == true)
         ? user!.name[0].toUpperCase()
         : '?';
-    return Container(
+    // FLUXER: con el adorno del tema encima.
+    return FluxerAvatarDecoration(size: size, child: Container(
       width: size,
       height: size,
       decoration: const BoxDecoration(
@@ -802,7 +804,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           ),
         ),
       ),
-    );
+    ));
   }
 
   /// The destinations of the Reel and Mosaic sidebars, under the same rules as

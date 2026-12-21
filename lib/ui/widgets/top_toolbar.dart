@@ -67,6 +67,7 @@ import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER: punto rojo de actualización
 import '../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
+import '../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 
 const _kToolbarHeightTV = 95.0;
 const _kToolbarHeightDesktop = 80.0;
@@ -1356,7 +1357,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         child: AnimatedScale(
           scale: avatarFocusVisible ? 1.08 : 1.0,
           duration: const Duration(milliseconds: 200),
-          child: _fluxerUpdateDot(Container( // FLUXER: punto rojo si hay versión nueva
+          child: _fluxerUpdateDot(FluxerAvatarDecoration(size: avatarSize, child: Container( // FLUXER: punto rojo si hay versión nueva y adorno del tema
             width: avatarSize,
             height: avatarSize,
             decoration: BoxDecoration(
@@ -1377,7 +1378,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                 fallback: _avatarFallback(),
               ),
             ),
-          )),
+          ))),
         ),
       ),
     );
