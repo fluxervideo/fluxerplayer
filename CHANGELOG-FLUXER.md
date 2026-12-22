@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.15 — Prueba de «Siempre actualizado»
+
+- En Android, con «Siempre actualizado», esta versión debería instalarse sola al abrir la app, sin la ventana de instalar.
+
 ## 2.1.0-beta.14 — Siempre actualizado
 
 - Nueva opción «Siempre actualizado» (recomendada): en Android, la app se actualiza sola al abrirse, y verás el progreso en la pantalla de carga. Con la app abierta, si no estás viendo nada, te avisa unos segundos antes de reiniciarse con la versión nueva.
