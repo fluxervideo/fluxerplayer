@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.13 — Prueba de actualización rápida
+
+- En Android, esta actualización debería aplicarse sola en un momento, sin la ventana de instalar.
+- Traducciones actualizadas.
+
 ## 2.1.0-beta.12 — Actualizaciones más rápidas
 
 - A partir de la próxima versión, muchas actualizaciones en Android se aplican solas en un momento, sin la ventana de instalar.
