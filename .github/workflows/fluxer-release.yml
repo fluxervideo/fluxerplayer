@@ -178,6 +178,9 @@ jobs:
           base="$(fluxer/runtime_base.sh)"
           echo "Base: $base"
           export FLUXER_RUNTIME_BASE="$base"
+          # Publicada con la versión: la app sabe antes de descargar si podrá
+          # aplicarla sin reinstalar.
+          echo "$base" > "FluxerPlayer_Android_base_$base.txt"
           flutter build apk --release \
             --flavor mobile \
             --build-name "$v" \
@@ -204,6 +207,7 @@ jobs:
           path: |
             FluxerPlayer_*.apk
             FluxerPlayer_*.update
+            FluxerPlayer_Android_base_*.txt
           if-no-files-found: error
 
   # Una sola versión con todos los archivos, solo en una etiqueta.

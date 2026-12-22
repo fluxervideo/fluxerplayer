@@ -1,9 +1,11 @@
 // FluxerPlayer: instalar sola la versión ya descargada, nunca durante el uso.
 // En Android hay tres momentos, siempre en el inicio y sin nada en
 // reproducción: al abrir la app antes de tocar nada, tras un rato sin tocarla
-// y poco después de salir de ella. En Windows se instala al cerrar
-// (FluxerBackgroundUpdate.installOnClose). Con «Instalar actualizaciones
-// automáticamente» apagado solo se instala al pulsar el botón.
+// y poco después de salir de ella. Si se aplica sin reinstalar, además en
+// cuanto no se esté viendo nada, tras avisar arriba 10 s ([applyWhenFree]);
+// al abrir la app, en la pantalla de carga (fluxer_startup_update.dart).
+// En Windows se instala al cerrar (FluxerBackgroundUpdate.installOnClose).
+// Con «Actualizar yo» solo se instala al pulsar el botón (o si lo pide el Hub).
 
 import 'dart:async';
 
@@ -18,7 +20,10 @@ import '../../data/services/cast/cast_service.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/app_router.dart';
 import '../../ui/navigation/destinations.dart';
+import '../fluxer_strings.dart';
+import '../server_message/fluxer_server_message.dart';
 import 'fluxer_background_update.dart';
+import 'fluxer_startup_update.dart';
 
 /// [opening]: recién abierta. [idle]: abierta sin que nadie la toque.
 /// [background]: el usuario ha salido de la app.
@@ -34,7 +39,7 @@ class FluxerAutoInstall with WidgetsBindingObserver {
   static UserPreferences? get _prefs =>
       GetIt.instance.isRegistered<UserPreferences>() ? GetIt.instance<UserPreferences>() : null;
 
-  /// «Instalar actualizaciones automáticamente» (solo en este aparato).
+  /// «Siempre actualizado» (true) o «Actualizar yo» (solo en este aparato).
   static bool get enabled => _prefs?.get(_pref) ?? true;
 
   static Future<void> setEnabled(bool value) async => _prefs?.set(_pref, value);
@@ -128,6 +133,48 @@ class FluxerAutoInstall with WidgetsBindingObserver {
   static String get _route {
     final matches = appRouter.routerDelegate.currentConfiguration.matches;
     return matches.isEmpty ? Destinations.startup : matches.last.matchedLocation;
+  }
+
+  bool _applyWaiting = false;
+
+  /// Lo que dura el aviso antes de reiniciarse con la versión nueva.
+  static const _noticeMs = 10000;
+
+  /// «Siempre actualizado», con la app abierta: lo descargado que se aplica
+  /// sin reinstalar se pone en cuanto no se esté viendo nada, tras avisar
+  /// arriba 10 s. Si en ese rato se pone algo, espera a que acabe. Fuera de
+  /// la app lo hace el momento [FluxerInstallMoment.background].
+  Future<void> applyWhenFree() async {
+    if (_applyWaiting || !_watching) return;
+    _applyWaiting = true;
+    try {
+      bool stillWanted() =>
+          _watching &&
+          enabled &&
+          FluxerBackgroundUpdate.canApplyWithoutReinstall &&
+          FluxerBackgroundUpdate.ready.value != null &&
+          !FluxerStartupUpdate.active;
+      while (true) {
+        await fluxerWaitForNoPlayer();
+        while (_busy || !_foreground) {
+          if (!stillWanted()) return;
+          await Future<void>.delayed(const Duration(seconds: 5));
+          await fluxerWaitForNoPlayer();
+        }
+        if (!stillWanted()) return;
+        final context = appRouter.routerDelegate.navigatorKey.currentContext;
+        if (context != null && context.mounted) {
+          final s = FluxerStrings.of(context);
+          showFluxerServerMessage(header: s.updateRemoteNoticeTitle, text: s.updateAutoNoticeBody, timeoutMs: '$_noticeMs');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: _noticeMs + 500));
+        if (!stillWanted()) return;
+        if (!fluxerPlayerOnScreen() && !_busy && _foreground) break;
+      }
+      await FluxerBackgroundUpdate.install();
+    } finally {
+      _applyWaiting = false;
+    }
   }
 
   /// Instala lo descargado si es buen momento.

@@ -381,6 +381,7 @@ object FluxerApkInstaller {
                         mainHandler.post { result.success(ok) }
                     }.start()
                 }
+                "runtimeBase" -> result.success(FluxerRuntime.installedBase(activity))
                 "runtimeStarted" -> {
                     FluxerRuntime.started(activity.applicationContext, call.argument<String>("version").orEmpty())
                     result.success(null)

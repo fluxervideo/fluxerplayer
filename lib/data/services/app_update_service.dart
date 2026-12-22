@@ -45,9 +45,13 @@ class DesktopUpdateInfo {
   // FLUXER: diferencias desde otras versiones, por los 16 primeros caracteres
   // del SHA-256 del APK instalado (fluxer_apk_patch.dart).
   final Map<String, FluxerPatchAsset> fluxerPatches;
+  // FLUXER: la «base» de Android de la versión (fluxer/runtime_base.sh): si es
+  // la del APK instalado, se aplica sin reinstalar. Null si no la publica.
+  final String? fluxerRuntimeBase;
 
   const DesktopUpdateInfo({
     this.fluxerPatches = const {}, // FLUXER:
+    this.fluxerRuntimeBase, // FLUXER:
     this.fluxerSize, // FLUXER:
     this.fluxerSha256, // FLUXER:
     required this.version,
@@ -198,6 +202,7 @@ class AppUpdateService {
         fluxerSize: asset?.size, // FLUXER:
         fluxerSha256: asset?.sha256, // FLUXER:
         fluxerPatches: _fluxerPatches(release.assets, asset), // FLUXER:
+        fluxerRuntimeBase: _fluxerRuntimeBase(release.assets), // FLUXER:
         releaseNotesUrl: release.releaseNotesUrl,
       ),
     );
@@ -333,6 +338,15 @@ class AppUpdateService {
         if (pattern.firstMatch(a.name.toLowerCase()) case final m?)
           m.group(1)!: FluxerPatchAsset(Uri.parse(a.downloadUrl), a.size),
     };
+  }
+
+  // FLUXER: «FluxerPlayer_Android_base_<base>.txt» (fluxer-release.yml).
+  String? _fluxerRuntimeBase(List<_ReleaseAsset> assets) {
+    final pattern = RegExp(r'^fluxerplayer_android_base_(b[0-9a-f]{16})\.txt$');
+    for (final a in assets) {
+      if (pattern.firstMatch(a.name.toLowerCase()) case final m?) return m.group(1);
+    }
+    return null;
   }
 
   _ReleaseAsset? _firstWhere(

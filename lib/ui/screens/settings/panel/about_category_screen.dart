@@ -229,7 +229,7 @@ class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
   }
 }
 
-// FLUXER: «Instalar actualizaciones automáticamente».
+// FLUXER: «Siempre actualizado» o «Actualizar yo» (fluxer_auto_install.dart).
 class _FluxerAutoInstallTile extends StatefulWidget {
   const _FluxerAutoInstallTile();
 
@@ -238,11 +238,35 @@ class _FluxerAutoInstallTile extends StatefulWidget {
 }
 
 class _FluxerAutoInstallTileState extends State<_FluxerAutoInstallTile> {
-  bool _on = FluxerAutoInstall.enabled;
+  bool _always = FluxerAutoInstall.enabled;
 
-  void _toggle() {
-    setState(() => _on = !_on);
-    unawaited(FluxerAutoInstall.setEnabled(_on));
+  Future<void> _choose() async {
+    final s = FluxerStrings.of(context);
+    Widget option(BuildContext dialogContext, bool always) => ListTile(
+          autofocus: always == _always,
+          leading: Icon(always == _always ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+          title: Text(always ? s.updateModeAlways : s.updateModeManual),
+          subtitle: Text(always ? s.updateModeAlwaysHint : s.updateModeManualHint),
+          onTap: () => Navigator.of(dialogContext).pop(always),
+        );
+    final chosen = await showFocusRestoringDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.updateModeTitle),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [option(dialogContext, true), option(dialogContext, false)],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (chosen == null || chosen == _always || !mounted) return;
+    setState(() => _always = chosen);
+    await FluxerAutoInstall.setEnabled(chosen);
   }
 
   @override
@@ -250,12 +274,9 @@ class _FluxerAutoInstallTileState extends State<_FluxerAutoInstallTile> {
     final s = FluxerStrings.of(context);
     return _TvSettingsListTile(
       leading: const Icon(Icons.update),
-      title: Text(s.autoInstallUpdates),
-      subtitle: Text(s.autoInstallUpdatesSubtitle),
-      trailing: IgnorePointer(
-        child: Switch.adaptive(value: _on, onChanged: (_) {}),
-      ),
-      onTap: _toggle,
+      title: Text(s.updateModeTitle),
+      subtitle: Text(_always ? s.updateModeAlways : s.updateModeManual),
+      onTap: _choose,
     );
   }
 }

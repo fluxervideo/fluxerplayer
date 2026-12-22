@@ -188,6 +188,13 @@ object FluxerRuntime {
         writeProps(file, state)
     }
 
+    /** La base del APK instalado (null: esta compilación no se actualiza así). */
+    fun installedBase(context: Context): String? = try {
+        baseOf(installedInfo(context.applicationContext).applicationInfo)
+    } catch (_: Exception) {
+        null
+    }
+
     /** La versión que funciona ahora: la descargada o la del APK. */
     fun effectiveVersionCode(context: Context): Long =
         current(context)?.versionCode ?: versionCode(installedInfo(context))

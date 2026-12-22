@@ -784,13 +784,20 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
       ),
     );
     final rows = [
-      if (FluxerBackgroundUpdate.supported)
-        _SwitchRow(
-          label: s.setupAutoUpdates,
-          hint: s.setupAutoUpdatesHint,
-          value: _autoInstall,
-          onTap: () => setState(() => _autoInstall = !_autoInstall),
+      if (FluxerBackgroundUpdate.supported) ...[
+        _RadioRow(
+          label: s.updateModeAlways,
+          hint: s.updateModeAlwaysHint,
+          selected: _autoInstall,
+          onTap: () => setState(() => _autoInstall = true),
         ),
+        _RadioRow(
+          label: s.updateModeManual,
+          hint: s.updateModeManualHint,
+          selected: !_autoInstall,
+          onTap: () => setState(() => _autoInstall = false),
+        ),
+      ],
       if (AppDistribution.supportsInAppUpdates)
         _SwitchRow(
           label: s.betaUpdates,
@@ -925,6 +932,32 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         onChanged: (v) => setState(() => _saver = v),
       ),
       use: () => _saver = selected,
+    );
+  }
+}
+
+/// Una de varias opciones, con explicación.
+class _RadioRow extends StatelessWidget {
+  const _RadioRow({required this.label, required this.hint, required this.selected, required this.onTap});
+
+  final String label;
+  final String hint;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = FluxerSetupBrand.scaleOf(context);
+    return MergeSemantics(
+      child: _Choice(
+        selected: selected,
+        autofocus: false,
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8 * scale, vertical: 4 * scale),
+          child: _OptionText(label: label, hint: hint, trailing: _Mark(selected)),
+        ),
+      ),
     );
   }
 }

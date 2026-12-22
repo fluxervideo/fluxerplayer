@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -12,6 +14,7 @@ import '../../../auth/store/authentication_preferences.dart';
 import '../../../auth/store/credential_store.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../fluxer/hub/fluxer_server_startup_list.dart'; // FLUXER:
+import '../../../fluxer/update/fluxer_startup_update.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
 import '../../../util/pin_code_util.dart';
 import '../../../preference/preference_constants.dart';
@@ -57,6 +60,7 @@ class _StartupScreenState extends State<StartupScreen>
 
   @override
   void dispose() {
+    FluxerStartupUpdate.leave(); // FLUXER:
     _fadeController.dispose();
     super.dispose();
   }
@@ -84,9 +88,11 @@ class _StartupScreenState extends State<StartupScreen>
     }
     // FLUXER: los demás servidores de la sesión; el que no contesta, apartado.
     if (connectivity.isOnline) await FluxerServerStartupList.check();
+    await FluxerStartupUpdate.wait(); // FLUXER: actualizar antes de entrar
   }
 
   Future<void> _initialize() async {
+    unawaited(FluxerStartupUpdate.start()); // FLUXER: «Siempre actualizado»
     final session = GetIt.instance<SessionRepository>();
     final serverRepo = GetIt.instance<ServerRepository>();
     final credentialStore = GetIt.instance<CredentialStore>();
@@ -256,6 +262,7 @@ class _StartupScreenState extends State<StartupScreen>
                     color: AppColorScheme.accent.withValues(alpha: 0.7),
                   ),
                 ),
+                const FluxerStartupUpdateStatus(), // FLUXER:
                 const FluxerServerStartupList(), // FLUXER:
               ],
             ),

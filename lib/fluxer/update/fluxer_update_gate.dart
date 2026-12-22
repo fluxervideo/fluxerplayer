@@ -76,6 +76,10 @@ Future<void> fluxerOfferUpdate(DesktopUpdateInfo update, {bool force = false}) a
       fluxerForgetUpdate();
       return;
     }
+    // «Siempre actualizado» y sin reinstalar: en cuanto no se vea nada.
+    if (FluxerBackgroundUpdate.canApplyWithoutReinstall && FluxerAutoInstall.enabled) {
+      unawaited(FluxerAutoInstall.instance.applyWhenFree());
+    }
   }
   fluxerKnownUpdate.value = update;
 }

@@ -69,6 +69,24 @@ class FluxerBackgroundUpdate {
   /// ¿Se puede instalar sin preguntar y sin esperas (sin reinstalar, o con el
   /// APK ya copiado al instalador de Android)?
   static bool get canInstallSilently => _hotReady || (_androidSilent && _sessionReady);
+
+  /// Lo descargado se aplica sin reinstalar: solo reinicia la app.
+  static bool get canApplyWithoutReinstall => _hotReady;
+
+  /// La descarga en marcha, si hay.
+  static Future<FluxerUpdateDownload>? get pendingDownload => _current;
+
+  /// ¿[update] tiene la misma base que el APK instalado? Entonces, una vez
+  /// descargada, se aplicará sin reinstalar. False si no se sabe.
+  static Future<bool> sameRuntimeBase(DesktopUpdateInfo update) async {
+    final base = update.fluxerRuntimeBase;
+    if (base == null || !fluxerAndroidInAppUpdate) return false;
+    try {
+      return await _channel.invokeMethod<String>('runtimeBase') == base;
+    } catch (_) {
+      return false;
+    }
+  }
   static bool _listening = false;
 
   static bool get _windows =>

@@ -252,11 +252,6 @@ class FluxerStrings {
         'Avisos, novedades y promociones debajo de los destacados en Inicio.',
         'Notices, news and offers below the highlights on Home.',
       );
-  String get setupAutoUpdates => _t('Actualizaciones automáticas', 'Automatic updates');
-  String get setupAutoUpdatesHint => _t(
-        'Busca, descarga e instala actualizaciones. Si lo desactivas, solo las buscará.',
-        'Finds, downloads and installs updates. If off, it only looks for them.',
-      );
   String get setupStepMode => _t('Modo', 'Mode');
   String get setupStepTheme => _t('Tema', 'Theme');
   String get setupStepHighlights => _t('Destacados', 'Highlights');
@@ -1056,10 +1051,30 @@ class FluxerStrings {
         'La versión $version se está descargando. Cuando esté lista verás el botón para actualizar.',
         'Version $version is downloading. An update button will appear when it is ready.',
       );
-  String get autoInstallUpdates => _t('Instalar actualizaciones automáticamente', 'Install updates automatically');
-  String get autoInstallUpdatesSubtitle => _t(
-        'Solo cuando no estés usando la app. Si lo apagas, se instalan al pulsar el botón de actualizar',
-        'Only while you are not using the app. If off, they install when you press the update button',
+  // Cómo se actualiza (Ajustes y asistente): fluxer_auto_install.dart.
+  String get updateModeTitle => _t('Actualizaciones', 'Updates');
+  String get updateModeAlways => _t('Siempre actualizado (recomendado)', 'Always up to date (recommended)');
+  String get updateModeAlwaysHint => _t(
+        'FluxerPlayer se actualiza solo al abrirse, sin que tengas que hacer nada.',
+        'FluxerPlayer updates itself when it opens, without you doing anything.',
+      );
+  String get updateModeManual => _t('Actualizar yo', 'Update myself');
+  String get updateModeManualHint => _t(
+        'Te avisaremos cuando haya una versión nueva y tú decides cuándo instalarla. Algunas actualizaciones serán obligatorias para seguir usando la app.',
+        'We will let you know when there is a new version and you decide when to install it. Some updates will be required to keep using the app.',
+      );
+  // Pantalla de carga (fluxer_startup_update.dart).
+  String get startupCheckingUpdate => _t('Comprobando actualizaciones…', 'Checking for updates…');
+  String startupDownloadingUpdate(int? percent) => percent == null
+      ? _t('Descargando actualización…', 'Downloading update…')
+      : _t('Descargando actualización… $percent %', 'Downloading update… $percent %');
+  String get startupApplyingUpdate => _t('Aplicando actualización…', 'Applying update…');
+  String get startupConnecting => _t('Conectando con los servidores…', 'Connecting to the servers…');
+  String get startupSkipUpdate => _t('Entrar sin esperar', 'Continue without waiting');
+  // Con la app abierta, antes de reiniciarse con la versión nueva.
+  String get updateAutoNoticeBody => _t(
+        'En unos segundos la app se reiniciará un momento con la versión nueva.',
+        'In a few seconds the app will restart for a moment with the new version.',
       );
   String get betaUpdates => _t('Recibir versiones beta', 'Get beta versions');
   String get betaUpdatesSubtitle => _t(
