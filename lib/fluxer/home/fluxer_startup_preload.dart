@@ -83,9 +83,10 @@ abstract final class FluxerStartupPreload {
   /// de tener las filas; lo que no llegue lo pinta Inicio como siempre.
   static const artworkBudget = Duration(seconds: 3);
 
-  /// Para la barra de la pantalla de carga: cuándo empezó a cargar Inicio y
-  /// si ya ha terminado. Lo más que puede durar es [budget] + [artworkBudget].
-  static final countdown = ValueNotifier<({DateTime start, bool done})?>(null);
+  /// Para la barra de la pantalla de carga: en qué parte va (0, las filas,
+  /// con [budget]; 1, las imágenes, con [artworkBudget]), desde cuándo y si ya
+  /// ha terminado. La parte que acaba antes deja de contar lo que le sobraba.
+  static final countdown = ValueNotifier<({int part, DateTime since, bool done})?>(null);
   static final maxWait = budget + artworkBudget;
 
   /// Para Inicio al abrirse: true si ya está cargado (o cargándose) desde la
@@ -103,7 +104,7 @@ abstract final class FluxerStartupPreload {
     // El modo infantil tiene su propio inicio.
     if (getIt<UserPreferences>().get(UserPreferences.kidsModeEnabled)) return;
     _running = true;
-    countdown.value = (start: DateTime.now(), done: false);
+    countdown.value = (part: 0, since: DateTime.now(), done: false);
     HomeViewModel? home;
     final seen = <String>{};
     void onRows() {
@@ -139,7 +140,7 @@ abstract final class FluxerStartupPreload {
       // Si algo falla, Inicio lo carga al abrirse, como siempre.
     } finally {
       final started = countdown.value;
-      if (started != null) countdown.value = (start: started.start, done: true);
+      if (started != null) countdown.value = (part: started.part, since: started.since, done: true);
       home?.removeListener(onRows);
       // Sin terminar, Inicio no lo pide otra vez mientras siga cargando.
       if (!finished && home != null && home.isLoading) {
@@ -156,6 +157,7 @@ abstract final class FluxerStartupPreload {
     try {
       final jobs = FluxerStartupArtwork.plan(context, home, bar);
       if (jobs.isEmpty) return;
+      countdown.value = (part: 1, since: DateTime.now(), done: false);
       final total = jobs.length;
       final line = FluxerStartupLog.add((s) => s.startupCovers(0, total));
       await FluxerStartupArtwork.run(context, jobs, (done) {

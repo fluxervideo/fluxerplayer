@@ -2,6 +2,8 @@
 // contestan (como texto solo con más de uno), lo que se va cargando, y abajo a
 // la izquierda un icono por el Hub y por cada servidor con su estado.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:get_it/get_it.dart';
@@ -46,8 +48,9 @@ class FluxerServerStartupList extends StatelessWidget {
       );
 }
 
-/// Barra con cuenta atrás mientras se carga Inicio: se llena con el tiempo
-/// hasta lo más que puede esperar y, si termina antes, se llena de golpe.
+/// Barra con cuenta atrás mientras se carga Inicio. Cada parte tiene su
+/// tiempo (las filas y luego las imágenes); la que acaba antes deja de contar
+/// lo suyo y la barra y el número corren hasta lo que queda, sin saltos.
 /// Ocupa siempre su sitio, para que lo de debajo no salte al aparecer.
 class FluxerStartupCountdown extends StatefulWidget {
   const FluxerStartupCountdown({super.key});
@@ -57,11 +60,17 @@ class FluxerStartupCountdown extends StatefulWidget {
 }
 
 class _FluxerStartupCountdownState extends State<FluxerStartupCountdown> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker((_) => setState(() {}));
+  late final Ticker _ticker = createTicker(_tick);
+  Duration _last = Duration.zero;
+  // Lo que se enseña, que va detrás de lo calculado para no dar saltos.
+  double _fraction = 0;
+  double _left = 0;
 
   @override
   void initState() {
     super.initState();
+    final total = FluxerStartupPreload.maxWait.inMilliseconds / 1000;
+    _left = total;
     FluxerStartupPreload.countdown.addListener(_onChange);
     _onChange();
   }
@@ -74,29 +83,49 @@ class _FluxerStartupCountdownState extends State<FluxerStartupCountdown> with Si
   }
 
   void _onChange() {
+    if (FluxerStartupPreload.countdown.value != null && !_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  /// Lo que falta como mucho y lo hecho de la barra, ahora mismo.
+  ({double fraction, double left}) _target() {
     final value = FluxerStartupPreload.countdown.value;
-    final run = value != null && !value.done;
-    if (run && !_ticker.isActive) _ticker.start();
-    if (!run && _ticker.isActive) _ticker.stop();
-    if (mounted) setState(() {});
+    final rows = FluxerStartupPreload.budget.inMilliseconds / 1000;
+    final images = FluxerStartupPreload.artworkBudget.inMilliseconds / 1000;
+    final total = rows + images;
+    if (value == null) return (fraction: 0, left: total);
+    if (value.done) return (fraction: 1, left: 0);
+    final elapsed = DateTime.now().difference(value.since).inMilliseconds / 1000;
+    final left = value.part == 0
+        ? (rows - elapsed).clamp(0.0, rows) + images
+        : (images - elapsed).clamp(0.0, images);
+    return (fraction: 1 - left / total, left: left);
+  }
+
+  void _tick(Duration now) {
+    final dt = ((now - _last).inMicroseconds / 1e6).clamp(0.0, 0.1);
+    _last = now;
+    final target = _target();
+    // Al quitar el tiempo que sobra, corre hasta él en menos de medio segundo.
+    final k = 1 - math.exp(-dt * 10);
+    _fraction += (target.fraction - _fraction) * k;
+    _left += (target.left - _left) * k;
+    final settled = (target.fraction - _fraction).abs() < 0.002 && (target.left - _left).abs() < 0.05;
+    if (settled) {
+      _fraction = target.fraction;
+      _left = target.left;
+      if (FluxerStartupPreload.countdown.value?.done ?? false) _ticker.stop();
+    }
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final value = FluxerStartupPreload.countdown.value;
-    final total = FluxerStartupPreload.maxWait;
-    var fraction = 0.0;
-    String? left;
-    if (value != null) {
-      if (value.done) {
-        fraction = 1;
-      } else {
-        final elapsed = DateTime.now().difference(value.start);
-        fraction = (elapsed.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
-        final seconds = ((total - elapsed).inMilliseconds / 1000).ceil();
-        left = '${seconds < 1 ? 1 : seconds} s';
-      }
-    }
+    final seconds = _left.ceil();
+    final label = value == null || seconds <= 0 ? '' : '$seconds s';
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Opacity(
@@ -116,7 +145,7 @@ class _FluxerStartupCountdownState extends State<FluxerStartupCountdown> with Si
                     ColoredBox(color: Colors.white.withValues(alpha: 0.12)),
                     FractionallySizedBox(
                       alignment: Alignment.centerLeft,
-                      widthFactor: fraction,
+                      widthFactor: _fraction.clamp(0.0, 1.0),
                       child: const DecoratedBox(
                         decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0AE6F5), Color(0xFF1E6BF5)])),
                       ),
@@ -129,7 +158,7 @@ class _FluxerStartupCountdownState extends State<FluxerStartupCountdown> with Si
             SizedBox(
               width: 28,
               child: Text(
-                left ?? '',
+                label,
                 style: TextStyle(
                   color: AppColorScheme.onBackground.withValues(alpha: 0.6),
                   fontSize: 12,
