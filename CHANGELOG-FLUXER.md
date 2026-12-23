@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.16 — Búsquedas con premio y temas con más detalles
+
+- Hay avatares escondidos que se consiguen buscando ciertas palabras en el buscador. ¡A ver cuántos encuentras!
+- Los temas pueden cambiar más cosas: el aro del avatar, los iconos del menú, el logo, el cursor y el efecto al pulsar.
+- La pantalla de carga es más discreta y la app se abre con Inicio ya cargado.
+- En Fluxer Quiz, el podio se ve al lado y desde ahí se abre la clasificación completa.
+
 ## 2.1.0-beta.15 — Prueba de «Siempre actualizado»
 
 - En Android, con «Siempre actualizado», esta versión debería instalarse sola al abrir la app, sin la ventana de instalar.
