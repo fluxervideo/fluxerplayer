@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:moonfin_design/moonfin_design.dart';
+import '../theme/fluxer_decoration.dart';
 
 /// Fondo azul oscuro de las pantallas de perfiles en el móvil.
 const fluxerSheetColor = Color(0xFF0A1324);
@@ -26,7 +27,7 @@ class FluxerSheetHeader extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Image.asset('assets/images/logo_and_text.png', height: 34),
+              const FluxerThemeLogo(height: 34),
               if (trailing != null) Align(alignment: Alignment.centerRight, child: trailing),
             ],
           ),

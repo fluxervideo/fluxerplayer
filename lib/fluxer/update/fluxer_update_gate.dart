@@ -24,6 +24,7 @@ import 'fluxer_auto_install.dart';
 import 'fluxer_background_update.dart';
 import 'fluxer_beta_channel.dart';
 import 'fluxer_min_version.dart';
+import '../theme/fluxer_decoration.dart';
 
 /// La versión nueva que se ofrece en la barra lateral, el menú y «Acerca de»:
 /// ya descargada, o por descargar si no se ha podido en segundo plano.
@@ -237,10 +238,7 @@ class _UpdateScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Center(
-                      child: Image.asset(
-                        'assets/images/logo_and_text.png',
-                        height: mobile ? 56 : 72,
-                      ),
+                      child: FluxerThemeLogo(height: mobile ? 56 : 72),
                     ),
                     const SizedBox(height: 36),
                     Icon(

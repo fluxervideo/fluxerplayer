@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/models/aggregated_library.dart';
+import '../../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 
 enum NavEntryKind { profile, home, liveTv, seerr, library, other }
 
@@ -31,7 +32,8 @@ class NavEntry {
   final AggregatedLibrary? library;
 
   Widget buildIcon(double size, Color color) =>
-      iconBuilder?.call(size, color) ?? Icon(icon, size: size, color: color);
+      iconBuilder?.call(size, color) ??
+      (icon == null ? Icon(icon, size: size, color: color) : FluxerMenuIcons.icon(icon!, size: size, color: color)); // FLUXER: los del tema
 }
 
 /// Reel and Mosaic are laid out for a 720 point tall screen and scale from

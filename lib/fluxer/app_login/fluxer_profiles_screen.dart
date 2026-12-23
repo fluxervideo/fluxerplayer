@@ -29,6 +29,7 @@ import '../hub/fluxer_subscription_card.dart';
 import 'fluxer_login_screen.dart';
 import 'fluxer_login_service.dart';
 import 'fluxer_profile_panel.dart';
+import '../theme/fluxer_decoration.dart';
 
 /// Borra el usuario del aparato y cierra su sesión en el servidor.
 Future<void> fluxerForgetAccount(Server server, PrivateUser user) async {
@@ -268,7 +269,7 @@ class _FluxerStartScreenState extends State<FluxerStartScreen> {
 
   Widget _title(FluxerStrings s, {required double size}) => Row(
         children: [
-          Image.asset('assets/images/logo_and_text.png', height: size * 1.6),
+          FluxerThemeLogo(height: size * 1.6),
           const SizedBox(width: 20),
           Expanded(
             child: Text(

@@ -1,6 +1,8 @@
 // FluxerPlayer: la decoración de un tema Fluxer: dos esquinas que no se
 // estiran, una tira que se repite a lo ancho, un fondo y un adorno de panel.
-// Así vale para cualquier ancho de pantalla.
+// Así vale para cualquier ancho de pantalla. Además: adorno y marco del
+// avatar, piezas de las carátulas, pegatina del foco, iconos del menú, logo,
+// cursor y efecto al pulsar.
 
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -11,12 +13,31 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
+import '../../ui/widgets/adaptive/sf_symbol.dart';
 import '../../ui/widgets/navigation_layout.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import 'fluxer_themes.dart';
 
 class FluxerDecoration {
-  const FluxerDecoration._({this.left, this.right, this.top, this.background, this.panel, this.avatar, this.cards, required this.scale, required this.opacity, required this.home, required this.settings});
+  const FluxerDecoration._({
+    this.left,
+    this.right,
+    this.top,
+    this.background,
+    this.panel,
+    this.avatar,
+    this.avatarFrame,
+    this.cards,
+    this.focus,
+    this.menuIcons,
+    this.logo,
+    this.cursor,
+    this.tapEffect,
+    required this.scale,
+    required this.opacity,
+    required this.home,
+    required this.settings,
+  });
 
   /// El usuario puede apagarlas todas, del tema que sean, en este aparato.
   static final enabledPreference = Preference<bool>(key: 'fluxer_theme_decoration', defaultValue: true);
@@ -30,8 +51,26 @@ class FluxerDecoration {
   /// Lo que se pone encima del avatar (un gorro, unas orejas…).
   final String? avatar;
 
+  /// El aro alrededor del avatar: el avatar ocupa el círculo del centro.
+  final String? avatarFrame;
+
   /// La lámina con las piezas de las carátulas.
   final String? cards;
+
+  /// La pegatina que sale en la esquina de la carátula con el foco.
+  final String? focus;
+
+  /// Los iconos del menú, en fila y cuadrados: [FluxerMenuIcons.order].
+  final String? menuIcons;
+
+  /// El logo, en lugar del de FluxerPlayer (pantalla de carga y demás).
+  final String? logo;
+
+  /// La flecha del ratón, con la punta arriba a la izquierda.
+  final String? cursor;
+
+  /// Lo que salta al tocar la pantalla o hacer clic: [FluxerTapEffects].
+  final String? tapEffect;
   final double scale;
   final double opacity;
   final bool home;
@@ -50,16 +89,25 @@ class FluxerDecoration {
       background: url('decorationBackground'),
       panel: url('decorationPanel'),
       avatar: url('decorationAvatar'),
+      avatarFrame: url('decorationAvatarFrame'),
       cards: url('decorationCards'),
+      focus: url('decorationFocus'),
+      menuIcons: url('decorationMenuIcons'),
+      logo: url('decorationLogo'),
+      cursor: url('decorationCursor'),
+      tapEffect: switch (options['tapEffect']) {
+        final String effect when effect != 'none' && effect.isNotEmpty => effect,
+        _ => null,
+      },
       scale: switch (options['decorationSize']) { 'small' => 0.72, 'large' => 1.3, _ => 1 },
       opacity: switch (options['decorationOpacity']) { final num value => (value / 100).clamp(0.1, 1).toDouble(), _ => 1 },
       home: options['decorationHome'] != false,
       settings: options['decorationSettings'] != false,
     );
-    return result.urls.isEmpty ? null : result;
+    return result.urls.isEmpty && result.tapEffect == null ? null : result;
   }
 
-  List<String> get urls => [?left, ?right, ?top, ?background, ?panel, ?avatar, ?cards];
+  List<String> get urls => [?left, ?right, ?top, ?background, ?panel, ?avatar, ?avatarFrame, ?cards, ?focus, ?menuIcons, ?logo, ?cursor];
 
   /// La del tema puesto, si el usuario no la ha quitado.
   static FluxerDecoration? get active =>
@@ -222,13 +270,29 @@ class FluxerAvatarDecoration extends StatelessWidget {
       builder: (context, child) {
         final decoration = FluxerDecoration.active;
         final url = decoration?.avatar;
-        if (decoration == null || url == null) return child!;
+        final frame = decoration?.avatarFrame;
+        if (decoration == null || (url == null && frame == null)) return child!;
+        // El aro mide 1,3 veces el avatar, centrado.
+        final ring = size * 1.3;
         return SizedBox.square(
           dimension: size,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(child: child!),
+              if (frame != null)
+                Positioned(
+                  left: (size - ring) / 2,
+                  top: (size - ring) / 2,
+                  width: ring,
+                  height: ring,
+                  child: IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: Opacity(opacity: decoration.opacity, child: FluxerDecoration._image(frame, height: ring, fit: BoxFit.contain)),
+                    ),
+                  ),
+                ),
+              if (url != null)
               Positioned(
                 left: -size * 0.25,
                 top: -size * 0.5,
@@ -358,4 +422,157 @@ class _CardPiecePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CardPiecePainter old) => old.seed != seed || old.opacity != opacity;
+}
+
+/// La pegatina del tema en la esquina de arriba a la derecha de la carátula
+/// con el foco (o con el ratón encima). Sale con un pequeño salto.
+class FluxerFocusPiece extends StatelessWidget {
+  const FluxerFocusPiece({super.key, required this.focused});
+
+  final bool focused;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!GetIt.instance.isRegistered<UserPreferences>()) return const SizedBox.shrink();
+    final decoration = FluxerDecoration.active;
+    final url = decoration?.focus;
+    if (decoration == null || url == null) return const SizedBox.shrink();
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final side = math.min(box.maxWidth * 0.36, 64.0) * decoration.scale;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    top: -side * 0.3,
+                    right: -side * 0.3,
+                    width: side,
+                    height: side,
+                    child: AnimatedScale(
+                      scale: focused ? 1 : 0,
+                      duration: const Duration(milliseconds: 220),
+                      curve: focused ? Curves.easeOutBack : Curves.easeIn,
+                      child: Opacity(opacity: decoration.opacity, child: FluxerDecoration._image(url, height: side, fit: BoxFit.contain)),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// El logo del tema, o el de FluxerPlayer si no trae o aún no ha cargado.
+class FluxerThemeLogo extends StatelessWidget {
+  const FluxerThemeLogo({super.key, required this.height});
+
+  final double height;
+
+  static const _asset = 'assets/images/logo_and_text.png';
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Image.asset(_asset, height: height);
+    if (!GetIt.instance.isRegistered<UserPreferences>()) return fallback;
+    final url = FluxerDecoration.active?.logo;
+    if (url == null) return fallback;
+    return Image(
+      image: FluxerDecoration.debugImage?.call(url) ?? offlineAwareImageProvider(url, maxHeight: (height * MediaQuery.devicePixelRatioOf(context)).ceil()),
+      height: height,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      frameBuilder: (context, child, frame, sync) => frame == null && !sync ? fallback : child,
+      errorBuilder: (_, _, _) => fallback,
+    );
+  }
+}
+
+/// Los iconos del menú que trae el tema: una lámina con [order] cuadrados en
+/// fila. Lo que no está en la lámina, o mientras carga, es el icono de siempre.
+abstract final class FluxerMenuIcons {
+  static const order = ['home', 'search', 'favorites', 'libraries', 'livetv', 'calendar', 'settings'];
+
+  static final _sheet = ValueNotifier<ui.Image?>(null);
+  static UserPreferences? _prefs;
+  static String? _url;
+  static ImageStream? _stream;
+  static final _listener = ImageStreamListener((image, _) => _sheet.value = image.image, onError: (_, _) {});
+
+  static int? _slot(IconData icon) {
+    final name = switch (icon) {
+      Icons.home_rounded || Icons.home_outlined || Icons.home => 'home',
+      Icons.search_rounded || Icons.search => 'search',
+      Icons.favorite_rounded || Icons.favorite_border_rounded || Icons.favorite => 'favorites',
+      Icons.video_library_rounded || Icons.video_library_outlined || Icons.movie_rounded || Icons.tv_rounded => 'libraries',
+      Icons.live_tv_rounded || Icons.live_tv_outlined => 'livetv',
+      Icons.calendar_month_rounded || Icons.calendar_month_outlined => 'calendar',
+      Icons.settings_rounded || Icons.settings_outlined || Icons.settings => 'settings',
+      _ => null,
+    };
+    final index = name == null ? -1 : order.indexOf(name);
+    return index < 0 ? null : index;
+  }
+
+  static void _sync() {
+    final url = FluxerDecoration.active?.menuIcons;
+    if (url == _url) return;
+    _url = url;
+    _stream?.removeListener(_listener);
+    _stream = null;
+    _sheet.value = null;
+    if (url == null) return;
+    final provider = FluxerDecoration.debugImage?.call(url) ?? offlineAwareImageProvider(url);
+    _stream = provider.resolve(ImageConfiguration.empty)..addListener(_listener);
+  }
+
+  /// El icono del menú: el del tema si lo trae, y si no [Icon].
+  static Widget icon(IconData icon, {double? size, Color? color}) {
+    final fallback = AdaptiveIcon(icon, size: size, color: color);
+    final slot = _slot(icon);
+    if (slot == null || !GetIt.instance.isRegistered<UserPreferences>()) return fallback;
+    final prefs = GetIt.instance<UserPreferences>();
+    if (!identical(prefs, _prefs)) {
+      _prefs?.removeListener(_sync);
+      _prefs = prefs..addListener(_sync);
+    }
+    _sync();
+    return ValueListenableBuilder(
+      valueListenable: _sheet,
+      builder: (context, sheet, _) {
+        if (sheet == null || sheet.width < (slot + 1) * sheet.height) return fallback;
+        final side = size ?? IconTheme.of(context).size ?? 24;
+        // Un poco más grande: los dibujos llevan margen.
+        return SizedBox.square(
+          dimension: side,
+          child: OverflowBox(
+            maxWidth: side * 1.25,
+            maxHeight: side * 1.25,
+            child: CustomPaint(size: Size.square(side * 1.25), painter: _MenuIconPainter(sheet, slot)),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MenuIconPainter extends CustomPainter {
+  const _MenuIconPainter(this.sheet, this.slot);
+
+  final ui.Image sheet;
+  final int slot;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = sheet.height.toDouble();
+    canvas.drawImageRect(sheet, Rect.fromLTWH(slot * cell, 0, cell, cell), Offset.zero & size, Paint()..filterQuality = FilterQuality.medium);
+  }
+
+  @override
+  bool shouldRepaint(_MenuIconPainter old) => old.sheet != sheet || old.slot != slot;
 }

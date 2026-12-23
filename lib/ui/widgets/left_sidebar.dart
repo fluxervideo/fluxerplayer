@@ -54,7 +54,6 @@ import '../../data/models/aggregated_item.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../navigation/app_router.dart';
 import 'offline_aware_image.dart';
-import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
 import 'media_bar.dart';
 import 'mediabar/media_bar_layout.dart';
@@ -2330,11 +2329,7 @@ class _SidebarItemState extends State<_SidebarItem> {
                       child:
                           widget.iconBuilder?.call(iconSize, fgColor) ??
                           (widget.icon != null
-                              ? AdaptiveIcon(
-                                  widget.icon!,
-                                  size: iconSize,
-                                  color: fgColor,
-                                )
+                              ? FluxerMenuIcons.icon(widget.icon!, size: iconSize, color: fgColor) // FLUXER: los del tema
                               : const SizedBox.shrink()),
                     ),
                   ),

@@ -1171,6 +1171,8 @@ class _CardImage extends StatelessWidget {
                 ),
               ),
             ),
+          // FLUXER: la pegatina del tema en la carátula con el foco.
+          if (!isCircular) FluxerFocusPiece(focused: focused || hovered),
         ],
       ),
       );

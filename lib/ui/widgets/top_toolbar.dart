@@ -63,7 +63,6 @@ import '../../data/services/media_server_client_factory.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/input_mode_tracker.dart';
 import '../navigation/app_router.dart';
-import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER: punto rojo de actualización
 import '../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
@@ -3066,7 +3065,7 @@ class _TopMusicBarState extends State<TopMusicBar> {
                 shape: BoxShape.circle,
                 color: focused ? AppColorScheme.onSurface : Colors.transparent,
               ),
-              child: AdaptiveIcon(
+              child: FluxerMenuIcons.icon( // FLUXER: los del tema
                 icon,
                 size: 20,
                 color: focused

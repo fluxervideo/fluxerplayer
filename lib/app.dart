@@ -89,6 +89,7 @@ import 'fluxer/update/fluxer_background_update.dart'; // FLUXER:
 import 'fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 import 'fluxer/remote/fluxer_remote.dart'; // FLUXER:
 import 'fluxer/app_login/fluxer_link_gate.dart'; // FLUXER:
+import 'fluxer/theme/fluxer_input_effects.dart'; // FLUXER:
 
 class MoonfinApp extends StatefulWidget {
   const MoonfinApp({super.key});
@@ -436,7 +437,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
                                     scaffoldBackgroundColor:
                                         AppColorScheme.background,
                                   ),
-                                  child: content,
+                                  child: FluxerInputEffects(child: content), // FLUXER: cursor y efecto al pulsar del tema
                                 ),
                               ),
                             ),

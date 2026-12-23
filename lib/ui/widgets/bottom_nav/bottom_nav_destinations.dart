@@ -11,7 +11,6 @@ import '../../navigation/destinations.dart';
 import '../../navigation/home_refresh_bus.dart';
 import '../../screens/downloads/downloads_panel.dart';
 import '../../screens/watch_party/watch_together_route.dart';
-import '../adaptive/sf_symbol.dart';
 import '../remote_control_dialog.dart';
 import '../seerr_icons.dart';
 import '../shuffle_overlay.dart';
@@ -22,6 +21,7 @@ import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
+import '../../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 
 String bottomNavTabLabel(AppLocalizations l10n, BottomNavTab tab) =>
     switch (tab) {
@@ -89,7 +89,7 @@ Widget bottomNavTabIconWidget(
   required Color color,
 }) {
   Widget adaptive(IconData filled, IconData outlined) =>
-      AdaptiveIcon(active ? filled : outlined, size: size, color: color);
+      FluxerMenuIcons.icon(active ? filled : outlined, size: size, color: color); // FLUXER: los del tema
 
   return switch (tab) {
     BottomNavTab.search =>
@@ -131,7 +131,7 @@ BottomNavItemView bottomNavItemView(
         id: item.id,
         label: l10n.home,
         slot: item.slot,
-        icon: (active, size, color) => AdaptiveIcon(
+        icon: (active, size, color) => FluxerMenuIcons.icon( // FLUXER: los del tema
           active ? Icons.home_rounded : Icons.home_outlined,
           size: size,
           color: color,
