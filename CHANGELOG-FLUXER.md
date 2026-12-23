@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.3 — Pantalla de carga más clara
+
+- El tema del día y sus imágenes ya están puestos al entrar.
+- La pantalla de carga dice en todo momento qué está haciendo, y tus servidores salen en gris hasta que conectan.
+
 ## 2.2.0-beta.2 — Entrada más rápida a Inicio
 
 - Al abrir la app, las carátulas y los destacados de Inicio se cargan en la pantalla de carga, para que al entrar ya estén puestos.
