@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0 — Menú nuevo y siempre actualizado
+
+- Menú nuevo y reordenado: Plataformas, Sagas, Bibliotecas, Géneros, Recomendaciones temáticas y Sorpréndeme, cada uno con su lista y su carátula.
+- «Siempre actualizado»: en Android, la app se actualiza sola al abrirse, y muchas actualizaciones se aplican en un momento, sin la ventana de instalar.
+- Extras en PDF: algunas películas y series traen libros, arte y otros documentos en su ficha. En las bibliotecas, el filtro «Con PDF» te enseña cuáles los tienen.
+- Favoritos de todos tus servidores en una sola pantalla.
+- Si un servidor no está disponible, la app entra sin esperarlo.
+- Recomendaciones temáticas por años, avatares escondidos en el buscador y temas con más detalles, como el gorro de Navidad en tu avatar.
+- La app ocupa menos, actualizaciones más pequeñas, traducciones al día y muchos arreglos.
+
 ## 2.1.0-beta.17 — Favoritos de todos los servidores
 
 - La pantalla de Favoritos enseña los favoritos de todos los servidores, no solo los de uno.
