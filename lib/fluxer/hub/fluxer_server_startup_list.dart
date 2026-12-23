@@ -226,9 +226,9 @@ class FluxerStartupLogView extends StatelessWidget {
   }
 }
 
-/// Abajo a la izquierda: el Hub y cada servidor, con su color y un punto
-/// gris mientras conecta, verde si contesta y rojo si no. Mientras conecta,
-/// el icono va apagado.
+/// Abajo a la izquierda: el Hub y cada servidor. Mientras conecta, gris y
+/// apagado; si contesta, con su color y un punto verde; si no, gris con un
+/// punto rojo.
 class FluxerStartupConnections extends StatelessWidget {
   const FluxerStartupConnections({super.key});
 
@@ -289,7 +289,7 @@ class _Connection extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Icon(icon, size: 22, color: color),
+                Icon(icon, size: 22, color: state == FluxerServerState.ready ? color : FluxerStartupConnections._checking),
                 Positioned(
                   right: -3,
                   bottom: -3,

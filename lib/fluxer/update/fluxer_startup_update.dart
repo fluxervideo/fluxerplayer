@@ -101,7 +101,7 @@ class FluxerStartupUpdateStatus extends StatelessWidget {
         FluxerStartupUpdate.canSkip,
         FluxerBackgroundUpdate.progress,
         FluxerBackgroundUpdate.applying,
-        FluxerStartupLog.opening,
+        FluxerStartupLog.stage,
       ]),
       builder: (context, _) {
         final progress = FluxerBackgroundUpdate.progress.value;
@@ -111,7 +111,11 @@ class FluxerStartupUpdateStatus extends StatelessWidget {
               ? s.startupApplyingUpdate
               : s.startupDownloadingUpdate(progress == null ? null : (progress * 100).round()),
           FluxerStartupUpdatePhase.applying => s.startupApplyingUpdate,
-          FluxerStartupUpdatePhase.idle => FluxerStartupLog.opening.value ? s.startupOpening : s.startupConnecting,
+          FluxerStartupUpdatePhase.idle => switch (FluxerStartupLog.stage.value) {
+              FluxerStartupStage.connecting => s.startupConnecting,
+              FluxerStartupStage.loading => s.startupHome,
+              FluxerStartupStage.opening => s.startupOpening,
+            },
         };
         final color = Colors.white.withValues(alpha: 0.75);
         return Padding(

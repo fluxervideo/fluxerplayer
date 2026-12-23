@@ -98,7 +98,7 @@ class _StartupScreenState extends State<StartupScreen>
       FluxerStartupUpdate.wait(), // FLUXER: actualizar antes de entrar
     ]);
     // FLUXER: «Abriendo Inicio…» pintado antes de montar Inicio, que tarda.
-    FluxerStartupLog.opening.value = true;
+    FluxerStartupLog.stage.value = FluxerStartupStage.opening;
     await WidgetsBinding.instance.endOfFrame;
   }
 

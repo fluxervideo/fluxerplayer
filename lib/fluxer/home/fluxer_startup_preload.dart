@@ -18,14 +18,17 @@ import 'fluxer_startup_artwork.dart';
 
 typedef FluxerStartupLine = String Function(FluxerStrings s);
 
+/// En qué va la pantalla de carga, para el texto de arriba.
+enum FluxerStartupStage { connecting, loading, opening }
+
 /// Las líneas de la pantalla de carga, de la más antigua a la última.
 abstract final class FluxerStartupLog {
   static final lines = ValueNotifier<List<FluxerStartupLine>>(const []);
   static final _servers = <String, FluxerServerState>{};
 
-  /// Al final, justo antes de abrir Inicio: lo dice arriba, en vez de
-  /// quedarse la pantalla sin nada nuevo mientras se monta.
-  static final opening = ValueNotifier<bool>(false);
+  /// Conectando, cargando Inicio o, justo antes de abrirlo, abriéndolo (para
+  /// que no se quede la pantalla sin nada nuevo mientras se monta).
+  static final stage = ValueNotifier<FluxerStartupStage>(FluxerStartupStage.connecting);
 
   /// Añade una línea y dice en qué posición ha quedado, para [update].
   static int add(FluxerStartupLine line) {
@@ -44,7 +47,7 @@ abstract final class FluxerStartupLog {
   /// Al abrir la pantalla de carga: empieza de cero y sigue a los servidores.
   static void begin() {
     lines.value = const [];
-    opening.value = false;
+    stage.value = FluxerStartupStage.connecting;
     FluxerStartupPreload.countdown.value = null;
     _servers.clear();
     FluxerServerHealth.startup.value = const [];
@@ -105,6 +108,7 @@ abstract final class FluxerStartupPreload {
     if (getIt<UserPreferences>().get(UserPreferences.kidsModeEnabled)) return;
     _running = true;
     countdown.value = (part: 0, since: DateTime.now(), done: false);
+    FluxerStartupLog.stage.value = FluxerStartupStage.loading;
     HomeViewModel? home;
     final seen = <String>{};
     void onRows() {
