@@ -232,31 +232,37 @@ class TrackSelectorDialog {
       // The footer rides along as the last row rather than sitting under the
       // list, so a long track list keeps the full height and the footer is
       // something you scroll down to instead of something in the way.
-      builder: (dialogCtx) => ListView.builder(
-        shrinkWrap: true,
-        itemCount: options.length + (footer == null ? 0 : 1),
-        itemBuilder: (_, i) => i == options.length
-            ? footer!
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (i == dividerBefore)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Divider(
-                        height: 1,
-                        color: Colors.white.withValues(alpha: 0.08),
-                      ),
-                    ),
-                  _TrackRow(
-                    option: options[i],
-                    isSelected: selectedIndex == i,
-                    autofocus:
-                        selectedIndex == i || (selectedIndex == null && i == 0),
-                    onTap: () => Navigator.pop(dialogCtx, i),
+      //
+      // Every row is built up front rather than lazily: a lazy list drops the
+      // rows that scroll away and has not built the ones further down yet, so
+      // the remote's down key found nothing to move to, the focused row could
+      // be thrown away with its focus, and a selected track below the first
+      // screenful was never there to take focus when the list opened.
+      builder: (dialogCtx) => SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < options.length; i++) ...[
+              if (i == dividerBefore)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Divider(
+                    height: 1,
+                    color: Colors.white.withValues(alpha: 0.08),
                   ),
-                ],
+                ),
+              _TrackRow(
+                option: options[i],
+                isSelected: selectedIndex == i,
+                autofocus:
+                    selectedIndex == i || (selectedIndex == null && i == 0),
+                onTap: () => Navigator.pop(dialogCtx, i),
               ),
+            ],
+            ?footer,
+          ],
+        ),
       ),
     );
   }
@@ -289,7 +295,7 @@ class _TrackRowState extends State<_TrackRow> {
   @override
   void initState() {
     super.initState();
-    _focusNode.addListener(() => setState(() => _isFocused = _focusNode.hasFocus));
+    _focusNode.addListener(_onFocusChange);
     if (widget.autofocus) {
       // On TV a navigator observer focuses a new route's first focusable
       // after autofocus resolves, so the selected row takes it back here.
@@ -299,8 +305,29 @@ class _TrackRowState extends State<_TrackRow> {
     }
   }
 
+  void _onFocusChange() {
+    final focused = _focusNode.hasFocus;
+    if (focused == _isFocused) return;
+    setState(() => _isFocused = focused);
+    // Keep the focused row away from the edges, so the rows either side of
+    // it stay in view and it is never left behind the panel's edge, also
+    // when it is focused on opening rather than moved to.
+    if (focused) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_focusNode.hasFocus) return;
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeOut,
+        );
+      });
+    }
+  }
+
   @override
   void dispose() {
+    _focusNode.removeListener(_onFocusChange);
     _focusNode.dispose();
     super.dispose();
   }
