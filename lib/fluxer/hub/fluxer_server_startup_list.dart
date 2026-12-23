@@ -3,6 +3,7 @@
 // la izquierda un icono por el Hub y por cada servidor con su estado.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
@@ -39,7 +40,108 @@ class FluxerServerStartupList extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => const FluxerStartupLogView();
+  Widget build(BuildContext context) => const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [FluxerStartupCountdown(), FluxerStartupLogView()],
+      );
+}
+
+/// Barra con cuenta atrás mientras se carga Inicio: se llena con el tiempo
+/// hasta lo más que puede esperar y, si termina antes, se llena de golpe.
+/// Ocupa siempre su sitio, para que lo de debajo no salte al aparecer.
+class FluxerStartupCountdown extends StatefulWidget {
+  const FluxerStartupCountdown({super.key});
+
+  @override
+  State<FluxerStartupCountdown> createState() => _FluxerStartupCountdownState();
+}
+
+class _FluxerStartupCountdownState extends State<FluxerStartupCountdown> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker = createTicker((_) => setState(() {}));
+
+  @override
+  void initState() {
+    super.initState();
+    FluxerStartupPreload.countdown.addListener(_onChange);
+    _onChange();
+  }
+
+  @override
+  void dispose() {
+    FluxerStartupPreload.countdown.removeListener(_onChange);
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  void _onChange() {
+    final value = FluxerStartupPreload.countdown.value;
+    final run = value != null && !value.done;
+    if (run && !_ticker.isActive) _ticker.start();
+    if (!run && _ticker.isActive) _ticker.stop();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = FluxerStartupPreload.countdown.value;
+    final total = FluxerStartupPreload.maxWait;
+    var fraction = 0.0;
+    String? left;
+    if (value != null) {
+      if (value.done) {
+        fraction = 1;
+      } else {
+        final elapsed = DateTime.now().difference(value.start);
+        fraction = (elapsed.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
+        final seconds = ((total - elapsed).inMilliseconds / 1000).ceil();
+        left = '${seconds < 1 ? 1 : seconds} s';
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Opacity(
+        opacity: value == null ? 0 : 1,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(width: 38),
+            SizedBox(
+              width: 240,
+              height: 4,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(color: Colors.white.withValues(alpha: 0.12)),
+                    FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: fraction,
+                      child: const DecoratedBox(
+                        decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0AE6F5), Color(0xFF1E6BF5)])),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 28,
+              child: Text(
+                left ?? '',
+                style: TextStyle(
+                  color: AppColorScheme.onBackground.withValues(alpha: 0.6),
+                  fontSize: 12,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Lo que va pasando al arrancar, como texto que sube: la última línea abajo y

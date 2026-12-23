@@ -45,6 +45,7 @@ abstract final class FluxerStartupLog {
   static void begin() {
     lines.value = const [];
     opening.value = false;
+    FluxerStartupPreload.countdown.value = null;
     _servers.clear();
     FluxerServerHealth.startup.value = const [];
     unawaited(FluxerHubHealth.checkAtStartup());
@@ -82,6 +83,11 @@ abstract final class FluxerStartupPreload {
   /// de tener las filas; lo que no llegue lo pinta Inicio como siempre.
   static const artworkBudget = Duration(seconds: 3);
 
+  /// Para la barra de la pantalla de carga: cuándo empezó a cargar Inicio y
+  /// si ya ha terminado. Lo más que puede durar es [budget] + [artworkBudget].
+  static final countdown = ValueNotifier<({DateTime start, bool done})?>(null);
+  static final maxWait = budget + artworkBudget;
+
   /// Para Inicio al abrirse: true si ya está cargado (o cargándose) desde la
   /// pantalla de carga y no hace falta pedirlo otra vez. Solo vale una vez.
   static bool takeHandled() {
@@ -97,6 +103,7 @@ abstract final class FluxerStartupPreload {
     // El modo infantil tiene su propio inicio.
     if (getIt<UserPreferences>().get(UserPreferences.kidsModeEnabled)) return;
     _running = true;
+    countdown.value = (start: DateTime.now(), done: false);
     HomeViewModel? home;
     final seen = <String>{};
     void onRows() {
@@ -131,6 +138,8 @@ abstract final class FluxerStartupPreload {
     } catch (_) {
       // Si algo falla, Inicio lo carga al abrirse, como siempre.
     } finally {
+      final started = countdown.value;
+      if (started != null) countdown.value = (start: started.start, done: true);
       home?.removeListener(onRows);
       // Sin terminar, Inicio no lo pide otra vez mientras siga cargando.
       if (!finished && home != null && home.isLoading) {
