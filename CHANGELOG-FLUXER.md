@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.1.0-beta.17 — Favoritos de todos los servidores
+
+- La pantalla de Favoritos enseña los favoritos de todos los servidores, no solo los de uno.
+- Al añadir o quitar un favorito, las filas de favoritos de Inicio y la pantalla de Favoritos se ponen al día al momento.
+
 ## 2.1.0-beta.16 — Búsquedas con premio y temas con más detalles
 
 - Hay avatares escondidos que se consiguen buscando ciertas palabras en el buscador. ¡A ver cuántos encuentras!
