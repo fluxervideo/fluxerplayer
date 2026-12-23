@@ -1,11 +1,14 @@
 // FluxerPlayer: en la pantalla de carga, las imágenes que se ven nada más
-// entrar en Inicio (las primeras tarjetas de las primeras filas y el fondo y
-// el logo de los primeros destacados), bajadas y listas en memoria con el
-// mismo tamaño que pinta Inicio, para que al abrirse no aparezcan de golpe.
+// entrar en Inicio (las primeras tarjetas de las primeras filas, el fondo y
+// el logo de los primeros destacados y las del tema puesto), bajadas y listas
+// en memoria con el mismo tamaño que pinta Inicio, para que al abrirse no
+// aparezcan de golpe.
 
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 
@@ -26,6 +29,7 @@ import '../../ui/widgets/mediabar/media_bar_layout.dart';
 import '../../util/artwork_request_size.dart';
 import '../../util/device_performance.dart';
 import '../../util/game_library.dart';
+import '../theme/fluxer_decoration.dart';
 
 typedef FluxerStartupImage = Future<void> Function(BuildContext context);
 
@@ -46,6 +50,7 @@ abstract final class FluxerStartupArtwork {
             ? 2
             : 3;
     return [
+      ..._theme(),
       ..._featured(context, bar, prefs),
       ..._cards(context, home, prefs, rowsWanted),
     ];
@@ -68,6 +73,27 @@ abstract final class FluxerStartupArtwork {
     }
 
     await Future.wait([for (var i = 0; i < math.min(_inFlight, jobs.length); i++) worker()]);
+  }
+
+  // Las imágenes del tema. Los iconos del menú y las piezas de las carátulas
+  // se pintan a su tamaño, así que quedan listos en memoria; el resto (sus
+  // tamaños dependen de dónde salgan) queda bajado al aparato.
+  static List<FluxerStartupImage> _theme() {
+    final decoration = FluxerDecoration.active;
+    if (decoration == null) return const [];
+    final whole = {?decoration.menuIcons, ?decoration.cards};
+    return [
+      for (final url in whole) (c) => precacheImage(offlineAwareImageProvider(url), c),
+      if (!kIsWeb)
+        for (final url in decoration.urls.where((u) => !whole.contains(u))) (_) => _toDisk(url),
+    ];
+  }
+
+  static Future<void> _toDisk(String url) async {
+    final manager = CachedNetworkImageProvider.defaultCacheManager;
+    final key = CachedNetworkImageProvider.cacheKeyFor?.call(url) ?? url;
+    if (await manager.getFileFromCache(key) != null) return;
+    await manager.downloadFile(url, key: key);
   }
 
   // Los dos primeros destacados: el que se ve y el siguiente, que pasa solo.

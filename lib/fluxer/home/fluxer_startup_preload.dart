@@ -13,6 +13,7 @@ import '../../preference/user_preferences.dart';
 import '../../ui/screens/home/home_view_model.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_server_health.dart';
+import '../theme/fluxer_themes.dart';
 import 'fluxer_home_layout.dart';
 import 'fluxer_startup_artwork.dart';
 
@@ -132,8 +133,10 @@ abstract final class FluxerStartupPreload {
       home.addListener(onRows);
       final rows = home.load();
       final featured = _featured(bar);
+      // El tema de hoy, ya puesto al entrar (si cambia, no salta luego).
+      final theme = _theme();
       final left = deadline.difference(DateTime.now());
-      await Future.wait([rows, featured]).timeout(left.isNegative ? Duration.zero : left);
+      await Future.wait([rows, featured, theme]).timeout(left.isNegative ? Duration.zero : left);
       finished = true;
       _doneAt = DateTime.now();
       if (context.mounted) await _artwork(context, home, bar);
@@ -183,6 +186,15 @@ abstract final class FluxerStartupPreload {
     await idle.future;
     home.removeListener(check);
     _running = false;
+  }
+
+  /// Pregunta al Hub qué tema toca (máx. 3 s; si no contesta, el guardado).
+  static Future<void> _theme() async {
+    try {
+      await FluxerThemes.refresh().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    final name = FluxerThemes.active?.name;
+    if (name != null && name.isNotEmpty) FluxerStartupLog.add((s) => s.startupThemeReady(name));
   }
 
   /// Los destacados de arriba: listos, apagados o con error, pero no cargando.
