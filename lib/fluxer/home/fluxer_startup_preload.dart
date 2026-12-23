@@ -4,7 +4,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../data/models/media_bar_state.dart';
@@ -14,6 +14,7 @@ import '../../ui/screens/home/home_view_model.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_server_health.dart';
 import 'fluxer_home_layout.dart';
+import 'fluxer_startup_artwork.dart';
 
 typedef FluxerStartupLine = String Function(FluxerStrings s);
 
@@ -22,11 +23,28 @@ abstract final class FluxerStartupLog {
   static final lines = ValueNotifier<List<FluxerStartupLine>>(const []);
   static final _servers = <String, FluxerServerState>{};
 
-  static void add(FluxerStartupLine line) => lines.value = [...lines.value, line];
+  /// Al final, justo antes de abrir Inicio: lo dice arriba, en vez de
+  /// quedarse la pantalla sin nada nuevo mientras se monta.
+  static final opening = ValueNotifier<bool>(false);
+
+  /// Añade una línea y dice en qué posición ha quedado, para [update].
+  static int add(FluxerStartupLine line) {
+    lines.value = [...lines.value, line];
+    return lines.value.length - 1;
+  }
+
+  /// Cambia una línea ya puesta (un contador), sin que suba otra.
+  static void update(int index, FluxerStartupLine line) {
+    final list = [...lines.value];
+    if (index < 0 || index >= list.length) return;
+    list[index] = line;
+    lines.value = list;
+  }
 
   /// Al abrir la pantalla de carga: empieza de cero y sigue a los servidores.
   static void begin() {
     lines.value = const [];
+    opening.value = false;
     _servers.clear();
     FluxerServerHealth.startup.addListener(_onServers);
   }
@@ -58,6 +76,10 @@ abstract final class FluxerStartupPreload {
   /// cargando al abrirse, como antes.
   static const budget = Duration(seconds: 8);
 
+  /// Lo que pueden esperar las imágenes de lo que se ve al entrar, después
+  /// de tener las filas; lo que no llegue lo pinta Inicio como siempre.
+  static const artworkBudget = Duration(seconds: 3);
+
   /// Para Inicio al abrirse: true si ya está cargado (o cargándose) desde la
   /// pantalla de carga y no hace falta pedirlo otra vez. Solo vale una vez.
   static bool takeHandled() {
@@ -67,7 +89,7 @@ abstract final class FluxerStartupPreload {
     return done != null && DateTime.now().difference(done) < const Duration(minutes: 1);
   }
 
-  static Future<void> run() async {
+  static Future<void> run(BuildContext context) async {
     final getIt = GetIt.instance;
     if (!getIt.isRegistered<HomeViewModel>() || !getIt.isRegistered<MediaBarViewModel>()) return;
     // El modo infantil tiene su propio inicio.
@@ -100,6 +122,7 @@ abstract final class FluxerStartupPreload {
       await Future.wait([rows, featured]).timeout(left.isNegative ? Duration.zero : left);
       finished = true;
       _doneAt = DateTime.now();
+      if (context.mounted) await _artwork(context, home, bar);
       FluxerStartupLog.add((s) => s.startupHomeReady);
     } on TimeoutException {
       FluxerStartupLog.add((s) => s.startupHomeLater);
@@ -113,6 +136,22 @@ abstract final class FluxerStartupPreload {
       } else {
         _running = false;
       }
+    }
+  }
+
+  /// Carátulas de las primeras filas y fondo y logo de los destacados, con
+  /// un contador en una sola línea.
+  static Future<void> _artwork(BuildContext context, HomeViewModel home, MediaBarViewModel bar) async {
+    try {
+      final jobs = FluxerStartupArtwork.plan(context, home, bar);
+      if (jobs.isEmpty) return;
+      final total = jobs.length;
+      final line = FluxerStartupLog.add((s) => s.startupCovers(0, total));
+      await FluxerStartupArtwork.run(context, jobs, (done) {
+        FluxerStartupLog.update(line, (s) => done >= total ? s.startupCoversReady : s.startupCovers(done, total));
+      }).timeout(artworkBudget);
+    } catch (_) {
+      // Sin tiempo o con algún fallo: lo que falte lo pinta Inicio al abrirse.
     }
   }
 

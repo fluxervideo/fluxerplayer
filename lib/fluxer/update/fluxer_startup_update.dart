@@ -15,6 +15,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../data/services/app_update_service.dart';
 import '../fluxer_strings.dart';
+import '../home/fluxer_startup_preload.dart';
 import 'fluxer_android_update.dart';
 import 'fluxer_auto_install.dart';
 import 'fluxer_background_update.dart';
@@ -100,6 +101,7 @@ class FluxerStartupUpdateStatus extends StatelessWidget {
         FluxerStartupUpdate.canSkip,
         FluxerBackgroundUpdate.progress,
         FluxerBackgroundUpdate.applying,
+        FluxerStartupLog.opening,
       ]),
       builder: (context, _) {
         final progress = FluxerBackgroundUpdate.progress.value;
@@ -109,7 +111,7 @@ class FluxerStartupUpdateStatus extends StatelessWidget {
               ? s.startupApplyingUpdate
               : s.startupDownloadingUpdate(progress == null ? null : (progress * 100).round()),
           FluxerStartupUpdatePhase.applying => s.startupApplyingUpdate,
-          FluxerStartupUpdatePhase.idle => s.startupConnecting,
+          FluxerStartupUpdatePhase.idle => FluxerStartupLog.opening.value ? s.startupOpening : s.startupConnecting,
         };
         final color = Colors.white.withValues(alpha: 0.75);
         return Padding(

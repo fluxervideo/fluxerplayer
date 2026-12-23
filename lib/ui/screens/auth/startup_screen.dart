@@ -94,9 +94,12 @@ class _StartupScreenState extends State<StartupScreen>
     if (connectivity.isOnline) await FluxerServerStartupList.check();
     // FLUXER: Inicio, cargado antes de entrar, mientras se mira la actualización.
     await Future.wait([
-      if (connectivity.isOnline) FluxerStartupPreload.run(),
+      if (connectivity.isOnline && mounted) FluxerStartupPreload.run(context),
       FluxerStartupUpdate.wait(), // FLUXER: actualizar antes de entrar
     ]);
+    // FLUXER: «Abriendo Inicio…» pintado antes de montar Inicio, que tarda.
+    FluxerStartupLog.opening.value = true;
+    await WidgetsBinding.instance.endOfFrame;
   }
 
   Future<void> _initialize() async {
