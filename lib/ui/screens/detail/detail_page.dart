@@ -182,7 +182,8 @@ mixin DetailPage<T extends StatefulWidget> on State<T> {
 
   bool _focusIsInActions() {
     final context = FocusManager.instance.primaryFocus?.context;
-    if (context == null) return false;
+    // FLUXER: the focused element can already be unmounted while focus moves.
+    if (context == null || !context.mounted) return false;
     var inside = false;
     context.visitAncestorElements((element) {
       inside = identical(element.widget.key, actionsKey);
