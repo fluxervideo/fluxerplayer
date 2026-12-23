@@ -59,7 +59,8 @@ class FluxerGamingPage extends StatelessWidget {
         children: [
           light(const Alignment(0.5, -1.3), 0.9, 0.2),
           light(const Alignment(-1.2, 1.2), 0.7, 0.14),
-          SafeArea(bottom: false, child: LayoutBuilder(builder: _page)),
+          // Con el margen de abajo: si no, los botones de Android tapan lo último («Mis estadísticas»).
+          SafeArea(child: LayoutBuilder(builder: _page)),
         ],
       ),
     );
