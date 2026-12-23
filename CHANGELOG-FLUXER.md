@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.1 — Listas de subtítulos más cómodas
+
+- En los capítulos con muchos subtítulos, la lista para elegirlos baja sin perder el foco y se abre en el que tienes puesto.
+- Logros, avatares y quiz ya no quedan tapados por los botones de Android.
+- Traducciones al día y otros arreglos.
+
 ## 2.1.0 — Menú nuevo y siempre actualizado
 
 - Menú nuevo y reordenado: Plataformas, Sagas, Bibliotecas, Géneros, Recomendaciones temáticas y Sorpréndeme, cada uno con su lista y su carátula.
