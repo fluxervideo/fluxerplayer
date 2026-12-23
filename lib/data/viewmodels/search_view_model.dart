@@ -7,6 +7,7 @@ import 'package:server_core/server_core.dart';
 import 'package:server_plex/server_plex.dart'
     show plexItemToJellyfin, plexPersonToJellyfin;
 
+import '../../fluxer/gaming/fluxer_search_rewards.dart'; // FLUXER:
 import '../../l10n/current_app_localizations.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/accent_folding.dart';
@@ -307,6 +308,7 @@ class SearchViewModel extends ChangeNotifier {
   Future<void> _runSearch(String query) async {
     if (query != _query) return;
     final run = ++_searchRun;
+    FluxerSearchRewards.searched(query); // FLUXER: avatares «buscar un texto»
 
     try {
         final activeGroups = _scopedParentId != null

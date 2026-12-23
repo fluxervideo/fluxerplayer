@@ -431,6 +431,14 @@ class FluxerHubClient {
   Future<bool> rewardsRefresh() async =>
       await _request((options) => _dio.post<dynamic>('rewards/refresh', options: options)) != null;
 
+  /// Lo que acaba de buscar (fluxer_search_rewards.dart): cuántos avatares o
+  /// logros ha ganado con ello; 0 también sin conexión.
+  Future<int> rewardsSearch(String query) async {
+    final response = await _request((options) => _dio.post<Map<String, dynamic>>('rewards/search', data: {'q': query}, options: options));
+    final won = response?.data?['won'];
+    return won is List ? won.length : 0;
+  }
+
   /// Ya ha visto lo nuevo.
   Future<bool> rewardsSeen() async =>
       await _request((options) => _dio.post<dynamic>('rewards/seen', options: options)) != null;
