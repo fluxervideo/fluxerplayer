@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.2 — Entrada más rápida a Inicio
+
+- Al abrir la app, las carátulas y los destacados de Inicio se cargan en la pantalla de carga, para que al entrar ya estén puestos.
+- La pantalla de carga enseña cuánto falta como mucho, si conectan tus servidores y cuándo se está abriendo Inicio.
+
 ## 2.2.0-beta.1 — Listas de subtítulos más cómodas
 
 - En los capítulos con muchos subtítulos, la lista para elegirlos baja sin perder el foco y se abre en el que tienes puesto.
