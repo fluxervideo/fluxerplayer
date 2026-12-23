@@ -17,6 +17,7 @@ import '../services/user_data_sync.dart';
 import '../utils/blocked_ratings.dart';
 import '../utils/bounded_concurrency.dart';
 import 'focused_item_notifier.dart';
+import '../../fluxer/favorites/fluxer_favorites_changes.dart'; // FLUXER:
 
 enum FavoritesState { loading, ready, error }
 
@@ -123,6 +124,12 @@ class FavoritesViewModel extends ChangeNotifier {
     );
     _viewStyle = _prefs.get(UserPreferences.favoritesViewStyle);
     userDataSync.addListener(_onUserDataChanged);
+    FluxerFavoritesChanges.revision.addListener(_fluxerReload); // FLUXER:
+  }
+
+  /// FLUXER: un favorito nuevo no está en lo cargado; se vuelve a pedir.
+  void _fluxerReload() {
+    if (!_disposed) unawaited(load());
   }
 
   /// Repaints the watched ticks in place when something here is played or
@@ -180,6 +187,7 @@ class FavoritesViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     userDataSync.removeListener(_onUserDataChanged);
+    FluxerFavoritesChanges.revision.removeListener(_fluxerReload); // FLUXER:
     focused.dispose();
     super.dispose();
   }

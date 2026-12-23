@@ -19,6 +19,7 @@ import '../../../data/repositories/multi_server_repository.dart';
 import '../../../data/repositories/user_views_repository.dart';
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
+import '../../../fluxer/favorites/fluxer_favorites_changes.dart'; // FLUXER:
 import '../../../data/utils/latest_media_row_normalizer.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/home_row_cache_store.dart';
@@ -331,6 +332,47 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
        _cacheStore = cacheStore ?? HomeRowCacheStore(),
        _ownerUserId = client.userId ?? '' {
     FluxerHomeLayout.sagaPostersChanged.addListener(_applySagaPosters); // FLUXER:
+    FluxerFavoritesChanges.revision.addListener(_fluxerRefreshFavoriteRows); // FLUXER:
+  }
+
+  /// FLUXER: un favorito nuevo no está en las filas ya cargadas (userDataSync
+  /// solo repinta lo que ya hay), así que las filas de favoritos se vuelven a
+  /// pedir en su sitio, sin tocar las demás. Una que estaba vacía y ya no lo
+  /// está se carga como sección nueva.
+  Future<void> _fluxerRefreshFavoriteRows() async {
+    while (_isLoading) {
+      await _loadDone;
+    }
+    const favoriteSections = {
+      HomeSectionType.favoriteMovies,
+      HomeSectionType.favoriteSeries,
+      HomeSectionType.favoriteEpisodes,
+      HomeSectionType.favoritePeople,
+      HomeSectionType.favoriteArtists,
+      HomeSectionType.favoriteMusicVideos,
+      HomeSectionType.favoriteAlbums,
+      HomeSectionType.favoriteSongs,
+    };
+    final sections = _prefs.activeHomeSections.where(favoriteSections.contains).toSet();
+    if (sections.isEmpty) return;
+    var missing = false;
+    await Future.wait([
+      for (final section in sections)
+        () {
+          final rowId = _favoriteRowIdForSection(section);
+          if (!_rows.any((r) => r.id == rowId)) {
+            missing = true;
+            return Future<void>.value();
+          }
+          return _refreshRowInPlace(
+            rowId,
+            () async => (await _loadSection(section)).first,
+            (items) => items,
+          );
+        }(),
+    ]);
+    if (missing) await load(preserveExisting: true, newSectionsOnly: true);
+    _saveRowCache();
   }
 
   /// FLUXER: pone en las tarjetas de sagas las portadas que han cambiado en
@@ -3045,6 +3087,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   @override
   void dispose() {
     FluxerHomeLayout.sagaPostersChanged.removeListener(_applySagaPosters); // FLUXER:
+    FluxerFavoritesChanges.revision.removeListener(_fluxerRefreshFavoriteRows); // FLUXER:
     _watchingNowTimer?.cancel();
     super.dispose();
   }

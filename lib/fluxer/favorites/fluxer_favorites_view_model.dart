@@ -4,19 +4,28 @@
 // «Todo» son grupos (una fila por tipo con algo); Películas y Series, una
 // cuadrícula que se carga por partes. Aparte de la de Moonfin a propósito:
 // si Moonfin cambia la suya, esta no se entera.
+//
+// Pregunta a todos los servidores con sesión (como la fila «Favoritos» del
+// inicio), no solo al activo: un favorito de beryl no salía estando en Amber.
+// Un servidor que falla no se lleva la lista. Se vuelve a pedir sola cuando
+// cambian los favoritos (FluxerFavoritesChanges).
 
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart' hide ImageType;
 
 import '../../data/models/aggregated_item.dart';
+import '../../data/repositories/multi_server_repository.dart';
+import '../../data/utils/aggregated_item_sort.dart';
 import '../../data/services/user_data_sync.dart';
 import '../../data/utils/blocked_ratings.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/network_errors.dart';
+import 'fluxer_favorites_changes.dart';
 
 enum FluxerFavoritesTab { all, movies, series }
 
@@ -32,6 +41,22 @@ class FluxerFavoritesGroup {
   final int total;
 }
 
+/// Un servidor del que salen favoritos: su id (el de las tarjetas, para abrir
+/// la ficha y pedir las imágenes) y su cliente.
+class _Source {
+  _Source(this.serverId, this.client);
+  final String serverId;
+  final MediaServerClient client;
+
+  // Cuadrícula: lo pedido a este servidor y aún no enseñado, cuántos lleva
+  // pedidos y cuántos tiene.
+  List<AggregatedItem> buffer = const [];
+  int fetched = 0;
+  int? total;
+  bool failed = false;
+  bool get exhausted => failed || (total != null && fetched >= total!);
+}
+
 class FluxerFavoritesViewModel extends ChangeNotifier {
   FluxerFavoritesViewModel({required MediaServerClient client, required UserPreferences prefs})
       : _client = client, // ignore: prefer_initializing_formals
@@ -41,6 +66,7 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
     _sortBy = _prefs.get(UserPreferences.librarySortBy(_sortKey));
     _sortDirection = _prefs.get(UserPreferences.librarySortDirection(_sortKey));
     userDataSync.addListener(_onUserDataChanged);
+    FluxerFavoritesChanges.revision.addListener(_onFavoritesChanged);
   }
 
   final MediaServerClient _client;
@@ -54,7 +80,9 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
       'Type,UserData,CommunityRating,CriticRating,OfficialRating,RunTimeTicks,ProductionYear,Status,'
       'ImageTags,BackdropImageTags,ParentBackdropItemId,ParentBackdropImageTags,Overview,Genres,'
       'SeriesName,SeriesId,ParentIndexNumber,IndexNumber,ParentLogoItemId,ParentLogoImageTag,'
-      'ParentThumbItemId,ParentThumbImageTag,ChildCount,RecursiveItemCount';
+      'ParentThumbItemId,ParentThumbImageTag,ChildCount,RecursiveItemCount,'
+      // Para ordenar juntos los de varios servidores (sortAggregatedItems).
+      'SortName,DateCreated,PremiereDate,DateLastContentAdded';
 
   static final tabPreference = EnumPreference(
     key: 'fluxer_favorites_tab',
@@ -127,10 +155,12 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
   List<AggregatedItem> get gridItems => _gridItems;
   int _gridTotal = 0;
   int get gridTotal => _gridTotal;
-  int _gridFetched = 0;
   bool _loadingMore = false;
   bool get loadingMore => _loadingMore;
-  bool get hasMore => _gridFetched < _gridTotal;
+  bool get hasMore => _sources.any((s) => s.buffer.isNotEmpty || !s.exhausted);
+
+  /// Los servidores de la última carga.
+  List<_Source> _sources = const [];
 
   /// ¿Cuadrícula (Películas, Series o un grupo abierto) o filas de «Todo»?
   bool get showsGrid => _tab != FluxerFavoritesTab.all || _openGroup != null;
@@ -146,7 +176,35 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
   int _generation = 0;
   bool _disposed = false;
 
-  ImageApi get imageApi => _client.imageApi;
+  /// Imágenes del servidor de [item] (cada tarjeta puede ser de uno).
+  ImageApi imageApiFor(AggregatedItem? item) {
+    if (item == null) return _client.imageApi;
+    for (final s in _sources) {
+      if (s.serverId == item.serverId) return s.client.imageApi;
+    }
+    return _client.imageApi;
+  }
+
+  MediaServerClient _clientFor(AggregatedItem item) {
+    for (final s in _sources) {
+      if (s.serverId == item.serverId) return s.client;
+    }
+    return _client;
+  }
+
+  String get _sortOrder => _sortDirection == SortDirection.ascending ? 'Ascending' : 'Descending';
+
+  /// Todos los servidores con sesión; si no hay o falla, el activo.
+  Future<List<_Source>> _loadSources() async {
+    final getIt = GetIt.instance;
+    if (_prefs.get(UserPreferences.enableMultiServerLibraries) && getIt.isRegistered<MultiServerRepository>()) {
+      try {
+        final sessions = await getIt<MultiServerRepository>().getLoggedInServers();
+        if (sessions.isNotEmpty) return [for (final s in sessions) _Source(s.server.id, s.client)];
+      } catch (_) {}
+    }
+    return [_Source(_client.baseUrl, _client)];
+  }
 
   FavoriteTypeFilter? get _gridType => switch (_tab) {
         FluxerFavoritesTab.movies => FavoriteTypeFilter.movie,
@@ -178,6 +236,7 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     userDataSync.removeListener(_onUserDataChanged);
+    FluxerFavoritesChanges.revision.removeListener(_onFavoritesChanged);
     super.dispose();
   }
 
@@ -225,30 +284,40 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
     await load(keepCounts: true);
   }
 
-  Future<void> load({bool keepCounts = false}) async {
+  /// [silent]: sin pasar por «cargando» ni vaciar lo que se ve; lo nuevo
+  /// sustituye a lo de antes cuando llega (al cambiar los favoritos).
+  Future<void> load({bool keepCounts = false, bool silent = false}) async {
     final generation = ++_generation;
-    _state = FluxerFavoritesState.loading;
-    _groups = const [];
-    _gridItems = const [];
-    _gridTotal = 0;
-    _gridFetched = 0;
-    if (!keepCounts) {
-      _pendingCount = null;
-      _watchedCount = null;
+    if (!silent) {
+      _state = FluxerFavoritesState.loading;
+      _groups = const [];
+      _gridItems = const [];
+      _gridTotal = 0;
+      if (!keepCounts) {
+        _pendingCount = null;
+        _watchedCount = null;
+      }
+      notifyListeners();
     }
-    notifyListeners();
     try {
+      final sources = await _loadSources();
+      if (generation != _generation) return;
+      _sources = sources;
       final counts = keepCounts && _totals.isNotEmpty ? Future<void>.value() : _loadCounts(generation);
       final gridType = _gridType;
       if (gridType != null) {
-        await Future.wait([counts, _fetchGridPage(gridType, generation)]);
+        await Future.wait([counts, _fetchGridPage(gridType, generation, fresh: true)]);
       } else {
         await Future.wait([counts, _loadGroups(generation)]);
       }
       if (generation != _generation) return;
+      if (silent && gridType == null) _gridItems = const [];
+      if (silent && gridType != null) _groups = const [];
       _state = FluxerFavoritesState.ready;
     } catch (e) {
       if (generation != _generation) return;
+      // Recarga callada que falla: se queda lo que había.
+      if (silent && _state == FluxerFavoritesState.ready) return;
       _error = e;
       _networkError = isNetworkException(e);
       _state = FluxerFavoritesState.error;
@@ -256,16 +325,24 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Suma de todos los servidores. Lanza solo si fallan todos.
   Future<int> _count(List<String> types, {List<String>? filters}) async {
-    final response = await _client.itemsApi.getItems(
-      recursive: true,
-      isFavorite: true,
-      includeItemTypes: types,
-      filters: filters,
-      limit: 0,
-      enableTotalRecordCount: true,
-    );
-    return response['TotalRecordCount'] as int? ?? 0;
+    final counts = await Future.wait([
+      for (final source in _sources)
+        source.client.itemsApi
+            .getItems(
+              recursive: true,
+              isFavorite: true,
+              includeItemTypes: types,
+              filters: filters,
+              limit: 0,
+              enableTotalRecordCount: true,
+            )
+            .then<int?>((r) => r['TotalRecordCount'] as int? ?? 0)
+            .catchError((_) => null),
+    ]);
+    if (counts.every((c) => c == null)) throw StateError('favorites count');
+    return counts.fold<int>(0, (sum, c) => sum + (c ?? 0));
   }
 
   Future<void> _loadCounts(int generation) async {
@@ -283,14 +360,15 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
     _watchedCount = status[1] < 0 ? null : status[1];
   }
 
-  Future<(List<AggregatedItem>, int, int)> _fetch(FavoriteTypeFilter type, int start, int limit) async {
-    final response = await _client.itemsApi.getItems(
+  /// Una página de un servidor: lo que se enseña, cuántos devolvió y cuántos tiene.
+  Future<(List<AggregatedItem>, int, int)> _fetch(_Source source, FavoriteTypeFilter type, int start, int limit) async {
+    final response = await source.client.itemsApi.getItems(
       recursive: true,
       isFavorite: true,
       includeItemTypes: type.itemTypes,
       filters: _filtersFor(type),
       sortBy: _sortBy.apiValue,
-      sortOrder: _sortDirection == SortDirection.ascending ? 'Ascending' : 'Descending',
+      sortOrder: _sortOrder,
       startIndex: start,
       limit: limit,
       fields: _fields,
@@ -298,17 +376,32 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
     );
     final raws = (response['Items'] as List? ?? const []).cast<Map<String, dynamic>>();
     final items = [
-      for (final raw in raws) AggregatedItem(id: raw['Id']?.toString() ?? '', serverId: _client.baseUrl, rawData: raw),
+      for (final raw in raws) AggregatedItem(id: raw['Id']?.toString() ?? '', serverId: source.serverId, rawData: raw),
     ];
     return (withoutBlockedItems(items), raws.length, response['TotalRecordCount'] as int? ?? raws.length);
   }
 
+  /// Los primeros [limit] de [type] entre todos los servidores, ya ordenados,
+  /// y el total sumado. null si fallan todos.
+  Future<(List<AggregatedItem>, int, int)?> _fetchMerged(FavoriteTypeFilter type, int limit) async {
+    final results = await Future.wait([
+      for (final source in _sources)
+        _fetch(source, type, 0, limit).then<(List<AggregatedItem>, int, int)?>((r) => r).catchError((_) => null),
+    ]);
+    if (results.every((r) => r == null)) return null;
+    final merged = sortAggregatedItems(
+      [for (final r in results) ...?r?.$1],
+      sortBy: _sortBy.apiValue,
+      sortOrder: _sortOrder,
+    );
+    final total = results.fold<int>(0, (sum, r) => sum + (r?.$3 ?? 0));
+    final taken = merged.take(limit).toList();
+    return (taken, taken.length, total);
+  }
+
   Future<void> _loadGroups(int generation) async {
     final types = _status == FluxerFavoritesStatus.all ? allGroups : watchableGroups;
-    final results = await Future.wait([
-      for (final type in types)
-        _fetch(type, 0, groupLimit).then<(List<AggregatedItem>, int, int)?>((r) => r).catchError((_) => null),
-    ]);
+    final results = await Future.wait([for (final type in types) _fetchMerged(type, groupLimit)]);
     if (generation != _generation) return;
     if (results.every((r) => r == null)) throw StateError('favorites');
     _groups = [
@@ -317,12 +410,50 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
     ];
   }
 
-  Future<void> _fetchGridPage(FavoriteTypeFilter type, int generation) async {
-    final (items, fetched, total) = await _fetch(type, _gridFetched, _pageSize);
-    if (generation != _generation) return;
-    _gridItems = [..._gridItems, ...items];
-    _gridFetched += fetched;
-    _gridTotal = total;
+  /// La página siguiente de la cuadrícula: cada servidor rellena lo suyo
+  /// hasta tener una página por delante, se ordena todo junto y se enseñan
+  /// los primeros; lo que sobra espera a la página siguiente. Así no se
+  /// pierde ni se repite ninguno.
+  Future<void> _fetchGridPage(FavoriteTypeFilter type, int generation, {bool fresh = false}) async {
+    if (fresh) {
+      for (final s in _sources) {
+        s
+          ..buffer = const []
+          ..fetched = 0
+          ..total = null
+          ..failed = false;
+      }
+    }
+    final sources = _sources;
+    await Future.wait([
+      for (final source in sources)
+        if (source.buffer.length < _pageSize && !source.exhausted)
+          _fetch(source, type, source.fetched, _pageSize).then((r) {
+            final (items, fetched, total) = r;
+            source
+              ..buffer = [...source.buffer, ...items]
+              ..fetched = source.fetched + fetched
+              ..total = total;
+            // El servidor dice que hay más pero no da nada: no insistir.
+            if (fetched == 0) source.total = source.fetched;
+          }).catchError((_) {
+            source.failed = true;
+          }),
+    ]);
+    if (generation != _generation || !identical(sources, _sources)) return;
+    if (fresh && sources.every((s) => s.failed)) throw StateError('favorites');
+    final merged = sortAggregatedItems(
+      [for (final s in sources) ...s.buffer],
+      sortBy: _sortBy.apiValue,
+      sortOrder: _sortOrder,
+    );
+    final page = merged.take(_pageSize).toList();
+    final shown = Set<AggregatedItem>.identity()..addAll(page);
+    for (final s in sources) {
+      s.buffer = [for (final i in s.buffer) if (!shown.contains(i)) i];
+    }
+    _gridItems = fresh ? page : [..._gridItems, ...page];
+    _gridTotal = sources.fold<int>(0, (sum, s) => sum + (s.total ?? 0));
   }
 
   Future<void> loadMore() async {
@@ -351,7 +482,8 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
   Future<void> _loadNextUp(AggregatedItem series) async {
     String? label;
     try {
-      final response = await _client.itemsApi.getNextUp(seriesId: series.id, limit: 1, fields: 'ParentIndexNumber,IndexNumber');
+      final response =
+          await _clientFor(series).itemsApi.getNextUp(seriesId: series.id, limit: 1, fields: 'ParentIndexNumber,IndexNumber');
       final items = (response['Items'] as List? ?? const []).cast<Map<String, dynamic>>();
       if (items.isNotEmpty) {
         final season = items.first['ParentIndexNumber'];
@@ -376,7 +508,6 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
     final keptGrid = grid.where((i) => !unfavorited(i)).toList();
     if (!identical(grid, _gridItems) || keptGrid.length != grid.length) {
       final removed = grid.length - keptGrid.length;
-      _gridFetched = (_gridFetched - removed).clamp(0, _gridFetched);
       _gridTotal = (_gridTotal - removed).clamp(0, _gridTotal);
       _gridItems = keptGrid;
       changed = true;
@@ -394,5 +525,13 @@ class FluxerFavoritesViewModel extends ChangeNotifier {
       _nextUpCache.clear();
       notifyListeners();
     }
+  }
+
+  /// Se ha añadido o quitado un favorito (aquí o en otra pantalla): se vuelve
+  /// a pedir lo que se ve, sin pasar por «cargando».
+  void _onFavoritesChanged() {
+    if (_disposed) return;
+    _nextUpCache.clear();
+    unawaited(load(silent: true));
   }
 }

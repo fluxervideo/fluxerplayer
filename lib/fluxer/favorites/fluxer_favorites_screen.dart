@@ -223,7 +223,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
 
   String? _backdropUrl(AggregatedItem? item) {
     if (item == null) return null;
-    final api = _vm.imageApi;
+    final api = _vm.imageApiFor(item);
     if (item.backdropImageTags.isNotEmpty) {
       return api.getBackdropImageUrl(item.id, maxWidth: 1280, tag: item.backdropImageTags.first);
     }
@@ -280,7 +280,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           title,
-          if (!compact) _Hero(item: _vm.focusedItem, nextUp: _vm.nextUp, imageApi: _vm.imageApi, scale: scale),
+          if (!compact) _Hero(item: _vm.focusedItem, nextUp: _vm.nextUp, imageApi: _vm.imageApiFor(_vm.focusedItem), scale: scale),
           SizedBox(height: (compact ? 12 : 10) * scale),
           if (open == null) ..._buildBar(compact),
         ],
@@ -581,7 +581,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
   }
 
   String? _imageUrl(AggregatedItem item, double width, double aspect) {
-    final api = _vm.imageApi;
+    final api = _vm.imageApiFor(item);
     final maxWidth = (width * 2).round();
     final tag = item.primaryImageTag;
     if (tag != null) {

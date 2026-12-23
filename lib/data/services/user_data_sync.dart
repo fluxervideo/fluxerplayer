@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:server_core/server_core.dart';
 
 import '../models/aggregated_item.dart';
+import '../../fluxer/favorites/fluxer_favorites_changes.dart'; // FLUXER:
 
 /// The newest watched state, resume position and favourite flag this client
 /// knows about, for every item a screen is still holding.
@@ -62,6 +63,7 @@ class UserDataSync extends ChangeNotifier {
     _pendingFavorites.remove(itemId);
     _confirmedFavorites.remove(itemId);
     _itemRevisions[itemId] = ++_revision;
+    FluxerFavoritesChanges.changed(); // FLUXER: que las listas de favoritos se vuelvan a pedir
   }
 
   /// Drops the change and shows what the server last confirmed.
@@ -226,6 +228,11 @@ class UserDataSync extends ChangeNotifier {
         if (id == null || id.isEmpty) continue;
         final patch = Map<String, dynamic>.from(entry)..remove('ItemId');
         if (patch.isNotEmpty) changes[id] = patch;
+        // FLUXER: favorito puesto o quitado desde otra app
+        if (!favoriteChangePending(id) &&
+            FluxerFavoritesChanges.socketChanges(favoriteFor(id), patch['IsFavorite'])) {
+          FluxerFavoritesChanges.changed();
+        }
       }
       publishAll(changes, replace: true);
     });
