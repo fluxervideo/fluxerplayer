@@ -139,7 +139,7 @@ abstract final class FluxerStartupPreload {
       if (context.mounted) await _artwork(context, home, bar);
       FluxerStartupLog.add((s) => s.startupHomeReady);
     } on TimeoutException {
-      FluxerStartupLog.add((s) => s.startupHomeLater);
+      // Sin tiempo: Inicio termina de cargar al abrirse, sin decir nada aquí.
     } catch (_) {
       // Si algo falla, Inicio lo carga al abrirse, como siempre.
     } finally {

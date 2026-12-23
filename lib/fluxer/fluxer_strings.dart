@@ -40,7 +40,6 @@ class FluxerStrings {
   String startupRowReady(String title) => _t('$title: lista', '$title: ready');
   String get startupFeaturedReady => _t('Destacados: listos', 'Featured: ready');
   String get startupHomeReady => _t('Inicio listo', 'Home ready');
-  String get startupHomeLater => _t('Lo demás se carga al entrar', 'The rest loads once inside');
   String startupCovers(int done, int total) => _t('Carátulas: $done de $total', 'Artwork: $done of $total');
   String get startupCoversReady => _t('Carátulas: listas', 'Artwork: ready');
   String get startupOpening => _t('Abriendo Inicio…', 'Opening Home…');
