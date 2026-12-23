@@ -129,6 +129,7 @@ import '../../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 import '../../../fluxer/ads/fluxer_ad.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
+import '../../../fluxer/home/fluxer_startup_preload.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../../fluxer/sagas/fluxer_sagas.dart'; // FLUXER:
@@ -314,7 +315,10 @@ class _HomeShellState extends State<_HomeShell>
     _lastCanReachServer = _connectivity?.canReachServer ?? true;
     _connectivity?.addListener(_onServerReachabilityChanged);
     _maybeRegisterThemeMusic();
-    _viewModel.load(preserveExisting: _viewModel.rows.isNotEmpty);
+    // FLUXER: si la pantalla de carga ya lo ha cargado, no se pide otra vez.
+    if (!FluxerStartupPreload.takeHandled()) {
+      _viewModel.load(preserveExisting: _viewModel.rows.isNotEmpty);
+    }
     _partyRooms?.addListener(_onPartyRoomsChanged);
     _onPartyRoomsChanged();
     _partyRooms?.setHomeVisible(_isHomeRouteActive());

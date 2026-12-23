@@ -34,6 +34,12 @@ class FluxerStrings {
   String get serverConnecting => _t('conectando…', 'connecting…');
   String get serverReady => _t('listo', 'ready');
   String get serverUnavailable => _t('no disponible', 'unavailable');
+  String get startupHomeRows => _t('Preparando las filas…', 'Preparing rows…');
+  String get startupHome => _t('Cargando Inicio…', 'Loading Home…');
+  String startupRowReady(String title) => _t('$title: lista', '$title: ready');
+  String get startupFeaturedReady => _t('Destacados: listos', 'Featured: ready');
+  String get startupHomeReady => _t('Inicio listo', 'Home ready');
+  String get startupHomeLater => _t('Lo demás se carga al entrar', 'The rest loads once inside');
 
   // Modo Gaming: logros y avatares.
   String get menuContent => _t('Contenido', 'Content');
@@ -201,6 +207,7 @@ class FluxerStrings {
   String get quizAgain => _t('Otra partida', 'Play again');
   String get quizBack => _t('Volver', 'Back');
   String get quizWeek => _t('Semana', 'Week');
+  String get quizPodiumTitle => _t('Los mejores de la semana', 'Top of the week');
   String get quizMonth => _t('Mes', 'Month');
   String get quizAllTime => _t('Siempre', 'All time');
   String get quizNoRanking => _t('Todavía no hay nadie.', 'Nobody here yet.');

@@ -13,6 +13,7 @@ import '../../../auth/repositories/session_repository.dart';
 import '../../../auth/store/authentication_preferences.dart';
 import '../../../auth/store/credential_store.dart';
 import '../../../data/services/connectivity_service.dart';
+import '../../../fluxer/home/fluxer_startup_preload.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_server_startup_list.dart'; // FLUXER:
 import '../../../fluxer/update/fluxer_startup_update.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
@@ -55,12 +56,14 @@ class _StartupScreenState extends State<StartupScreen>
       curve: Curves.easeIn,
     );
     _fadeController.forward();
+    FluxerStartupLog.begin(); // FLUXER:
     _initialize();
   }
 
   @override
   void dispose() {
     FluxerStartupUpdate.leave(); // FLUXER:
+    FluxerStartupLog.end(); // FLUXER:
     _fadeController.dispose();
     super.dispose();
   }
@@ -88,7 +91,11 @@ class _StartupScreenState extends State<StartupScreen>
     }
     // FLUXER: los demás servidores de la sesión; el que no contesta, apartado.
     if (connectivity.isOnline) await FluxerServerStartupList.check();
-    await FluxerStartupUpdate.wait(); // FLUXER: actualizar antes de entrar
+    // FLUXER: Inicio, cargado antes de entrar, mientras se mira la actualización.
+    await Future.wait([
+      if (connectivity.isOnline) FluxerStartupPreload.run(),
+      FluxerStartupUpdate.wait(), // FLUXER: actualizar antes de entrar
+    ]);
   }
 
   Future<void> _initialize() async {

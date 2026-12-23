@@ -1,5 +1,5 @@
 // FluxerPlayer: en la pantalla de carga, los servidores del usuario y si
-// contestan. Solo sale con más de un servidor; con uno, el logo como siempre.
+// contestan (solo con más de uno) y lo que se va cargando, como texto.
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -8,6 +8,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../data/repositories/multi_server_repository.dart';
 import '../fluxer_strings.dart';
+import '../home/fluxer_startup_preload.dart';
 import 'fluxer_server_health.dart';
 
 class FluxerServerStartupList extends StatelessWidget {
@@ -27,47 +28,58 @@ class FluxerServerStartupList extends StatelessWidget {
   }
 
   @override
+  Widget build(BuildContext context) => const FluxerStartupLogView();
+}
+
+/// Lo que va pasando al arrancar, como texto que sube: la última línea abajo y
+/// las anteriores cada vez más tenues. Sin iconos ni adornos.
+class FluxerStartupLogView extends StatelessWidget {
+  const FluxerStartupLogView({super.key});
+
+  static const _visible = 5;
+  static const _lineHeight = 20.0;
+
+  @override
   Widget build(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    final color = AppColorScheme.onBackground;
     return ValueListenableBuilder(
-      valueListenable: FluxerServerHealth.startup,
-      builder: (context, servers, _) {
-        if (servers.length < 2) return const SizedBox.shrink();
+      valueListenable: FluxerStartupLog.lines,
+      builder: (context, lines, _) {
+        if (lines.isEmpty) return const SizedBox(height: 24 + _lineHeight * _visible);
+        final shown = lines.length > _visible ? lines.sublist(lines.length - _visible) : lines;
         return Padding(
           padding: const EdgeInsets.only(top: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [for (final s in servers) _row(FluxerStrings.of(context), s.name, s.state)],
+          child: SizedBox(
+            height: _lineHeight * _visible,
+            child: ClipRect(
+              // Cada línea nueva empuja las demás hacia arriba.
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(lines.length),
+                tween: Tween(begin: _lineHeight, end: 0),
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                builder: (context, offset, child) => Transform.translate(offset: Offset(0, offset), child: child),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < shown.length; i++)
+                      SizedBox(
+                        height: _lineHeight,
+                        child: Text(
+                          shown[i](s),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: color.withValues(alpha: 0.6 * (i + 1 + _visible - shown.length) / _visible), fontSize: 13),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       },
-    );
-  }
-
-  Widget _row(FluxerStrings t, String name, FluxerServerState state) {
-    final (icon, color, text) = switch (state) {
-      FluxerServerState.checking => (null, AppColorScheme.accent, t.serverConnecting),
-      FluxerServerState.ready => (Icons.check_circle, Colors.greenAccent.shade400, t.serverReady),
-      FluxerServerState.down => (Icons.cloud_off, Colors.orangeAccent, t.serverUnavailable),
-    };
-    final textColor = Colors.white.withValues(alpha: 0.8);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: icon == null
-                ? CircularProgressIndicator(strokeWidth: 2, color: color.withValues(alpha: 0.7))
-                : Icon(icon, size: 16, color: color),
-          ),
-          const SizedBox(width: 10),
-          Text(name, style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.w600)),
-          const SizedBox(width: 8),
-          Text(text, style: TextStyle(color: textColor.withValues(alpha: 0.6), fontSize: 13)),
-        ],
-      ),
     );
   }
 }

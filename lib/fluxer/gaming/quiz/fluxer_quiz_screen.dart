@@ -37,12 +37,14 @@ class FluxerQuizScreen extends StatefulWidget {
 class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
   final _prefs = GetIt.instance<UserPreferences>();
   late Future<QuizHome> _home = FluxerQuiz.home();
+  late Future<QuizRanking> _podium = FluxerQuiz.ranking(QuizPeriod.week);
   QuizCategory? _category;
   int? _difficulty;
   bool _starting = false;
 
   void _reload() => setState(() {
     _home = FluxerQuiz.home();
+    _podium = FluxerQuiz.ranking(QuizPeriod.week);
     _category = null;
   });
 
@@ -95,42 +97,102 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
     ),
   );
 
+  // Con sitio, el podio a la derecha; en el móvil, debajo de los modos.
   Widget _content(QuizHome home, FluxerPageSize size) {
     final s = FluxerStrings.of(context);
     final k = size.s;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(size.side, 14 * k, size.side, 32 * k),
-      child: Column(
+    final podium = _podiumPanel(home, s, size);
+    // Junto al podio, la partida libre se apila si no le cabe en fila.
+    final column = (size.width - size.side * 2 - 22 * k) * 0.62;
+    final free = size.wide && column < 800 * k ? (s: size.s, side: size.side, wide: false, width: column, height: size.height) : size;
+    final main = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _daily(home, s, size),
+        if (home.hasFree) ...[SizedBox(height: 14 * k), _free(home, s, free)],
+        if (!size.wide) ...[SizedBox(height: 14 * k), podium],
+        SizedBox(height: 14 * k),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            _Action(Icons.bar_chart_rounded, s.quizStats, () => _open(const FluxerQuizStatsScreen()), end: Icons.chevron_right_rounded),
+            _Action(
+              Icons.person_outline_rounded,
+              home.public && home.name != null ? s.quizNameIs(home.name!) : s.quizNameNone,
+              () => unawaited(_editName(home)),
+              end: Icons.edit_outlined,
+            ),
+            if (!PlatformDetection.useMobileUi)
+              _Action(_prefs.get(FluxerQuiz.releasePicks) ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, s.quizReleasePicks, () async {
+                await _prefs.set(FluxerQuiz.releasePicks, !_prefs.get(FluxerQuiz.releasePicks));
+                if (mounted) setState(() {});
+              }),
+          ],
+        ),
+        SizedBox(height: 10 * k),
+        Text(s.quizSource, style: quizText(11, alpha: 0.5)),
+      ],
+    );
+    final padding = EdgeInsets.fromLTRB(size.side, 14 * k, size.side, 32 * k);
+    if (!size.wide) return SingleChildScrollView(padding: padding, child: main);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(size.side, 0, size.side, 0),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 22 * k,
         children: [
-          _daily(home, s, size),
-          if (home.hasFree) ...[SizedBox(height: 14 * k), _free(home, s, size)],
-          SizedBox(height: 14 * k),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              _Action(Icons.leaderboard_outlined, s.quizRanking, () => _open(FluxerQuizRankingScreen(listed: home.public)), end: Icons.chevron_right_rounded),
-              _Action(Icons.bar_chart_rounded, s.quizStats, () => _open(const FluxerQuizStatsScreen()), end: Icons.chevron_right_rounded),
-              _Action(
-                Icons.person_outline_rounded,
-                home.public && home.name != null ? s.quizNameIs(home.name!) : s.quizNameNone,
-                () => unawaited(_editName(home)),
-                end: Icons.edit_outlined,
-              ),
-              if (!PlatformDetection.useMobileUi)
-                _Action(
-                  _prefs.get(FluxerQuiz.releasePicks) ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                  s.quizReleasePicks,
-                  () async {
-                    await _prefs.set(FluxerQuiz.releasePicks, !_prefs.get(FluxerQuiz.releasePicks));
-                    if (mounted) setState(() {});
-                  },
-                ),
-            ],
+          Expanded(
+            flex: 62,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(top: 14 * k, bottom: 32 * k),
+              child: main,
+            ),
           ),
-          SizedBox(height: 10 * k),
-          Text(s.quizSource, style: quizText(11, alpha: 0.5)),
+          Expanded(
+            flex: 38,
+            child: Padding(
+              padding: EdgeInsets.only(top: 14 * k, bottom: 24 * k),
+              child: podium,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Los tres primeros de la semana y, debajo, la clasificación completa.
+  Widget _podiumPanel(QuizHome home, FluxerStrings s, FluxerPageSize size) {
+    final k = size.s;
+    final button = Center(
+      child: _Action(Icons.leaderboard_outlined, s.quizRanking, () => _open(FluxerQuizRankingScreen(listed: home.public)), end: Icons.chevron_right_rounded),
+    );
+    final podium = FutureBuilder<QuizRanking>(
+      future: _podium,
+      builder: (context, snapshot) {
+        final rows = snapshot.data?.rows;
+        if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+        // Sin datos o sin nadie, un aviso y el botón.
+        if (rows == null || rows.isEmpty) {
+          return Center(
+            child: Text(rows == null ? s.quizFailed : s.quizNoRanking, textAlign: TextAlign.center, style: quizText(15, alpha: 0.75)),
+          );
+        }
+        return LayoutBuilder(
+          builder: (context, box) => QuizPodium(rows: rows, width: box.maxWidth, height: box.maxHeight),
+        );
+      },
+    );
+    return _Panel(
+      size: size,
+      child: Column(
+        mainAxisSize: size.wide ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12 * k,
+        children: [
+          Text(s.quizPodiumTitle, style: quizText(math.max(15, 18 * k), bold: true)),
+          if (size.wide) Expanded(child: podium) else SizedBox(height: math.min(320.0, size.width * 0.75), child: podium),
+          button,
         ],
       ),
     );

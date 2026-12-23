@@ -363,9 +363,8 @@ void main() {
     }
 
     expect(text(), 'Jugar');
-    // Al otro «Jugar» directamente; a la izquierda, lo que se puede elegir.
+    // Junto al podio, la partida libre va apilada: debajo, lo que se elige.
     await press(LogicalKeyboardKey.arrowDown);
-    expect(text(), 'Jugar');
     for (var i = 0; i < 8 && text() != 'Cine'; i++) {
       await press(text() == 'Todo' ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft);
       // Si las categorías ocupan dos líneas, de la segunda se sube a la primera.
@@ -376,7 +375,7 @@ void main() {
     expect(text(), 'Cine');
     await press(LogicalKeyboardKey.select);
     for (var i = 0; i < 8 && text() != 'Jugar'; i++) {
-      await press(LogicalKeyboardKey.arrowRight);
+      await press(LogicalKeyboardKey.arrowDown);
     }
     expect(text(), 'Jugar');
     await press(LogicalKeyboardKey.select);
@@ -385,7 +384,9 @@ void main() {
     Navigator.of(tester.element(find.byType(FluxerQuizPlayScreen))).pop();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    for (var i = 0; i < 2; i++) {
+    // Bajando se llega a los botones de abajo.
+    bool below() => text() == 'Elegir al soltar la cruceta' || (text()?.startsWith('Sin nombre público') ?? false);
+    for (var i = 0; i < 8 && !below(); i++) {
       await press(LogicalKeyboardKey.arrowDown);
     }
     expect(text(), anyOf('Elegir al soltar la cruceta', startsWith('Sin nombre público')));

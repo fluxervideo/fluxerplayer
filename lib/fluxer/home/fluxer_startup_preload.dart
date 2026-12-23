@@ -1,0 +1,148 @@
+// FluxerPlayer: en la pantalla de carga, Inicio se carga antes de abrirse
+// (filas y destacados), para que al entrar no aparezca nada de golpe. Lo que
+// va pasando sale como texto en FluxerStartupLog.
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:get_it/get_it.dart';
+
+import '../../data/models/media_bar_state.dart';
+import '../../data/viewmodels/media_bar_view_model.dart';
+import '../../preference/user_preferences.dart';
+import '../../ui/screens/home/home_view_model.dart';
+import '../fluxer_strings.dart';
+import '../hub/fluxer_server_health.dart';
+import 'fluxer_home_layout.dart';
+
+typedef FluxerStartupLine = String Function(FluxerStrings s);
+
+/// Las líneas de la pantalla de carga, de la más antigua a la última.
+abstract final class FluxerStartupLog {
+  static final lines = ValueNotifier<List<FluxerStartupLine>>(const []);
+  static final _servers = <String, FluxerServerState>{};
+
+  static void add(FluxerStartupLine line) => lines.value = [...lines.value, line];
+
+  /// Al abrir la pantalla de carga: empieza de cero y sigue a los servidores.
+  static void begin() {
+    lines.value = const [];
+    _servers.clear();
+    FluxerServerHealth.startup.addListener(_onServers);
+  }
+
+  static void end() => FluxerServerHealth.startup.removeListener(_onServers);
+
+  // Con un solo servidor no se comprueba nada, así que no sale.
+  static void _onServers() {
+    final servers = FluxerServerHealth.startup.value;
+    if (servers.length < 2) return;
+    for (final server in servers) {
+      if (_servers[server.id] == server.state) continue;
+      _servers[server.id] = server.state;
+      final name = server.name;
+      add(switch (server.state) {
+        FluxerServerState.checking => (s) => '$name: ${s.serverConnecting}',
+        FluxerServerState.ready => (s) => '$name: ${s.serverReady}',
+        FluxerServerState.down => (s) => '$name: ${s.serverUnavailable}',
+      });
+    }
+  }
+}
+
+abstract final class FluxerStartupPreload {
+  static DateTime? _doneAt;
+  static bool _running = false;
+
+  /// Lo que puede esperar la pantalla de carga; si no llega, Inicio sigue
+  /// cargando al abrirse, como antes.
+  static const budget = Duration(seconds: 8);
+
+  /// Para Inicio al abrirse: true si ya está cargado (o cargándose) desde la
+  /// pantalla de carga y no hace falta pedirlo otra vez. Solo vale una vez.
+  static bool takeHandled() {
+    final done = _doneAt;
+    _doneAt = null;
+    if (_running) return true;
+    return done != null && DateTime.now().difference(done) < const Duration(minutes: 1);
+  }
+
+  static Future<void> run() async {
+    final getIt = GetIt.instance;
+    if (!getIt.isRegistered<HomeViewModel>() || !getIt.isRegistered<MediaBarViewModel>()) return;
+    // El modo infantil tiene su propio inicio.
+    if (getIt<UserPreferences>().get(UserPreferences.kidsModeEnabled)) return;
+    _running = true;
+    HomeViewModel? home;
+    final seen = <String>{};
+    void onRows() {
+      for (final row in home!.rows) {
+        if (row.isLoading || row.items.isEmpty || !seen.add(row.id)) continue;
+        final title = row.title;
+        FluxerStartupLog.add((s) => s.startupRowReady(title));
+      }
+    }
+
+    var finished = false;
+    try {
+      final deadline = DateTime.now().add(budget);
+      FluxerStartupLog.add((s) => s.startupHomeRows);
+      try {
+        await FluxerHomeLayout.refresh().timeout(const Duration(seconds: 3));
+      } catch (_) {}
+      home = getIt<HomeViewModel>();
+      final bar = getIt<MediaBarViewModel>();
+      FluxerStartupLog.add((s) => s.startupHome);
+      home.addListener(onRows);
+      final rows = home.load();
+      final featured = _featured(bar);
+      final left = deadline.difference(DateTime.now());
+      await Future.wait([rows, featured]).timeout(left.isNegative ? Duration.zero : left);
+      finished = true;
+      _doneAt = DateTime.now();
+      FluxerStartupLog.add((s) => s.startupHomeReady);
+    } on TimeoutException {
+      FluxerStartupLog.add((s) => s.startupHomeLater);
+    } catch (_) {
+      // Si algo falla, Inicio lo carga al abrirse, como siempre.
+    } finally {
+      home?.removeListener(onRows);
+      // Sin terminar, Inicio no lo pide otra vez mientras siga cargando.
+      if (!finished && home != null && home.isLoading) {
+        unawaited(_whenIdle(home));
+      } else {
+        _running = false;
+      }
+    }
+  }
+
+  static Future<void> _whenIdle(HomeViewModel home) async {
+    final idle = Completer<void>();
+    void check() {
+      if (!home.isLoading && !idle.isCompleted) idle.complete();
+    }
+
+    home.addListener(check);
+    check();
+    await idle.future;
+    home.removeListener(check);
+    _running = false;
+  }
+
+  /// Los destacados de arriba: listos, apagados o con error, pero no cargando.
+  static Future<void> _featured(MediaBarViewModel bar) async {
+    if (bar.state is! MediaBarLoading) return;
+    final ready = Completer<void>();
+    void check() {
+      if (bar.state is! MediaBarLoading && !ready.isCompleted) ready.complete();
+    }
+
+    bar.addListener(check);
+    try {
+      await ready.future;
+    } finally {
+      bar.removeListener(check);
+    }
+    if (bar.state is MediaBarReady && bar.items.isNotEmpty) FluxerStartupLog.add((s) => s.startupFeaturedReady);
+  }
+}
