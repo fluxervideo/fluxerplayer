@@ -254,7 +254,8 @@ class _StartupScreenState extends State<StartupScreen>
             colors: gradientColors,
           ),
         ),
-        child: Center(
+        child: Stack(children: [ // FLUXER: con las conexiones abajo
+        Center(
           child: FadeTransition(
             opacity: _fadeAnimation,
             child: Column(
@@ -276,6 +277,17 @@ class _StartupScreenState extends State<StartupScreen>
             ),
           ),
         ),
+        // FLUXER: el Hub y cada servidor, abajo a la izquierda.
+        Positioned(
+          left: 32,
+          right: 32,
+          bottom: 28,
+          child: SafeArea(
+            top: false,
+            child: FadeTransition(opacity: _fadeAnimation, child: const FluxerStartupConnections()),
+          ),
+        ),
+        ]),
       ),
     );
   }

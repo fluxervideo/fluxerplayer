@@ -46,6 +46,8 @@ abstract final class FluxerStartupLog {
     lines.value = const [];
     opening.value = false;
     _servers.clear();
+    FluxerServerHealth.startup.value = const [];
+    unawaited(FluxerHubHealth.checkAtStartup());
     FluxerServerHealth.startup.addListener(_onServers);
   }
 

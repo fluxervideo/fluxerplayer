@@ -12,6 +12,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../ui/navigation/home_refresh_bus.dart';
+import '../fluxer_config.dart';
 
 enum FluxerServerState { checking, ready, down }
 
@@ -116,5 +117,29 @@ class FluxerServerHealth {
     _timer?.cancel();
     _timer = null;
     startup.value = const [];
+  }
+}
+
+/// Para la pantalla de carga: si el Hub contesta. Solo informa, no se le
+/// espera para entrar.
+class FluxerHubHealth {
+  FluxerHubHealth._();
+
+  static const timeout = Duration(seconds: 6);
+
+  static final ValueNotifier<FluxerServerState> startup = ValueNotifier(FluxerServerState.checking);
+
+  static Future<void> checkAtStartup() async {
+    startup.value = FluxerServerState.checking;
+    final dio = Dio(BaseOptions(connectTimeout: timeout, receiveTimeout: timeout, sendTimeout: timeout, validateStatus: (_) => true));
+    try {
+      final res = await dio.get<dynamic>('$fluxerHubUrl/up').timeout(timeout);
+      final code = res.statusCode ?? 0;
+      startup.value = code >= 200 && code < 500 ? FluxerServerState.ready : FluxerServerState.down;
+    } catch (_) {
+      startup.value = FluxerServerState.down;
+    } finally {
+      dio.close(force: true);
+    }
   }
 }
