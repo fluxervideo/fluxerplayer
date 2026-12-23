@@ -46,6 +46,7 @@ import '../../widgets/rating_display.dart';
 import '../../widgets/staggered_build.dart';
 import '../detail/item_detail_screen.dart';
 import '../detail/playlist_sort_filter_bar.dart';
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import 'browse_backdrop.dart';
 import 'library_header_styles.dart';
 import '../../widgets/local_search_field.dart';
@@ -3018,19 +3019,34 @@ class _FilterSortDialogState extends State<_FilterSortDialog> {
                   ),
               ],
             ),
-            if (!vm.favoritesOnly)
+            if (!vm.favoritesOnly || vm.canFilterDocuments) // FLUXER: «Con PDF»
               ...section(
                 key: 'favorites',
                 title: l10n.filters,
-                summary: vm.favoriteFilter ? l10n.favorites : null,
+                summary: switch ([
+                  if (vm.favoriteFilter && !vm.favoritesOnly) l10n.favorites,
+                  if (vm.documentsFilter) FluxerStrings.of(context).documentsFilter,
+                ]) {
+                  final parts when parts.isNotEmpty => parts.join(', '),
+                  _ => null,
+                },
                 body: () => [
-                  _DialogCheckboxTile(
-                    label: l10n.favorites,
-                    checked: vm.favoriteFilter,
-                    onTap: () => vm.setFavoriteFilter(!vm.favoriteFilter),
-                    accent: accent,
-                    onSurface: onSurface,
-                  ),
+                  if (!vm.favoritesOnly)
+                    _DialogCheckboxTile(
+                      label: l10n.favorites,
+                      checked: vm.favoriteFilter,
+                      onTap: () => vm.setFavoriteFilter(!vm.favoriteFilter),
+                      accent: accent,
+                      onSurface: onSurface,
+                    ),
+                  if (vm.canFilterDocuments)
+                    _DialogCheckboxTile(
+                      label: FluxerStrings.of(context).documentsFilter,
+                      checked: vm.documentsFilter,
+                      onTap: () => vm.setDocumentsFilter(!vm.documentsFilter),
+                      accent: accent,
+                      onSurface: onSurface,
+                    ),
                 ],
               ),
             if (!vm.isMusicBrowse)

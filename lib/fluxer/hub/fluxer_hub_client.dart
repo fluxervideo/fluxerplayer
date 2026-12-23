@@ -491,6 +491,15 @@ class FluxerHubClient {
     return response?.data;
   }
 
+  /// Lo que tiene algún PDF, para el filtro «Con PDF»:
+  /// `{movie: [tmdb_id…], series: [tmdb_id…]}`, null sin conexión o sin vincular.
+  Future<Map<String, dynamic>?> documentTitles() async {
+    final response = await _request(
+      (options) => _dio.get<Map<String, dynamic>>('documents/titles', options: options),
+    );
+    return response?.data;
+  }
+
   /// Ajustes de este perfil en este tipo de aparato (mobile, desktop, tv):
   /// `{}` si aún no hay nada guardado, null sin conexión o sin vincular.
   Future<Map<String, dynamic>?> playerSettings(String profile) async {

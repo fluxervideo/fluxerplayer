@@ -29,6 +29,7 @@ class FluxerStrings {
   String get documentLoadFailed => _t('No se ha podido abrir el documento.', 'The document could not be opened.');
   String get documentRetry => _t('Reintentar', 'Retry');
   String documentPage(int page, int total) => _t('Página $page de $total', 'Page $page of $total');
+  String get documentsFilter => _t('Con PDF', 'With PDF');
 
   // Pantalla de carga: servidores.
   String get serverConnecting => _t('conectando…', 'connecting…');

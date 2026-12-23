@@ -29,6 +29,7 @@ import '../utils/merged_copies.dart';
 import '../utils/playlist_utils.dart';
 import 'focused_item_notifier.dart';
 import '../../fluxer/fluxer_genres.dart'; // FLUXER: géneros iguales juntos
+import '../../fluxer/documents/fluxer_documents_filter.dart'; // FLUXER: «Con PDF»
 
 enum LibraryBrowseState { loading, ready, error }
 
@@ -242,6 +243,16 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
   late bool _favoriteFilter;
   bool get favoriteFilter => _favoriteFilter;
+
+  // FLUXER: «Con PDF», solo en películas y series de un servidor de Fluxer.
+  late bool _documentsFilter;
+  bool get documentsFilter => _documentsFilter && canFilterDocuments;
+  bool get canFilterDocuments =>
+      FluxerDocumentsFilter.available &&
+      !isMusicBrowse &&
+      !isBookLibrary &&
+      !isPlaylistBrowse &&
+      !isHomeVideosLibrary;
 
   late Set<LibraryFeatureFilter> _featureFilters;
   Set<LibraryFeatureFilter> get featureFilters => _featureFilters;
@@ -512,6 +523,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     _favoriteFilter =
         favoritesOnly ||
         _prefs.get(UserPreferences.libraryFavoriteFilter(_prefKey));
+    _documentsFilter = _prefs.get(FluxerDocumentsFilter.preference(_prefKey)); // FLUXER:
     _featureFilters = _readEnumSet(
       UserPreferences.libraryFeatureFilters(_prefKey),
       LibraryFeatureFilter.values,
@@ -1532,6 +1544,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       seriesStatus,
       isFavorite,
       // What _getFilteredItems adds to every query on its own.
+      documentsFilter, // FLUXER:
       _genreNamesFilter,
       _officialRatingsFilter,
       _tagsFilter,
@@ -1800,6 +1813,14 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     await load();
   }
 
+  // FLUXER: «Con PDF».
+  Future<void> setDocumentsFilter(bool value) async {
+    if (_documentsFilter == value) return;
+    _documentsFilter = value;
+    await _prefs.set(FluxerDocumentsFilter.preference(_prefKey), value);
+    await load();
+  }
+
   void setLetterFilter(String value) {
     if (_letterFilter == value) return;
     _letterFilter = value;
@@ -1953,8 +1974,10 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     _likedFilter = LikedStatusFilter.all;
     _seriesFilter = SeriesStatusFilter.all;
     if (!favoritesOnly) _favoriteFilter = false;
+    _documentsFilter = false; // FLUXER:
 
     await Future.wait([
+      _prefs.set(FluxerDocumentsFilter.preference(_prefKey), false), // FLUXER:
       _prefs.set(
         UserPreferences.libraryPlayedFilter(_prefKey),
         PlayedStatusFilter.all,
@@ -1979,6 +2002,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       _likedFilter != LikedStatusFilter.all ||
       _seriesFilter != SeriesStatusFilter.all ||
       (_favoriteFilter && !favoritesOnly) ||
+      documentsFilter || // FLUXER:
       _featureFilters.isNotEmpty ||
       _videoQualityFilters.isNotEmpty ||
       _videoSourceFilters.isNotEmpty ||
@@ -2064,7 +2088,21 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     bool? isFavorite,
     bool? enableTotalRecordCount,
     bool? enableUserData,
-  }) => (client ?? _client).itemsApi.getItems(
+  }) async {
+    // FLUXER: «Con PDF»: solo los ids que tienen alguno.
+    if (documentsFilter) {
+      final List<String> withDocuments;
+      try {
+        withDocuments = await FluxerDocumentsFilter.itemIds(client ?? _client);
+      } catch (_) {
+        return {'Items': const <dynamic>[], 'TotalRecordCount': 0};
+      }
+      final keep = ids == null ? withDocuments : ids.where(withDocuments.toSet().contains).toList();
+      if (keep.isEmpty) return {'Items': const <dynamic>[], 'TotalRecordCount': 0};
+      ids = keep;
+      collapseBoxSetItems = false;
+    }
+    return (client ?? _client).itemsApi.getItems(
     ids: ids,
     parentId: parentId,
     genreIds: fluxerGenreNames(genreId) != null ? null : genreIds, // FLUXER: género juntado, por nombres
@@ -2100,7 +2138,8 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     isHd: _isHdFilter,
     is4K: _is4KFilter,
     is3D: _is3DFilter,
-  );
+    );
+  }
 
   bool? _feature(LibraryFeatureFilter value) =>
       _featureFilters.contains(value) ? true : null;
