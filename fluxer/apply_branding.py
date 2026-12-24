@@ -241,10 +241,10 @@ sub("lib/playback/media_kit_player_backend.dart", [
 # licencias, iconos y programas no se incluyen. El lector de EPUB deja sus dos
 # licencias, que la pantalla de licencias abre siempre.
 sub("pubspec.yaml", [
-    (r"(?m)^    - assets/after_hours/\n", ""),
-    (r"(?m)^    - assets/licenses/cores/\n", ""),
-    (r"(?m)^    - assets/icons/app_icons/\n", ""),
-    (r"(?m)^    - assets/reader/\n",
+    (r"(?m)^    - assets/after_hours/\r?\n", ""),
+    (r"(?m)^    - assets/licenses/cores/\r?\n", ""),
+    (r"(?m)^    - assets/icons/app_icons/\r?\n", ""),
+    (r"(?m)^    - assets/reader/\r?\n",
      "    - assets/reader/epubjs-LICENSE.txt\n    - assets/reader/jszip-LICENSE.txt\n"),
 ])
 (ROOT / "assets" / "icons" / "kf.png").unlink(missing_ok=True)
