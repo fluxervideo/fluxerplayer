@@ -71,6 +71,7 @@ import 'util/device_hinge.dart';
 import 'util/platform_detection.dart';
 import 'util/process_exit_reporter.dart';
 import 'util/system_ui.dart';
+import 'fluxer/home/fluxer_startup_times.dart'; // FLUXER:
 import 'fluxer/hub/fluxer_events.dart'; // FLUXER:
 import 'util/tv_image_cache_stub.dart'
     if (dart.library.io) 'util/tv_image_cache_io.dart';
@@ -873,6 +874,7 @@ Future<void> autoDownloadBackgroundMain() =>
     auto_download_bg.autoDownloadBackgroundMain();
 
 void main() async {
+  FluxerStartupTimes.begin(); // FLUXER: lo que tarda en abrirse
   // Before anything opens the preferences, which preview mode keeps in memory.
   await PreviewMode.init();
   if (PlatformDetection.isFlatpak) installFlatpakPortals();

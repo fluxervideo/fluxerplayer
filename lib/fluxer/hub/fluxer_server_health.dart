@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../ui/navigation/home_refresh_bus.dart';
 import '../fluxer_config.dart';
+import '../home/fluxer_startup_times.dart';
 
 enum FluxerServerState { checking, ready, down }
 
@@ -75,7 +76,9 @@ class FluxerServerHealth {
         ];
     publish();
     await Future.wait(servers.map((s) async {
+      final watch = Stopwatch()..start();
       final ok = await probe(s.address);
+      FluxerStartupTimes.server(s.name, watch.elapsedMilliseconds, ok: ok);
       states[s.id] = ok ? FluxerServerState.ready : FluxerServerState.down;
       if (ok) {
         _down.remove(s.id);

@@ -16,6 +16,7 @@ import '../hub/fluxer_server_health.dart';
 import '../theme/fluxer_themes.dart';
 import 'fluxer_home_layout.dart';
 import 'fluxer_startup_artwork.dart';
+import 'fluxer_startup_times.dart';
 
 typedef FluxerStartupLine = String Function(FluxerStrings s);
 
@@ -79,8 +80,8 @@ abstract final class FluxerStartupPreload {
   static DateTime? _doneAt;
   static bool _running = false;
 
-  /// Lo que puede esperar la pantalla de carga; si no llega, Inicio sigue
-  /// cargando al abrirse, como antes.
+  /// Lo que puede esperar la pantalla de carga a las primeras filas; el
+  /// resto, y lo que no llegue, sigue cargando al abrirse Inicio.
   static const budget = Duration(seconds: 8);
 
   /// Lo que pueden esperar las imágenes de lo que se ve al entrar, después
@@ -93,6 +94,35 @@ abstract final class FluxerStartupPreload {
   static final countdown = ValueNotifier<({int part, DateTime since, bool done})?>(null);
   static final maxWait = budget + artworkBudget;
 
+  /// Las imágenes de lo que haya, si las filas no han llegado a tiempo.
+  static const _lateArtworkBudget = Duration(seconds: 2);
+
+  static Future<void>? _layout;
+  static Future<void>? _themeReady;
+
+  // El modo infantil tiene su propio inicio.
+  static bool get _applies {
+    final getIt = GetIt.instance;
+    return getIt.isRegistered<HomeViewModel>() &&
+        getIt.isRegistered<MediaBarViewModel>() &&
+        !getIt<UserPreferences>().get(UserPreferences.kidsModeEnabled);
+  }
+
+  /// Lo que se pide al Hub (el diseño de Inicio y el tema de hoy), que no
+  /// depende de los servidores: se puede pedir mientras se comprueban. [run]
+  /// espera a lo que aquí haya empezado.
+  static void prepare() {
+    if (!_applies) return;
+    _layout ??= _refreshLayout();
+    _themeReady ??= _theme();
+  }
+
+  static Future<void> _refreshLayout() async {
+    try {
+      await FluxerHomeLayout.refresh().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+  }
+
   /// Para Inicio al abrirse: true si ya está cargado (o cargándose) desde la
   /// pantalla de carga y no hace falta pedirlo otra vez. Solo vale una vez.
   static bool takeHandled() {
@@ -103,10 +133,13 @@ abstract final class FluxerStartupPreload {
   }
 
   static Future<void> run(BuildContext context) async {
+    if (!_applies) return;
     final getIt = GetIt.instance;
-    if (!getIt.isRegistered<HomeViewModel>() || !getIt.isRegistered<MediaBarViewModel>()) return;
-    // El modo infantil tiene su propio inicio.
-    if (getIt<UserPreferences>().get(UserPreferences.kidsModeEnabled)) return;
+    prepare();
+    final layout = _layout!;
+    // El tema de hoy, ya puesto al entrar (si cambia, no salta luego).
+    final theme = _themeReady!;
+    _layout = _themeReady = null;
     _running = true;
     countdown.value = (part: 0, since: DateTime.now(), done: false);
     FluxerStartupLog.stage.value = FluxerStartupStage.loading;
@@ -120,37 +153,41 @@ abstract final class FluxerStartupPreload {
       }
     }
 
-    var finished = false;
+    MediaBarViewModel? bar;
     try {
       final deadline = DateTime.now().add(budget);
       FluxerStartupLog.add((s) => s.startupHomeRows);
-      try {
-        await FluxerHomeLayout.refresh().timeout(const Duration(seconds: 3));
-      } catch (_) {}
+      await layout;
       home = getIt<HomeViewModel>();
-      final bar = getIt<MediaBarViewModel>();
+      bar = getIt<MediaBarViewModel>();
       FluxerStartupLog.add((s) => s.startupHome);
       home.addListener(onRows);
-      final rows = home.load();
+      // Solo se espera a las primeras filas; las demás, por detrás.
+      unawaited(home.load().catchError((_) {}));
+      final rows = home.firstRowsReady;
       final featured = _featured(bar);
-      // El tema de hoy, ya puesto al entrar (si cambia, no salta luego).
-      final theme = _theme();
       final left = deadline.difference(DateTime.now());
       await Future.wait([rows, featured, theme]).timeout(left.isNegative ? Duration.zero : left);
-      finished = true;
       _doneAt = DateTime.now();
-      if (context.mounted) await _artwork(context, home, bar);
+      FluxerStartupTimes.mark(FluxerStartupPart.rows);
+      if (context.mounted) await _artwork(context, home, bar, artworkBudget);
+      FluxerStartupTimes.mark(FluxerStartupPart.covers);
       FluxerStartupLog.add((s) => s.startupHomeReady);
     } on TimeoutException {
-      // Sin tiempo: Inicio termina de cargar al abrirse, sin decir nada aquí.
+      // Sin tiempo: Inicio termina de cargar al abrirse, pero con las imágenes
+      // de las filas que sí están (las de ahora o las guardadas).
+      FluxerStartupTimes.timedOut = true;
+      FluxerStartupTimes.mark(FluxerStartupPart.rows);
+      if (context.mounted && home != null && bar != null) await _artwork(context, home, bar, _lateArtworkBudget);
+      FluxerStartupTimes.mark(FluxerStartupPart.covers);
     } catch (_) {
       // Si algo falla, Inicio lo carga al abrirse, como siempre.
     } finally {
       final started = countdown.value;
       if (started != null) countdown.value = (part: started.part, since: started.since, done: true);
       home?.removeListener(onRows);
-      // Sin terminar, Inicio no lo pide otra vez mientras siga cargando.
-      if (!finished && home != null && home.isLoading) {
+      // Inicio no lo pide otra vez mientras siga cargando.
+      if (home != null && home.isLoading) {
         unawaited(_whenIdle(home));
       } else {
         _running = false;
@@ -160,7 +197,7 @@ abstract final class FluxerStartupPreload {
 
   /// Carátulas de las primeras filas y fondo y logo de los destacados, con
   /// un contador en una sola línea.
-  static Future<void> _artwork(BuildContext context, HomeViewModel home, MediaBarViewModel bar) async {
+  static Future<void> _artwork(BuildContext context, HomeViewModel home, MediaBarViewModel bar, Duration wait) async {
     try {
       final jobs = FluxerStartupArtwork.plan(context, home, bar);
       if (jobs.isEmpty) return;
@@ -169,7 +206,7 @@ abstract final class FluxerStartupPreload {
       final line = FluxerStartupLog.add((s) => s.startupCovers(0, total));
       await FluxerStartupArtwork.run(context, jobs, (done) {
         FluxerStartupLog.update(line, (s) => done >= total ? s.startupCoversReady : s.startupCovers(done, total));
-      }).timeout(artworkBudget);
+      }).timeout(wait);
     } catch (_) {
       // Sin tiempo o con algún fallo: lo que falte lo pinta Inicio al abrirse.
     }

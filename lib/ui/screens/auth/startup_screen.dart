@@ -14,6 +14,7 @@ import '../../../auth/store/authentication_preferences.dart';
 import '../../../auth/store/credential_store.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../fluxer/home/fluxer_startup_preload.dart'; // FLUXER:
+import '../../../fluxer/home/fluxer_startup_times.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_server_startup_list.dart'; // FLUXER:
 import '../../../fluxer/update/fluxer_startup_update.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
@@ -57,6 +58,7 @@ class _StartupScreenState extends State<StartupScreen>
       curve: Curves.easeIn,
     );
     _fadeController.forward();
+    FluxerStartupTimes.onLoadingScreen(); // FLUXER:
     FluxerStartupLog.begin(); // FLUXER:
     _initialize();
   }
@@ -80,6 +82,8 @@ class _StartupScreenState extends State<StartupScreen>
     if (!connectivity.isOnline) {
       cameOnline = await connectivity.waitForOnline(const Duration(seconds: 2));
     }
+    // FLUXER: lo del Hub (diseño de Inicio y tema), a la vez que los servidores.
+    if (connectivity.isOnline) FluxerStartupPreload.prepare();
     // A server that just left the token check's ping unanswered is already
     // marked down and retried in the background, so asking again would only
     // hold the splash. A network that only now came up still gets its check.
@@ -92,11 +96,13 @@ class _StartupScreenState extends State<StartupScreen>
     }
     // FLUXER: los demás servidores de la sesión; el que no contesta, apartado.
     if (connectivity.isOnline) await FluxerServerStartupList.check();
+    FluxerStartupTimes.mark(FluxerStartupPart.servers); // FLUXER:
     // FLUXER: Inicio, cargado antes de entrar, mientras se mira la actualización.
     await Future.wait([
       if (connectivity.isOnline && mounted) FluxerStartupPreload.run(context),
       FluxerStartupUpdate.wait(), // FLUXER: actualizar antes de entrar
     ]);
+    FluxerStartupTimes.mark(FluxerStartupPart.update); // FLUXER:
     // FLUXER: «Abriendo Inicio…» pintado antes de montar Inicio, que tarda.
     FluxerStartupLog.stage.value = FluxerStartupStage.opening;
     await WidgetsBinding.instance.endOfFrame;
@@ -178,6 +184,7 @@ class _StartupScreenState extends State<StartupScreen>
       final pinUtil = PinCodeUtil(store, session.activeUserId!);
 
       if (pinUtil.isPinEnabled) {
+        FluxerStartupTimes.pause(); // FLUXER:
         final verified = await PinEntryDialog.show(
           context,
           mode: PinEntryMode.verify,
@@ -187,13 +194,16 @@ class _StartupScreenState extends State<StartupScreen>
           },
         );
 
+        FluxerStartupTimes.resume(); // FLUXER:
         if (!verified) {
           if (mounted) context.go(Destinations.serverSelect);
           return;
         }
       }
 
+      FluxerStartupTimes.mark(FluxerStartupPart.session); // FLUXER:
       await _waitForNetworkSettle();
+      FluxerStartupTimes.entering(); // FLUXER:
       if (mounted) context.go(Destinations.home);
     } else {
       if (mounted) {

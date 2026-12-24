@@ -17,6 +17,7 @@ import '../../../data/models/aggregated_library.dart';
 import '../../../data/models/home_row.dart';
 import '../../../data/repositories/multi_server_repository.dart';
 import '../../../data/repositories/user_views_repository.dart';
+import '../../../fluxer/home/fluxer_first_rows.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_hub_rows.dart'; // FLUXER:
 import '../../../fluxer/favorites/fluxer_favorites_changes.dart'; // FLUXER:
@@ -117,6 +118,11 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   @override
   bool get isLoading => _isLoading;
   Future<void> _loadDone = Future<void>.value();
+  FluxerFirstRows? _firstRows; // FLUXER:
+
+  /// FLUXER: cuando las primeras filas de la carga en curso ya están, aunque
+  /// las de más abajo sigan cargando.
+  Future<void> get firstRowsReady => _firstRows?.ready ?? _loadDone;
   Future<void> _bgMerge = Future<void>.value();
   bool _bgMergeInFlight = false;
   bool _bgResumeRefreshInFlight = false;
@@ -485,6 +491,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     _isLoading = true;
     final done = Completer<void>();
     _loadDone = done.future;
+    final firstRows = _firstRows = FluxerFirstRows(); // FLUXER:
     if (!newSectionsOnly) {
       _mediaBarViewModel.load(force: forceRefresh);
       _rowOffsets.clear();
@@ -801,14 +808,23 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       // The merged row is the one a viewer checks first, so it doesn't wait
       // behind every other section while its cached copy sits on screen.
       if (showMergedResume) {
-        unawaited(_loadResumeAndNextUpInBackground());
+        final merged = _loadResumeAndNextUpInBackground();
+        firstRows.alsoWaitFor(_bgMerge); // FLUXER:
+        unawaited(merged);
       }
+      firstRows.expect([for (final cfg in sectionsToLoad) cfg.stableId]); // FLUXER:
 
       _loadDeferredSection = loadConfigItem;
       await mapBounded<HomeSectionConfig, void>(
         sectionsToLoad,
         3,
-        (cfg) => loadConfigItem(cfg),
+        // FLUXER: apunta cuándo están las primeras filas.
+        (cfg) => loadConfigItem(cfg).whenComplete(
+          () => firstRows.loaded(
+            cfg.stableId,
+            _rowsForConfig(_rows, cfg).where((r) => r.items.isNotEmpty).length,
+          ),
+        ),
       );
 
       _saveRowCache();
@@ -819,6 +835,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     } finally {
       _isLoading = false;
       done.complete();
+      firstRows.finish(); // FLUXER:
       notifyListeners();
       if (_reloadRequestedWhileLoading) {
         final nextPreserveExisting = _pendingReloadPreserveExisting;

@@ -28,6 +28,7 @@ import '../../widgets/kids/kids_pieces.dart';
 import '../../widgets/logo_view.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/offline_aware_image.dart';
+import '../../../fluxer/home/fluxer_startup_times.dart'; // FLUXER:
 
 typedef _KidsHome = ({
   AggregatedItem? keep,
@@ -72,6 +73,7 @@ class _KidsHomeScreenState extends State<KidsHomeScreen> with RouteAware {
   @override
   void initState() {
     super.initState();
+    FluxerStartupTimes.onHome(); // FLUXER:
     _previousFocusContent =
         NavigationLayout.focusContentFromNavbarNotifier.value;
     NavigationLayout.focusContentFromNavbarNotifier.value = _focusContent;

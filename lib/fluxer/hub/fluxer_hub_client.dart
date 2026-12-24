@@ -248,6 +248,22 @@ class FluxerHubClient {
     }
   }
 
+  /// Lo que ha tardado en abrirse la app (FluxerStartupTimes). False si no ha
+  /// llegado y vale la pena repetirlo.
+  Future<bool> startup(Map<String, dynamic> body, {required String owner}) async {
+    try {
+      await _request(
+        (options) => _dio.post<dynamic>('startups', options: options, data: body),
+        owner: owner,
+        rethrowErrors: true,
+      );
+      return true;
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      return code != null && code >= 400 && code < 500 && code != 429;
+    }
+  }
+
   /// Control remoto desde el Hub (fluxer_remote.dart): [path] es `hello`,
   /// `state` o `logs`. True si el Hub lo ha recibido.
   Future<bool> remote(String path, Map<String, dynamic> body) async {

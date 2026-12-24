@@ -102,7 +102,7 @@ class FluxerEvents {
             events.add(Map<String, dynamic>.from(jsonDecode(e) as Map));
           } catch (_) {}
         }
-        if (events.isNotEmpty && !await FluxerHubClient.instance.events({...await _deviceInfo(), 'events': events})) break;
+        if (events.isNotEmpty && !await FluxerHubClient.instance.events({...await deviceInfo(), 'events': events})) break;
         // Lo apuntado mientras se mandaba se queda.
         final now = prefs.getStringList(_pendingKey) ?? const <String>[];
         pending = now.length >= batch.length ? now.sublist(batch.length) : const <String>[];
@@ -114,7 +114,8 @@ class FluxerEvents {
     }
   }
 
-  static Future<Map<String, String>> _deviceInfo() async {
+  /// El aparato: plataforma, sistema y modelo.
+  static Future<Map<String, String>> deviceInfo() async {
     final cached = _device;
     if (cached != null) return cached;
     final info = <String, String>{'platform': Platform.operatingSystem};
