@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.7 — Un inicio nuevo, para probarlo
+
+- Inicio nuevo, además del de siempre: pestañas de Películas y Series, botones de colores, recomendados según lo que has visto, géneros y temáticas. Con los mismos destacados y todas tus filas.
+- Se cambia de uno a otro con el botón de arriba a la derecha, desde el menú o en Ajustes → FluxerPlayer. Si no lo tocas, sigues con el de siempre.
+- Ajuste nuevo de sonido para quien tenga altavoces que admiten AC3 a 44,1 kHz.
+- La app ocupa menos.
+
 ## 2.2.0-beta.6 — Mejor sonido con altavoces externos
 
 - Arreglado el sonido de algunos títulos que, con altavoces o barras de sonido, se oía a destiempo o no se oía.
