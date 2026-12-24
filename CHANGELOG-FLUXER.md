@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.9 — El inicio nuevo, nuevo de verdad
+
+- El inicio nuevo es ahora una página propia, a pantalla completa y sin menú lateral: buscar, favoritos, ajustes y tu avatar, con el resto del menú, están arriba a la derecha.
+- Los destacados van pasando a lo grande, con su número y su carátula al lado para saltar a cualquiera.
+- Barra con Películas, Series, Plataformas, Sagas, Bibliotecas y Géneros, siempre a la vista.
+- Botones grandes de Sorpréndeme, Mis logros y Fluxer Quiz.
+- Desde Fluxer Quiz se llega a tus logros, recompensas y avatares, y desde los logros, al quiz y su clasificación.
+
 ## 2.2.0-beta.8 — Un inicio nuevo, para probarlo
 
 - Inicio nuevo, además del de siempre: pestañas de Películas y Series, botones de colores, recomendados según lo que has visto, géneros y temáticas. Con los mismos destacados y todas tus filas.
