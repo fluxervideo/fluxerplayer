@@ -1,6 +1,6 @@
 # Novedades de FluxerPlayer
 
-## 2.2.0-beta.7 — Un inicio nuevo, para probarlo
+## 2.2.0-beta.8 — Un inicio nuevo, para probarlo
 
 - Inicio nuevo, además del de siempre: pestañas de Películas y Series, botones de colores, recomendados según lo que has visto, géneros y temáticas. Con los mismos destacados y todas tus filas.
 - Se cambia de uno a otro con el botón de arriba a la derecha, desde el menú o en Ajustes → FluxerPlayer. Si no lo tocas, sigues con el de siempre.
