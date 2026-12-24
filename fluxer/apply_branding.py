@@ -236,6 +236,19 @@ sub("lib/playback/media_kit_player_backend.dart", [
     (r"_libassFontFamily = 'Noto Sans CJK SC';", "_libassFontFamily = 'Noto Sans';"),
 ])
 
+# --- Archivos de funciones apagadas (lib/fluxer/fluxer_features.dart) --------
+# Juegos, libros y elegir icono no están en FluxerPlayer: sus sonidos,
+# licencias, iconos y programas no se incluyen. El lector de EPUB deja sus dos
+# licencias, que la pantalla de licencias abre siempre.
+sub("pubspec.yaml", [
+    (r"(?m)^    - assets/after_hours/\n", ""),
+    (r"(?m)^    - assets/licenses/cores/\n", ""),
+    (r"(?m)^    - assets/icons/app_icons/\n", ""),
+    (r"(?m)^    - assets/reader/\n",
+     "    - assets/reader/epubjs-LICENSE.txt\n    - assets/reader/jszip-LICENSE.txt\n"),
+])
+(ROOT / "assets" / "icons" / "kf.png").unlink(missing_ok=True)
+
 # --- Textos propios (fluxer/branding/strings.json) --------------------------
 # Sustituyen el texto de una clave en todos los idiomas: 'es' en es_*, 'en' en
 # el resto. Si el idioma no tiene la clave (sale en inglés), se añade.

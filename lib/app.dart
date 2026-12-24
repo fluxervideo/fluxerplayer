@@ -84,6 +84,7 @@ import 'util/focus/gamepad/gamepad_navigation_scope.dart';
 import 'util/focus/gamepad/gamepad_key_synthesizer.dart';
 import 'util/focus/open_popup.dart';
 import 'package:custom_tv_text_field/custom_tv_text_field.dart';
+import 'fluxer/fluxer_features.dart'; // FLUXER:
 import 'fluxer/hub/fluxer_hub_watcher.dart'; // FLUXER:
 import 'fluxer/update/fluxer_background_update.dart'; // FLUXER:
 import 'fluxer/update/fluxer_update_gate.dart'; // FLUXER:
@@ -1513,7 +1514,7 @@ class _ConnectivityListenerState extends ConsumerState<_ConnectivityListener>
       navContext,
       l10n.chatNewMessageFrom(thread.name),
       thread.lastIsPhoto ? l10n.chatPhoto : thread.lastMessage,
-      () => SettingsPanel.open(navContext, FriendChatScreen.forThread(thread)),
+      () { if (FluxerFeatures.achievements) SettingsPanel.open(navContext, FriendChatScreen.forThread(thread)); }, // FLUXER:
     );
   }
 
@@ -1534,7 +1535,7 @@ class _ConnectivityListenerState extends ConsumerState<_ConnectivityListener>
         context,
         title,
         body,
-        () => SettingsPanel.open(context, const AchievementsScreen()),
+        () { if (FluxerFeatures.achievements) SettingsPanel.open(context, const AchievementsScreen()); }, // FLUXER:
         icon: icon,
       );
     }

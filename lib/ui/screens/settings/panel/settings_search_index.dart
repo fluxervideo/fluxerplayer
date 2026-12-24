@@ -165,7 +165,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     slug: 'parental',
     path: [l10n.account, l10n.parentalControls],
     icon: Icons.shield,
-    open: () => push(const ParentalSettingsScreen()),
+    open: () => !FluxerFeatures.kidsMode ? null : push(const ParentalSettingsScreen()), // FLUXER:
   );
   final settingsSync = _SearchSection(
     slug: 'settings-sync',
@@ -409,13 +409,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     slug: 'emulator-cores',
     path: [l10n.playback, l10n.emulatorCores],
     icon: Icons.videogame_asset,
-    open: () => push(const EmulatorCoresScreen()),
+    open: () => !FluxerFeatures.games ? null : push(const EmulatorCoresScreen()), // FLUXER:
   );
   final downloadedGames = _SearchSection(
     slug: 'downloaded-games',
     path: [l10n.playback, l10n.downloadedGames],
     icon: Icons.videogame_asset,
-    open: () => push(const DownloadedGamesScreen()),
+    open: () => !FluxerFeatures.games ? null : push(const DownloadedGamesScreen()), // FLUXER:
   );
   final syncplay = _SearchSection(
     slug: 'syncplay',
@@ -457,7 +457,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     slug: 'seerr',
     path: [l10n.integrations, seerrBrand(l10n.seerr)],
     icon: Icons.movie_filter,
-    open: () => push(const SeerrConfigScreen()),
+    open: () => !FluxerFeatures.seerr ? null : push(const SeerrConfigScreen()), // FLUXER:
   );
   final about = _SearchSection(
     slug: 'about',

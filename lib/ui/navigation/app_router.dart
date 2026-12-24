@@ -313,7 +313,8 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: Destinations.serverSelect,
-      builder: (context, state) => const ServerSelectScreen(),
+      builder: (context, state) => !FluxerFeatures.moonfinSignIn ? const SizedBox.shrink() : // FLUXER: que no se compile
+          const ServerSelectScreen(),
     ),
     GoRoute(
       path: Destinations.setup,
@@ -325,11 +326,12 @@ final appRouter = GoRouter(
     fluxerDocumentRoute, // FLUXER: un PDF de los extras
     GoRoute(
       path: Destinations.embyConnect,
-      builder: (context, state) => const EmbyConnectScreen(),
+      builder: (context, state) => !FluxerFeatures.moonfinSignIn ? const SizedBox.shrink() : // FLUXER: que no se compile
+          const EmbyConnectScreen(),
     ),
     GoRoute(
       path: Destinations.plexSignIn,
-      builder: (context, state) =>
+      builder: (context, state) => !FluxerFeatures.moonfinSignIn ? const SizedBox.shrink() : // FLUXER: que no se compile
           PlexSignInScreen(address: state.uri.queryParameters['address']),
     ),
     GoRoute(
@@ -343,6 +345,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.server,
       builder: (context, state) {
+        if (!FluxerFeatures.moonfinSignIn) return const SizedBox.shrink(); // FLUXER: que no se compile
         final serverId = state.uri.queryParameters['serverId'] ?? '';
         return ServerScreen(serverId: serverId);
       },
@@ -360,6 +363,7 @@ final appRouter = GoRouter(
             : null;
       },
       builder: (context, state) {
+        if (!FluxerFeatures.moonfinSignIn) return const SizedBox.shrink(); // FLUXER: que no se compile
         final serverId = state.uri.queryParameters['serverId'] ?? '';
         final username = state.uri.queryParameters['username'];
         final hasPassword =
@@ -559,7 +563,8 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: Destinations.kidsGames,
-      builder: (context, state) => const KidsGamesScreen(),
+      builder: (context, state) => !FluxerFeatures.games ? const SizedBox.shrink() : // FLUXER: que no se compile
+          const KidsGamesScreen(),
     ),
     GoRoute(
       path: Destinations.folderBrowse,
@@ -601,7 +606,8 @@ final appRouter = GoRouter(
           BookCategoryKind.parse(state.pathParameters['category']) == null
           ? Destinations.bookLibrary(state.pathParameters['libraryId']!)
           : null,
-      builder: (context, state) => BookCategoryScreen(
+      builder: (context, state) => !FluxerFeatures.books ? const SizedBox.shrink() : // FLUXER: que no se compile
+          BookCategoryScreen(
         libraryId: state.pathParameters['libraryId']!,
         kind: BookCategoryKind.parse(state.pathParameters['category'])!,
         scope: BookScope.values.asNameMap()[state.uri.queryParameters['scope']],
@@ -610,6 +616,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.bookBrowse,
       builder: (context, state) {
+        if (!FluxerFeatures.books) return const SizedBox.shrink(); // FLUXER: que no se compile
         final libraryId = state.pathParameters['libraryId']!;
         final collectionType = state.uri.queryParameters['collectionType'];
         return BookLibraryScreen(
@@ -693,6 +700,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.gameSystem,
       builder: (context, state) {
+        if (!FluxerFeatures.games) return const SizedBox.shrink(); // FLUXER: que no se compile
         final libraryId = state.pathParameters['libraryId']!;
         final systemId = state.pathParameters['systemId']!;
         return GameSystemScreen(
@@ -706,6 +714,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.gameLibrary,
       builder: (context, state) {
+        if (!FluxerFeatures.games) return const SizedBox.shrink(); // FLUXER: que no se compile
         final libraryId = state.pathParameters['libraryId']!;
         return GameLibraryScreen(
           key: ValueKey('game-lib-$libraryId'),
@@ -717,6 +726,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.gameDetail,
       builder: (context, state) {
+        if (!FluxerFeatures.games) return const SizedBox.shrink(); // FLUXER: que no se compile
         final libraryId = state.pathParameters['libraryId']!;
         final gameId = state.pathParameters['gameId']!;
         return GameDetailScreen(
@@ -728,11 +738,13 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: Destinations.rommAccount,
-      builder: (context, state) => const RommAccountScreen(),
+      builder: (context, state) => !FluxerFeatures.games ? const SizedBox.shrink() : // FLUXER: que no se compile
+          const RommAccountScreen(),
     ),
     GoRoute(
       path: Destinations.gamePlayer,
       pageBuilder: (context, state) {
+        if (!FluxerFeatures.games) return const NoTransitionPage<void>(child: SizedBox.shrink()); // FLUXER: que no se compile
         final libraryId = state.pathParameters['libraryId']!;
         final gameId = state.pathParameters['gameId']!;
         final core = state.uri.queryParameters['core'] ?? 'nes';
@@ -857,6 +869,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.bookReader,
       builder: (context, state) {
+        if (!FluxerFeatures.books) return const SizedBox.shrink(); // FLUXER: que no se compile
         final itemId = state.pathParameters['itemId']!;
         final serverId = state.uri.queryParameters['serverId'];
         return BookReaderScreen(itemId: itemId, serverId: serverId);
@@ -893,7 +906,7 @@ final appRouter = GoRouter(
     ),
 
     // Admin
-    adminShellRoute,
+    if (FluxerFeatures.serverAdmin) adminShellRoute else ...fluxerNoAdminRoutes, // FLUXER: que no se compile
 
     // Settings
     GoRoute(
@@ -909,17 +922,20 @@ final appRouter = GoRouter(
           GetIt.instance<PluginSyncService>().seerrIssuesOnly
           ? Destinations.seerrRequests
           : null,
-      builder: (context, state) => const SeerrDiscoverScreen(),
+      builder: (context, state) => !FluxerFeatures.seerr ? const SizedBox.shrink() : // FLUXER: que no se compile
+          const SeerrDiscoverScreen(),
     ),
     GoRoute(
       path: Destinations.seerrRequests,
-      builder: (context, state) => SeerrRequestsScreen(
+      builder: (context, state) => !FluxerFeatures.seerr ? const SizedBox.shrink() : // FLUXER: que no se compile
+          SeerrRequestsScreen(
         initialTab: state.uri.queryParameters['tab'] == 'issues' ? 1 : 0,
       ),
     ),
     GoRoute(
       path: Destinations.seerrBrowse,
       builder: (context, state) {
+        if (!FluxerFeatures.seerr) return const SizedBox.shrink(); // FLUXER: que no se compile
         final params = state.uri.queryParameters;
         return SeerrBrowseScreen(
           filterId: params['filterId'],

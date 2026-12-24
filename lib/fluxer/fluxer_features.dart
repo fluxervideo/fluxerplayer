@@ -6,6 +6,10 @@ abstract final class FluxerFeatures {
   /// «Añadir usuario» de Moonfin llevan a la de Fluxer (fluxerAuthRedirect).
   static const fluxerOnly = true;
 
+  /// Las pantallas de entrar de Moonfin (elegir servidor, contraseña, Emby
+  /// Connect, Plex): con [fluxerOnly] nunca se abren (fluxerAuthRedirect).
+  static const moonfinSignIn = !fluxerOnly;
+
   /// Plex, Jellyfin, Silo y Emby Connect: solo Emby de Fluxer.
   static const otherServerTypes = false;
 
@@ -90,11 +94,12 @@ abstract final class FluxerFeatures {
 bool fluxerBlockedPath(String path) {
   bool under(String prefix) => path == prefix || path.startsWith('$prefix/');
   if (!FluxerFeatures.games &&
-      (under('/games') || under('/game') || under('/game-player') || under('/romm-account'))) {
+      (under('/games') || under('/game') || under('/game-player') || under('/romm-account') || under('/kids/games'))) {
     return true;
   }
   if (!FluxerFeatures.books && (under('/books') || under('/player/book'))) return true;
   if (!FluxerFeatures.seerr && under('/seerr')) return true;
+  if (!FluxerFeatures.serverAdmin && under('/admin')) return true;
   if (!FluxerFeatures.gaming && (under('/fluxer/achievements') || under('/fluxer/quiz'))) return true;
   return false;
 }

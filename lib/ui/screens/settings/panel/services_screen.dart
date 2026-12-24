@@ -72,7 +72,7 @@ class _ServicesScreenState extends State<_ServicesScreen> {
           children: [
             // Seerr goes through the Moonfin plugin. Not offered when no
             // signed-in server could have it (all Silo, say).
-            if (seerrShown)
+            if (FluxerFeatures.seerr && seerrShown) // FLUXER:
               _TvSettingsListTile(
                 autofocus: true,
                 leading: Image.asset(
@@ -95,7 +95,7 @@ class _ServicesScreenState extends State<_ServicesScreen> {
                   const _CalendarSettingsScreen(),
                 ),
               ),
-            if (achievements.available)
+            if (FluxerFeatures.achievements && achievements.available) // FLUXER:
               _TvSettingsListTile(
                 autofocus: !seerrShown && !calendarShown,
                 leading: const Icon(
