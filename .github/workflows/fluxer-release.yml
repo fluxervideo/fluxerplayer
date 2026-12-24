@@ -183,6 +183,7 @@ jobs:
           echo "$base" > "FluxerPlayer_Android_base_$base.txt"
           flutter build apk --release \
             --flavor mobile \
+            --target-platform android-arm,android-arm64 \
             --build-name "$v" \
             --build-number "$FLUXER_BUILD_NUMBER" \
             --dart-define=DISTRIBUTION_CHANNEL=apk

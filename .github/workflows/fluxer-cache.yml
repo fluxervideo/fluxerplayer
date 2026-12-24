@@ -113,7 +113,7 @@ jobs:
           python3 fluxer/apply_branding.py
           flutter gen-l10n
           flutter pub get
-          flutter build apk --release --flavor mobile --dart-define=DISTRIBUTION_CHANNEL=apk
+          flutter build apk --release --flavor mobile --target-platform android-arm,android-arm64 --dart-define=DISTRIBUTION_CHANNEL=apk
 
       - name: Stop Gradle
         if: steps.saved.outputs.cache-hit != 'true'

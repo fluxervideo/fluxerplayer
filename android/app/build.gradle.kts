@@ -65,7 +65,8 @@ android {
         // the server, so an uninstall can lose real game progress. A distinct id
         // installs alongside instead and touches nothing.
         val testIdSuffix = System.getenv("MOONFIN_TEST_ID_SUFFIX").orEmpty()
-        val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        // FLUXER: sin x86_64 (emuladores): ningún cliente lo usa y son 38 MB.
+        val abis = listOf("arm64-v8a", "armeabi-v7a")
         // Phones, tablets and TVs share this package, and the app picks the TV
         // UI and the renderer at runtime.
         create("mobile") {

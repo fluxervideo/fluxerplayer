@@ -216,8 +216,11 @@ object FluxerRuntime {
             val installed = installedInfo(app)
             val base = baseOf(installed.applicationInfo) ?: return null
             val pm = app.packageManager
-            val archive = pm.getPackageArchiveInfo(apk.absolutePath, signatureFlags() or PackageManager.GET_META_DATA)
-                ?: return null
+            // También con GET_SIGNATURES: Android 9 y 10 solo leen la firma de
+            // un APK si se pide así, y sin ella signingInfo llega vacío.
+            @Suppress("DEPRECATION")
+            val flags = signatureFlags() or PackageManager.GET_SIGNATURES or PackageManager.GET_META_DATA
+            val archive = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return null
             archive.applicationInfo?.let {
                 it.sourceDir = apk.absolutePath
                 it.publicSourceDir = apk.absolutePath
