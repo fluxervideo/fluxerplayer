@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.6 — Mejor sonido con altavoces externos
+
+- Arreglado el sonido de algunos títulos que, con altavoces o barras de sonido, se oía a destiempo o no se oía.
+- Más teles y Fire TV se actualizan en un momento, sin la ventana de instalar.
+- La app ocupa menos y traducciones al día.
+
 ## 2.2.0-beta.5 — Pantalla de carga nueva
 
 - La pantalla de carga estrena imagen: una aurora sobre un lago, con el logo y lo que se va cargando a la izquierda.
