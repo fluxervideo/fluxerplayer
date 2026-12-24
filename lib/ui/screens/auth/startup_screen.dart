@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:moonfin_design/moonfin_design.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart';
 
@@ -14,6 +12,7 @@ import '../../../auth/store/authentication_preferences.dart';
 import '../../../auth/store/credential_store.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../fluxer/home/fluxer_startup_preload.dart'; // FLUXER:
+import '../../../fluxer/home/fluxer_startup_scene.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_startup_times.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_server_startup_list.dart'; // FLUXER:
 import '../../../fluxer/update/fluxer_startup_update.dart'; // FLUXER:
@@ -27,7 +26,6 @@ import '../../widgets/adaptive/adaptive_dialog.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/pin_entry_dialog.dart';
 import '../../widgets/focus/request_initial_focus.dart';
-import '../../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 
 class StartupScreen extends StatefulWidget {
   final bool bootstrapActiveSession;
@@ -238,67 +236,11 @@ class _StartupScreenState extends State<StartupScreen>
     );
   }
 
-  bool get _isLargeScreen {
-    final platform = defaultTargetPlatform;
-    return platform == TargetPlatform.linux ||
-        platform == TargetPlatform.macOS ||
-        platform == TargetPlatform.windows;
-  }
-
   @override
   Widget build(BuildContext context) =>
       RequestInitialFocus(child: _buildContent(context));
 
-  Widget _buildContent(BuildContext context) {
-    final gradientColors = [
-      AppColorScheme.background,
-      AppColorScheme.surfaceVariant,
-      AppColorScheme.surface,
-    ];
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: gradientColors,
-          ),
-        ),
-        child: Stack(children: [ // FLUXER: con las conexiones abajo
-        Center(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FluxerThemeLogo(height: _isLargeScreen ? 80 : 56), // FLUXER: el del tema
-                const SizedBox(height: 32),
-                SizedBox(
-                  height: 24,
-                  width: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColorScheme.accent.withValues(alpha: 0.7),
-                  ),
-                ),
-                const FluxerStartupUpdateStatus(), // FLUXER:
-                const FluxerServerStartupList(), // FLUXER:
-              ],
-            ),
-          ),
-        ),
-        // FLUXER: el Hub y cada servidor, abajo a la izquierda.
-        Positioned(
-          left: 32,
-          right: 32,
-          bottom: 28,
-          child: SafeArea(
-            top: false,
-            child: FadeTransition(opacity: _fadeAnimation, child: const FluxerStartupConnections()),
-          ),
-        ),
-        ]),
-      ),
-    );
-  }
+  // FLUXER: el dibujo, con el logo, lo que se va cargando y las conexiones.
+  Widget _buildContent(BuildContext context) =>
+      Scaffold(body: FluxerStartupScene(fade: _fadeAnimation));
 }

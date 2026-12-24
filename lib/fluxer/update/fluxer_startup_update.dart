@@ -90,7 +90,9 @@ class FluxerStartupUpdate {
 
 /// Bajo el logo de la pantalla de carga: qué se está haciendo.
 class FluxerStartupUpdateStatus extends StatelessWidget {
-  const FluxerStartupUpdateStatus({super.key});
+  const FluxerStartupUpdateStatus({super.key, required this.size});
+
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +100,6 @@ class FluxerStartupUpdateStatus extends StatelessWidget {
     return AnimatedBuilder(
       animation: Listenable.merge([
         FluxerStartupUpdate.phase,
-        FluxerStartupUpdate.canSkip,
         FluxerBackgroundUpdate.progress,
         FluxerBackgroundUpdate.applying,
         FluxerStartupLog.stage,
@@ -117,18 +118,27 @@ class FluxerStartupUpdateStatus extends StatelessWidget {
               FluxerStartupStage.opening => s.startupOpening,
             },
         };
-        final color = Colors.white.withValues(alpha: 0.75);
-        return Padding(
-          padding: const EdgeInsets.only(top: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(text, style: TextStyle(color: color, fontSize: 14)),
-              if (FluxerStartupUpdate.canSkip.value)
-                Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  // OK del mando sin depender de los atajos de la app.
-                  child: Focus(
+        // Una línea siempre: si no cabe, más pequeña.
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(text, maxLines: 1, style: TextStyle(color: Colors.white, fontSize: size, fontWeight: FontWeight.w700)),
+        );
+      },
+    );
+  }
+}
+
+/// «Entrar sin esperar», cuando la descarga va lenta.
+class FluxerStartupSkipButton extends StatelessWidget {
+  const FluxerStartupSkipButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: FluxerStartupUpdate.canSkip,
+        builder: (context, canSkip, _) {
+          if (!canSkip) return const SizedBox.shrink();
+          return Focus(
                     canRequestFocus: false,
                     skipTraversal: true,
                     onKeyEvent: (_, event) {
@@ -154,16 +164,12 @@ class FluxerStartupUpdateStatus extends StatelessWidget {
                           width: states.contains(WidgetState.focused) ? 2 : 1,
                         ),
                       ),
-                      foregroundColor: WidgetStatePropertyAll(color),
+                      foregroundColor: const WidgetStatePropertyAll(Colors.white),
+                      backgroundColor: const WidgetStatePropertyAll(Color(0x990A0E22)),
                     ),
-                    child: Text(s.startupSkipUpdate),
+                    child: Text(FluxerStrings.of(context).startupSkipUpdate),
                     ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+                  );
+        },
+      );
 }

@@ -16,9 +16,10 @@ import '../fluxer_strings.dart';
 import '../home/fluxer_startup_preload.dart';
 import 'fluxer_server_health.dart';
 
-class FluxerServerStartupList extends StatelessWidget {
-  const FluxerServerStartupList({super.key});
+// El dibujo de fondo es siempre oscuro, sea cual sea el tema.
+const _text = Color(0xFFE6EBFA);
 
+abstract final class FluxerServerStartupList {
   /// Pregunta a todos los servidores de la sesión a la vez (máx. 8 s) y aparta
   /// los que no contestan. Con uno solo no hace nada.
   static Future<void> check() async {
@@ -40,12 +41,6 @@ class FluxerServerStartupList extends StatelessWidget {
       );
     } catch (_) {}
   }
-
-  @override
-  Widget build(BuildContext context) => const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [FluxerStartupCountdown(), FluxerStartupLogView()],
-      );
 }
 
 /// Barra con cuenta atrás mientras se carga Inicio. Cada parte tiene su
@@ -53,7 +48,9 @@ class FluxerServerStartupList extends StatelessWidget {
 /// lo suyo y la barra y el número corren hasta lo que queda, sin saltos.
 /// Ocupa siempre su sitio, para que lo de debajo no salte al aparecer.
 class FluxerStartupCountdown extends StatefulWidget {
-  const FluxerStartupCountdown({super.key});
+  const FluxerStartupCountdown({super.key, this.scale = 1});
+
+  final double scale;
 
   @override
   State<FluxerStartupCountdown> createState() => _FluxerStartupCountdownState();
@@ -126,49 +123,52 @@ class _FluxerStartupCountdownState extends State<FluxerStartupCountdown> with Si
     final value = FluxerStartupPreload.countdown.value;
     final seconds = _left.ceil();
     final label = value == null || seconds <= 0 ? '' : '$seconds s';
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: Opacity(
-        opacity: value == null ? 0 : 1,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(width: 38),
-            SizedBox(
-              width: 240,
-              height: 4,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ColoredBox(color: Colors.white.withValues(alpha: 0.12)),
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: _fraction.clamp(0.0, 1.0),
-                      child: const DecoratedBox(
-                        decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0AE6F5), Color(0xFF1E6BF5)])),
-                      ),
+    final k = widget.scale;
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 6 * k,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(3 * k),
+              // Mientras conecta no se sabe cuánto falta: la barra va y viene.
+              child: value == null
+                  ? LinearProgressIndicator(
+                      minHeight: 6 * k,
+                      color: const Color(0xFF14A8F5),
+                      backgroundColor: Colors.white.withValues(alpha: 0.2),
+                    )
+                  : Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ColoredBox(color: Colors.white.withValues(alpha: 0.2)),
+                        FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: _fraction.clamp(0.0, 1.0),
+                          child: const DecoratedBox(
+                            decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0AE6F5), Color(0xFF1E6BF5)])),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
             ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 28,
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: AppColorScheme.onBackground.withValues(alpha: 0.6),
-                  fontSize: 12,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        SizedBox(
+          width: 42 * k,
+          child: Text(
+            label,
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 14 * k,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -176,50 +176,49 @@ class _FluxerStartupCountdownState extends State<FluxerStartupCountdown> with Si
 /// Lo que va pasando al arrancar, como texto que sube: la última línea abajo y
 /// las anteriores cada vez más tenues. Sin iconos ni adornos.
 class FluxerStartupLogView extends StatelessWidget {
-  const FluxerStartupLogView({super.key});
+  const FluxerStartupLogView({super.key, this.scale = 1});
+
+  final double scale;
 
   static const _visible = 5;
-  static const _lineHeight = 20.0;
 
   @override
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
-    final color = AppColorScheme.onBackground;
+    final lineHeight = 21 * scale;
     return ValueListenableBuilder(
       valueListenable: FluxerStartupLog.lines,
       builder: (context, lines, _) {
-        if (lines.isEmpty) return const SizedBox(height: 24 + _lineHeight * _visible);
+        if (lines.isEmpty) return SizedBox(height: lineHeight * _visible);
         final shown = lines.length > _visible ? lines.sublist(lines.length - _visible) : lines;
-        return Padding(
-          padding: const EdgeInsets.only(top: 24),
-          child: SizedBox(
-            height: _lineHeight * _visible,
+        return SizedBox(
+            height: lineHeight * _visible,
             child: ClipRect(
               // Cada línea nueva empuja las demás hacia arriba.
               child: TweenAnimationBuilder<double>(
                 key: ValueKey(lines.length),
-                tween: Tween(begin: _lineHeight, end: 0),
+                tween: Tween(begin: lineHeight, end: 0),
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOut,
                 builder: (context, offset, child) => Transform.translate(offset: Offset(0, offset), child: child),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (var i = 0; i < shown.length; i++)
                       SizedBox(
-                        height: _lineHeight,
+                        height: lineHeight,
                         child: Text(
                           shown[i](s),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: color.withValues(alpha: 0.6 * (i + 1 + _visible - shown.length) / _visible), fontSize: 13),
+                          style: TextStyle(color: _text.withValues(alpha: 0.4 + 0.6 * (i + _visible - shown.length) / (_visible - 1)), fontSize: 13 * scale, shadows: const [Shadow(color: Color(0xE6030818), blurRadius: 5)]),
                         ),
                       ),
                   ],
                 ),
               ),
             ),
-          ),
         );
       },
     );
@@ -230,7 +229,9 @@ class FluxerStartupLogView extends StatelessWidget {
 /// apagado; si contesta, con su color y un punto verde; si no, gris con un
 /// punto rojo.
 class FluxerStartupConnections extends StatelessWidget {
-  const FluxerStartupConnections({super.key});
+  const FluxerStartupConnections({super.key, this.scale = 1});
+
+  final double scale;
 
   static const _hubColor = Color(0xFF14A8F5);
   static const _checking = Color(0xFF8B93A1);
@@ -246,29 +247,33 @@ class FluxerStartupConnections extends StatelessWidget {
     return AppColorScheme.accent;
   }
 
+  /// «Fluxer Amber» sale como «Amber»: así caben todos en una fila.
+  static String _shortName(String name) => name.replaceFirst(RegExp(r'^Fluxer\s+(?=\S)', caseSensitive: false), '');
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: Listenable.merge([FluxerHubHealth.startup, FluxerServerHealth.startup]),
         builder: (context, _) => Wrap(
-          spacing: 20,
-          runSpacing: 10,
+          spacing: 18 * scale,
+          runSpacing: 10 * scale,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            _Connection(icon: Icons.hub_outlined, name: 'Hub', color: _hubColor, state: FluxerHubHealth.startup.value),
+            _Connection(icon: Icons.hub_outlined, name: 'Hub', color: _hubColor, state: FluxerHubHealth.startup.value, scale: scale),
             for (final server in FluxerServerHealth.startup.value)
-              _Connection(icon: Icons.dns_outlined, name: server.name, color: _serverColor(server.name), state: server.state),
+              _Connection(icon: Icons.dns_outlined, name: _shortName(server.name), color: _serverColor(server.name), state: server.state, scale: scale),
           ],
         ),
       );
 }
 
 class _Connection extends StatelessWidget {
-  const _Connection({required this.icon, required this.name, required this.color, required this.state});
+  const _Connection({required this.icon, required this.name, required this.color, required this.state, required this.scale});
 
   final IconData icon;
   final String name;
   final Color color;
   final FluxerServerState state;
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
@@ -284,31 +289,31 @@ class _Connection extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 22,
-            height: 22,
+            width: 22 * scale,
+            height: 22 * scale,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Icon(icon, size: 22, color: state == FluxerServerState.ready ? color : FluxerStartupConnections._checking),
+                Icon(icon, size: 22 * scale, color: state == FluxerServerState.ready ? color : FluxerStartupConnections._checking),
                 Positioned(
                   right: -3,
                   bottom: -3,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
-                    width: 9,
-                    height: 9,
+                    width: 9 * scale,
+                    height: 9 * scale,
                     decoration: BoxDecoration(
                       color: dot,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColorScheme.background, width: 2),
+                      border: Border.all(color: const Color(0xFF050E26), width: 2),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Text(name, style: TextStyle(color: AppColorScheme.onBackground.withValues(alpha: 0.8), fontSize: 13)),
+          SizedBox(width: 7 * scale),
+          Text(name, style: TextStyle(color: _text, fontSize: 13 * scale, fontWeight: FontWeight.w600)),
         ],
       ),
     );

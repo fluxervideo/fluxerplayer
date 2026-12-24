@@ -317,6 +317,7 @@ flutter:
     - assets/reader/
     - assets/after_hours/
     - assets/fluxer/setup/
+    - assets/fluxer/startup/
     - assets/fluxer/gaming/
 
   fonts:
