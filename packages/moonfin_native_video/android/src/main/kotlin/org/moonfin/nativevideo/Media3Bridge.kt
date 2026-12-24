@@ -79,6 +79,10 @@ object Media3Bridge {
     @Volatile
     private var passthroughOutput = "platform"
 
+    // Fluxer: bitstream AC3 at 44.1 kHz too, for speakers that take it.
+    @Volatile
+    private var allowAc3At44100 = false
+
     @Volatile
     private var downmixToStereo = false
 
@@ -282,6 +286,8 @@ object Media3Bridge {
 
     fun passthroughOutput(): String = passthroughOutput
 
+    fun allowAc3At44100(): Boolean = allowAc3At44100
+
     fun downmixToStereoEnabled(): Boolean = downmixToStereo
 
     fun nightModeEnabled(): Boolean = nightMode
@@ -383,6 +389,9 @@ object Media3Bridge {
                 (args?.get("passthroughOutput")?.toString()?.trim()?.lowercase())
                     .takeIf { it == "platform" || it == "iec" || it == "iec-truehd" }
                     ?: "platform"
+            (args?.get("allowAc3At44100") as? Boolean)?.let {
+                allowAc3At44100 = it
+            }
             (args?.get("downmixToStereo") as? Boolean)?.let {
                 downmixToStereo = it
             }

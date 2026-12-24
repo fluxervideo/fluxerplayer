@@ -31,6 +31,13 @@ class FluxerStrings {
   String documentPage(int page, int total) => _t('Página $page de $total', 'Page $page of $total');
   String get documentsFilter => _t('Con PDF', 'With PDF');
 
+  // Ajustes de audio.
+  String get ac3At44100Title => _t('AC3 a 44,1 kHz directo a los altavoces', 'AC3 at 44.1 kHz straight to the speakers');
+  String get ac3At44100Description => _t(
+        'Solo si tus altavoces lo admiten. Si algún título se oye a destiempo o no se oye, apágalo.',
+        'Only if your speakers support it. If a title sounds out of sync or silent, turn it off.',
+      );
+
   // Pantalla de carga: servidores.
   String get serverConnecting => _t('conectando…', 'connecting…');
   String get serverReady => _t('listo', 'ready');

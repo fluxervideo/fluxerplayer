@@ -47,6 +47,14 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
       _prefs.get(UserPreferences.playbackEnginePreference) ==
           PlaybackEnginePreference.media3;
 
+  // FLUXER: AC3 a 44,1 kHz sin decodificar, solo con el motor de Android.
+  bool get _showAc3At44100Tile =>
+      PlatformDetection.isAndroid &&
+      _prefs.get(UserPreferences.playbackEnginePreference) ==
+          PlaybackEnginePreference.media3 &&
+      _prefs.get(UserPreferences.audioPassthroughMode) !=
+          AudioPassthroughMode.disabled;
+
   /// Only the Media3 and mpv engines read the saved audio delays, and those
   /// cover Android, Windows and Linux.
   bool get _showAudioDelayTiles =>
@@ -371,6 +379,13 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
                       AudioPassthroughOutput.iecTrueHd =>
                         l10n.settingsAudioPassthroughOutputIecTrueHdHint,
                     },
+                  ),
+                if (_showAc3At44100Tile) // FLUXER:
+                  SwitchPreferenceTile(
+                    preference: UserPreferences.ac3At44100Passthrough,
+                    title: FluxerStrings.of(context).ac3At44100Title,
+                    subtitle: FluxerStrings.of(context).ac3At44100Description,
+                    icon: Icons.speaker_group,
                   ),
                 if (PlatformDetection.isLinux)
                   SwitchPreferenceTile(

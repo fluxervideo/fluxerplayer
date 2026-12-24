@@ -3311,6 +3311,13 @@ class UserPreferences extends ChangeNotifier {
     values: AudioPassthroughOutput.values,
   );
 
+  /// FLUXER: Android, manda también el AC3 a 44,1 kHz sin decodificar. Apagado:
+  /// muchas teles y altavoces solo aceptan AC3 a 48 kHz.
+  static final ac3At44100Passthrough = Preference(
+    key: 'pref_fluxer_ac3_44100_passthrough',
+    defaultValue: false,
+  );
+
   /// Linux only: decode a passthrough track when the output plays it silently.
   static final passthroughSilentFallback = Preference(
     key: 'pref_passthrough_silent_fallback',

@@ -25,6 +25,18 @@ class Ac3SampleRatePolicyTest {
         }
     }
 
+    @Test fun theSettingSendsItWhereTheModeAllowsAc3() {
+        val track = format(MimeTypes.AUDIO_AC3, 44_100)
+        fun offered(mode: String, vararg codecs: String) =
+            AudioPassthroughPolicy.fromWire(mode, codecs.toSet(), allowAc3At44100 = true)
+                .sinkFormatFor(track)
+
+        assertSame(track, offered("auto"))
+        assertSame(track, offered("manual", "ac3"))
+        assertNull(offered("manual", "eac3"))
+        assertNull(offered("disabled"))
+    }
+
     @Test fun everythingElseIsLeftToTheDeviceInAuto() {
         val tracks = listOf(
             format(MimeTypes.AUDIO_AC3, 48_000),

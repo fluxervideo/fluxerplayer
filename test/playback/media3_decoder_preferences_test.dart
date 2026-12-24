@@ -107,6 +107,16 @@ void main() {
       expect(payload['passthroughCodecs'], isEmpty);
     });
 
+    test('AC3 at 44.1 kHz is decoded unless the user asks for it', () async {
+      final prefs = await _prefs();
+      Map<String, dynamic> payload() =>
+          Media3PlayerBackend.audioDecoderPreferencesPayload(prefs);
+
+      expect(payload()['allowAc3At44100'], isFalse);
+      await prefs.set(UserPreferences.ac3At44100Passthrough, true);
+      expect(payload()['allowAc3At44100'], isTrue);
+    });
+
     test('the payload carries exactly the keys the bridge parses', () async {
       final prefs = await _prefs();
 
@@ -118,6 +128,7 @@ void main() {
           'passthroughMode',
           'passthroughCodecs',
           'passthroughOutput',
+          'allowAc3At44100',
           'downmixToStereo',
           'nightMode',
         }),

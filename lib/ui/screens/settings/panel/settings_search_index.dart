@@ -2125,6 +2125,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
             'silence',
           ],
         ),
+      if (PlatformDetection.isAndroid) // FLUXER:
+        audio.leaf(
+          'pref_fluxer_ac3_44100_passthrough',
+          FluxerStrings.forLanguage(l10n.localeName).ac3At44100Title,
+          subtitle: FluxerStrings.forLanguage(l10n.localeName).ac3At44100Description,
+          keywords: ['ac3', '44.1', 'dolby', 'passthrough', 'bitstream'],
+        ),
       if (PlatformDetection.isLinux)
         audio.leaf(
           'pref_passthrough_silent_fallback',

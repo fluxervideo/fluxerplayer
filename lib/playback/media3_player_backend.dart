@@ -105,6 +105,8 @@ class Media3PlayerBackend extends PlayerBackend
       // the app and 'iec-truehd' packs only TrueHD there. Only sent as an IEC
       // mode when the choke-point getter says it is actually live here.
       'passthroughOutput': prefs.media3PassthroughOutput.wireName,
+      // FLUXER:
+      'allowAc3At44100': prefs.get(UserPreferences.ac3At44100Passthrough),
       'downmixToStereo': prefs.get(UserPreferences.downmixToStereo),
       'nightMode': nightMode,
     };

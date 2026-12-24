@@ -1037,6 +1037,7 @@ class Media3VideoView(
     private var passthroughMode = Media3Bridge.passthroughMode()
     private var passthroughCodecs = Media3Bridge.passthroughCodecs()
     private var passthroughOutput = Media3Bridge.passthroughOutput()
+    private var allowAc3At44100 = Media3Bridge.allowAc3At44100()
     // Present only while the IEC output mode is active. The provider is
     // chosen at buildAudioSink time, so changes ride the rebuild-on-dirty
     // path like the other passthrough preferences.
@@ -3068,6 +3069,7 @@ class Media3VideoView(
         val passthroughPolicy = AudioPassthroughPolicy.fromWire(
             passthroughMode,
             passthroughCodecs,
+            allowAc3At44100,
         )
         iecOutputProvider = if (passthroughOutput != "platform" && Build.VERSION.SDK_INT >= 24) {
             Iec61937AudioOutputProvider(context, trueHdOnly = passthroughOutput == "iec-truehd")
@@ -4603,6 +4605,11 @@ class Media3VideoView(
         val nextPassthroughCodecs = Media3Bridge.passthroughCodecs()
         if (args.containsKey("passthroughCodecs") && passthroughCodecs != nextPassthroughCodecs) {
             passthroughCodecs = nextPassthroughCodecs
+            decoderPreferenceDirty = true
+        }
+        val nextAllowAc3At44100 = Media3Bridge.allowAc3At44100()
+        if (args.containsKey("allowAc3At44100") && allowAc3At44100 != nextAllowAc3At44100) {
+            allowAc3At44100 = nextAllowAc3At44100
             decoderPreferenceDirty = true
         }
         // The audio output provider is chosen at buildAudioSink time, so the

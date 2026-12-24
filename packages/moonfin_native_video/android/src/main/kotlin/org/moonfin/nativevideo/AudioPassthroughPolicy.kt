@@ -18,6 +18,8 @@ enum class PassthroughMode { DISABLED, AUTO, MANUAL }
 data class AudioPassthroughPolicy(
     val mode: PassthroughMode,
     val allowedCodecs: Set<String>,
+    /** Fluxer: the user's speakers take AC3 at 44.1 kHz, so it may be sent. */
+    val allowAc3At44100: Boolean = false,
 ) {
     private fun allowsBitstream(mimeType: String?): Boolean {
         val codec = codecKeyForMime(mimeType) ?: return true
@@ -35,7 +37,7 @@ data class AudioPassthroughPolicy(
      * plays it, instead of being decoded here.
      */
     fun sinkFormatFor(format: Format): Format? {
-        if (isUnreliableBitstream(format)) return null
+        if (!allowAc3At44100 && isUnreliableBitstream(format)) return null
         if (allowsBitstream(format.sampleMimeType)) return format
         if (format.sampleMimeType != MimeTypes.AUDIO_DTS_HD ||
             !allowsBitstream(MimeTypes.AUDIO_DTS)
@@ -65,7 +67,11 @@ data class AudioPassthroughPolicy(
             else -> sampleRate
         }
 
-        fun fromWire(mode: String, codecs: Set<String>): AudioPassthroughPolicy =
+        fun fromWire(
+            mode: String,
+            codecs: Set<String>,
+            allowAc3At44100: Boolean = false,
+        ): AudioPassthroughPolicy =
             AudioPassthroughPolicy(
                 mode = when (mode) {
                     "disabled" -> PassthroughMode.DISABLED
@@ -73,12 +79,14 @@ data class AudioPassthroughPolicy(
                     else -> PassthroughMode.AUTO
                 },
                 allowedCodecs = codecs,
+                allowAc3At44100 = allowAc3At44100,
             )
 
         /**
          * Fluxer: AC3 at 44.1 kHz. Many TVs and speakers only take AC3 at
          * 48 kHz, but report AC3 support without a rate, so the track comes
-         * out silent or out of sync. It is decoded here in every mode.
+         * out silent or out of sync. It is decoded here in every mode unless
+         * the user says their speakers take it.
          */
         private fun isUnreliableBitstream(format: Format): Boolean =
             format.sampleMimeType == MimeTypes.AUDIO_AC3 && format.sampleRate == 44_100
