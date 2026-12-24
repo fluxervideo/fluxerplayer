@@ -17,6 +17,8 @@ import '../../hub/fluxer_hub_client.dart';
 import '../../server_message/fluxer_server_message.dart';
 import '../../widgets/fluxer_tile.dart';
 import '../../widgets/fluxer_wizard_button.dart';
+import '../fluxer_gaming.dart';
+import '../fluxer_gaming_links.dart';
 import '../fluxer_gaming_page.dart';
 import 'fluxer_library_quiz.dart';
 import 'fluxer_quiz.dart';
@@ -110,6 +112,10 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
       children: [
         _daily(home, s, size),
         if (home.hasFree) ...[SizedBox(height: 14 * k), _free(home, s, free)],
+        if (FluxerGaming.enabled) ...[
+          SizedBox(height: 14 * k),
+          LayoutBuilder(builder: (_, box) => FluxerGamingLinks(width: box.maxWidth, scale: k, fromQuiz: true)),
+        ],
         if (!size.wide) ...[SizedBox(height: 14 * k), podium],
         SizedBox(height: 14 * k),
         Wrap(

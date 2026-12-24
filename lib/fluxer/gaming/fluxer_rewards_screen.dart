@@ -14,6 +14,7 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../widgets/fluxer_wizard_button.dart';
 import 'fluxer_achievement_image.dart';
+import 'fluxer_gaming_links.dart';
 import 'fluxer_gaming_page.dart';
 import 'fluxer_rewards.dart';
 import 'fluxer_rewards_loader.dart';
@@ -59,7 +60,7 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
   }
 
   Widget _content(FluxerRewardsData data, FluxerStrings s, FluxerPageSize page) {
-    final (:side, :wide, s: k, width: _, height: _) = page;
+    final (:side, :wide, s: k, :width, height: _) = page;
     final all = data.achievements;
     final sections = [
       for (final g in data.groups) (g.name, [...all.where((a) => a.groupId == g.id)]),
@@ -70,6 +71,10 @@ class _FluxerRewardsScreenState extends State<FluxerRewardsScreen> with FluxerRe
       // Con el mando hay que tener hecha la fila a la que se baja.
       scrollCacheExtent: const ScrollCacheExtent.pixels(600),
       slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(side, 12 * k, side, 4 * k),
+          sliver: SliverToBoxAdapter(child: FluxerGamingLinks(width: width - side * 2, scale: k)),
+        ),
         for (final (name, items) in sections)
           if (items.isNotEmpty) ...[
             SliverPadding(

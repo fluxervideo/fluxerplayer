@@ -1,0 +1,216 @@
+// FluxerPlayer: las tarjetas apaisadas del inicio nuevo: lo que se está viendo
+// (con lo que queda) y lo recomendado, con el logotipo sobre la imagen.
+
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:moonfin_design/moonfin_design.dart';
+import 'package:server_core/server_core.dart' show ImageApi;
+
+import '../../data/models/aggregated_item.dart';
+import '../../l10n/app_localizations.dart';
+import '../../ui/screens/home/home_row_card_image.dart';
+import '../../ui/widgets/bounded_network_image.dart';
+import '../../ui/widgets/offline_aware_image.dart';
+import '../fluxer_strings.dart';
+import 'fluxer_new_home_hero.dart';
+
+class FluxerWideCard extends StatefulWidget {
+  const FluxerWideCard({
+    super.key,
+    required this.item,
+    required this.images,
+    required this.width,
+    required this.height,
+    required this.watching,
+    required this.focused,
+    required this.focusColor,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final AggregatedItem item;
+  final ImageApi images;
+  final double width;
+  final double height;
+
+  /// A medias o el siguiente capítulo: con lo que queda y la calidad.
+  final bool watching;
+  final bool focused;
+  final Color focusColor;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  State<FluxerWideCard> createState() => _FluxerWideCardState();
+}
+
+class _FluxerWideCardState extends State<FluxerWideCard> {
+  bool _hovered = false;
+
+  AggregatedItem get _item => widget.item;
+
+  String? get _image {
+    final backdrop = carouselBackdropUrl(_item, widget.images);
+    if (backdrop != null) return backdrop;
+    if (_item.thumbImageTag case final tag?) return widget.images.getThumbImageUrl(_item.id, maxWidth: 960, tag: tag);
+    return resolvePrimaryImageUrl(_item, widget.images, maxWidth: 960);
+  }
+
+  String? get _logo {
+    if (_item.logoImageTag case final tag?) return widget.images.getLogoImageUrl(_item.id, maxWidth: 480, tag: tag);
+    if ((_item.parentLogoItemId, _item.seriesLogoImageTag) case (final id?, final tag?)) {
+      return widget.images.getLogoImageUrl(id, maxWidth: 480, tag: tag);
+    }
+    return null;
+  }
+
+  String _line(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    if (!widget.watching) {
+      return [
+        if (_item.type == 'Movie') s.newHomeMovie,
+        if (_item.type == 'Series') s.newHomeShow,
+        if (_item.productionYear != null) '${_item.productionYear}',
+      ].join(' · ');
+    }
+    final total = _item.runtime;
+    final seen = _item.playbackPosition;
+    final left = total != null && seen != null && seen > Duration.zero && total > seen ? total - seen : null;
+    return [
+      ?_item.seasonEpisodeLabel(AppLocalizations.of(context)),
+      if (left != null) s.newHomeLeft(fluxerDuration(left)) else if (_item.type == 'Episode') _item.name,
+    ].join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = widget.height;
+    final radius = BorderRadius.circular((h * 0.066).clamp(8, 16));
+    final name = _item.seriesName ?? _item.name;
+    final line = _line(context);
+    final image = _image;
+    final logo = _logo;
+    final played = _item.playedPercentage ?? 0;
+    final title = Text(
+      name,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: math.max(13, h * 0.115), height: 1.15, fontWeight: FontWeight.w800, color: Colors.white),
+    );
+    return Semantics(
+      button: true,
+      label: [name, if (line.isNotEmpty) line].join(', '),
+      excludeSemantics: true,
+      onTap: widget.onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          onSecondaryTap: widget.onLongPress,
+          child: AnimatedScale(
+            scale: widget.focused || _hovered ? 1.025 : 1,
+            duration: const Duration(milliseconds: 140),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.15,
+              child: Container(
+                width: widget.width,
+                height: h,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: AppColorScheme.surface,
+                  borderRadius: radius,
+                  boxShadow: [if (widget.focused) BoxShadow(color: widget.focusColor.withValues(alpha: 0.4), blurRadius: 16, spreadRadius: 2)],
+                ),
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: widget.focused ? Border.all(color: widget.focusColor, width: 3) : null,
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (image != null)
+                      BoundedNetworkImage(imageUrl: image, maxWidth: 960, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x00030815), Color(0x99030815), Color(0xF0030815)],
+                          stops: [0.25, 0.6, 1],
+                        ),
+                      ),
+                    ),
+                    if (widget.watching)
+                      Positioned(
+                        left: h * 0.075,
+                        top: h * 0.075,
+                        child: FluxerQualityText(
+                          key: ValueKey(_item.id),
+                          itemId: _item.id,
+                          itemType: _item.type,
+                          builder: Text.new,
+                          color: (quality, back, ink) => Container(
+                            padding: EdgeInsets.symmetric(horizontal: h * 0.05, vertical: h * 0.018),
+                            decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(h * 0.028)),
+                            child: Text(quality, style: TextStyle(fontSize: h * 0.085, height: 1.2, fontWeight: FontWeight.w900, color: ink)),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      left: h * 0.1,
+                      right: h * 0.1,
+                      bottom: h * 0.08,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (logo == null)
+                            title
+                          else
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: h * 0.95, maxHeight: h * 0.31),
+                              child: OfflineAwareImage(
+                                imageUrl: logo,
+                                fit: BoxFit.contain,
+                                alignment: Alignment.bottomLeft,
+                                errorWidget: (_, _, _) => title,
+                              ),
+                            ),
+                          if (line.isNotEmpty) ...[
+                            SizedBox(height: h * 0.035),
+                            Text(
+                              line,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: math.max(11.5, h * 0.088), height: 1.25, fontWeight: FontWeight.w600, color: Colors.white),
+                            ),
+                          ],
+                          if (widget.watching && played > 0)
+                            Padding(
+                              padding: EdgeInsets.only(top: h * 0.045),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: LinearProgressIndicator(
+                                  value: (played / 100).clamp(0.0, 1.0),
+                                  minHeight: math.max(4, h * 0.028),
+                                  color: AppColorScheme.accent,
+                                  backgroundColor: Colors.white.withValues(alpha: 0.3),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:moonfin/auth/repositories/session_repository.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/data/models/home_row.dart';
 import 'package:moonfin/data/models/media_bar_slide_item.dart';
@@ -16,15 +17,19 @@ import 'package:moonfin/data/services/media_server_client_factory.dart';
 import 'package:moonfin/data/services/theme_music_service.dart';
 import 'package:moonfin/data/viewmodels/media_bar_view_model.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
-import 'package:moonfin/fluxer/home_new/fluxer_home_switch.dart';
+import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz.dart';
+import 'package:moonfin/fluxer/hub/fluxer_hub_client.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_new_home_bar.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_new_home_cards.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_new_home_hero.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_new_home_page.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_rows.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_tiles.dart';
 import 'package:moonfin/fluxer/topics/fluxer_topics.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/screens/home/home_row_source.dart';
-import 'package:moonfin/ui/screens/home/home_screen.dart';
 import 'package:moonfin/ui/screensaver/screensaver_controller.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:playback_core/playback_core.dart';
@@ -44,6 +49,8 @@ class _Screensaver extends Mock implements ScreensaverController {}
 class _Factory extends Mock implements MediaServerClientFactory {}
 
 class _Client extends Mock implements MediaServerClient {}
+
+class _Session extends Mock implements SessionRepository {}
 
 class _Bar extends Mock implements MediaBarViewModel {}
 
@@ -126,55 +133,45 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  List<String> ids(HomeRowSource source) => [for (final row in source.rows) row.id];
+  List<String> ids(FluxerNewHomeModel model, {bool sideBySide = false}) =>
+      [for (final section in model.sections(sideBySide: sideBySide)) section.id];
 
-  test('apagado mientras no se elija, y entonces las filas son las de siempre', () async {
-    final base = _Base(_some());
-    final rows = FluxerNewHomeRows(base);
-    addTearDown(rows.dispose);
+  test('apagado mientras no se elija', () async {
     expect(FluxerNewHome.enabled, isFalse);
-    expect(rows.rows, same(base.rows));
-    await rows.loadMoreForRow(1);
-    expect(base.loaded, [1]);
-
     await FluxerNewHome.toggle();
-    expect(rows.sync(), isTrue);
-    expect(rows.sync(), isFalse);
-    expect(ids(rows).first, FluxerNewRow.tabs.id);
-
-    await FluxerNewHome.toggle();
-    expect(rows.sync(), isTrue);
-    expect(rows.rows, same(base.rows));
+    expect(FluxerNewHome.enabled, isTrue);
   });
 
-  test('el nuevo tiene todas las filas del de siempre, en su orden', () async {
-    await prefs.set(FluxerNewHome.preference, true);
+  test('tiene todas las filas del de siempre, en su orden', () async {
     final base = _Base(_some());
-    final rows = FluxerNewHomeRows(base)..genres = [(key: 'g', name: 'Drama', image: null, route: () => '/g')];
-    addTearDown(rows.dispose);
-    expect(ids(rows), ['fluxer-new:tabs', 'resume', 'fluxer-new:buttons', 'mixed', 'sagas', 'fluxer-new:cards', 'fluxer-new:genres']);
-    // La misma lista y las mismas filas mientras no cambie nada.
-    expect(rows.rows, same(rows.rows));
-    expect(rows.rows[3], same(base.rows[1]));
-    await rows.loadMoreForRow(3);
-    await rows.loadMoreForRow(0);
+    final model = FluxerNewHomeModel(base)..genres = [(key: 'g', name: 'Drama', image: null, route: () => '/g')];
+    addTearDown(model.dispose);
+    expect(ids(model), ['resume', 'cards', 'tiles', 'mixed', 'sagas', 'genres']);
+    expect(model.sections(sideBySide: false)[3].rows.single, same(base.rows[1]));
+    await model.loadMore(base.rows[1]);
+    await model.loadMore(base.rows[0]);
     expect(base.loaded, [1]);
   });
 
-  test('las pestañas dejan solo lo suyo', () async {
-    await prefs.set(FluxerNewHome.preference, true);
+  test('con pocos a medias, lo recomendado va en la misma línea', () {
+    final model = FluxerNewHomeModel(_Base(_some()))..recommended = _row('rec', ['Movie', 'Series']);
+    addTearDown(model.dispose);
+    expect(model.sections(sideBySide: true).first.rows.map((row) => row.id), ['resume', 'rec']);
+    expect(ids(model).take(2), ['resume', FluxerNewHomeModel.recommendedId]);
+  });
+
+  test('las pestañas dejan solo lo suyo', () {
     final base = _Base(_some());
-    final rows = FluxerNewHomeRows(base);
-    addTearDown(rows.dispose);
-    rows.tab = FluxerHomeTab.series;
-    expect(ids(rows), ['fluxer-new:tabs', 'resume', 'mixed']);
-    expect(rows.rows.last.items.map((item) => item.type).toSet(), {'Series'});
-    expect(rows.rows.last.hasMore, isTrue);
-    final mixed = rows.rows.last;
+    final model = FluxerNewHomeModel(base)..tab = FluxerHomeTab.series;
+    addTearDown(model.dispose);
+    expect(ids(model), ['resume', 'mixed']);
+    final mixed = model.sections(sideBySide: false).last.rows.single;
+    expect(mixed.items.map((item) => item.type).toSet(), {'Series'});
+    expect(mixed.hasMore, isTrue);
     base.set([...base.rows, _row('nueva', ['Movie'])]);
-    expect(rows.rows.last, same(mixed));
-    rows.tab = FluxerHomeTab.all;
-    expect(ids(rows), containsAll(['resume', 'mixed', 'sagas', 'nueva']));
+    expect(model.sections(sideBySide: false).last.rows.single, same(mixed));
+    model.tab = FluxerHomeTab.all;
+    expect(ids(model), containsAll(['resume', 'mixed', 'sagas', 'nueva']));
   });
 
   test('uno de cada por turnos, sin repetir', () {
@@ -185,17 +182,18 @@ void main() {
 
   final shot = GlobalKey();
 
-  Future<FluxerNewHomeRows> pump(WidgetTester tester, Size size, InterfaceLayout layout, {bool bar = true}) async {
+  Future<FluxerNewHomeModel> pump(WidgetTester tester, Size size, InterfaceLayout layout, {bool bar = true}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     PlatformDetection.setInterfaceLayout(layout);
     PlatformDetection.setTvMode(layout == InterfaceLayout.tv);
-    // Los dos estilos de destacados de Fluxer.
-    await prefs.set(
-      UserPreferences.mediaBarMode,
-      size.width > 900 ? UserPreferences.mediaBarModeFluxerSlider : UserPreferences.mediaBarModeFluxer,
-    );
+    final session = _Session();
+    when(() => session.activeServerId).thenReturn('s');
+    when(() => session.activeUserId).thenReturn('u');
+    GetIt.instance.registerSingleton<SessionRepository>(session);
+    FluxerQuiz.available.value = {?FluxerHubClient.activeOwner};
+    addTearDown(() => FluxerQuiz.available.value = const {});
     final state = _PlaybackState();
     when(() => state.isPlaying).thenReturn(false);
     when(() => state.playingStream).thenAnswer((_) => const Stream.empty());
@@ -205,8 +203,9 @@ void main() {
     when(() => screensaver.visible).thenReturn(ValueNotifier(false));
     final barModel = _Bar();
     final featured = [
-      for (var i = 0; i < 6; i++)
-        MediaBarSlideItem(itemId: '$i', serverId: 's', title: 'Destacado $i', overview: 'Resumen. ' * 20, year: 2024, genres: const ['Drama']),
+      if (bar)
+        for (var i = 0; i < 12; i++)
+          MediaBarSlideItem(itemId: '$i', serverId: 's', title: 'Destacado $i', overview: 'Resumen. ' * 20, year: 2024, genres: const ['Drama']),
     ];
     when(() => barModel.state).thenReturn(MediaBarReady(featured));
     when(() => barModel.items).thenReturn(featured);
@@ -220,12 +219,13 @@ void main() {
     getIt.registerSingleton<ScreensaverController>(screensaver);
     await prefs.set(FluxerNewHome.preference, true);
 
-    final base = _Base([
+    final model = FluxerNewHomeModel(_Base([
       _row('resume', ['Movie', 'Episode'], type: HomeRowType.resume),
       _row('mixed', List.generate(14, (i) => i.isEven ? 'Movie' : 'Series')),
       _row('sagas', List.filled(5, 'BoxSet')),
-    ]);
-    final rows = FluxerNewHomeRows(base)
+    ]))
+      ..recommended = _row('rec', List.generate(8, (i) => i.isEven ? 'Movie' : 'Series'))
+      ..dailyScore = 3029
       ..achievements = (owned: 9, total: 58)
       ..genres = [
         for (final name in ['Acción', 'Comedia', 'Terror', 'Ciencia ficción', 'Animación', 'Drama', 'Documental', 'Familia'])
@@ -241,8 +241,7 @@ void main() {
             ],
           })!,
       ];
-    addTearDown(rows.dispose);
-    final atTop = ValueNotifier(true);
+    addTearDown(model.dispose);
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('es'),
       theme: ThemeData.dark(),
@@ -252,30 +251,23 @@ void main() {
       home: Scaffold(
         body: RepaintBoundary(
           key: shot,
-          child: ColoredBox(color: const Color(0xFF0B0F1A), child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Positioned.fill(
-                child: HomeRowList(
-                  viewModel: rows,
-                  mediaBarViewModel: bar ? barModel : null,
-                  prefs: prefs,
-                  selectedItemNotifier: ValueNotifier(null),
-                  onItemSelected: (_, {preserveBackground = false}) {},
-                  isHoverPausedNotifier: ValueNotifier(false),
-                  isScrolledToTopNotifier: atTop,
-                  hostRoute: '/prueba',
-                ),
-              ),
-              FluxerHomeSwitch(atTop: atTop),
-            ],
-          )),
+          child: ColoredBox(
+            color: const Color(0xFF0B0F1A),
+            child: FluxerNewHomePage(
+              source: model.source,
+              bar: barModel,
+              prefs: prefs,
+              onItemSelected: (_) {},
+              isScrolledToTop: ValueNotifier(true),
+              model: model,
+            ),
+          ),
         ),
       ),
     ));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    return rows;
+    return model;
   }
 
   Future<void> save(WidgetTester tester, String name) async {
@@ -294,6 +286,10 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
   }
 
+  ScrollableState page(WidgetTester tester) => tester
+      .stateList<ScrollableState>(find.byType(Scrollable))
+      .firstWhere((state) => state.position.axis == Axis.vertical && state.position.maxScrollExtent > 200);
+
   const sizes = {
     'escritorio': (Size(1600, 900), InterfaceLayout.desktop),
     'escritorio-estrecho': (Size(1000, 700), InterfaceLayout.desktop),
@@ -307,80 +303,43 @@ void main() {
     testWidgets('se ve entero en $name', (tester) async {
       await pump(tester, size, layout);
       expect(tester.takeException(), isNull);
+      expect(find.byType(FluxerHero), findsOneWidget);
       await save(tester, '$name-0');
-      final list = find.byType(Scrollable).evaluate().map((e) => (e as StatefulElement).state as ScrollableState).firstWhere(
-            (state) => state.position.axis == Axis.vertical && state.position.maxScrollExtent > 200,
-          );
+      final scroll = page(tester).position;
       final seen = <String>{};
-      for (var i = 1; i < 12; i++) {
-        seen.addAll(tester.widgetList<FluxerHomeTileView>(find.byType(FluxerHomeTileView)).map((tile) => '${tile.row.name}:${tile.tile.id}'));
-        final at = list.position.pixels;
-        list.position.jumpTo((at + size.height * 0.75).clamp(0, list.position.maxScrollExtent));
-        // En la tele las filas se dibujan poco a poco.
-        for (var frame = 0; frame < 25; frame++) {
-          await tester.pump(const Duration(milliseconds: 40));
+      for (var i = 1; i < 14; i++) {
+        seen.addAll(tester.widgetList<FluxerHomeTileView>(find.byType(FluxerHomeTileView)).map((tile) => '${tile.kind.name}:${tile.tile.id}'));
+        final at = scroll.pixels;
+        scroll.jumpTo((at + size.height * 0.75).clamp(0, scroll.maxScrollExtent));
+        for (var frame = 0; frame < 10; frame++) {
+          await tester.pump(const Duration(milliseconds: 60));
         }
         expect(tester.takeException(), isNull);
-        if (list.position.pixels == at) break;
+        if (scroll.pixels == at) break;
         await save(tester, '$name-$i');
       }
-      expect(seen, containsAll(['tabs:all', 'tabs:movies', 'buttons:genres', 'buttons:account', 'cards:surprise', 'genres:Acción', 'topics:1']));
+      expect(seen, containsAll(['card:surprise', 'card:quiz', 'button:account', 'genre:Acción', 'topic:1']));
+      // La barra no se va al bajar.
+      expect(tester.getTopLeft(find.byType(FluxerHomeBar)).dy, closeTo(0, 1));
       await close(tester);
     });
   }
 
   testWidgets('en el móvil se pulsa una pestaña y quedan solo las series', (tester) async {
-    final rows = await pump(tester, const Size(390, 844), InterfaceLayout.phone, bar: false);
-    await tester.tap(find.text('Series'));
+    final model = await pump(tester, const Size(390, 844), InterfaceLayout.phone, bar: false);
+    expect(find.byType(FluxerHero), findsNothing);
+    await tester.tap(find.descendant(of: find.byType(FluxerHomeBar), matching: find.text('Series')));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(rows.tab, FluxerHomeTab.series);
-    expect(tester.takeException(), isNull);
-    expect(tester.widgetList<FluxerHomeTileView>(find.byType(FluxerHomeTileView)).firstWhere((t) => t.tile.id == 'series').tile.selected, isTrue);
+    expect(model.tab, FluxerHomeTab.series);
     expect(find.text('Fila sagas'), findsNothing);
+    expect(tester.takeException(), isNull);
     await save(tester, 'movil-series');
     await close(tester);
   });
 
-  testWidgets('los ocho botones caben en dos filas en un móvil pequeño', (tester) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    var opened = '';
-    await tester.pumpWidget(MaterialApp(
-      home: Center(
-        child: FluxerHomeButtonGrid(
-          tiles: [
-            for (final name in ['Plataformas', 'Sagas', 'Géneros', 'Temáticas', 'Sorpréndeme', 'Mis logros', 'Fluxer Quiz', 'Mi cuenta'])
-              FluxerHomeTile(id: name, label: name, open: (_) => opened = name),
-          ],
-          width: 284,
-          height: 174,
-          rows: 2,
-        ),
-      ),
-    ));
-    expect(tester.takeException(), isNull);
-    expect(tester.getTopLeft(find.byKey(const ValueKey('Temáticas'))).dy, tester.getTopLeft(find.byKey(const ValueKey('Plataformas'))).dy);
-    expect(tester.getBottomRight(find.byKey(const ValueKey('Mi cuenta'))).dy, tester.getBottomRight(find.byType(FluxerHomeButtonGrid)).dy);
-    await tester.tap(find.byKey(const ValueKey('Mi cuenta')));
-    expect(opened, 'Mi cuenta');
-  });
-
-  testWidgets('con el ratón se vuelve al de siempre desde el botón de arriba', (tester) async {
-    final rows = await pump(tester, const Size(1600, 900), InterfaceLayout.desktop);
-    await tester.tap(find.text('Inicio de siempre').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(FluxerNewHome.enabled, isFalse);
-    expect(rows.sync(), isTrue);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(FluxerHomeTileView), findsNothing);
-    expect(tester.takeException(), isNull);
-    await close(tester);
-  });
-
-  testWidgets('con el mando se baja por todas las filas y se elige la pestaña', (tester) async {
-    final rows = await pump(tester, const Size(960, 540), InterfaceLayout.tv);
+  testWidgets('con el mando se baja por todo, se vuelve y se elige la pestaña', (tester) async {
+    final model = await pump(tester, const Size(960, 540), InterfaceLayout.tv);
     Future<void> press(LogicalKeyboardKey key) async {
       await tester.sendKeyEvent(key);
       for (var i = 0; i < 8; i++) {
@@ -388,29 +347,29 @@ void main() {
       }
     }
 
-    String? focused() => tester
-        .widgetList<FluxerHomeTileView>(find.byType(FluxerHomeTileView))
-        .where((tile) => tile.focused)
-        .map((tile) => '${tile.row.name}:${tile.tile.id}')
-        .firstOrNull;
+    String focused() => FocusManager.instance.primaryFocus?.debugLabel ?? '';
 
-    final path = <String?>[focused()];
-    for (var i = 0; i < 9; i++) {
+    const order = ['hero', 'bar', 'resume', 'cards', 'tiles', 'mixed', 'sagas', 'genres', 'topics'];
+    expect(focused(), 'FluxerNewHome hero');
+    await save(tester, 'tele-mando-0');
+    for (final (i, id) in order.indexed.skip(1)) {
       await press(LogicalKeyboardKey.arrowDown);
-      path.add(focused());
-      if (i < 4) await save(tester, 'tele-mando-$i');
+      expect(focused(), 'FluxerNewHome $id');
+      if (i == 2) expect(tester.widgetList<FluxerWideCard>(find.byType(FluxerWideCard)).first.focused, isTrue);
+      await save(tester, 'tele-mando-$i');
+      final box = FocusManager.instance.primaryFocus!.rect;
+      expect(box.top >= 0 && box.bottom <= 541, isTrue, reason: '$id: $box');
     }
-    expect(tester.takeException(), isNull);
-    expect(path.whereType<String>().toSet(), containsAll(['tabs:all', 'buttons:libraries', 'cards:surprise', 'genres:Acción', 'topics:1']));
-
-    for (var i = 0; i < 9 && focused() != 'tabs:all'; i++) {
+    for (final id in order.reversed.skip(1)) {
       await press(LogicalKeyboardKey.arrowUp);
+      expect(focused(), 'FluxerNewHome $id');
     }
-    expect(focused(), 'tabs:all');
+    expect(page(tester).position.pixels, 0);
+    await press(LogicalKeyboardKey.arrowDown);
     await press(LogicalKeyboardKey.arrowRight);
     await press(LogicalKeyboardKey.select);
-    expect(rows.tab, FluxerHomeTab.movies);
-    expect(focused(), 'tabs:movies');
+    expect(model.tab, FluxerHomeTab.movies);
+    expect(tester.takeException(), isNull);
     await close(tester);
   });
 }

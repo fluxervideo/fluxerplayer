@@ -1,4 +1,5 @@
-// FluxerPlayer: lo que llevan las filas propias del inicio nuevo y cómo se ve.
+// FluxerPlayer: los botones del inicio nuevo (los de colores, los grandes, los
+// géneros y las temáticas) y cómo se ven.
 
 import 'dart:async';
 
@@ -6,23 +7,33 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../data/services/plugin_sync_service.dart';
+import '../../data/services/server_messages_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../../preference/seerr_preferences.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/destinations.dart';
+import '../../ui/navigation/home_refresh_bus.dart';
 import '../../ui/screens/settings/settings_side_panel.dart';
+import '../../ui/screens/watch_party/watch_together_route.dart';
+import '../../ui/screens/downloads/downloads_panel.dart';
 import '../../ui/widgets/bounded_network_image.dart';
+import '../../ui/widgets/downloads_nav_slot.dart';
+import '../../ui/widgets/friends_nav_slot.dart';
+import '../../ui/widgets/server_messages_dialog.dart';
 import '../../ui/widgets/settings/settings_panel.dart';
 import '../../ui/widgets/shuffle_overlay.dart';
-import '../../util/platform_detection.dart';
+import '../../ui/widgets/user_menu_dialog.dart';
 import '../fluxer_strings.dart';
+import '../gaming/fluxer_avatars_screen.dart';
 import '../gaming/fluxer_gaming.dart';
 import '../gaming/fluxer_rewards_screen.dart';
 import '../gaming/quiz/fluxer_quiz.dart';
 import '../gaming/quiz/fluxer_quiz_screen.dart';
 import '../hub/fluxer_account_screen.dart';
 import '../hub/fluxer_servers.dart';
+import '../hub/fluxer_speed_test_screen.dart';
 import '../libraries/fluxer_libraries_screen.dart';
 import '../platforms/fluxer_platforms_screen.dart';
 import '../sagas/fluxer_sagas_screen.dart';
@@ -30,6 +41,9 @@ import '../topics/fluxer_topics.dart';
 import '../topics/fluxer_topics_screen.dart';
 import 'fluxer_new_home.dart';
 import 'fluxer_new_home_rows.dart';
+
+/// Qué forma tiene un botón.
+enum FluxerTileKind { button, card, genre, topic }
 
 class FluxerHomeTile {
   const FluxerHomeTile({
@@ -43,7 +57,6 @@ class FluxerHomeTile {
     this.subtitle,
     this.progress,
     this.image,
-    this.selected = false,
   });
 
   final String id;
@@ -58,7 +71,6 @@ class FluxerHomeTile {
   final String? subtitle;
   final double? progress;
   final String? image;
-  final bool selected;
 }
 
 const _gold = Color(0xFFFFC83C);
@@ -66,171 +78,252 @@ const _onGold = Color(0xFF33240A);
 
 void Function(BuildContext) _go(String route) => (context) => context.navigateTopLevel(route);
 
-/// Los de una fila, con lo que tenga esta cuenta.
-List<FluxerHomeTile> fluxerHomeTiles(BuildContext context, FluxerNewRow row, FluxerNewHomeRows source) {
-  final s = FluxerStrings.of(context);
-  final l10n = AppLocalizations.of(context);
-  final prefs = GetIt.instance<UserPreferences>();
-  final fluxer = FluxerServers.activeIsFluxer;
-  final mobile = PlatformDetection.useMobileUi;
-  final topics = FluxerTopics.available;
-  final surprise = prefs.get(UserPreferences.showShuffleButton);
-  void openSurprise(BuildContext context) => unawaited(showShuffleOverlay(context));
+/// La lista de todo lo del menú: de aquí salen la barra de arriba, los botones
+/// y el menú del avatar.
+abstract final class FluxerHomeLinks {
+  static void _panel(BuildContext context, Widget panel) => unawaited(SettingsPanel.open(context, panel));
 
-  FluxerHomeTile tab(FluxerHomeTab tab, String label) => FluxerHomeTile(
-        id: tab.name,
-        label: label,
-        selected: source.tab == tab,
-        open: (_) => source.tab = tab,
+  static UserPreferences get _prefs => GetIt.instance<UserPreferences>();
+
+  static FluxerHomeTile search(BuildContext context) => FluxerHomeTile(
+        id: 'search',
+        label: AppLocalizations.of(context).search,
+        icon: Icons.search_rounded,
+        open: _go(Destinations.search),
       );
 
-  return switch (row) {
-    FluxerNewRow.tabs => [
-        tab(FluxerHomeTab.all, s.newHomeForYou),
-        tab(FluxerHomeTab.movies, s.newHomeMovies),
-        tab(FluxerHomeTab.series, s.newHomeSeries),
-        if (fluxer) FluxerHomeTile(id: 'platforms', label: s.platforms, open: _go(FluxerPlatformsScreen.route)),
-        if (fluxer) FluxerHomeTile(id: 'sagas', label: s.sagasRow, open: _go(FluxerSagasScreen.route)),
-        FluxerHomeTile(id: 'genres', label: l10n.genres, open: _go(Destinations.allGenres)),
-      ],
-    FluxerNewRow.buttons => [
-        if (!mobile)
-          FluxerHomeTile(
-            id: 'libraries',
-            label: l10n.libraries,
-            asset: 'assets/icons/clapperboard.png',
-            color: const Color(0xFFFDF6EC),
-            ink: const Color(0xFFB81D33),
-            open: _go(FluxerLibrariesScreen.route),
-          ),
-        if (fluxer)
-          FluxerHomeTile(
-            id: 'platforms',
-            label: s.platforms,
-            icon: Icons.layers_outlined,
-            color: const Color(0xFF1E6FD9),
-            open: _go(FluxerPlatformsScreen.route),
-          ),
-        if (fluxer)
-          FluxerHomeTile(
-            id: 'sagas',
-            label: s.sagasRow,
-            icon: Icons.movie_filter_outlined,
-            color: const Color(0xFFE6E0FF),
-            ink: const Color(0xFF4327A0),
-            open: _go(FluxerSagasScreen.route),
-          ),
+  static FluxerHomeTile? favorites(BuildContext context) => !_prefs.get(UserPreferences.showFavoritesButton)
+      ? null
+      : FluxerHomeTile(
+          id: 'favorites',
+          label: AppLocalizations.of(context).favorites,
+          icon: Icons.favorite_border_rounded,
+          color: const Color(0xFFA31228),
+          open: _go(Destinations.allFavorites),
+        );
+
+  static FluxerHomeTile settings(BuildContext context) => FluxerHomeTile(
+        id: 'settings',
+        label: AppLocalizations.of(context).settings,
+        icon: Icons.settings_outlined,
+        color: const Color(0xFF15233F),
+        open: (context) => _panel(context, const SettingsSidePanel()),
+      );
+
+  static FluxerHomeTile libraries(BuildContext context) => FluxerHomeTile(
+        id: 'libraries',
+        label: AppLocalizations.of(context).libraries,
+        asset: 'assets/icons/clapperboard.png',
+        color: const Color(0xFFFDF6EC),
+        ink: const Color(0xFFB81D33),
+        open: _go(FluxerLibrariesScreen.route),
+      );
+
+  static FluxerHomeTile? platforms(BuildContext context) => !FluxerServers.activeIsFluxer
+      ? null
+      : FluxerHomeTile(
+          id: 'platforms',
+          label: FluxerStrings.of(context).platforms,
+          icon: Icons.layers_outlined,
+          color: const Color(0xFF1E6FD9),
+          open: _go(FluxerPlatformsScreen.route),
+        );
+
+  static FluxerHomeTile? sagas(BuildContext context) => !FluxerServers.activeIsFluxer
+      ? null
+      : FluxerHomeTile(
+          id: 'sagas',
+          label: FluxerStrings.of(context).sagasRow,
+          icon: Icons.movie_filter_outlined,
+          color: const Color(0xFFE6E0FF),
+          ink: const Color(0xFF4327A0),
+          open: _go(FluxerSagasScreen.route),
+        );
+
+  static FluxerHomeTile genres(BuildContext context) => FluxerHomeTile(
+        id: 'genres',
+        label: AppLocalizations.of(context).genres,
+        icon: Icons.theater_comedy_outlined,
+        color: const Color(0xFF1E8E4F),
+        open: _go(Destinations.allGenres),
+      );
+
+  static FluxerHomeTile? topics(BuildContext context) => !FluxerTopics.available
+      ? null
+      : FluxerHomeTile(
+          id: 'topics',
+          label: FluxerStrings.of(context).topics,
+          icon: Icons.grid_view_outlined,
+          color: const Color(0xFFC75A0C),
+          open: _go(FluxerTopicsScreen.route),
+        );
+
+  static FluxerHomeTile? surprise(BuildContext context) => !_prefs.get(UserPreferences.showShuffleButton)
+      ? null
+      : FluxerHomeTile(
+          id: 'surprise',
+          label: AppLocalizations.of(context).shufflePickSurprise,
+          subtitle: FluxerStrings.of(context).newHomeSurpriseHint,
+          icon: Symbols.deployed_code_rounded,
+          color: const Color(0xFFC23A72),
+          open: (context) => unawaited(showShuffleOverlay(context)),
+        );
+
+  /// Las tres grandes.
+  static List<FluxerHomeTile> cards(BuildContext context, FluxerNewHomeModel model) {
+    final s = FluxerStrings.of(context);
+    final number = MaterialLocalizations.of(context).formatDecimal;
+    return [
+      ?surprise(context),
+      if (FluxerGaming.enabled)
         FluxerHomeTile(
-          id: 'genres',
-          label: l10n.genres,
-          icon: Icons.theater_comedy_outlined,
-          color: const Color(0xFF1E8E4F),
-          open: _go(Destinations.allGenres),
+          id: 'achievements',
+          label: s.myAchievements,
+          subtitle: switch (model.achievements) {
+            (:final owned, :final total) when total > 0 => s.newHomeProgress(owned, total),
+            _ => s.newHomeAchievementsHint,
+          },
+          progress: switch (model.achievements) {
+            (:final owned, :final total) when total > 0 => owned / total,
+            _ => null,
+          },
+          icon: Icons.emoji_events_outlined,
+          color: _gold,
+          ink: _onGold,
+          open: _go(FluxerRewardsScreen.route),
         ),
-        if (topics)
-          FluxerHomeTile(
-            id: 'topics',
-            label: s.topics,
-            icon: Icons.grid_view_outlined,
-            color: const Color(0xFFC75A0C),
-            open: _go(FluxerTopicsScreen.route),
-          ),
-        if (surprise)
-          FluxerHomeTile(
-            id: 'surprise',
-            label: l10n.shufflePickSurprise,
-            icon: Symbols.deployed_code_rounded,
-            color: const Color(0xFFD13A7E),
-            open: openSurprise,
-          ),
-        if (!mobile && prefs.get(UserPreferences.showFavoritesButton))
-          FluxerHomeTile(
-            id: 'favorites',
-            label: l10n.favorites,
-            icon: Icons.favorite_border_rounded,
-            color: const Color(0xFFA31228),
-            open: _go(Destinations.allFavorites),
-          ),
-        if (FluxerGaming.enabled)
-          FluxerHomeTile(
-            id: 'achievements',
-            label: s.myAchievements,
-            icon: Icons.emoji_events_outlined,
-            color: _gold,
-            ink: _onGold,
-            open: _go(FluxerRewardsScreen.route),
-          ),
-        if (FluxerQuiz.offered)
-          FluxerHomeTile(
-            id: 'quiz',
-            label: s.quiz,
-            icon: Icons.sports_esports_outlined,
-            color: const Color(0xFF8B4BE0),
-            open: _go(FluxerQuizScreen.route),
-          ),
+      if (FluxerQuiz.offered)
+        FluxerHomeTile(
+          id: 'quiz',
+          label: s.quiz,
+          subtitle: switch (model.dailyScore) {
+            final score? => s.newHomeDaily(number(score)),
+            null => s.newHomeQuizHint,
+          },
+          icon: Icons.sports_esports_outlined,
+          color: const Color(0xFF7038CC),
+          open: _go(FluxerQuizScreen.route),
+        ),
+    ];
+  }
+
+  /// Lo que solo tienen algunos: TV en directo, calendario, descargas…
+  static List<FluxerHomeTile> extras(BuildContext context, FluxerNewHomeModel model) {
+    final l10n = AppLocalizations.of(context);
+    final getIt = GetIt.instance;
+    final sync = getIt.isRegistered<PluginSyncService>() ? getIt<PluginSyncService>() : null;
+    const color = Color(0xFF22506B);
+    return [
+      if (model.hasLiveTv && _prefs.get(UserPreferences.showLiveTvButton))
+        FluxerHomeTile(id: 'livetv', label: l10n.liveTv, icon: Icons.live_tv_rounded, color: color, open: _go(Destinations.liveTvGuide)),
+      if (_prefs.get(UserPreferences.syncPlayEnabled) && _prefs.get(UserPreferences.showSyncPlayButton))
+        FluxerHomeTile(
+          id: 'syncplay',
+          label: l10n.watchParties,
+          icon: Icons.groups_rounded,
+          color: color,
+          open: (context) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => watchTogetherScreen()))),
+        ),
+      if (_prefs.get(UserPreferences.showSeerrButton) && (sync?.seerrEntryAvailable ?? false))
+        FluxerHomeTile(
+          id: 'seerr',
+          label: getIt<SeerrPreferences>().labelOrDefault(l10n.seerr),
+          icon: Icons.playlist_add_rounded,
+          color: color,
+          open: _go(Destinations.seerrDiscover),
+        ),
+      if (_prefs.get(UserPreferences.showCalendarButton) && (sync?.calendarAvailable ?? false))
+        FluxerHomeTile(id: 'calendar', label: l10n.calendar, icon: Icons.calendar_month_rounded, color: color, open: _go(Destinations.calendar)),
+      if (DownloadsNavSlot.isOffered() && DownloadsNavSlot.hasSavedMedia())
+        FluxerHomeTile(
+          id: 'downloads',
+          label: l10n.savedMedia,
+          icon: Icons.download_for_offline_outlined,
+          color: color,
+          open: showDownloadsDialog,
+        ),
+    ];
+  }
+
+  /// Los botones de colores: lo demás del menú.
+  static List<FluxerHomeTile> tiles(BuildContext context, FluxerNewHomeModel model) => [
+        libraries(context),
+        ?platforms(context),
+        ?sagas(context),
+        genres(context),
+        ?topics(context),
+        if (!FluxerNewHomeModel.hasCards) ?surprise(context),
+        ?favorites(context),
+        ...extras(context, model),
         FluxerHomeTile(
           id: 'account',
-          label: s.myAccount,
+          label: FluxerStrings.of(context).myAccount,
           icon: Icons.person_outline_rounded,
           color: const Color(0xFF2A3B5F),
-          open: (context) => unawaited(SettingsPanel.open(context, const FluxerAccountScreen())),
+          open: (context) => _panel(context, const FluxerAccountScreen()),
         ),
-        if (!mobile)
-          FluxerHomeTile(
-            id: 'settings',
-            label: l10n.settings,
-            icon: Icons.settings_outlined,
-            color: const Color(0xFF15233F),
-            open: (context) => unawaited(SettingsPanel.open(context, const SettingsSidePanel())),
-          ),
-        if (!mobile)
-          FluxerHomeTile(
-            id: 'usual',
-            label: s.usualHome,
-            icon: Icons.swap_horiz_rounded,
-            color: const Color(0xFF3A3F4B),
-            open: (_) => unawaited(FluxerNewHome.toggle()),
-          ),
-      ],
-    FluxerNewRow.cards => [
-        if (surprise)
-          FluxerHomeTile(
-            id: 'surprise',
-            label: l10n.shufflePickSurprise,
-            subtitle: s.newHomeSurpriseHint,
-            icon: Symbols.deployed_code_rounded,
-            color: const Color(0xFFC23A72),
-            open: openSurprise,
-          ),
-        if (FluxerGaming.enabled)
-          FluxerHomeTile(
-            id: 'achievements',
-            label: s.myAchievements,
-            subtitle: switch (source.achievements) {
-              (:final owned, :final total) when total > 0 => s.newHomeProgress(owned, total),
-              _ => s.newHomeAchievementsHint,
-            },
-            progress: switch (source.achievements) {
-              (:final owned, :final total) when total > 0 => owned / total,
-              _ => null,
-            },
-            icon: Icons.emoji_events_outlined,
-            color: _gold,
-            ink: _onGold,
-            open: _go(FluxerRewardsScreen.route),
-          ),
-        if (FluxerQuiz.offered)
-          FluxerHomeTile(
-            id: 'quiz',
-            label: s.quiz,
-            subtitle: s.newHomeQuizHint,
-            icon: Icons.sports_esports_outlined,
-            color: const Color(0xFF7038CC),
-            open: _go(FluxerQuizScreen.route),
-          ),
-      ],
-    FluxerNewRow.genres => [
-        for (final (i, genre) in source.genres.take(24).indexed)
+        settings(context),
+        usual(context),
+      ];
+
+  static FluxerHomeTile usual(BuildContext context) => FluxerHomeTile(
+        id: 'usual',
+        label: FluxerStrings.of(context).usualHome,
+        icon: Icons.swap_horiz_rounded,
+        color: const Color(0xFF3A3F4B),
+        open: (_) => unawaited(FluxerNewHome.toggle()),
+      );
+
+  /// El menú del avatar.
+  static List<FluxerHomeTile> account(BuildContext context, FluxerNewHomeModel model) {
+    final s = FluxerStrings.of(context);
+    final l10n = AppLocalizations.of(context);
+    final getIt = GetIt.instance;
+    final messages = getIt.isRegistered<ServerMessagesService>() ? getIt<ServerMessagesService>() : null;
+    return [
+      FluxerHomeTile(
+        id: 'subscription',
+        label: s.mySubscription,
+        icon: Icons.card_membership_rounded,
+        open: (context) => _panel(context, const FluxerAccountScreen()),
+      ),
+      FluxerHomeTile(id: 'profiles', label: s.switchProfile, icon: Icons.switch_account_outlined, open: showUserMenu),
+      if (FluxerGaming.enabled)
+        FluxerHomeTile(id: 'avatars', label: s.myAvatars, icon: Icons.face_rounded, open: _go(FluxerAvatarsScreen.route)),
+      if (FriendsNavSlot.isOffered() && FriendsNavSlot.isAvailable())
+        FluxerHomeTile(
+          id: 'friends',
+          label: l10n.friends,
+          icon: Icons.people_alt_outlined,
+          open: (context) => unawaited(FriendsNavSlot.open(context)),
+        ),
+      if (_prefs.get(UserPreferences.showServerMessagesButton) && (messages?.hasAnything ?? false))
+        FluxerHomeTile(
+          id: 'messages',
+          label: l10n.serverMessages,
+          icon: Icons.info_outline_rounded,
+          open: (context) => unawaited(showServerMessagesDialog(context)),
+        ),
+      ...extras(context, model),
+      FluxerHomeTile(
+        id: 'speed',
+        label: s.speedTest,
+        icon: Icons.speed_rounded,
+        open: (context) => _panel(context, const FluxerSpeedTestScreen()),
+      ),
+      FluxerHomeTile(
+        id: 'refresh',
+        label: s.newHomeRefresh,
+        icon: Icons.refresh_rounded,
+        open: (_) => homeRefreshBus.request(newMediaBar: true),
+      ),
+      settings(context),
+      usual(context),
+    ];
+  }
+
+  static List<FluxerHomeTile> genreList(BuildContext context, FluxerNewHomeModel model) => [
+        for (final (i, genre) in model.genres.take(24).indexed)
           FluxerHomeTile(
             id: genre.key,
             label: genre.name,
@@ -240,24 +333,25 @@ List<FluxerHomeTile> fluxerHomeTiles(BuildContext context, FluxerNewRow row, Flu
           ),
         FluxerHomeTile(
           id: 'all',
-          label: s.newHomeAllGenres,
+          label: FluxerStrings.of(context).newHomeAllGenres,
           icon: Icons.grid_view_rounded,
           color: const Color(0xFF3A3F4B),
           open: _go(Destinations.allGenres),
         ),
-      ],
-    FluxerNewRow.topics => [
-        for (final (i, topic) in source.topics.indexed)
+      ];
+
+  static List<FluxerHomeTile> topicList(BuildContext context, FluxerNewHomeModel model) => [
+        for (final (i, topic) in model.topics.indexed)
           FluxerHomeTile(
             id: '${topic.id}',
             label: topic.name,
+            subtitle: topic.subtopics.map((sub) => sub.name).where((name) => name.isNotEmpty).take(4).join(' · '),
             image: topic.cardImage,
             icon: topic.cardImage == null ? topic.subtopics.first.iconData : null,
             color: _genreColors[i % _genreColors.length],
             open: _go('${FluxerTopicsScreen.route}?topic=${topic.id}'),
           ),
-      ],
-  };
+      ];
 }
 
 const _genreColors = [
@@ -301,46 +395,11 @@ const _genreIcons = <String, IconData>{
   'reality|talk|televis|tv': Icons.live_tv_outlined,
 };
 
-/// El ancho de cada botón en una fila de [width].
-double fluxerHomeTileWidth(
-  BuildContext context,
-  FluxerNewRow row,
-  FluxerHomeTile tile, {
-  required int count,
-  required double width,
-  required double height,
-  required double spacing,
-}) {
-  final share = (width - spacing * (count - 1)) / count;
-  switch (row) {
-    case FluxerNewRow.tabs:
-      final painter = TextPainter(
-        text: TextSpan(text: tile.label, style: DefaultTextStyle.of(context).style.merge(_tabStyle(height))),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-      )..layout();
-      final text = painter.width;
-      painter.dispose();
-      return text.ceilToDouble() + height * 0.9;
-    case FluxerNewRow.buttons:
-      return share.clamp(height * 0.95, height * 1.7);
-    case FluxerNewRow.cards:
-      return share.clamp(height * 2.7, height * 8);
-    case FluxerNewRow.genres:
-      return height * 2.3;
-    case FluxerNewRow.topics:
-      return height * 16 / 9;
-  }
-}
-
-// La letra sale del alto, que ya cuenta con el tamaño de texto del aparato.
-TextStyle _tabStyle(double height) => TextStyle(fontSize: height * 0.36, fontWeight: FontWeight.w600);
-
 /// Uno de los botones: se pulsa con el dedo o el ratón; con el mando, desde la fila.
 class FluxerHomeTileView extends StatefulWidget {
   const FluxerHomeTileView({
     super.key,
-    required this.row,
+    required this.kind,
     required this.tile,
     required this.width,
     required this.height,
@@ -348,7 +407,7 @@ class FluxerHomeTileView extends StatefulWidget {
     required this.focusColor,
   });
 
-  final FluxerNewRow row;
+  final FluxerTileKind kind;
   final FluxerHomeTile tile;
   final double width;
   final double height;
@@ -367,15 +426,10 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = widget.row == FluxerNewRow.tabs;
-    final radius = BorderRadius.circular(tabs ? _h / 2 : (_h * 0.16).clamp(10, 18));
-    final color = tabs
-        ? (_tile.selected ? AppColorScheme.accent : AppColorScheme.onBackground.withValues(alpha: 0.12))
-        : _tile.color;
+    final radius = BorderRadius.circular((_h * 0.13).clamp(10, 20));
     final lit = widget.focused || _hovered;
     return Semantics(
       button: true,
-      selected: tabs ? _tile.selected : null,
       label: _tile.label,
       excludeSemantics: true,
       onTap: () => _tile.open(context),
@@ -387,13 +441,13 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
           behavior: HitTestBehavior.opaque,
           onTap: () => _tile.open(context),
           child: AnimatedScale(
-            scale: lit && !tabs ? 1.04 : 1,
+            scale: lit ? 1.03 : 1,
             duration: const Duration(milliseconds: 140),
             child: Container(
               width: widget.width,
               height: _h,
               clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(color: color, borderRadius: radius),
+              decoration: BoxDecoration(color: _tile.color, borderRadius: radius),
               foregroundDecoration: BoxDecoration(
                 borderRadius: radius,
                 border: widget.focused ? Border.all(color: widget.focusColor, width: 3) : null,
@@ -401,12 +455,11 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
               ),
               // El tamaño de texto del aparato ya está en el alto.
               child: MediaQuery.withNoTextScaling(
-                child: switch (widget.row) {
-                  FluxerNewRow.tabs => _tab(color),
-                  FluxerNewRow.buttons => _button(),
-                  FluxerNewRow.cards => _card(),
-                  FluxerNewRow.genres => _genre(),
-                  FluxerNewRow.topics => _topic(),
+                child: switch (widget.kind) {
+                  FluxerTileKind.button => _button(),
+                  FluxerTileKind.card => _card(),
+                  FluxerTileKind.genre => _genre(),
+                  FluxerTileKind.topic => _topic(),
                 },
               ),
             ),
@@ -428,20 +481,6 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
         style: TextStyle(fontSize: size, height: 1.2, fontWeight: weight, color: color ?? _tile.ink),
       );
 
-  Widget _tab(Color color) => Center(
-        child: Text(
-          _tile.label,
-          maxLines: 1,
-          style: _tabStyle(_h).copyWith(
-            color: !_tile.selected
-                ? AppColorScheme.onBackground
-                : ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-                    ? Colors.white
-                    : Colors.black,
-          ),
-        ),
-      );
-
   Widget _button() => Padding(
         padding: EdgeInsets.symmetric(horizontal: _h * 0.05, vertical: _h * 0.1),
         child: Column(
@@ -454,19 +493,22 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
         ),
       );
 
-  Widget _card() => Padding(
-        padding: EdgeInsets.symmetric(horizontal: _h * 0.2),
+  Widget _card() {
+    // Las dos de media pantalla del móvil: todo más junto.
+    final tight = widget.width < _h * 2.4;
+    return Padding(
+        padding: EdgeInsets.symmetric(horizontal: _h * (tight ? 0.13 : 0.2)),
         child: Row(
-          spacing: _h * 0.17,
+          spacing: _h * (tight ? 0.11 : 0.17),
           children: [
-            _icon(_h * 0.46),
+            _icon(_h * (tight ? 0.36 : 0.46)),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _text(_tile.label, _h * 0.2),
-                  if (_tile.subtitle case final subtitle?) _text(subtitle, _h * 0.145, weight: FontWeight.w500, maxLines: _tile.progress == null ? 2 : 1),
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _text(_tile.label, _h * (tight ? 0.18 : 0.2))),
+                  if (_tile.subtitle case final subtitle?) _text(subtitle, _h * (tight ? 0.135 : 0.145), weight: FontWeight.w500, maxLines: tight || _tile.progress == null ? 2 : 1),
                   if (_tile.progress case final progress?)
                     Padding(
                       padding: EdgeInsets.only(top: _h * 0.06),
@@ -486,6 +528,7 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
           ],
         ),
       );
+  }
 
   Widget _genre() => Padding(
         padding: EdgeInsets.symmetric(horizontal: _h * 0.2),
@@ -505,7 +548,7 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
             BoundedNetworkImage(
               imageUrl: image,
               fit: BoxFit.cover,
-              maxWidth: 720,
+              maxWidth: 960,
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             )
           else
@@ -524,48 +567,14 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
             left: _h * 0.1,
             right: _h * 0.1,
             bottom: _h * 0.08,
-            child: _text(_tile.label, _h * 0.13, color: Colors.white),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _text(_tile.label, _h * 0.12, color: Colors.white),
+                if (_tile.subtitle case final subtitle?) _text(subtitle, _h * 0.073, weight: FontWeight.w500, color: Colors.white),
+              ],
+            ),
           ),
         ],
       );
-}
-
-/// Los botones en el móvil: en cuadrícula, todos a la vista.
-class FluxerHomeButtonGrid extends StatelessWidget {
-  const FluxerHomeButtonGrid({super.key, required this.tiles, required this.width, required this.height, required this.rows});
-
-  final List<FluxerHomeTile> tiles;
-  final double width;
-  final double height;
-  final int rows;
-
-  static const _gap = 10.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final columns = (tiles.length / rows).ceil();
-    final tileWidth = (width - _gap * (columns - 1)) / columns;
-    final tileHeight = (height - _gap * (rows - 1)) / rows;
-    return SizedBox(
-      width: width,
-      height: height,
-      child: Wrap(
-        spacing: _gap,
-        runSpacing: _gap,
-        children: [
-          for (final tile in tiles)
-            FluxerHomeTileView(
-              key: ValueKey(tile.id),
-              row: FluxerNewRow.buttons,
-              tile: tile,
-              // Sin el redondeo, el último de cada fila podría no caber.
-              width: tileWidth - 0.01,
-              height: tileHeight,
-              focused: false,
-              focusColor: Colors.transparent,
-            ),
-        ],
-      ),
-    );
-  }
 }

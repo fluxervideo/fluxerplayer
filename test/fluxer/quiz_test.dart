@@ -9,6 +9,7 @@ import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/auth/models/user.dart';
 import 'package:moonfin/auth/repositories/user_repository.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_play_screen.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_screen.dart';
@@ -131,10 +132,12 @@ void main() {
       ..registerSingleton<PreferenceStore>(store)
       ..registerSingleton<UserPreferences>(prefs)
       ..registerSingleton<UserRepository>(UserRepository()..setCurrentUser(const PublicUser(id: 'u', name: 'Marina', serverId: 's', hasPassword: true)));
+    FluxerGaming.available = true;
     hub = _Hub();
     FluxerQuiz.send = hub.call;
   });
   tearDown(() async {
+    FluxerGaming.available = false;
     PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
     await GetIt.instance.reset();
   });
@@ -305,6 +308,9 @@ void main() {
       await open(tester, layout, size, home: const FluxerQuizScreen());
       await settle();
       await _shot(tester, '${layout.name}_home');
+      for (final link in ['Mis logros', 'Mis avatares']) {
+        expect(find.text(link), findsOneWidget);
+      }
       await tap(find.text('Clasificación'));
       expect(find.text('Persona 3'), findsOneWidget);
       expect(find.text('Señor de los maratones 1'), findsOneWidget);

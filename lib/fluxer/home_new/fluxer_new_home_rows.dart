@@ -1,5 +1,5 @@
-// FluxerPlayer: las filas del inicio nuevo: las de Inicio y, entre ellas, las
-// suyas. Con el inicio de siempre, las de Inicio tal cual.
+// FluxerPlayer: lo que enseña el inicio nuevo: las filas de Inicio, por
+// apartados, y lo suyo (recomendados, géneros, temáticas, logros y quiz).
 
 import 'dart:async';
 
@@ -9,9 +9,11 @@ import 'package:server_core/server_core.dart';
 
 import '../../data/models/aggregated_item.dart';
 import '../../data/models/home_row.dart';
+import '../../data/repositories/user_views_repository.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../../ui/screens/home/home_row_source.dart';
+import '../../util/live_tv_library.dart';
 import '../ads/fluxer_ad.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
@@ -20,22 +22,57 @@ import '../gaming/fluxer_rewards.dart';
 import '../gaming/quiz/fluxer_quiz.dart';
 import '../home/fluxer_home_layout.dart';
 import '../topics/fluxer_topics.dart';
-import 'fluxer_new_home.dart';
 
 /// Lo que se ve: todo, o solo un tipo.
 enum FluxerHomeTab { all, movies, series }
 
-class FluxerNewHomeRows extends ChangeNotifier implements HomeRowSource {
-  FluxerNewHomeRows(this._base) {
-    _base.addListener(_onBase);
+/// Cómo se dibuja un apartado.
+enum FluxerSectionKind {
+  /// Tarjetas apaisadas: lo que se está viendo y lo recomendado.
+  wide,
+
+  /// Las tres grandes: Sorpréndeme, Mis logros y Fluxer Quiz.
+  cards,
+
+  /// Los botones de colores.
+  tiles,
+
+  /// Carátulas.
+  row,
+  ad,
+  parties,
+  genres,
+  topics,
+}
+
+class FluxerHomeSection {
+  const FluxerHomeSection(this.kind, this.id, [this.rows = const []]);
+
+  final FluxerSectionKind kind;
+  final String id;
+
+  /// Su fila; en [FluxerSectionKind.wide] pueden ser dos, una junto a la otra.
+  final List<HomeRow> rows;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FluxerHomeSection && other.kind == kind && other.id == id && listEquals(other.rows, rows);
+
+  @override
+  int get hashCode => Object.hash(kind, id, Object.hashAll(rows));
+}
+
+class FluxerNewHomeModel extends ChangeNotifier {
+  FluxerNewHomeModel(this.source) {
+    source.addListener(_onSource);
     FluxerRewards.changed.addListener(_onRewards);
-    FluxerQuiz.available.addListener(_changed);
-    _wasOn = FluxerNewHome.enabled;
-    _onBase();
+    FluxerQuiz.available.addListener(_onQuiz);
+    _onSource();
   }
 
-  final HomeRowSource _base;
-  late bool _wasOn;
+  static const recommendedId = 'fluxer-new:recommended';
+
+  final HomeRowSource source;
   bool _disposed = false;
 
   FluxerHomeTab _tab = FluxerHomeTab.all;
@@ -46,12 +83,22 @@ class FluxerNewHomeRows extends ChangeNotifier implements HomeRowSource {
     _changed();
   }
 
-  HomeRow? _recommendedRow;
+  HomeRow? _recommended;
+  @visibleForTesting
+  set recommended(HomeRow? row) {
+    _recommended = row;
+    _changed();
+  }
+
   List<FluxerMenuEntry> genres = const [];
   List<FluxerTopic> topics = const [];
+  bool hasLiveTv = false;
 
   /// Logros conseguidos y cuántos hay; null si no se sabe.
   ({int owned, int total})? achievements;
+
+  /// Los puntos del reto de hoy, si ya lo ha jugado.
+  int? dailyScore;
 
   DateTime? _extrasAt;
   static const _extrasAge = Duration(minutes: 15);
@@ -59,84 +106,80 @@ class FluxerNewHomeRows extends ChangeNotifier implements HomeRowSource {
   @override
   void dispose() {
     _disposed = true;
-    _base.removeListener(_onBase);
+    source.removeListener(_onSource);
     FluxerRewards.changed.removeListener(_onRewards);
-    FluxerQuiz.available.removeListener(_changed);
+    FluxerQuiz.available.removeListener(_onQuiz);
     super.dispose();
   }
 
   void _changed() {
-    if (_disposed) return;
-    _shown = null;
-    notifyListeners();
-  }
-
-  void _onBase() {
-    // Lo suyo se pide cuando ya hay algo que ver.
-    if (_base.rows.any((row) => !row.isLoading)) _loadExtras();
     if (!_disposed) notifyListeners();
   }
 
-  /// Con cada cambio de ajustes: ¿se ha cambiado de inicio? Lo dice.
-  bool sync() {
-    final on = FluxerNewHome.enabled;
-    if (on == _wasOn) return false;
-    _wasOn = on;
-    _tab = FluxerHomeTab.all;
-    _loadExtras();
+  void _onSource() {
+    // Lo suyo se pide cuando ya hay algo que ver.
+    if (source.rows.any((row) => !row.isLoading)) _loadExtras();
     _changed();
-    return true;
   }
 
-  // ── Las filas ──────────────────────────────────────────────────────────────
+  Future<void> refresh() {
+    _loadExtras(force: true);
+    return source.refresh(newMediaBar: true);
+  }
 
-  List<HomeRow>? _shown;
-  List<HomeRow> _shownFrom = const [];
+  // ── Los apartados ──────────────────────────────────────────────────────────
 
   /// Las filtradas, para que cada una siga siendo la misma mientras no cambie la suya.
   final _filtered = <String, (HomeRow, FluxerHomeTab, HomeRow?)>{};
 
-  @override
-  List<HomeRow> get rows {
-    final base = _base.rows;
-    if (!_wasOn || base.isEmpty) return base;
-    if (_shown case final shown? when listEquals(base, _shownFrom)) return shown;
-    _shownFrom = List.of(base);
-    return _shown = _compose(base);
-  }
+  static bool _isWide(HomeRow row) => row.rowType == HomeRowType.resume || row.rowType == HomeRowType.nextUp;
 
-  /// Las que van las primeras, antes de «Recomendado para ti».
-  static bool _leads(HomeRow row) =>
-      FluxerAd.ofRow(row) != null ||
-      switch (row.rowType) {
-        HomeRowType.watchParties || HomeRowType.resume || HomeRowType.resumeAudio || HomeRowType.nextUp => true,
-        _ => false,
-      };
-
-  List<HomeRow> _compose(List<HomeRow> base) {
-    if (_tab != FluxerHomeTab.all) {
-      return [
-        FluxerNewRow.tabs.homeRow,
-        for (final row in [...base, ?_recommendedRow]) ?_only(row),
-        if (genres.isNotEmpty) FluxerNewRow.genres.homeRow,
-      ];
+  /// Con pocos a medias y sitio de sobra ([sideBySide]), lo recomendado va en
+  /// la misma línea.
+  List<FluxerHomeSection> sections({required bool sideBySide}) {
+    final all = _tab == FluxerHomeTab.all;
+    final base = [for (final row in source.rows) if (row.rowType != HomeRowType.liveTv && (row.isLoading || row.items.isNotEmpty)) ?(all ? row : _only(row))];
+    final recommended = switch (_recommended) {
+      null => null,
+      final row => all ? row : _only(row),
+    };
+    final lead = <FluxerHomeSection>[];
+    final rest = <FluxerHomeSection>[];
+    // Los anuncios que van los primeros en el Hub siguen los primeros.
+    var leading = true;
+    for (final row in base) {
+      if (_isWide(row)) {
+        lead.add(FluxerHomeSection(FluxerSectionKind.wide, row.id, [row]));
+        leading = false;
+      } else if (row.rowType == HomeRowType.watchParties) {
+        lead.insert(0, FluxerHomeSection(FluxerSectionKind.parties, row.id, [row]));
+      } else if (FluxerAd.ofRow(row) != null) {
+        (leading ? lead : rest).add(FluxerHomeSection(FluxerSectionKind.ad, row.id, [row]));
+      } else {
+        rest.add(FluxerHomeSection(FluxerSectionKind.row, row.id, [row]));
+        leading = false;
+      }
     }
-    final lead = base.indexWhere((row) => !_leads(row));
-    final at = lead < 0 ? base.length : lead;
+    if (recommended != null) {
+      final last = lead.lastOrNull;
+      if (sideBySide && last != null && last.kind == FluxerSectionKind.wide && !last.rows.first.isLoading && last.rows.first.items.length <= 2) {
+        lead.last = FluxerHomeSection(FluxerSectionKind.wide, last.id, [last.rows.first, recommended]);
+      } else {
+        lead.add(FluxerHomeSection(FluxerSectionKind.wide, recommendedId, [recommended]));
+      }
+    }
     return [
-      FluxerNewRow.tabs.homeRow,
-      ...base.take(at),
-      ?_recommendedRow,
-      FluxerNewRow.buttons.homeRow,
-      ...base.skip(at),
-      if (hasCards) FluxerNewRow.cards.homeRow,
-      if (genres.isNotEmpty) FluxerNewRow.genres.homeRow,
-      if (topics.isNotEmpty) FluxerNewRow.topics.homeRow,
+      ...lead,
+      if (all && hasCards) const FluxerHomeSection(FluxerSectionKind.cards, 'cards'),
+      if (all) const FluxerHomeSection(FluxerSectionKind.tiles, 'tiles'),
+      ...rest,
+      if (genres.isNotEmpty) const FluxerHomeSection(FluxerSectionKind.genres, 'genres'),
+      if (all && topics.isNotEmpty) const FluxerHomeSection(FluxerSectionKind.topics, 'topics'),
     ];
   }
 
-  /// Sin logros ni quiz, «Sorpréndeme» ya está en los botones.
-  bool get hasCards => FluxerGaming.enabled || FluxerQuiz.offered;
+  /// Sin logros ni quiz, «Sorpréndeme» va con los demás botones.
+  static bool get hasCards => FluxerGaming.enabled || FluxerQuiz.offered;
 
   static bool _matches(AggregatedItem item, FluxerHomeTab tab) => switch (item.type) {
         'Movie' => tab == FluxerHomeTab.movies,
@@ -164,18 +207,31 @@ class FluxerNewHomeRows extends ChangeNotifier implements HomeRowSource {
     return result;
   }
 
+  Future<void> loadMore(HomeRow row) async {
+    if (!row.hasMore) return;
+    final index = source.rows.indexWhere((r) => r.id == row.id);
+    if (index >= 0) await source.loadMoreForRow(index);
+  }
+
+  /// [row] está a punto de verse: si el Hub la dejó para después, se pide.
+  void near(HomeRow row) {
+    if (!source.hasDeferredSections) return;
+    final own = source.rows.where((r) => r.id == row.id);
+    if (own.isNotEmpty) source.loadSectionsNear(own);
+  }
+
   // ── Lo propio ──────────────────────────────────────────────────────────────
 
   void _loadExtras({bool force = false}) {
-    if (!_wasOn || _disposed) return;
+    if (_disposed) return;
     final at = _extrasAt;
     if (!force && at != null && DateTime.now().difference(at) < _extrasAge) return;
     _extrasAt = DateTime.now();
     _get(_loadRecommended, (items) {
-      _recommendedRow = items.isEmpty
+      _recommended = items.isEmpty
           ? null
           : HomeRow(
-              id: FluxerNewRow.recommendedId,
+              id: recommendedId,
               title: FluxerStrings.forLanguage(currentAppLocalizations().localeName).newHomeRecommended,
               rowType: HomeRowType.pluginDynamic,
               items: items,
@@ -185,11 +241,35 @@ class FluxerNewHomeRows extends ChangeNotifier implements HomeRowSource {
     });
     _get(FluxerMenuLists.genres, (list) => genres = list);
     if (FluxerTopics.available) _get(FluxerTopics.load, (list) => topics = list ?? topics);
+    _get(_loadLiveTv, (value) => hasLiveTv = value);
     _onRewards();
+    _loadQuiz();
+  }
+
+  Future<bool> _loadLiveTv() async =>
+      GetIt.instance.isRegistered<UserViewsRepository>() &&
+      (await GetIt.instance<UserViewsRepository>().getUserViews()).any(isLiveTvLibrary);
+
+  DateTime? _quizAt;
+
+  /// También al volver a Inicio, por si se viene de jugar.
+  void _loadQuiz() {
+    final at = _quizAt;
+    if (_disposed || !FluxerQuiz.offered || (at != null && DateTime.now().difference(at) < const Duration(seconds: 20))) return;
+    _quizAt = DateTime.now();
+    _get(FluxerQuiz.home, (home) => dailyScore = home.dailyStatus == QuizDailyStatus.done ? home.dailyGame?.score : null, extra: false);
+  }
+
+  /// De vuelta en Inicio.
+  void onReturn() => _loadQuiz();
+
+  void _onQuiz() {
+    _loadQuiz();
+    _changed();
   }
 
   void _onRewards() {
-    if (!_wasOn || _disposed || !FluxerGaming.enabled) return;
+    if (_disposed || !FluxerGaming.enabled) return;
     _get(FluxerRewards.load, (data) {
       if (data == null) return;
       achievements = (owned: data.achievements.where((a) => a.owned).length, total: data.achievements.length);
@@ -197,14 +277,14 @@ class FluxerNewHomeRows extends ChangeNotifier implements HomeRowSource {
   }
 
   /// Lo que no se pueda leer se queda como estaba; se vuelve a pedir en un minuto.
-  Future<void> _get<T>(Future<T> Function() load, void Function(T value) keep) async {
+  Future<void> _get<T>(Future<T> Function() load, void Function(T value) keep, {bool extra = true}) async {
     try {
       final value = await load();
       if (_disposed) return;
       keep(value);
       _changed();
     } catch (_) {
-      _extrasAt = DateTime.now().subtract(_extrasAge - const Duration(minutes: 1));
+      if (extra) _extrasAt = DateTime.now().subtract(_extrasAge - const Duration(minutes: 1));
     }
   }
 
@@ -244,35 +324,6 @@ class FluxerNewHomeRows extends ChangeNotifier implements HomeRowSource {
   }
 
   static List<Map> _items(Map<String, dynamic> response) => ((response['Items'] as List?) ?? const []).whereType<Map>().toList();
-
-  // ── Lo demás, de Inicio ────────────────────────────────────────────────────
-
-  @override
-  bool get isLoading => _base.isLoading;
-
-  @override
-  bool get hasDeferredSections => _base.hasDeferredSections;
-
-  @override
-  ImageApi imageApiForServer(String serverId) => _base.imageApiForServer(serverId);
-
-  @override
-  Future<void> refresh({bool preserveExisting = true, bool newMediaBar = false}) {
-    _loadExtras(force: true);
-    return _base.refresh(preserveExisting: preserveExisting, newMediaBar: newMediaBar);
-  }
-
-  @override
-  Future<void> loadMoreForRow(int rowIndex) async {
-    final shown = rows;
-    if (rowIndex < 0 || rowIndex >= shown.length) return;
-    final id = shown[rowIndex].id;
-    final index = _base.rows.indexWhere((row) => row.id == id);
-    if (index >= 0) await _base.loadMoreForRow(index);
-  }
-
-  @override
-  void loadSectionsNear(Iterable<HomeRow> nearRows) => _base.loadSectionsNear(nearRows);
 }
 
 /// Uno de cada lista por turnos, sin repetir.

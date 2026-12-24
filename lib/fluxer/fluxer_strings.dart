@@ -55,8 +55,8 @@ class FluxerStrings {
   // Inicio nuevo.
   String get newHome => _t('Inicio nuevo', 'New Home');
   String get newHomeHint => _t(
-        'Con pestañas, botones de colores, recomendados y géneros. Puedes volver al de siempre cuando quieras.',
-        'With tabs, color buttons, picks for you and genres. You can go back to the usual one anytime.',
+        'Página nueva, sin menú lateral: destacados a lo grande, barra de botones arriba y recomendados. Puedes volver al de siempre cuando quieras.',
+        'New page without the side menu: big featured titles, a button bar on top and picks for you. You can go back to the usual one anytime.',
       );
   String get usualHome => _t('Inicio de siempre', 'Usual Home');
   String get newHomeForYou => _t('Para ti', 'For you');
@@ -66,7 +66,14 @@ class FluxerStrings {
   String get newHomeSurpriseHint => _t('Elegimos algo de tu biblioteca', 'We pick something from your library');
   String get newHomeQuizHint => _t('Juega el reto de hoy', "Play today's challenge");
   String get newHomeAchievementsHint => _t('Mira lo que has conseguido', 'See what you have earned');
-  String newHomeProgress(int owned, int total) => _t('$owned de $total', '$owned of $total');
+  String newHomeProgress(int owned, int total) => _t('$owned de $total conseguidos', '$owned of $total earned');
+  String newHomeDaily(String points) => _t('Reto de hoy: $points puntos', "Today's challenge: $points points");
+  String get newHomeFeatured => _t('Destacado', 'Featured');
+  String newHomeLeft(String time) => _t('Quedan $time', '$time left');
+  String get newHomeMovie => _t('Película', 'Movie');
+  String get newHomeShow => _t('Serie', 'Show');
+  String get newHomeRefresh => _t('Recargar Inicio', 'Reload Home');
+  String get newHomeMenu => _t('Mi cuenta y más', 'My account and more');
   String get newHomeAllGenres => _t('Todos', 'All');
 
   // Modo Gaming: logros y avatares.

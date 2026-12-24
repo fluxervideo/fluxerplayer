@@ -139,7 +139,11 @@ class NavigationLayout extends StatefulWidget {
     this.showBackButton = false,
     this.showNavigationChrome = true,
     this.pinTopToolbar = false,
+    this.fluxerBare = false, // FLUXER:
   });
+
+  /// FLUXER: sin menú ni barra, solo el contenido: la pantalla lleva los suyos.
+  final bool fluxerBare;
 
   @override
   State<NavigationLayout> createState() => _NavigationLayoutState();
@@ -308,7 +312,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
 
   @override
   Widget build(BuildContext context) {
-    final layout = switch (_position) {
+    final layout = widget.fluxerBare ? _fluxerBare() : switch (_position) { // FLUXER:
       NavbarPosition.left => _buildSidebar(),
       NavbarPosition.top => _buildToolbar(),
       NavbarPosition.bottom =>
@@ -342,6 +346,26 @@ class _NavigationLayoutState extends State<NavigationLayout>
         child: widget.child,
       ),
     ),
+  );
+
+  // FLUXER: solo el contenido, la música que suene y las descargas.
+  Widget _fluxerBare() => Column(
+    children: [
+      Expanded(
+        child: Stack(
+          children: [
+            Positioned.fill(child: _content),
+            Positioned(
+              left: 16 + MediaQuery.paddingOf(context).left,
+              bottom: 16 + MediaQuery.paddingOf(context).bottom,
+              width: 260,
+              child: const SidebarMusicCard(isExpanded: true),
+            ),
+          ],
+        ),
+      ),
+      const DownloadProgressBar(),
+    ],
   );
 
   Widget _buildBottomBar() {

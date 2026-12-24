@@ -1,0 +1,852 @@
+// FluxerPlayer: el inicio nuevo: una página propia, sin menú lateral. Arriba,
+// un destacado a lo grande que va pasando y la barra con todo; debajo, lo que
+// se está viendo, lo recomendado, los botones y las filas del Hub.
+
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
+import 'package:moonfin_design/moonfin_design.dart';
+
+import '../../data/models/aggregated_item.dart';
+import '../../data/models/home_row.dart';
+import '../../data/models/media_bar_state.dart';
+import '../../data/viewmodels/media_bar_view_model.dart';
+import '../../l10n/app_localizations.dart';
+import '../../preference/preference_constants.dart';
+import '../../preference/user_preferences.dart';
+import '../../ui/navigation/destinations.dart';
+import '../../ui/screens/home/home_row_card_image.dart';
+import '../../ui/screens/home/home_row_look.dart';
+import '../../ui/screens/home/home_row_source.dart';
+import '../../ui/screens/home/home_screen.dart';
+import '../../ui/screens/watch_party/silo_watch_party_screen.dart';
+import '../../ui/util/home_row_title_localizer.dart';
+import '../../ui/widgets/focus/can_claim_initial_focus.dart';
+import '../../ui/widgets/focus/context_menu_sheet.dart';
+import '../../ui/widgets/home_row_spacing.dart';
+import '../../ui/widgets/media_card.dart';
+import '../../ui/widgets/merged_copy_picker.dart';
+import '../../ui/widgets/navigation_layout.dart';
+import '../../ui/widgets/watch_party/watch_party_home_card.dart';
+import '../../util/artwork_request_size.dart';
+import '../../util/game_library.dart';
+import '../../util/platform_detection.dart';
+import '../../watch_party/watch_party_rooms_service.dart';
+import '../ads/fluxer_ad.dart';
+import '../fluxer_strings.dart';
+import '../home/fluxer_detail_style.dart';
+import '../hub/fluxer_hub_rows.dart';
+import '../posters/fluxer_poster_info.dart';
+import '../sagas/fluxer_saga_list.dart';
+import '../sagas/fluxer_sagas.dart';
+import '../theme/fluxer_decoration.dart';
+import 'fluxer_new_home_bar.dart';
+import 'fluxer_new_home_cards.dart';
+import 'fluxer_new_home_hero.dart';
+import 'fluxer_new_home_metrics.dart';
+import 'fluxer_new_home_rows.dart';
+import 'fluxer_new_home_strip.dart';
+import 'fluxer_new_home_tiles.dart';
+
+class FluxerNewHomePage extends StatefulWidget {
+  const FluxerNewHomePage({
+    super.key,
+    required this.source,
+    required this.bar,
+    required this.prefs,
+    required this.onItemSelected,
+    required this.isScrolledToTop,
+    this.model,
+  });
+
+  final HomeRowSource source;
+  final MediaBarViewModel bar;
+  final UserPreferences prefs;
+  final void Function(AggregatedItem? item) onItemSelected;
+  final ValueNotifier<bool> isScrolledToTop;
+
+  @visibleForTesting
+  final FluxerNewHomeModel? model;
+
+  @override
+  State<FluxerNewHomePage> createState() => FluxerNewHomePageState();
+}
+
+class FluxerNewHomePageState extends State<FluxerNewHomePage> {
+  static const _heroId = 'hero', _barId = 'bar';
+
+  late final _model = widget.model ?? FluxerNewHomeModel(widget.source);
+  late final _hero = FluxerHeroController(widget.bar, widget.prefs);
+  final _scroll = ScrollController();
+  final _nodes = <String, FocusNode>{};
+  final _solid = ValueNotifier(false);
+  late FluxerHomeMetrics _m;
+  List<FluxerHomeSection> _sections = const [];
+  VoidCallback? _oldFocusContent;
+  String _last = _barId;
+
+  UserPreferences get _prefs => widget.prefs;
+  Color get _focusColor => Color(_prefs.get(UserPreferences.focusColor).colorValue);
+
+  FocusNode _node(String id) => _nodes.putIfAbsent(id, () {
+        final node = FocusNode(debugLabel: 'FluxerNewHome $id');
+        node.addListener(() {
+          if (node.hasFocus) _last = id;
+        });
+        return node;
+      });
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+    _hero.addListener(_onHero);
+    _oldFocusContent = NavigationLayout.focusContentFromNavbarNotifier.value;
+    NavigationLayout.focusContentFromNavbarNotifier.value = _focusContent;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus());
+  }
+
+  @override
+  void dispose() {
+    if (NavigationLayout.focusContentFromNavbarNotifier.value == _focusContent) {
+      NavigationLayout.focusContentFromNavbarNotifier.value = _oldFocusContent;
+    }
+    _hero.dispose();
+    if (widget.model == null) _model.dispose();
+    _scroll.dispose();
+    _solid.dispose();
+    for (final node in _nodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  bool _hadHero = false;
+
+  void _onHero() {
+    // Llegan los destacados: la página cambia de medidas.
+    if (_hasHero != _hadHero && mounted) {
+      setState(() {});
+      if (_last == _barId && !_moved) WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus(force: true));
+    }
+  }
+
+  bool get _hasHero => _hero.items.isNotEmpty || widget.bar.state is MediaBarLoading;
+
+  void _onScroll() {
+    final offset = _scroll.offset;
+    final top = offset <= 20;
+    if (widget.isScrolledToTop.value != top) widget.isScrolledToTop.value = top;
+    _solid.value = offset > _solidAt;
+    _hero.pause(this, offset > _m.heroHeight * 0.6);
+  }
+
+  double get _solidAt => !_hasHero ? 8 : _m.wide ? _m.heroHeight - _barExtent - 4 : 60;
+  double get _barExtent => _m.barHeight + _m.safe.top;
+
+  // ── Foco y desplazamiento ──────────────────────────────────────────────────
+
+  bool _moved = false;
+
+  List<String> get _order => [
+        if (_m.wide && _hero.items.isNotEmpty) _heroId,
+        _barId,
+        if (!_m.wide && _hero.items.isNotEmpty) _heroId,
+        for (final section in _sections)
+          if (_focusable(section)) section.id,
+      ];
+
+  bool _focusable(FluxerHomeSection section) => switch (section.kind) {
+        FluxerSectionKind.tiles || FluxerSectionKind.cards => _m.wide,
+        FluxerSectionKind.row || FluxerSectionKind.wide => section.rows.any((row) => row.items.isNotEmpty),
+        _ => true,
+      };
+
+  bool _move(String from, bool isUp) {
+    _moved = true;
+    final order = _order;
+    final at = order.indexOf(from);
+    final next = at + (isUp ? -1 : 1);
+    if (at < 0 || next < 0) return true;
+    // Al final, que lo de debajo (la música) pueda cogerlo.
+    if (next >= order.length) return false;
+    _focus(order[next], isUp: isUp);
+    return true;
+  }
+
+  void _focus(String id, {bool isUp = false, int tries = 0}) {
+    final node = _node(id);
+    if (node.context == null) {
+      // Aún no está hecha: se baja hacia ella hasta que lo esté.
+      if (tries > 8 || !_scroll.hasClients) return;
+      final position = _scroll.position;
+      position.jumpTo((position.pixels + (isUp ? -1 : 1) * position.viewportDimension * 0.5).clamp(0.0, position.maxScrollExtent));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus(id, isUp: isUp, tries: tries + 1);
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+      return;
+    }
+    node.requestFocus();
+    _reveal(id);
+  }
+
+  void _reveal(String id) {
+    if (!_scroll.hasClients) return;
+    final position = _scroll.position;
+    var target = 0.0;
+    if (id != _heroId && id != _barId) {
+      final box = _node(id).context?.findRenderObject();
+      if (box is! RenderBox || !box.attached) return;
+      final viewport = RenderAbstractViewport.of(box);
+      // Con su nombre, que va encima.
+      final rect = Rect.fromLTRB(0, -_m.title * 2.4, box.size.width, box.size.height);
+      final first = _sections.isNotEmpty && _sections.first.id == id;
+      final low = viewport.getOffsetToReveal(box, 1, rect: rect).offset;
+      target = first && low <= 0 ? 0 : viewport.getOffsetToReveal(box, 0.5, rect: rect).offset;
+    }
+    unawaited(position.animateTo(
+      target.clamp(position.minScrollExtent, position.maxScrollExtent),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    ));
+  }
+
+  void _focusContent() => _claimFocus(force: true);
+
+  /// Con el mando, algo tiene que tener el foco: el destacado, o la barra.
+  void _claimFocus({bool force = false}) {
+    if (!mounted || PlatformDetection.useMobileUi || !canClaimInitialFocus(context)) return;
+    final primary = FocusManager.instance.primaryFocus;
+    final held = primary != null && _nodes.values.any((node) => node.hasFocus);
+    if (held && !force) return;
+    if (!PlatformDetection.isTV && !force) return;
+    final order = _order;
+    final id = _moved && order.contains(_last) && _node(_last).context != null ? _last : order.first;
+    if (_node(id).context != null) _node(id).requestFocus();
+  }
+
+  /// Arriba del todo.
+  void returnToTop() {
+    if (!_scroll.hasClients) return;
+    final held = _nodes.values.any((node) => node.hasFocus);
+    unawaited(_scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic));
+    _moved = false;
+    if (held) _node(_order.first).requestFocus();
+  }
+
+  /// De vuelta de otra pantalla.
+  void onReturn() {
+    _model.onReturn();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus());
+  }
+
+  // ── Abrir ──────────────────────────────────────────────────────────────────
+
+  static bool _watching(HomeRow row) => row.rowType == HomeRowType.resume || row.rowType == HomeRowType.nextUp;
+
+  void _open(HomeRow row, AggregatedItem item) {
+    if (identical(item, _seeAll)) {
+      unawaited(HomeRowListState.fluxerSeeAllRoute(row).then((route) {
+        if (route != null && mounted) unawaited(context.push(route));
+      }));
+      return;
+    }
+    if (_watching(row) && _prefs.get(UserPreferences.continueWatchingDefaultAction) == ContinueWatchingDefaultAction.play) {
+      unawaited(context.push(Destinations.item(item.id, serverId: item.serverId, autoPlay: true)));
+      return;
+    }
+    if (isGameHomeRow(row)) {
+      unawaited(context.push(Destinations.gameDetailOf(gameItemLibraryId(item), item.id)));
+      return;
+    }
+    if (row.rowType == HomeRowType.libraryTiles || row.rowType == HomeRowType.libraryTilesSmall) {
+      unawaited(context.push(libraryRoute(item.id, item.rawData['CollectionType'] as String?, item.name, serverId: item.serverId)));
+      return;
+    }
+    if (row.rowType == HomeRowType.genres && row.id == 'genres') {
+      unawaited(context.push(Destinations.genre(item.name, genreId: item.id, serverId: item.serverId)));
+      return;
+    }
+    if (row.rowType == HomeRowType.studios && row.id == 'studios') {
+      unawaited(context.push(Destinations.studio(item.name, serverId: item.serverId)));
+      return;
+    }
+    if (item.serverId == 'seerr') {
+      HomeRowListState.fluxerOpenSeerr(context, item);
+      return;
+    }
+    final style = FluxerHubRows.detailStyle(homeRowSection(row, _prefs));
+    // Una saga abre su página; lo demás, su ficha con el estilo de la fila.
+    if (FluxerSagaList.locationOf(item, detailStyle: style) case final saga?) {
+      unawaited(context.push(saga));
+      return;
+    }
+    unawaited(openPickedCopy(context, item, (copy) {
+      FluxerSagas.noteOpening(item);
+      unawaited(context.push(
+        FluxerDetailStyle.withStyle(
+          Destinations.itemOrPhoto(copy.id, serverId: copy.serverId, type: copy.type, channelId: copy.channelId),
+          style,
+        ),
+        extra: copy,
+      ));
+    }));
+  }
+
+  void _menu(HomeRow row, AggregatedItem item) {
+    if (identical(item, _seeAll)) return;
+    unawaited(showContextMenu(
+      context,
+      item,
+      onChanged: () {
+        if (mounted) setState(() {});
+      },
+      isContinueWatchingOrNextUp: _watching(row),
+    ));
+  }
+
+  // ── La página ──────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => ListenableBuilder(
+          listenable: _model,
+          builder: (context, _) {
+            _m = FluxerHomeMetrics.of(context, box.biggest, _prefs);
+            _sections = _model.sections(sideBySide: _m.wide);
+            _hadHero = _hasHero;
+            return _page(context);
+          },
+        ),
+      );
+
+  Widget _page(BuildContext context) {
+    final m = _m;
+    final hero = _hasHero;
+    final barHeight = _barExtent + m.iconsHeight;
+    final bar = SliverPersistentHeader(
+      pinned: true,
+      delegate: _BarDelegate(
+        max: barHeight,
+        min: _barExtent,
+        builder: (shrink) => ValueListenableBuilder(
+          valueListenable: _solid,
+          builder: (context, solid, child) => AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            color: AppColorScheme.background.withValues(alpha: solid ? 0.94 : 0),
+            padding: EdgeInsets.only(top: m.safe.top),
+            child: child,
+          ),
+          child: FluxerHomeBar(
+            model: _model,
+            metrics: m,
+            focusNode: _node(_barId),
+            focusColor: _focusColor,
+            iconsShown: m.iconsHeight == 0 ? 1 : (1 - shrink / m.iconsHeight).clamp(0.0, 1.0),
+            onUp: () => _move(_barId, true),
+            onDown: () => _move(_barId, false),
+          ),
+        ),
+      ),
+    );
+    final top = SliverToBoxAdapter(
+      child: SizedBox(
+        height: m.heroHeight - barHeight,
+        child: _hero.items.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : FluxerHero(
+                hero: _hero,
+                metrics: m,
+                focusNode: _node(_heroId),
+                focusColor: _focusColor,
+                onUp: () => _move(_heroId, true),
+                onDown: () => _move(_heroId, false),
+              ),
+      ),
+    );
+    final loading = widget.source.isLoading || widget.source.hasDeferredSections;
+    Widget page = CustomScrollView(
+      controller: _scroll,
+      physics: PlatformDetection.useMobileUi ? const AlwaysScrollableScrollPhysics() : null,
+      // Con el mando hay que tener hecha la fila a la que se baja.
+      scrollCacheExtent: ScrollCacheExtent.pixels(m.size.height),
+      slivers: [
+        if (hero && m.wide) top,
+        bar,
+        if (hero && !m.wide) top,
+        SliverToBoxAdapter(child: SizedBox(height: m.pick(16, 10))),
+        SliverList.builder(
+          itemCount: _sections.length,
+          findChildIndexCallback: (key) {
+            final id = (key as ValueKey<String>).value;
+            final index = _sections.indexWhere((section) => section.id == id);
+            return index < 0 ? null : index;
+          },
+          itemBuilder: (context, index) {
+            final section = _sections[index];
+            return Padding(
+              key: ValueKey(section.id),
+              padding: EdgeInsets.only(bottom: m.sectionGap),
+              child: RepaintBoundary(child: _section(context, section)),
+            );
+          },
+        ),
+        if (loading && _sections.every((section) => section.rows.isEmpty))
+          const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))),
+        SliverToBoxAdapter(child: SizedBox(height: m.safe.bottom + m.pick(60, 40))),
+      ],
+    );
+    if (PlatformDetection.useMobileUi) {
+      page = RefreshIndicator(edgeOffset: m.safe.top, onRefresh: _model.refresh, child: page);
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(color: AppColorScheme.background),
+        if (hero)
+          ListenableBuilder(
+            listenable: _scroll,
+            builder: (context, child) {
+              final offset = _scroll.hasClients ? _scroll.offset : 0.0;
+              return Positioned(
+                left: 0,
+                right: 0,
+                top: -math.max(0.0, offset),
+                // Al tirar para recargar, crece.
+                height: m.heroHeight + 20 + math.max(0.0, -offset),
+                child: child!,
+              );
+            },
+            child: RepaintBoundary(child: FluxerHeroBackdrop(hero: _hero, metrics: m)),
+          ),
+        page,
+      ],
+    );
+  }
+
+  Widget _section(BuildContext context, FluxerHomeSection section) => switch (section.kind) {
+        FluxerSectionKind.wide => _wideRow(context, section),
+        FluxerSectionKind.row => _posterRow(context, section, section.rows.first),
+        FluxerSectionKind.ad => _adRow(section, FluxerAd.ofRow(section.rows.first)!),
+        FluxerSectionKind.parties => _partiesRow(context, section),
+        FluxerSectionKind.cards => _bigCards(context),
+        FluxerSectionKind.tiles => _tiles(context),
+        FluxerSectionKind.genres => _tileRow(
+            section,
+            FluxerTileKind.genre,
+            AppLocalizations.of(context).genres,
+            FluxerHomeLinks.genreList(context, _model),
+            height: math.max(60, _m.pick(116, 62)),
+            aspect: 2.1,
+          ),
+        FluxerSectionKind.topics => _tileRow(
+            section,
+            FluxerTileKind.topic,
+            FluxerStrings.of(context).topics,
+            FluxerHomeLinks.topicList(context, _model),
+            height: _m.pick(290, 152),
+            aspect: 16 / 9,
+          ),
+      };
+
+  String _titleOf(BuildContext context, HomeRow row) => localizeHomeRowTitle(
+        row: row,
+        l10n: AppLocalizations.of(context),
+        // Corto: «Continuar viendo», aunque lleve también los siguientes.
+        mergeContinueWatchingAndNextUp: false,
+      );
+
+  static Object _itemKey(AggregatedItem item) => '${item.serverId}|${item.id}';
+
+  Widget _placeholder(BuildContext context, HomeRow row, {required double width, required double height}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _model.near(row);
+    });
+    final m = _m;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(left: m.left),
+          child: SizedBox(
+            height: math.max(m.title * 1.5, PlatformDetection.useDesktopUi ? 40 : 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _titleOf(context, row),
+                style: TextStyle(fontSize: m.title, fontWeight: FontWeight.w700, color: AppColorScheme.onBackground),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: m.pick(18, 10)),
+        SizedBox(
+          height: height,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.only(left: m.left),
+            itemCount: 12,
+            separatorBuilder: (_, _) => SizedBox(width: m.gap),
+            itemBuilder: (_, _) => Container(
+              width: width,
+              decoration: BoxDecoration(
+                color: AppColorScheme.onBackground.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(m.pick(12, 8)),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── Seguir viendo y recomendado ────────────────────────────────────────────
+
+  Widget _wideRow(BuildContext context, FluxerHomeSection section) {
+    final m = _m;
+    final rows = section.rows;
+    if (rows.first.isLoading && rows.first.items.isEmpty) {
+      return _placeholder(context, rows.first, width: m.wideCard, height: m.wideCardHeight);
+    }
+    // Dos en la misma línea: cada una lleva su nombre sobre su primera tarjeta.
+    final pair = rows.length > 1;
+    final head = pair ? m.title * 1.5 + m.pick(18, 10) : 0.0;
+    final items = [
+      for (final row in rows)
+        for (final (i, item) in row.items.indexed) (row: row, item: item, first: i == 0),
+    ];
+    double lead(int i) => i > 0 && items[i].first ? 22 * m.k : 0;
+    return FluxerHomeStrip(
+      id: section.id,
+      metrics: m,
+      title: pair ? null : _titleOf(context, rows.first),
+      top: pair ? 0 : m.pick(10, 5),
+      items: items,
+      itemKey: (entry, _) => '${entry.row.id}|${_itemKey(entry.item)}',
+      widthOf: (i) => m.wideCard + lead(i),
+      height: m.wideCardHeight + head,
+      focusNode: _node(section.id),
+      onVertical: (isUp) => _move(section.id, isUp),
+      onTap: (entry) => _open(entry.row, entry.item),
+      onLongPress: (entry) => _menu(entry.row, entry.item),
+      onSelected: (entry) => widget.onItemSelected(entry.item),
+      onNearEnd: rows.last.hasMore ? () => unawaited(_model.loadMore(rows.last)) : null,
+      itemBuilder: (context, entry, i, focused) {
+        final card = FluxerWideCard(
+          item: entry.item,
+          images: widget.source.imageApiForServer(entry.item.serverId),
+          width: m.wideCard,
+          height: m.wideCardHeight,
+          watching: _watching(entry.row),
+          focused: focused,
+          focusColor: _focusColor,
+          onTap: () => _open(entry.row, entry.item),
+          onLongPress: () => _menu(entry.row, entry.item),
+        );
+        if (!pair) return card;
+        return Padding(
+          padding: EdgeInsets.only(left: lead(i)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: m.wideCard,
+                height: head,
+                child: !entry.first
+                    ? null
+                    : Text(
+                        _titleOf(context, entry.row),
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: m.title, height: 1.2, fontWeight: FontWeight.w700, color: AppColorScheme.onBackground),
+                      ),
+              ),
+              card,
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ── Las filas del Hub ──────────────────────────────────────────────────────
+
+  static const _seeAll = AggregatedItem(id: 'see_all', serverId: 'see_all', rawData: {});
+
+  static bool _banded(HomeRow row, AggregatedItem item) =>
+      !row.isAudio && FluxerPosterInfo.showsFor(id: item.id, serverId: item.serverId, type: item.type);
+
+  Widget _posterRow(BuildContext context, FluxerHomeSection section, HomeRow row) {
+    final m = _m;
+    if (row.isLoading && row.items.isEmpty) return _placeholder(context, row, width: m.posterHeight * 2 / 3, height: m.posterHeight);
+    final type = homeRowImageTypeForRow(row, _prefs);
+    double aspectOf(AggregatedItem item) => aspectRatioForRowItem(identical(item, _seeAll) ? row.items.first : item, row, type);
+    double imageHeight(double aspect) => aspect > 1 ? m.posterHeight * 0.72 : m.posterHeight;
+    final items = [...row.items, if (HomeRowListState.fluxerShowsSeeAll(row, _prefs)) _seeAll];
+    final tallest = items.map((item) => imageHeight(aspectOf(item))).reduce(math.max);
+    final band = row.items.any((item) => _banded(row, item)) ? FluxerPosterBand.heightForImage(tallest) : 0.0;
+    final labels = classicCardCaptionHeight * MediaQuery.textScalerOf(context).scale(14) / 14;
+    final scale = artworkDevicePixelRatio(MediaQuery.devicePixelRatioOf(context));
+    return FluxerHomeStrip<AggregatedItem>(
+      id: section.id,
+      metrics: m,
+      title: _titleOf(context, row),
+      // La nieve y lo demás del tema asoman por arriba.
+      top: FluxerDecoration.active == null ? m.pick(10, 5) : m.pick(30, 16),
+      items: items,
+      itemKey: (item, _) => _itemKey(item),
+      widthOf: (i) => imageHeight(aspectOf(items[i])) * aspectOf(items[i]),
+      height: tallest + band + labels,
+      focusNode: _node(section.id),
+      onVertical: (isUp) => _move(section.id, isUp),
+      onTap: (item) => _open(row, item),
+      onLongPress: (item) => _menu(row, item),
+      onSelected: (item) => widget.onItemSelected(identical(item, _seeAll) ? null : item),
+      onNearEnd: row.hasMore ? () => unawaited(_model.loadMore(row)) : null,
+      itemBuilder: (context, item, i, focused) {
+        final aspect = aspectOf(item);
+        final height = imageHeight(aspect);
+        if (identical(item, _seeAll)) {
+          return MediaCard(
+            title: AppLocalizations.of(context).seeAll,
+            showLabel: false,
+            width: height * aspect,
+            aspectRatio: aspect,
+            focusGrowsDown: true,
+            focusColor: _focusColor,
+            externalIsFocused: focused,
+            onTap: () => _open(row, item),
+          );
+        }
+        final episode = item.type == 'Episode';
+        final code = episode ? item.seasonEpisodeLabel(AppLocalizations.of(context)) : null;
+        return MediaCard(
+          title: episode ? item.seriesName ?? item.name : item.name,
+          subtitle: episode ? [?code, item.name].join(' · ') : item.subtitle ?? (item.productionYear == null ? null : '${item.productionYear}'),
+          imageUrl: resolveRowImageUrl(
+            item,
+            widget.source.imageApiForServer(item.serverId),
+            height,
+            type,
+            _prefs.get(UserPreferences.seriesThumbnailsEnabled),
+            scale,
+            isMyMediaRow: row.rowType == HomeRowType.libraryTiles,
+          ),
+          width: height * aspect,
+          aspectRatio: aspect,
+          fluxerPiece: FluxerCardPieces.seed(item.id, i),
+          fluxerInfoItemId: _banded(row, item) ? FluxerPosterInfo.bandIdFor(item.id, item.rawData) : null,
+          posterBadgeItemId: item.serverId == 'seerr' ? null : item.id,
+          classicHomeLabel: true,
+          focusGrowsDown: true,
+          isFavorite: item.isFavorite,
+          isPlayed: item.isPlayed,
+          unplayedCount: item.unplayedItemCount,
+          playedPercentage: item.playedPercentage,
+          watchedBehavior: _prefs.get(UserPreferences.watchedIndicatorBehavior),
+          itemType: item.type,
+          seerrMediaType: item.seerrMediaType,
+          seerrStatus: item.seerrStatus,
+          focusColor: _focusColor,
+          cardFocusExpansion: false,
+          externalIsFocused: focused,
+          onHoverStart: () => widget.onItemSelected(item),
+          onTap: () => _open(row, item),
+          onLongPress: () => _menu(row, item),
+        );
+      },
+    );
+  }
+
+  Widget _adRow(FluxerHomeSection section, FluxerAd ad) {
+    final m = _m;
+    final width = m.size.width - m.left - m.right;
+    final height = ad.rowHeight(m.posterHeight + 60, m.k, width: width, padding: 0);
+    return FluxerHomeStrip<FluxerAd>(
+      id: section.id,
+      metrics: m,
+      items: [ad],
+      widthOf: (_) => width,
+      height: height,
+      focusNode: _node(section.id),
+      onVertical: (isUp) => _move(section.id, isUp),
+      onTap: (ad) => unawaited(ad.open()),
+      itemBuilder: (context, ad, _, focused) => GestureDetector(
+        onTap: ad.hasAction ? () => unawaited(ad.open()) : null,
+        child: SizedBox(width: width, height: height, child: FluxerAdView(ad: ad, focused: focused, focusColor: _focusColor)),
+      ),
+    );
+  }
+
+  Widget _partiesRow(BuildContext context, FluxerHomeSection section) {
+    final m = _m;
+    final l10n = AppLocalizations.of(context);
+    final service = GetIt.instance<WatchPartyRoomsService>();
+    final parties = <({String title, String? line, void Function() open})>[
+      for (final room in service.rooms)
+        (title: watchPartyRoomTitle(l10n, room), line: watchPartyRoomLine(l10n, room), open: () => unawaited(joinListedRoom(context, room))),
+      for (final group in service.groups)
+        (
+          title: group.groupName ?? l10n.syncPlayGroupFallbackName,
+          line: l10n.watchPartyWatchingCount(group.participants.length),
+          open: () => unawaited(joinSyncPlayGroup(context, group)),
+        ),
+    ];
+    if (parties.isEmpty) return const SizedBox.shrink();
+    final height = math.max(110.0, m.pick(190, 130));
+    return FluxerHomeStrip(
+      id: section.id,
+      metrics: m,
+      title: l10n.watchParties,
+      items: parties,
+      widthOf: (_) => height * 1.6,
+      height: height,
+      focusNode: _node(section.id),
+      onVertical: (isUp) => _move(section.id, isUp),
+      onTap: (party) => party.open(),
+      itemBuilder: (context, party, _, focused) => WatchPartyHomeCard(
+        width: height * 1.6,
+        height: height,
+        focused: focused,
+        focusColor: _focusColor,
+        icon: Icons.groups_rounded,
+        title: party.title,
+        line: party.line,
+        onTap: party.open,
+      ),
+    );
+  }
+
+  // ── Los botones ────────────────────────────────────────────────────────────
+
+  Widget _tileRow(
+    FluxerHomeSection section,
+    FluxerTileKind kind,
+    String title,
+    List<FluxerHomeTile> tiles, {
+    required double height,
+    required double aspect,
+  }) =>
+      FluxerHomeStrip<FluxerHomeTile>(
+        id: section.id,
+        metrics: _m,
+        title: title,
+        top: _m.pick(10, 5),
+        items: tiles,
+        itemKey: (tile, _) => tile.id,
+        widthOf: (_) => height * aspect,
+        height: height,
+        focusNode: _node(section.id),
+        onVertical: (isUp) => _move(section.id, isUp),
+        onTap: (tile) => tile.open(context),
+        itemBuilder: (context, tile, _, focused) =>
+            FluxerHomeTileView(kind: kind, tile: tile, width: height * aspect, height: height, focused: focused, focusColor: _focusColor),
+      );
+
+  /// Todos los de [tiles] en una línea, de lado a lado; la primera, [first]
+  /// veces más ancha.
+  Widget _filled(String id, FluxerTileKind kind, List<FluxerHomeTile> tiles, double height, {double first = 1, double least = 0}) {
+    final m = _m;
+    final gap = kind == FluxerTileKind.button ? 14 * m.k : m.gap;
+    final room = m.size.width - m.left - m.right - gap * (tiles.length - 1);
+    final share = room / (tiles.length - 1 + first);
+    // Un pelo menos: con el redondeo, el último podría no caber.
+    double widthOf(int i) => math.max(least, share * (i == 0 ? first : 1)) - 0.01;
+    return FluxerHomeStrip<FluxerHomeTile>(
+      id: id,
+      metrics: m,
+      items: tiles,
+      itemKey: (tile, _) => tile.id,
+      widthOf: widthOf,
+      spacing: gap,
+      height: height,
+      focusNode: _node(id),
+      onVertical: (isUp) => _move(id, isUp),
+      onTap: (tile) => tile.open(context),
+      itemBuilder: (context, tile, i, focused) =>
+          FluxerHomeTileView(kind: kind, tile: tile, width: widthOf(i), height: height, focused: focused, focusColor: _focusColor),
+    );
+  }
+
+  Widget _bigCards(BuildContext context) {
+    final tiles = FluxerHomeLinks.cards(context, _model);
+    if (tiles.isEmpty) return const SizedBox.shrink();
+    final m = _m;
+    if (m.wide) return _filled('cards', FluxerTileKind.card, tiles, math.max(100, 180 * m.k), first: tiles.length > 1 ? 1.2 : 1);
+    // En el móvil, la primera entera y las otras dos debajo.
+    final width = m.size.width - m.left - m.right;
+    return Padding(
+      padding: EdgeInsets.only(left: m.left, right: m.right),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final (i, tile) in tiles.indexed)
+            FluxerHomeTileView(
+              key: ValueKey(tile.id),
+              kind: FluxerTileKind.card,
+              tile: tile,
+              width: i == 0 || tiles.length == 2 ? width : (width - 10) / 2 - 0.01,
+              height: 88,
+              focused: false,
+              focusColor: _focusColor,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tiles(BuildContext context) {
+    final m = _m;
+    final tiles = FluxerHomeLinks.tiles(context, _model);
+    if (m.wide) return _filled('tiles', FluxerTileKind.button, tiles, math.max(68, 116 * m.k), least: math.max(80, 130 * m.k));
+    final width = (m.size.width - m.left - m.right - 27) / 4 - 0.01;
+    return Padding(
+      padding: EdgeInsets.only(left: m.left, right: m.right),
+      child: Wrap(
+        spacing: 9,
+        runSpacing: 9,
+        children: [
+          for (final tile in tiles)
+            FluxerHomeTileView(
+              key: ValueKey(tile.id),
+              kind: FluxerTileKind.button,
+              tile: tile,
+              width: width,
+              height: 74,
+              focused: false,
+              focusColor: _focusColor,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BarDelegate extends SliverPersistentHeaderDelegate {
+  const _BarDelegate({required this.min, required this.max, required this.builder});
+
+  final double min;
+  final double max;
+  final Widget Function(double shrink) builder;
+
+  @override
+  double get minExtent => min;
+
+  @override
+  double get maxExtent => max;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      SizedBox.expand(child: builder(math.min(shrinkOffset, max - min)));
+
+  @override
+  bool shouldRebuild(_BarDelegate old) => true;
+}

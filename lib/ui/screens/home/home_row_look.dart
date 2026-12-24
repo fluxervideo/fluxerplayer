@@ -4,7 +4,6 @@ import '../../../preference/home_section_config.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/game_library.dart';
 import '../../../util/platform_detection.dart';
-import '../../../fluxer/home_new/fluxer_new_home.dart'; // FLUXER:
 import 'home_view_model.dart';
 
 /// The cards a Home row draws.
@@ -100,14 +99,6 @@ class HomeRowLook {
     UserPreferences prefs, {
     HomeRowsSettings? settings,
   }) {
-    // FLUXER: las del inicio nuevo no son de títulos: sin datos ni pósteres.
-    if (FluxerNewRow.of(row) != null) {
-      return const HomeRowLook(
-        modernSpacing: true,
-        cards: HomeRowCards.classic,
-        details: HomeRowDetails.off,
-      );
-    }
     final rows = homeRowsSettingsFor(row, settings ?? prefs.homeRowsSettings);
     final section = homeRowSection(row, prefs);
     final kind = rows.kindFor(section);
@@ -135,10 +126,7 @@ class HomeRowLook {
         details: HomeRowDetails.off,
       );
     }
-    // FLUXER: en el inicio nuevo, sin el panel bajo cada fila: los datos, bajo
-    // la carátula elegida.
-    final fluxerCompact = settings == null && prefs.get(FluxerNewHome.preference);
-    if (kind == HomeRowKind.carousel && !fluxerCompact && !row.isAudio && !myMedia) {
+    if (kind == HomeRowKind.carousel && !row.isAudio && !myMedia) {
       return carousel(details: details);
     }
     // Music and My Media have no panel and no Details switch. They keep the
