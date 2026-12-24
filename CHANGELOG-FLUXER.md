@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.5 — Pantalla de carga nueva
+
+- La pantalla de carga estrena imagen: una aurora sobre un lago, con el logo y lo que se va cargando a la izquierda.
+- La barra se mueve también mientras conecta, antes de empezar la cuenta atrás.
+- En el móvil, la pantalla de carga se adapta tanto en vertical como tumbado.
+
 ## 2.2.0-beta.4 — La app se abre antes
 
 - La pantalla de carga espera solo a las primeras filas de Inicio; las demás terminan de cargar por detrás.
