@@ -4,6 +4,7 @@
 // que elegir usuario, entrar o la app se va a segundo plano, no cuenta.
 
 import 'dart:async';
+import 'dart:io' show ProcessInfo;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -139,11 +140,22 @@ abstract final class FluxerStartupTimes {
         'ui': FluxerRemote.instance.uiProfile,
         'connection': ?await _connection(),
         if (memory is num && memory > 0) 'ram_mb': memory ~/ (1024 * 1024),
+        'used_mb': ?_usedMb(),
       };
       if (await FluxerHubClient.instance.startup(body, owner: owner)) return;
       await Future<void>.delayed(const Duration(minutes: 1));
       await FluxerHubClient.instance.startup(body, owner: owner);
     } catch (_) {}
+  }
+
+  /// La memoria que ocupa la app ahora, ya con Inicio abierto.
+  static int? _usedMb() {
+    try {
+      final mb = ProcessInfo.currentRss ~/ (1024 * 1024);
+      return mb > 0 ? mb : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<String?> _connection() async {
