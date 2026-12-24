@@ -322,14 +322,11 @@ private class MoonfinRenderersFactory(
             flap = RouteFlapHold(),
             onRecoveryNeeded = onPassthroughRecoveryNeeded,
         )
-        // Auto skips the policy veto so the platform's own format probe
-        // stays authoritative. The recovery wrapper forwards every probe
-        // call untouched, so it rides along in every mode.
-        val policed = if (passthroughPolicy.mode == PassthroughMode.AUTO) {
-            recovering
-        } else {
-            PassthroughPolicyAudioSink(recovering, passthroughPolicy)
-        }
+        // In Auto the policy only vetoes the bitstreams that are never safe
+        // to send, so the platform's own format probe stays authoritative for
+        // the rest. The recovery wrapper forwards every probe call untouched,
+        // so it rides along in every mode.
+        val policed = PassthroughPolicyAudioSink(recovering, passthroughPolicy)
         // Outermost, so it sees the format the renderer hands over: PCM after
         // a decode, the encoded format when bitstreaming. Bitstreams skip the
         // delay processor above, so the delay moves the clock for them instead.

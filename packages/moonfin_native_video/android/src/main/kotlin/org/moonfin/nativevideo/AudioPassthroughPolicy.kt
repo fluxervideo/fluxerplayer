@@ -35,6 +35,7 @@ data class AudioPassthroughPolicy(
      * plays it, instead of being decoded here.
      */
     fun sinkFormatFor(format: Format): Format? {
+        if (isUnreliableBitstream(format)) return null
         if (allowsBitstream(format.sampleMimeType)) return format
         if (format.sampleMimeType != MimeTypes.AUDIO_DTS_HD ||
             !allowsBitstream(MimeTypes.AUDIO_DTS)
@@ -73,6 +74,14 @@ data class AudioPassthroughPolicy(
                 },
                 allowedCodecs = codecs,
             )
+
+        /**
+         * Fluxer: AC3 at 44.1 kHz. Many TVs and speakers only take AC3 at
+         * 48 kHz, but report AC3 support without a rate, so the track comes
+         * out silent or out of sync. It is decoded here in every mode.
+         */
+        private fun isUnreliableBitstream(format: Format): Boolean =
+            format.sampleMimeType == MimeTypes.AUDIO_AC3 && format.sampleRate == 44_100
 
         /**
          * The policy key a surround mime answers to. Variants ride inside the
