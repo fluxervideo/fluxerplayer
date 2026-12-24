@@ -52,7 +52,10 @@ class _FluxerDateTilesState extends State<FluxerDateTiles> {
     if (choice == null || !mounted) return;
     setState(() => _busy = true);
     final ok = await save(choice.date);
-    if (!ok) messenger?.showSnackBar(SnackBar(content: Text(s.hubUnavailable)));
+    // The settings panel owns this messenger and may have been closed.
+    if (!ok && messenger != null && messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(s.hubUnavailable)));
+    }
     if (mounted) setState(() => _busy = false);
   }
 

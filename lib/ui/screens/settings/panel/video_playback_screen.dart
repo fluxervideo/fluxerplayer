@@ -343,6 +343,8 @@ class _RedetectDisplayTile extends StatelessWidget {
     final snapshot = await DisplayHdrProbe.queryWithRetry();
     DisplayHdrProbe.apply(snapshot);
     final formats = PlatformDetection.displayHdrTypesSnapshot;
+    // FLUXER: the settings panel owns this messenger and may have been closed.
+    if (!messenger.mounted) return;
     messenger.showSnackBar(
       SnackBar(
         content: Text(
@@ -358,6 +360,8 @@ class _RedetectDisplayTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await DisplayHdrProbe.recordUserAssertedSdr();
+    // FLUXER: the settings panel owns this messenger and may have been closed.
+    if (!messenger.mounted) return;
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.settingsDisplayMarkedSdr)),
     );
