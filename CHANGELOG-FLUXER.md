@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.4 — La app se abre antes
+
+- La pantalla de carga espera solo a las primeras filas de Inicio; las demás terminan de cargar por detrás.
+- Con conexiones lentas, las primeras carátulas también se preparan antes de entrar.
+- La app mide cuánto tarda en abrirse en cada aparato, para poder seguir mejorándolo.
+
 ## 2.2.0-beta.3 — Pantalla de carga más clara
 
 - El tema del día y sus imágenes ya están puestos al entrar.
