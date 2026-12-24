@@ -21,7 +21,10 @@ import 'fluxer_topics.dart';
 import 'fluxer_topics_view.dart';
 
 class FluxerTopicsScreen extends StatefulWidget {
-  const FluxerTopicsScreen({super.key});
+  const FluxerTopicsScreen({super.key, this.topic});
+
+  /// La que se abre; sin ella, la primera.
+  final int? topic;
 
   static const route = '/fluxer/topics';
 
@@ -100,6 +103,7 @@ class _FluxerTopicsScreenState extends State<FluxerTopicsScreen> {
       body: topics != null && topics.isNotEmpty
           ? FluxerTopicsView(
               topics: topics,
+              initialTopic: widget.topic,
               loadTitles: FluxerTopics.titles,
               loadItems: FluxerTopics.items,
               imageOf: _image,

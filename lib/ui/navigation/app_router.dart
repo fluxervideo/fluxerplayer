@@ -520,7 +520,7 @@ final appRouter = GoRouter(
     // FLUXER: «Temáticas» del menú.
     GoRoute(
       path: FluxerTopicsScreen.route,
-      builder: (context, state) => const FluxerTopicsScreen(),
+      builder: (context, state) => FluxerTopicsScreen(topic: int.tryParse(state.uri.queryParameters['topic'] ?? '')),
     ),
     // FLUXER: «Ver todas las bibliotecas» del menú.
     GoRoute(

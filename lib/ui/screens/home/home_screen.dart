@@ -139,6 +139,11 @@ import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../fluxer/media_bar/fluxer_media_bar_widget.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../fluxer/home_new/fluxer_home_switch.dart'; // FLUXER:
+import '../../../fluxer/home_new/fluxer_new_home.dart'; // FLUXER:
+import '../../../fluxer/home_new/fluxer_new_home_rows.dart'; // FLUXER:
+import '../../../fluxer/home_new/fluxer_new_home_tiles.dart'; // FLUXER:
 
 Color get _homeBackground => AppColorScheme.background;
 
@@ -226,6 +231,9 @@ class _HomeShellState extends State<_HomeShell>
       : null;
   bool _lastCanReachServer = true;
   late final HomeViewModel _viewModel;
+
+  // FLUXER: las mismas filas, con las del inicio nuevo si es el elegido.
+  late final _fluxerRows = FluxerNewHomeRows(_viewModel);
 
   /// Counts returns to Home, so a quick second return can tell an earlier
   /// one's refresh from its own.
@@ -375,6 +383,7 @@ class _HomeShellState extends State<_HomeShell>
     appRouter.routerDelegate.removeListener(_onRouteChanged);
     homeRefreshBus.removeListener(_onHomeRefreshRequested);
     FluxerHomeToTop.instance.removeListener(_fluxerToTop); // FLUXER:
+    _fluxerRows.dispose(); // FLUXER:
     userDataSync.removeListener(_onUserDataChanged);
     WidgetsBinding.instance.removeObserver(this);
     _hoverPauseTimer?.cancel();
@@ -529,6 +538,7 @@ class _HomeShellState extends State<_HomeShell>
       _viewModel.refresh();
     }
     _maybeRegisterThemeMusic();
+    if (_fluxerRows.sync()) _contentRowsKey.currentState?.returnToTop(); // FLUXER: se ha cambiado de inicio
     SettingsPanel.rebuildWhenVisible(context);
   }
 
@@ -703,7 +713,7 @@ class _HomeShellState extends State<_HomeShell>
                       listener: this,
                       child: HomeRowList(
                         key: _contentRowsKey,
-                        viewModel: _viewModel,
+                        viewModel: _fluxerRows, // FLUXER:
                         mediaBarViewModel: _viewModel.mediaBarViewModel,
                         prefs: _userPrefs,
                         selectedItemNotifier: _selection.item,
@@ -736,6 +746,7 @@ class _HomeShellState extends State<_HomeShell>
                         ),
                       ),
                     ),
+                  FluxerHomeSwitch(atTop: _isScrolledToTopNotifier), // FLUXER:
                 ],
               ),
             ),
@@ -2922,6 +2933,11 @@ class HomeRowListState extends State<HomeRowList>
       return;
     }
     final row = rows.first;
+    // FLUXER: con las pestañas del inicio nuevo, asoman ellas y lo de debajo.
+    if (FluxerNewRow.of(row) != null) {
+      _rowPeek = _rowPeekCover = MediaQuery.sizeOf(context).height * 0.3;
+      return;
+    }
     final metadataScale = _desktopUiScaleFactor();
     final imageHeight = _rowImageHeight(row, posterSize, prefs);
     final slack = (rowExtents.first - _rowContentHeight(row, posterSize, prefs))
@@ -3596,6 +3612,7 @@ class HomeRowListState extends State<HomeRowList>
         padding: _fluxerAdPadding.vertical,
       );
     }
+    if (FluxerNewRow.of(row) case final own?) totalHeight = _fluxerOwnRowHeight(row, own); // FLUXER:
     _staticRowHeightCache[rowIndex] = totalHeight;
     return totalHeight;
   }
@@ -5730,6 +5747,9 @@ class HomeRowListState extends State<HomeRowList>
                         isLoading: true,
                         children: const [],
                       );
+                    } else if (FluxerNewRow.of(row) case final own?) {
+                      // FLUXER: las del inicio nuevo.
+                      rowChild = _fluxerBuildOwnRow(row, own, focusColor, rowIndex: rowIndex, l10n: l10n);
                     } else if (FluxerAd.ofRow(row) case final ad?) {
                       // FLUXER: publicidad, del tamaño de una fila.
                       rowChild = _fluxerBuildAdRow(row, ad, focusColor, rowIndex: rowIndex);
@@ -5778,8 +5798,8 @@ class HomeRowListState extends State<HomeRowList>
                       );
                     }
 
-                    // FLUXER: la publicidad mide lo suyo, no lo de una fila.
-                    final contentHeight = FluxerAd.ofRow(row) != null
+                    // FLUXER: la publicidad y las del inicio nuevo miden lo suyo.
+                    final contentHeight = FluxerAd.ofRow(row) != null || FluxerNewRow.of(row) != null
                         ? _staticRowHeight(rowIndex)
                         : _rowContentHeight(row, posterSize, prefs);
                     final targetExtent = rowExtents[rowIndex];
@@ -6235,6 +6255,100 @@ class HomeRowListState extends State<HomeRowList>
             );
           },
         ),
+      ),
+    );
+  }
+
+  // FLUXER: las filas propias del inicio nuevo (pestañas, botones…).
+  double _fluxerOwnRowHeight(HomeRow row, FluxerNewRow own) =>
+      own.tileHeight(context, _desktopUiScaleFactor()) +
+      FluxerNewRow.gap * 2 +
+      (own.titled ? _fluxerOwnRowHeader(row) : 0);
+
+  // El nombre de la fila, con sitio para las flechas del ordenador.
+  double _fluxerOwnRowHeader(HomeRow row) => math.max(_rowHeaderHeight(row), homeRowHeaderTop(_modernSpacing(row)) + 40) + 8;
+
+  Widget _fluxerBuildOwnRow(
+    HomeRow row,
+    FluxerNewRow own,
+    Color focusColor, {
+    required int rowIndex,
+    required AppLocalizations l10n,
+  }) {
+    final source = widget.viewModel as FluxerNewHomeRows;
+    final tileHeight = own.tileHeight(context, _desktopUiScaleFactor());
+    final height = tileHeight + FluxerNewRow.gap * 2;
+    const padding = EdgeInsets.fromLTRB(_kHomeRowLabelInset, FluxerNewRow.gap, _kHomeRowTrailingInset, FluxerNewRow.gap);
+    const spacing = 10.0;
+    // Cambian sin que cambie la fila: la pestaña elegida, los logros…
+    final tilesRow = ListenableBuilder(
+      listenable: source,
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          final width = math.max(0.0, constraints.maxWidth - padding.horizontal);
+          final tiles = fluxerHomeTiles(context, own, source);
+          if (own == FluxerNewRow.buttons && PlatformDetection.useMobileUi) {
+            return Padding(
+              padding: padding,
+              child: FluxerHomeButtonGrid(
+                tiles: tiles,
+                width: width,
+                height: tileHeight,
+                rows: FluxerNewRow.buttonRows(context),
+              ),
+            );
+          }
+          double widthOf(FluxerHomeTile tile) => fluxerHomeTileWidth(
+            context,
+            own,
+            tile,
+            count: tiles.length,
+            width: width,
+            height: tileHeight,
+            spacing: spacing,
+          );
+          return LockedFocusRow<FluxerHomeTile>(
+            key: _rowKey(rowIndex),
+            items: tiles,
+            itemKey: (tile, _) => tile.id,
+            hubKey: _hubKeyForRow(row),
+            controller: _rowHorizontalController(rowIndex),
+            height: height,
+            itemExtent: widthOf(tiles.first),
+            itemExtentOf: (index) => widthOf(tiles[index]),
+            itemSpacing: spacing,
+            clipBehavior: Clip.none,
+            padding: padding,
+            onIndexChanged: (_, _) => _onHomeRowTileFocused(null),
+            onFocusChange: (has) => _onRowFocusTracked(rowIndex, has),
+            onVerticalNavigation: (isUp) => _onRowVerticalNavigation(rowIndex: rowIndex, isUp: isUp),
+            onLeftEdge: _onRowLeftEdge,
+            onTap: (_, tile) => tile.open(context),
+            itemBuilder: (context, tile, index, isFocused) => FluxerHomeTileView(
+              row: own,
+              tile: tile,
+              width: widthOf(tile),
+              height: tileHeight,
+              focused: isFocused,
+              focusColor: focusColor,
+            ),
+          );
+        },
+      ),
+    );
+    return RepaintBoundary(
+      child: SizedBox(
+        key: _rowContainerKey(rowIndex),
+        height: _fluxerOwnRowHeight(row, own),
+        child: own.titled
+            ? _buildTitledRow(
+                title: own == FluxerNewRow.genres ? l10n.genres : FluxerStrings.of(context).topics,
+                rowIndex: rowIndex,
+                hasItems: true,
+                height: height,
+                child: SizedBox(height: height, child: tilesRow),
+              )
+            : tilesRow,
       ),
     );
   }
@@ -7978,6 +8092,7 @@ class HomeRowListState extends State<HomeRowList>
     bool isMediaRow(HomeRow row) =>
         !row.isLoading &&
         row.items.isNotEmpty &&
+        FluxerNewRow.of(row) == null && // FLUXER:
         row.rowType != HomeRowType.liveTv &&
         row.rowType != HomeRowType.watchParties &&
         row.rowType != HomeRowType.libraryTilesSmall &&

@@ -64,6 +64,7 @@ import 'nav_styles/nav_entry.dart';
 import 'nav_styles/reel_nav.dart';
 import '../../data/services/saved_media_presence.dart';
 import '../../data/services/server_messages_service.dart';
+import '../../fluxer/home_new/fluxer_new_home.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
@@ -2052,6 +2053,18 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           ? () {
               _onNavigate();
               showShuffleOverlay(context);
+            }
+          : null,
+      onSwitchHome: FluxerNewHome.offered
+          ? () {
+              _onNavigate();
+              unawaited(FluxerNewHome.toggle());
+              if (_isActive(Destinations.home)) {
+                _exitSidebarToContent();
+                return;
+              }
+              _markNavigationAwayFromSidebar();
+              context.go(Destinations.home);
             }
           : null,
       moreContent: [

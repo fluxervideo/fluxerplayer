@@ -9,6 +9,7 @@ import '../../ui/widgets/settings/preference_tiles.dart';
 import '../ads/fluxer_banners.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
+import '../home_new/fluxer_new_home.dart';
 import '../theme/fluxer_date_tiles.dart';
 import '../theme/fluxer_page_transition.dart';
 import '../widgets/fluxer_tile.dart';
@@ -28,6 +29,13 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
         children: [
           adaptiveListSection(
             children: [
+              if (FluxerNewHome.offered)
+                SwitchPreferenceTile(
+                  preference: FluxerNewHome.preference,
+                  title: s.newHome,
+                  subtitle: s.newHomeHint,
+                  icon: Icons.dashboard_customize_outlined,
+                ),
               if (FluxerGaming.offered)
                 SwitchPreferenceTile(
                   preference: FluxerGaming.preference,

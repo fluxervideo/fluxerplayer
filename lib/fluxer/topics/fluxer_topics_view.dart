@@ -33,6 +33,7 @@ class FluxerTopicsView extends StatefulWidget {
     required this.onSettings,
     required this.onOpen,
     required this.onMenu,
+    this.initialTopic,
     this.posterWidth = 120,
     this.scale = 1,
     this.expansion = true,
@@ -40,6 +41,9 @@ class FluxerTopicsView extends StatefulWidget {
   });
 
   final List<FluxerTopic> topics;
+
+  /// El id de la que sale elegida; si no está, la primera.
+  final int? initialTopic;
   final Future<List<Map<String, dynamic>>?> Function(FluxerSubtopic subtopic) loadTitles;
   final Future<List<AggregatedItem>> Function(List<Map<String, dynamic>> titles) loadItems;
   final String? Function(AggregatedItem item, int maxWidth) imageOf;
@@ -82,7 +86,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
   final _scroll = ScrollController();
   final _longPress = LongPressSelectKeyHandler();
 
-  int _topic = 0;
+  late int _topic = math.max(0, widget.topics.indexWhere((topic) => topic.id == widget.initialTopic));
   int _subtopic = 0;
   int _year = 0;
   int _cursor = 0;

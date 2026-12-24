@@ -52,6 +52,23 @@ class FluxerStrings {
   String get startupCoversReady => _t('Carátulas: listas', 'Artwork: ready');
   String get startupOpening => _t('Abriendo Inicio…', 'Opening Home…');
 
+  // Inicio nuevo.
+  String get newHome => _t('Inicio nuevo', 'New Home');
+  String get newHomeHint => _t(
+        'Con pestañas, botones de colores, recomendados y géneros. Puedes volver al de siempre cuando quieras.',
+        'With tabs, color buttons, picks for you and genres. You can go back to the usual one anytime.',
+      );
+  String get usualHome => _t('Inicio de siempre', 'Usual Home');
+  String get newHomeForYou => _t('Para ti', 'For you');
+  String get newHomeMovies => _t('Películas', 'Movies');
+  String get newHomeSeries => _t('Series', 'Shows');
+  String get newHomeRecommended => _t('Recomendado para ti', 'Recommended for you');
+  String get newHomeSurpriseHint => _t('Elegimos algo de tu biblioteca', 'We pick something from your library');
+  String get newHomeQuizHint => _t('Juega el reto de hoy', "Play today's challenge");
+  String get newHomeAchievementsHint => _t('Mira lo que has conseguido', 'See what you have earned');
+  String newHomeProgress(int owned, int total) => _t('$owned de $total', '$owned of $total');
+  String get newHomeAllGenres => _t('Todos', 'All');
+
   // Modo Gaming: logros y avatares.
   String get menuContent => _t('Contenido', 'Content');
   String get menuGames => _t('Logros y juegos', 'Achievements & games');
