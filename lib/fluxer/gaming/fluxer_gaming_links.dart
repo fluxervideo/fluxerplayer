@@ -19,13 +19,16 @@ import 'quiz/fluxer_quiz_screen.dart';
 import 'quiz/fluxer_quiz_widgets.dart';
 
 class FluxerGamingLinks extends StatelessWidget {
-  const FluxerGamingLinks({super.key, required this.width, this.scale = 1, this.fromQuiz = false});
+  const FluxerGamingLinks({super.key, required this.width, this.scale = 1, this.fromQuiz = false, this.low = false});
 
   final double width;
   final double scale;
 
   /// En la pantalla del quiz, que ya tiene su clasificación.
   final bool fromQuiz;
+
+  /// Bajos: el icono al lado del texto.
+  final bool low;
 
   @override
   Widget build(BuildContext context) {
@@ -60,14 +63,26 @@ class FluxerGamingLinks extends StatelessWidget {
               final big = math.max(24.0, 30 * scale);
               return Container(
                 width: each,
-                constraints: BoxConstraints(minHeight: math.max(76, 92 * scale)),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                constraints: low ? null : BoxConstraints(minHeight: math.max(76, 92 * scale)),
+                height: low ? 52 * scale : null,
+                padding: low ? EdgeInsets.symmetric(horizontal: 8 * scale) : const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                 decoration: BoxDecoration(
                   color: on.withValues(alpha: focused || hovered ? 0.2 : 0.09),
                   borderRadius: AppRadius.circular(12),
                   border: Border.all(color: focused ? on : on.withValues(alpha: 0.18), width: 2),
                 ),
-                child: Column(
+                child: low
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          spacing: 8 * scale,
+                          children: [
+                            Icon(icon, size: 24 * scale, color: const Color(0xFFFFC83C)),
+                            Text(label, maxLines: 1, style: quizText(math.max(12, 15 * scale)).copyWith(fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      )
+                    : Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   spacing: 6,

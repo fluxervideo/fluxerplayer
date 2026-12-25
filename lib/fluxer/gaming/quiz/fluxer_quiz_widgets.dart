@@ -92,7 +92,7 @@ class _QuizPressableState extends State<QuizPressable> {
 
 /// Un botón que se queda marcado: categoría, dificultad, periodo, sí o no.
 class QuizChoice extends StatelessWidget {
-  const QuizChoice({super.key, required this.label, required this.selected, required this.onPressed, this.autofocus = false, this.leading, this.option = false});
+  const QuizChoice({super.key, required this.label, required this.selected, required this.onPressed, this.autofocus = false, this.leading, this.option = false, this.scale = 1});
 
   final String label;
   final bool selected, autofocus;
@@ -103,6 +103,7 @@ class QuizChoice extends StatelessWidget {
   /// Una opción de algo que se lanza con otro botón: marcada, con borde y sin
   /// rellenar, para que no parezca ese botón.
   final bool option;
+  final double scale;
 
   /// Null: no se puede elegir.
   final VoidCallback? onPressed;
@@ -117,7 +118,7 @@ class QuizChoice extends StatelessWidget {
           final accent = AppColorScheme.accent;
           final solid = selected && !option;
           return Container(
-            padding: EdgeInsets.symmetric(horizontal: option ? 12 : 14, vertical: option ? 7 : 9),
+            padding: EdgeInsets.symmetric(horizontal: (option ? 12 : 14) * scale, vertical: (option ? 7 : 9) * scale),
             decoration: BoxDecoration(
               color: solid
                   ? accent
@@ -138,11 +139,11 @@ class QuizChoice extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 7,
               children: [
-                if (selected && option) Icon(Icons.check_rounded, size: 16, color: on) else ?leading,
+                if (selected && option) Icon(Icons.check_rounded, size: 16 * scale, color: on) else ?leading,
                 Flexible(
                   child: Text(
                     label,
-                    style: TextStyle(color: solid ? AppColorScheme.onAccent : on, fontSize: 14, fontWeight: selected && option ? FontWeight.w600 : null),
+                    style: TextStyle(color: solid ? AppColorScheme.onAccent : on, fontSize: 14 * scale, fontWeight: selected && option ? FontWeight.w600 : null),
                   ),
                 ),
               ],

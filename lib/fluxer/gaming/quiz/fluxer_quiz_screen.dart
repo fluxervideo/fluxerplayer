@@ -104,38 +104,42 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
     final s = FluxerStrings.of(context);
     final k = size.s;
     final podium = _podiumPanel(home, s, size);
-    // Junto al podio, la partida libre se apila si no le cabe en fila.
-    final column = (size.width - size.side * 2 - 22 * k) * 0.62;
-    final free = size.wide && column < 800 * k ? (s: size.s, side: size.side, wide: false, width: column, height: size.height) : size;
+    final actions = [
+      _Action(Icons.bar_chart_rounded, s.quizStats, () => _open(const FluxerQuizStatsScreen()), end: Icons.chevron_right_rounded),
+      _Action(
+        Icons.person_outline_rounded,
+        home.public && home.name != null
+            ? (size.wide ? s.quizNameShort(home.name!) : s.quizNameIs(home.name!))
+            : (size.wide ? s.quizNameNoneShort : s.quizNameNone),
+        () => unawaited(_editName(home)),
+        end: Icons.edit_outlined,
+      ),
+      if (!PlatformDetection.useMobileUi)
+        _Action(_prefs.get(FluxerQuiz.releasePicks) ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, s.quizReleasePicks, () async {
+          await _prefs.set(FluxerQuiz.releasePicks, !_prefs.get(FluxerQuiz.releasePicks));
+          if (mounted) setState(() {});
+        }),
+    ];
     final main = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _daily(home, s, size),
-        if (home.hasFree) ...[SizedBox(height: 14 * k), _free(home, s, free)],
+        if (home.hasFree) ...[SizedBox(height: 14 * k), _free(home, s, size)],
         if (FluxerGaming.enabled) ...[
           SizedBox(height: 14 * k),
-          LayoutBuilder(builder: (_, box) => FluxerGamingLinks(width: box.maxWidth, scale: k, fromQuiz: true)),
+          LayoutBuilder(builder: (_, box) => FluxerGamingLinks(width: box.maxWidth, scale: k, fromQuiz: true, low: size.wide)),
         ],
         if (!size.wide) ...[SizedBox(height: 14 * k), podium],
         SizedBox(height: 14 * k),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            _Action(Icons.bar_chart_rounded, s.quizStats, () => _open(const FluxerQuizStatsScreen()), end: Icons.chevron_right_rounded),
-            _Action(
-              Icons.person_outline_rounded,
-              home.public && home.name != null ? s.quizNameIs(home.name!) : s.quizNameNone,
-              () => unawaited(_editName(home)),
-              end: Icons.edit_outlined,
-            ),
-            if (!PlatformDetection.useMobileUi)
-              _Action(_prefs.get(FluxerQuiz.releasePicks) ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, s.quizReleasePicks, () async {
-                await _prefs.set(FluxerQuiz.releasePicks, !_prefs.get(FluxerQuiz.releasePicks));
-                if (mounted) setState(() {});
-              }),
-          ],
-        ),
+        // Con sitio, siempre en una línea.
+        if (size.wide)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(spacing: 10 * k, children: actions),
+          )
+        else
+          Wrap(spacing: 10, runSpacing: 10, children: actions),
         SizedBox(height: 10 * k),
         Text(s.quizSource, style: quizText(11, alpha: 0.5)),
       ],
@@ -151,14 +155,14 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
           Expanded(
             flex: 62,
             child: SingleChildScrollView(
-              padding: EdgeInsets.only(top: 14 * k, bottom: 32 * k),
+              padding: EdgeInsets.only(top: 14 * k, bottom: 14 * k),
               child: main,
             ),
           ),
           Expanded(
             flex: 38,
             child: Padding(
-              padding: EdgeInsets.only(top: 14 * k, bottom: 24 * k),
+              padding: EdgeInsets.only(top: 14 * k, bottom: 18 * k),
               child: podium,
             ),
           ),
@@ -244,7 +248,7 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
     );
     // Lo acertado; sin terminar, lo que lleva; sin empezar, el trofeo.
     final ring = _Ring(
-      size: 104 * k,
+      size: (size.wide ? 92 : 104) * k,
       part: game == null || game.total == 0 ? null : (done ? game.correct : game.answered) / game.total,
       child: game == null || game.total == 0
           ? Icon(Icons.emoji_events_rounded, size: 52 * k, color: const Color(0xFFFFC83C))
@@ -287,37 +291,29 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
 
     // Lo que se elige antes de jugar: su nombre y las opciones.
     Widget options(String label, List<Widget> choices) {
-      final name = Text(label, style: quizText(math.max(13, 14 * k), alpha: 0.65));
-      final all = Wrap(spacing: 8, runSpacing: 8, children: choices);
+      final name = Text(label, style: quizText(math.max(12, 14 * k), alpha: 0.65));
+      final all = Wrap(spacing: wide ? 8 * k : 8, runSpacing: wide ? 7 * k : 8, children: choices);
       return wide
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(width: math.max(84, 100 * k), child: Padding(padding: const EdgeInsets.only(top: 9), child: name)),
+                SizedBox(width: math.max(68, 88 * k), child: Padding(padding: EdgeInsets.only(top: 7 * k), child: name)),
                 Expanded(child: all),
               ],
             )
           : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [name, all]);
     }
 
-    final setup = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: wide ? 10 : 14,
-      children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 2,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(s.quizFree, style: quizText(22 * k, bold: true)),
-            Text(s.quizFreeHint(home.freeQuestions, mixed: _category == null), style: quizText(math.max(13, 15 * k), alpha: 0.65)),
-          ],
-        ),
+    final title = [
+      Text(s.quizFree, style: quizText(22 * k, bold: true)),
+      Text(s.quizFreeHint(home.freeQuestions, mixed: _category == null), style: quizText(math.max(12, 14 * k), alpha: 0.65)),
+    ];
+    final choices = [
         options(s.quizCategory, [
           for (final c in [null, ...home.categories])
             QuizChoice(
               option: true,
+              scale: wide ? math.max(0.82, 0.94 * k) : 1,
               label: c?.name ?? s.quizAllCategories,
               leading: Icon(quizIcon(c?.name), size: 17, color: AppColorScheme.onSurface.withValues(alpha: 0.75)),
               selected: _category == c,
@@ -328,19 +324,20 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
           for (final d in const [null, 1, 2, 3])
             QuizChoice(
               option: true,
+              scale: wide ? math.max(0.82, 0.94 * k) : 1,
               label: d == null ? s.quizAnyDifficulty : s.quizDifficulty(d),
               leading: d == null ? null : QuizLevel(d),
               selected: _difficulty == d,
               onPressed: home.canPlay(category: _category, difficulty: d) ? () => setState(() => _difficulty = d) : null,
             ),
         ]),
-        if (!can) Text(s.quizNotEnough, style: quizText(14, alpha: 0.75)),
-      ],
-    );
+        if (!can) Text(s.quizNotEnough, style: quizText(math.max(12, 14 * k), alpha: 0.75)),
+    ];
     final play = _PlayButton(
       key: const ValueKey('quiz-free'),
       label: s.quizPlay,
       size: size,
+      low: true,
       autofocus: !dailyOpen,
       onPressed: !can || _starting
           ? null
@@ -354,11 +351,27 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
               ));
             },
     );
+    if (!wide) {
+      return _Panel(
+        size: size,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
+          children: [Wrap(spacing: 12, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: title), ...choices, play],
+        ),
+      );
+    }
     return _Panel(
       size: size,
-      child: wide
-          ? Row(spacing: 22 * k, children: [Expanded(child: setup), play])
-          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [setup, play]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10 * k,
+        children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: title),
+          ...choices,
+          play,
+        ],
+      ),
     );
   }
 }
@@ -387,12 +400,15 @@ class _Panel extends StatelessWidget {
   }
 }
 
-/// «Jugar»: lo único relleno de la pantalla, y lo más grande.
+/// «Jugar»: lo único relleno de la pantalla.
 class _PlayButton extends StatelessWidget {
-  const _PlayButton({super.key, required this.label, required this.size, required this.onPressed, this.autofocus = false});
+  const _PlayButton({super.key, required this.label, required this.size, required this.onPressed, this.autofocus = false, this.low = false});
 
   final String label;
   final FluxerPageSize size;
+
+  /// A todo el ancho y más bajo, si hay sitio para columnas.
+  final bool low;
   final VoidCallback? onPressed;
   final bool autofocus;
 
@@ -404,8 +420,8 @@ class _PlayButton extends StatelessWidget {
       onPressed: onPressed,
       autofocus: autofocus,
       builder: (focused, hovered) => Container(
-        width: size.wide ? 230 * k : double.infinity,
-        height: size.wide ? 84 * k : 60,
+        width: size.wide && !low ? 190 * k : double.infinity,
+        height: size.wide ? (low ? 46 : 66) * k : 60,
         decoration: BoxDecoration(
           color: focused || hovered ? Color.lerp(AppColorScheme.accent, Colors.white, 0.12) : AppColorScheme.accent,
           borderRadius: AppRadius.circular(14),
@@ -417,8 +433,8 @@ class _PlayButton extends StatelessWidget {
           child: Row(
             spacing: 8,
             children: [
-              Icon(Icons.play_arrow_rounded, size: size.wide ? 42 * k : 32, color: on),
-              Text(label, style: TextStyle(color: on, fontSize: size.wide ? 26 * k : 20, fontWeight: FontWeight.w700)),
+              Icon(Icons.play_arrow_rounded, size: size.wide ? (low ? 26 : 36) * k : 32, color: on),
+              Text(label, style: TextStyle(color: on, fontSize: size.wide ? (low ? 18 : 23) * k : 20, fontWeight: FontWeight.w700)),
               SizedBox(width: 10 * k),
             ],
           ),

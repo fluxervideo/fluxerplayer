@@ -325,6 +325,8 @@ class FluxerStrings {
   String get quizNameSave => _t('Salir con este nombre', 'Appear with this name');
   String get quizNameHide => _t('No salir', 'Do not appear');
   String get quizNameNone => _t('Sin nombre público en la clasificación. Pulsa para ponerlo', 'No public name in the ranking. Press to set one');
+  String quizNameShort(String name) => _t('Nombre público: $name', 'Public name: $name');
+  String get quizNameNoneShort => _t('Sin nombre público', 'No public name');
   String quizNameIs(String name) => _t('Nombre público en la clasificación: $name. Pulsa para cambiarlo', 'Public name in the ranking: $name. Press to change it');
   String get quizGames => _t('Partidas', 'Games');
   String get quizDailies => _t('Retos diarios', 'Daily challenges');

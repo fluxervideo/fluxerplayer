@@ -42,7 +42,7 @@ class _Hub {
   final sent = <Map<String, dynamic>>[];
   bool offline = false;
 
-  String? image;
+  String? image, name;
 
   Map<String, dynamic> get game => {
         'id': 7, 'mode': 'free', 'total': 2, 'answered': answered, 'correct': correct, 'score': correct * 150,
@@ -56,7 +56,7 @@ class _Hub {
     if (path == '') {
       return {
         'seconds': 20,
-        'profile': {'name': null, 'public': false, 'asked': false},
+        'profile': {'name': name, 'public': name != null, 'asked': false},
         'daily': {'date': '2026-12-16', 'total': 30, 'status': daily, 'game': daily == 'new' ? null : game},
         'free': {
           'questions': 10, 'min_questions': 5, 'total': 715, 'by_difficulty': {'1': 246, '2': 330, '3': 139},
@@ -389,6 +389,23 @@ void main() {
     }, variant: TargetPlatformVariant.only(platform));
   }
 
+  for (final size in const [Size(960, 540), Size(1280, 720), Size(1920, 1080), Size(1536, 730)]) {
+    testWidgets('el inicio cabe en una pantalla de ${size.width.toInt()}×${size.height.toInt()}', (tester) async {
+      hub.name = 'Un nombre bien largo';
+      for (final daily in ['new', 'done']) {
+        hub.daily = daily;
+        await open(tester, InterfaceLayout.tv, size, home: FluxerQuizScreen(key: ValueKey(daily)));
+        await tester.pump(const Duration(milliseconds: 400));
+        final column = tester.state<ScrollableState>(find.ancestor(of: find.text('Partida libre'), matching: find.byType(Scrollable)).first);
+        expect(column.position.maxScrollExtent, 0);
+        final row = [for (final text in ['Mis estadísticas', 'Nombre público: Un nombre bien largo', 'Elegir al soltar la cruceta']) tester.getCenter(find.text(text)).dy];
+        expect(row.toSet(), hasLength(1));
+        await _shot(tester, 'cabe_${size.width.toInt()}_$daily');
+      }
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
   testWidgets('el inicio se recorre con el mando', (tester) async {
     await open(tester, InterfaceLayout.tv, const Size(960, 540), home: const FluxerQuizScreen());
     await tester.pump(const Duration(milliseconds: 400));
@@ -403,7 +420,6 @@ void main() {
     }
 
     expect(text(), 'Jugar');
-    // Junto al podio, la partida libre va apilada: debajo, lo que se elige.
     await press(LogicalKeyboardKey.arrowDown);
     for (var i = 0; i < 8 && text() != 'Cine'; i++) {
       await press(text() == 'Todo' ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft);
