@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../fluxer/player/fluxer_logo_light.dart'; // FLUXER:
 import '../../../fluxer/theme/fluxer_themes.dart';
 import '../../../preference/preference_constants.dart';
 import '../image_source.dart';
@@ -213,6 +214,9 @@ class LoadingAnimationWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (image) {
       LoadingAnimationImage.none => const SizedBox.shrink(),
+      // FLUXER: el logo con la luz por el borde; con imagen del tema, la suya.
+      LoadingAnimationImage.moonfinLogo when FluxerThemes.loadingImage == null =>
+        FluxerLogoLight(size: size, speed: speed.multiplier),
       LoadingAnimationImage.moonfinLogo => MoonfinLogoAnimation(
           size: size,
           speed: speed,

@@ -229,14 +229,22 @@ class FluxerIntroArt {
     canvas.translate(-256, -257);
     final layer = alpha < 1;
     if (layer) canvas.saveLayer(_outline.getBounds().inflate(4), Paint()..color = Color.fromRGBO(0, 0, 0, alpha));
+    paintLogo(canvas);
+    if (layer) canvas.restore();
+    canvas.restore();
+  }
+
+  /// El contorno del logo, en su caja de 512×512.
+  static Path get outline => _outline;
+
+  /// El logo entero, en su caja de 512×512.
+  static void paintLogo(Canvas canvas) {
     for (final band in _bands) {
       canvas.drawPath(band.path, Paint()..shader = ui.Gradient.linear(band.from, band.to, band.colors, band.stops));
     }
     final line = Paint()..style = PaintingStyle.stroke;
     canvas.drawPath(_fold, line..color = const Color(0x8838C8FF)..strokeWidth = 1.6);
     canvas.drawPath(_rim, line..color = const Color(0xFF2FD0FF)..strokeWidth = 3.4);
-    if (layer) canvas.restore();
-    canvas.restore();
   }
 
   void _name(Canvas canvas, double t) {

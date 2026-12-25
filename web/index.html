@@ -106,50 +106,50 @@
       perspective: 1000px;
     }
 
-    .moonfin-loader__logo {
-      width: 100%;
-      height: 100%;
-      transform-style: preserve-3d;
-      backface-visibility: visible;
-      animation: moonfin-logo-spin 8s linear infinite;
+    /* FLUXER: el logo con una luz que recorre el borde, como al cargar un
+       vídeo en la app (lib/fluxer/player/fluxer_logo_light.dart). */
+    @font-face {
+      font-family: Urbanist;
+      src: url("assets/assets/fonts/Urbanist-Variable.ttf");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    .fluxer-loader__body {
+      animation: fluxer-breathe 1.6s ease-in-out infinite;
+    }
+
+    .fluxer-loader__light {
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 80 920;
+      animation: fluxer-light 1.6s linear infinite;
     }
 
     .moonfin-loader__label {
-      margin-top: 40px;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 6px;
-      text-transform: uppercase;
+      margin-top: 32px;
+      font: 700 19px Urbanist, "Segoe UI", "Helvetica Neue", sans-serif;
       text-align: center;
-      background: linear-gradient(90deg, #aa5cc3, #00a4dc);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      animation: moonfin-label-pulse 2s ease-in-out infinite alternate;
+      color: #cfe2ff;
     }
 
     #moonfin-loader.ready {
       opacity: 0;
     }
 
-    @keyframes moonfin-logo-spin {
-      from {
-        transform: rotateY(0deg);
-      }
-      to {
-        transform: rotateY(360deg);
-      }
+    @keyframes fluxer-breathe {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 0.9; }
     }
 
-    @keyframes moonfin-label-pulse {
-      from {
-        opacity: 0.4;
-        transform: scale(0.98);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1);
-      }
+    @keyframes fluxer-light {
+      from { stroke-dashoffset: 1000; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fluxer-loader__body { animation: none; }
+      .fluxer-loader__light { display: none; }
     }
   </style>
 
@@ -265,14 +265,26 @@
   <div id="moonfin-loader" aria-hidden="true">
     <div class="moonfin-loader__content">
       <div class="moonfin-loader__logo-wrap">
-        <img
-          class="moonfin-loader__logo"
-          src="assets/assets/icons/moonfin_logo.svg"
-          alt="Moonfin"
-          onerror="this.onerror=null;this.src='assets/icons/moonfin_logo.svg';"
-        >
+        <svg viewBox="30 14 452 486" width="150" height="160">
+          <defs>
+            <linearGradient id="fl0" gradientUnits="userSpaceOnUse" x1="185" y1="150" x2="440" y2="215"><stop offset="0" stop-color="#0050C8"/><stop offset="0.3" stop-color="#0092FD"/><stop offset="0.65" stop-color="#0077FD"/><stop offset="1" stop-color="#003FF0"/></linearGradient>
+            <linearGradient id="fl1" gradientUnits="userSpaceOnUse" x1="165" y1="230" x2="130" y2="400"><stop offset="0" stop-color="#0B86F2"/><stop offset="1" stop-color="#0143BD"/></linearGradient>
+            <linearGradient id="fl2" gradientUnits="userSpaceOnUse" x1="90" y1="120" x2="110" y2="400"><stop offset="0" stop-color="#04F6FF"/><stop offset="0.5" stop-color="#00DCFD"/><stop offset="1" stop-color="#00A9F8"/></linearGradient>
+            <linearGradient id="fl3" gradientUnits="userSpaceOnUse" x1="120" y1="430" x2="445" y2="260"><stop offset="0" stop-color="#012C9F"/><stop offset="0.5" stop-color="#004EE0"/><stop offset="1" stop-color="#0068FF"/></linearGradient>
+          </defs>
+          <g class="fluxer-loader__body">
+            <path fill="url(#fl0)" d="M220 39Q171 60 171 130V160Q171 140 191 140Q203 140 212 145L387 251Q450 220 450 192Q446 167 419 150L255 50Q237 39 220 39Z"/>
+            <path fill="url(#fl1)" d="M171 212Q171 240 160 262L116 346Q96 384 120 401L165 385L212 349Q197 358 188 358Q171 356 171 338Z"/>
+            <path fill="url(#fl2)" d="M220 39Q205 40 189 50L90 110Q62 128 62 155V350Q62 398 120 399Q96 384 116 346L160 262Q171 240 171 215V130Q171 60 220 39Z"/>
+            <path fill="url(#fl3)" d="M62 350Q66 399 112 399Q136 398 162 379L386 250Q448 214 450 186V310Q450 344 420 363L242 470Q220 483 197 470L95 407Q62 386 62 350Z"/>
+            <path fill="none" stroke="#38c8ff" stroke-opacity=".53" stroke-width="1.6" d="M220 39Q171 60 171 130V215Q171 240 160 262L116 346Q98 380 116 397"/>
+            <path fill="none" stroke="#2fd0ff" stroke-width="3.4" d="M63 358Q70 399 112 399Q136 398 162 379L386 250Q446 215 449 188"/>
+          </g>
+          <path class="fluxer-loader__light" pathLength="1000" stroke="#2be4ff" stroke-opacity=".35" stroke-width="24" d="M189 50Q220 30 255 50L419 150Q450 169 450 205V310Q450 344 420 363L242 470Q220 483 197 470L95 407Q62 386 62 350V155Q62 128 90 110Z"/>
+          <path class="fluxer-loader__light" pathLength="1000" stroke="#d8fbff" stroke-width="9" d="M189 50Q220 30 255 50L419 150Q450 169 450 205V310Q450 344 420 363L242 470Q220 483 197 470L95 407Q62 386 62 350V155Q62 128 90 110Z"/>
+        </svg>
       </div>
-      <div class="moonfin-loader__label">Loading Moonfin</div>
+      <div class="moonfin-loader__label">Cargando FluxerPlayer</div>
     </div>
   </div>
   <script>

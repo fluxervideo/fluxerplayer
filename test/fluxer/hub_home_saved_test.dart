@@ -55,4 +55,20 @@ void main() {
     await start(FluxerHubClient.homeVersion);
     expect(FluxerHubHome.complete, isTrue);
   });
+
+  test('con los ajustes del Hub, los del reproductor que no manda siguen siendo los de Fluxer', () async {
+    await start(FluxerHubClient.homeVersion);
+    final prefs = GetIt.instance<UserPreferences>();
+    expect(FluxerHubHome.covers(UserPreferences.controlsHideDelay.key), isTrue);
+    expect(prefs.get(UserPreferences.controlsHideDelay), 3000);
+    expect(prefs.get(UserPreferences.showLoadingAnimationText), isFalse);
+
+    // Lo que mande el Hub gana, y lo que elija cada uno, más.
+    when(() => GetIt.instance<PluginSyncService>().fluxerReadWire(any()))
+        .thenReturn({UserPreferences.controlsHideDelay: 4000});
+    await FluxerHubHome.replace({'settings': {'controlsHideDelay': 4000}});
+    expect(prefs.get(UserPreferences.controlsHideDelay), 4000);
+    await prefs.set(UserPreferences.controlsHideDelay, 1000);
+    expect(prefs.get(UserPreferences.controlsHideDelay), 1000);
+  });
 }

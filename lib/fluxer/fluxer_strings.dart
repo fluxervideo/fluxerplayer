@@ -198,6 +198,8 @@ class FluxerStrings {
   String get intro => _t('Animación de FluxerPlayer al empezar', 'FluxerPlayer animation at the start');
   String get introHint => _t('Antes de una película o un episodio, solo si empieza desde el principio. No sale cuando el siguiente episodio salta solo. Se salta con OK o tocando la pantalla.', 'Before a movie or an episode, only when it starts from the beginning. Not when the next episode plays on its own. Skip it with OK or by tapping the screen.');
 
+  String get loadingVideo => _t('Cargando vídeo…', 'Loading Stream...');
+
   String get nowWatching => _t('Estás viendo', 'You\'re watching');
   String nowWatchingSeason(int n) => _t('T$n', 'S$n');
 

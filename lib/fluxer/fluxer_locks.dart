@@ -75,8 +75,6 @@ final Map<String, Object> _defaults = {
   // otro tema lo tiene guardado y se queda con el suyo.
   'pref_custom_theme_id': 'fluxer',
   'focus_color': AppTheme.themeDefault,
-  // Los controles del reproductor se van a los 3 segundos (Moonfin, 5).
-  'controlsHideDelay': 3000,
 };
 
 /// En el móvil, estos sustituyen o se suman a los de [_defaults].
@@ -172,13 +170,22 @@ void _forgetSyncedMoonfinTheme(PreferenceStore store) {
   store.setBool(_themeResetDoneKey, true);
 }
 
+/// Los del reproductor: valen también cuando el Hub ha mandado sus ajustes, si
+/// entre ellos no viene la opción.
+const _playerDefaults = <String, Object>{
+  // Los controles se van a los 3 segundos (Moonfin, 5).
+  'controlsHideDelay': 3000,
+  // Mientras carga el vídeo, el logo solo, sin texto.
+  'show_loading_animation_text': false,
+};
+
 /// El valor por defecto de Fluxer para [key] (si el usuario no ha guardado
 /// nada); si no hay, null. Lo decide el Hub (FluxerHubHome) en cuanto ha
 /// mandado algo; hasta entonces, o si la opción no se puede mandar desde el
 /// Hub, lo de aquí.
 Object? fluxerDefaultValue(String key) {
-  if (FluxerHubHome.covers(key)) return FluxerHubHome.defaultFor(key);
-  return (PlatformDetection.isTV ? _defaultsTv[key] : null) ?? (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key];
+  if (FluxerHubHome.covers(key)) return FluxerHubHome.defaultFor(key) ?? _playerDefaults[key];
+  return (PlatformDetection.isTV ? _defaultsTv[key] : null) ?? (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key] ?? _playerDefaults[key];
 }
 
 /// El valor fijado para [key] si la sesión activa es de Fluxer; si no, null.

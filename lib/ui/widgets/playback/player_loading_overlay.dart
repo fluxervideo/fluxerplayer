@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import 'loading_animation_widget.dart';
@@ -140,8 +141,13 @@ class _PlayerLoadingOverlayState extends State<PlayerLoadingOverlay>
         prefs?.get(UserPreferences.loadingAnimationSpeed) ??
         LoadingAnimationSpeed.fast;
 
-    final label = widget.label?.trim();
-    final hasLabel = showText && label != null && label.isNotEmpty;
+    // FLUXER: lo que no es «cargando» (reconectando…) sale siempre, y cargando,
+    // en su idioma.
+    final streaming = widget.label == streamLoadingLabel;
+    final label = streaming
+        ? FluxerStrings.of(context).loadingVideo
+        : widget.label?.trim();
+    final hasLabel = (showText || (!streaming && widget.customShowText == null)) && label != null && label.isNotEmpty;
     final uppercaseLabel = hasLabel ? label.toUpperCase() : null;
 
     if (image == LoadingAnimationImage.none && !hasLabel) {
