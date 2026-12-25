@@ -20,6 +20,7 @@ import '../../util/device_performance.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import 'fluxer_sound_file.dart';
 
 enum FluxerSoundMode {
   all,
@@ -263,7 +264,7 @@ class _MpvSounds implements FluxerSoundOutput {
       await player.setPlaylistMode(PlaylistMode.single);
       await player.setVolume(0);
     }
-    await player.open(Media('asset:///assets/fluxer/sounds/${sound.file}.mp3'), play: false);
+    await player.open(Media(await fluxerSoundUri('assets/fluxer/sounds/${sound.file}.mp3')), play: false);
   }
 
   void _keepAWhile(FluxerSound sound, _Voice voice) {
