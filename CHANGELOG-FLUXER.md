@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.21 — Ahora también suena
+
+- El Quiz tiene música mientras respondes, tictac en los últimos segundos y un sonido para cada momento: acertar, fallar, llevar tres seguidas, quedarte sin tiempo y el final. Las preguntas que traen su propio sonido se quedan sin música.
+- Una gota suave al abrir y al volver, y sonidos cortos para los logros, la ruleta, los avisos y los errores. Con un vídeo nunca suenan.
+- Se cambia en Ajustes → FluxerPlayer → «Sonidos»: todos, solo en el Quiz o ninguno. En la tele y el ordenador puedes encender además «Sonido al moverse».
+- En la tele, el teclado del buscador va más suelto: busca al cerrarlo. Con menos de 3 letras hay que pulsar Buscar.
+
 ## 2.2.0-beta.20 — Destacados a lo grande
 
 - En la tele y el ordenador, los Destacados llenan toda la pantalla, desde arriba del todo, con la barra y los adornos por encima. Vale para los estilos Fluxer, Moonfin, MakD, Estantería y Galería.
