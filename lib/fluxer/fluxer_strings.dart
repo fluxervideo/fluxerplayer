@@ -962,6 +962,37 @@ class FluxerStrings {
   String get screensaverCategory => _t('Categoría', 'Category');
   String get screensaverVideo => _t('Vídeo', 'Video');
 
+  // Test de rendimiento.
+  String get performanceTest => _t('Test de rendimiento', 'Performance test');
+  String get performanceSubtitle => _t('Comprueba lo rápido que es este aparato', 'Check how fast this device is');
+  String get performanceIntro => _t(
+        'Mide lo rápido que es este aparato moviendo la app y te da una puntuación: no hay máximo, cuanto más alta mejor. Tarda unos 15 segundos.',
+        'Measures how fast this device runs the app and gives it a score: there is no maximum, the higher the better. Takes about 15 seconds.',
+      );
+  String get performanceStart => _t('Empezar', 'Start');
+  String get performanceGraphicsNow => _t('Moviendo la pantalla…', 'Moving the screen…');
+  String get performanceCpuNow => _t('Probando el procesador…', 'Testing the processor…');
+  String get performanceMemoryNow => _t('Probando la memoria…', 'Testing the memory…');
+  String get performanceDontLeave => _t('No toques nada', 'Do not touch anything');
+  String get performanceStopped => _t('El test no ha llegado al final.', 'The test did not finish.');
+  String performanceLast(String score) => _t('La última vez: $score', 'Last time: $score');
+  String get performancePoints => _t('puntos', 'points');
+  String get performanceGreat => _t('La app va muy fluida', 'The app runs very smoothly');
+  String get performanceGreatHelp => _t('A este aparato le sobra para moverla.', 'This device handles it with room to spare.');
+  String get performanceFine => _t('La app va bien', 'The app runs well');
+  String get performanceFineHelp => _t('Puede dar algún tirón en las pantallas más cargadas.', 'It may stutter a little on the busiest screens.');
+  String get performancePoor => _t('A este aparato le cuesta', 'This device struggles');
+  String get performancePoorHelp => _t(
+        'Irá mejor si apagas «Animaciones y efectos» en Ajustes → FluxerPlayer.',
+        'It will run better if you turn off “Animations and effects” in Settings → FluxerPlayer.',
+      );
+  String get performanceUhd => _t('Vídeo 4K', '4K video');
+  String get performanceUhdYes => _t('Puede con él', 'Supported');
+  String get performanceUhdNo => _t('No puede', 'Not supported');
+  String get performanceGraphics => _t('Pantalla', 'Screen');
+  String get performanceCpu => _t('Procesador', 'Processor');
+  String get performanceMemory => _t('Memoria', 'Memory');
+
   // Test de velocidad (Mi cuenta Fluxer).
   String get speedTest => _t('Test de velocidad', 'Speed test');
   String get speedTestSection => _t('Conexión', 'Connection');

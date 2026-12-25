@@ -125,6 +125,7 @@ class FluxerGamingMenu extends StatefulWidget {
     required this.onSubscription,
     required this.onProfiles,
     required this.onSpeedTest,
+    this.onPerformanceTest,
     this.libraries = const [],
     this.onSurprise,
     this.onEditHome,
@@ -160,6 +161,9 @@ class FluxerGamingMenu extends StatefulWidget {
   final VoidCallback onSubscription;
   final VoidCallback onProfiles;
   final VoidCallback onSpeedTest;
+
+  /// Null: no se ofrece.
+  final VoidCallback? onPerformanceTest;
 
   /// Sin ninguna, no sale «Bibliotecas».
   final List<AggregatedLibrary> libraries;
@@ -585,6 +589,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     _row('profiles', Icons.switch_account_outlined, s.switchProfile, widget.onProfiles),
     _link('avatars', Icons.face_rounded, s.myAvatars, FluxerAvatarsScreen.route),
     _row('speed', Icons.speed_rounded, s.speedTest, widget.onSpeedTest),
+    if (widget.onPerformanceTest case final open?) _row('performance', Icons.bolt_rounded, s.performanceTest, open),
   ];
 }
 

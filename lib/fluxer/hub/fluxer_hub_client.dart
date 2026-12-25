@@ -264,6 +264,12 @@ class FluxerHubClient {
     }
   }
 
+  /// El resultado del test de rendimiento, para la ficha del cliente.
+  Future<void> performance(Map<String, dynamic> body, {required String owner}) => _request(
+        (options) => _dio.post<dynamic>('performance-tests', options: options, data: body),
+        owner: owner,
+      );
+
   /// Control remoto desde el Hub (fluxer_remote.dart): [path] es `hello`,
   /// `state` o `logs`. True si el Hub lo ha recibido.
   Future<bool> remote(String path, Map<String, dynamic> body) async {

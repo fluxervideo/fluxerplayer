@@ -39,6 +39,8 @@ import '../gaming/quiz/fluxer_quiz_screen.dart';
 import '../hub/fluxer_account_screen.dart';
 import '../hub/fluxer_servers.dart';
 import '../hub/fluxer_speed_test_screen.dart';
+import '../performance/fluxer_performance.dart';
+import '../performance/fluxer_performance_screen.dart';
 import '../libraries/fluxer_libraries_screen.dart';
 import '../motion/fluxer_focus_glide.dart';
 import '../platforms/fluxer_platforms_screen.dart';
@@ -323,6 +325,8 @@ abstract final class FluxerHomeLinks {
       if (_prefs.get(UserPreferences.showServerMessagesButton) && (messages?.hasAnything ?? false))
         FluxerHomeTile(id: 'messages', label: l10n.serverMessages, icon: Icons.info_outline_rounded, open: (context) => unawaited(showServerMessagesDialog(context))),
       FluxerHomeTile(id: 'speed', label: s.speedTest, icon: Icons.speed_rounded, open: (context) => _panel(context, const FluxerSpeedTestScreen())),
+      if (FluxerPerformance.offered)
+        FluxerHomeTile(id: 'performance', label: s.performanceTest, icon: Icons.bolt_rounded, open: (context) => _panel(context, const FluxerPerformanceScreen())),
       FluxerHomeTile(id: 'refresh', label: s.newHomeRefresh, icon: Icons.refresh_rounded, open: _refresh),
       ...extras(context, liveTv: FluxerNewHomeModel.liveTv),
     ];
@@ -373,6 +377,8 @@ abstract final class FluxerHomeLinks {
         icon: Icons.speed_rounded,
         open: (context) => _panel(context, const FluxerSpeedTestScreen()),
       ),
+      if (FluxerPerformance.offered)
+        FluxerHomeTile(id: 'performance', label: s.performanceTest, icon: Icons.bolt_rounded, open: (context) => _panel(context, const FluxerPerformanceScreen())),
       FluxerHomeTile(
         id: 'refresh',
         label: s.newHomeRefresh,

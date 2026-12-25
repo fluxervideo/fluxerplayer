@@ -19,6 +19,8 @@ import '../fluxer_strings.dart';
 import 'fluxer_hub_client.dart';
 import '../widgets/fluxer_tile.dart';
 import 'fluxer_recharge_screen.dart';
+import '../performance/fluxer_performance.dart';
+import '../performance/fluxer_performance_screen.dart';
 import 'fluxer_speed_test_screen.dart';
 import 'fluxer_subscription_card.dart';
 import '../sound/fluxer_sounds.dart';
@@ -216,6 +218,13 @@ class _FluxerAccountScreenState extends State<FluxerAccountScreen> {
         subtitle: Text(s.speedTestSubtitle),
         onTap: () => context.pushSettingsScreen(const FluxerSpeedTestScreen()),
       ),
+      if (FluxerPerformance.offered)
+        FluxerTile(
+          leading: const Icon(Icons.bolt_rounded),
+          title: Text(s.performanceTest),
+          subtitle: Text(s.performanceSubtitle),
+          onTap: () => context.pushSettingsScreen(const FluxerPerformanceScreen()),
+        ),
       if (referral != null) ...[
         _header(s.inviteSection),
         // Solo el código; al pulsar se copia el enlace (en la tele, donde

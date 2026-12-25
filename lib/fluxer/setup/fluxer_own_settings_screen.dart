@@ -7,6 +7,7 @@ import '../../ui/navigation/home_refresh_bus.dart';
 import '../../ui/screens/settings/settings_app_bar.dart';
 import '../../ui/widgets/adaptive/adaptive_list_section.dart';
 import '../../ui/widgets/settings/preference_tiles.dart';
+import '../../ui/widgets/settings/settings_panel.dart';
 import '../ads/fluxer_banners.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
@@ -15,6 +16,8 @@ import '../home_new/fluxer_new_home.dart';
 import '../home_new/fluxer_phone_menu.dart';
 import '../intro/fluxer_intro.dart';
 import '../motion/fluxer_motion.dart';
+import '../performance/fluxer_performance.dart';
+import '../performance/fluxer_performance_screen.dart';
 import '../sound/fluxer_sounds.dart';
 import '../theme/fluxer_date_tiles.dart';
 import '../theme/fluxer_page_transition.dart';
@@ -91,6 +94,13 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                 labelOf: (v) => v.label(s),
               ),
               const FluxerDateTiles(),
+              if (FluxerPerformance.offered)
+                FluxerTile(
+                  leading: const Icon(Icons.bolt_rounded),
+                  title: Text(s.performanceTest),
+                  subtitle: Text(s.performanceSubtitle),
+                  onTap: () => context.pushSettingsScreen(const FluxerPerformanceScreen()),
+                ),
               FluxerTile(
                 leading: const Icon(Icons.auto_awesome),
                 title: Text(s.setupAgain),

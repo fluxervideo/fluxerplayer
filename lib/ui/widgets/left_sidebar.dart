@@ -72,6 +72,8 @@ import '../../fluxer/gaming/fluxer_gaming.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_gaming_menu.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_account_screen.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_speed_test_screen.dart'; // FLUXER:
+import '../../fluxer/performance/fluxer_performance.dart'; // FLUXER:
+import '../../fluxer/performance/fluxer_performance_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/quiz/fluxer_quiz.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
@@ -2047,6 +2049,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       onSettings: () => unawaited(openPanel(const SettingsSidePanel())),
       onSubscription: () => unawaited(openPanel(const FluxerAccountScreen())),
       onSpeedTest: () => unawaited(openPanel(const FluxerSpeedTestScreen())),
+      onPerformanceTest: FluxerPerformance.offered ? () => unawaited(openPanel(const FluxerPerformanceScreen())) : null,
       onProfiles: () {
         _onNavigate();
         showUserMenu(context);
