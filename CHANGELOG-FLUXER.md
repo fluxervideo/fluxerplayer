@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.17 — La carga, con luz
+
+- Mientras carga un vídeo, una luz recorre el borde del logo, sin el texto en inglés. Si quieres texto, se enciende en Ajustes.
+- Corregido: los controles del reproductor se van a los 3 segundos, salvo que hayas elegido otro tiempo. Se seguían quedando 5.
+
 ## 2.2.0-beta.16 — Más ligera
 
 - Ocupa menos: al actualizarse guarda solo lo que usa, y en la tele las carátulas ocupan 150 MB como mucho. Se cambia en Ajustes.
