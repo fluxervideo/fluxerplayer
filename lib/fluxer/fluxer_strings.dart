@@ -347,6 +347,9 @@ class FluxerStrings {
   String get setupStepEffects => _t('Efectos', 'Effects');
   String get setupStepUpdates => _t('Actualizaciones', 'Updates');
   String get setupLater => _t('Puedes cambiarlo más tarde en Ajustes.', 'You can change it later in Settings.');
+  String get screensaverOwn => _t('El que ya tienes', 'The one you have');
+  String get screensaverOff => _t('Sin salvapantallas', 'No screensaver');
+
   String screensaverName(String id) => switch (id) {
         'moonfin' => 'Moonfin',
         'digital_clock' => _t('Reloj digital', 'Digital clock'),

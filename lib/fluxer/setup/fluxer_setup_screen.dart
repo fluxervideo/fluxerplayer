@@ -3,7 +3,6 @@
 // opcional, nada cambia si no se toca, y todo está después en Ajustes.
 
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -50,11 +49,13 @@ const String fluxerSetupPath = '/fluxer-setup';
 /// Se sube solo cuando hay algo grande que preguntar: vuelve a salir a todos,
 /// una vez. 1-3: elegir tema. 4: modo Gaming y los demás pasos. 5: temas Fluxer.
 /// 6: diseño nuevo. 7: en el móvil, vista previa y botón para usarlo.
-/// 8: el cumpleaños. 9 a 11: ordenar Inicio. A quien ya tenía la 7 solo le sale
-/// lo nuevo, y el cumpleaños si no lo ha puesto.
-const _version = 11;
-const _onlyNewFrom = 7;
+/// 8: el cumpleaños. 9 a 11: ordenar Inicio. Una versión más alta lo vuelve a
+/// enseñar entero a quien haya hecho cualquiera anterior.
+const _version = 12;
 final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
+
+/// Lo ha hecho sin que llegaran las filas del Inicio: solo le queda ordenarlo.
+final _homePendingPref = Preference<bool>(key: 'fluxer_setup_home_pending', defaultValue: false);
 
 /// Sin animación: sale en cuanto se pide, y lo que falte se carga ya dentro.
 final GoRoute fluxerSetupRoute = GoRoute(
@@ -68,12 +69,13 @@ void openFluxerSetup(BuildContext context) => context.navigateTopLevel(fluxerSet
 String? fluxerSetupRedirect(String path) {
   if (path != Destinations.home || PreviewMode.active) return null;
   try {
-    final shown = GetIt.instance<UserPreferences>().get(_shownPref);
-    if (shown >= _version) return null;
+    final prefs = GetIt.instance<UserPreferences>();
+    final done = prefs.get(_shownPref) >= _version;
+    if (done && !prefs.get(_homePendingPref)) return null;
     // Sin las filas sale igual, y las espera él: recién actualizada, llegan un
     // poco después.
     if (_rowsNeverCame) return null;
-    if (shown >= _onlyNewFrom && !_canArrange && !_expectsRows && !_birthdayMissing) return null;
+    if (done && !_canArrange && !_expectsRows) return null;
   } catch (_) {
     return null;
   }
@@ -125,7 +127,7 @@ class FluxerSetupScreen extends StatefulWidget {
 class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   final _prefs = GetIt.instance<UserPreferences>();
   final _orderFocus = FocusNode(debugLabel: 'fluxer_setup_order');
-  final _orderNext = FocusNode(debugLabel: 'fluxer_setup_order_next');
+  final _orderSkip = FocusNode(debugLabel: 'fluxer_setup_order_skip');
   final _orderList = GlobalKey<FluxerHomeOrderListState>();
 
   /// Lo que se va ordenando; se guarda al seguir.
@@ -160,6 +162,9 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   static const _maxWait = Duration(seconds: 4);
   bool _ready = false;
 
+  /// Nunca lo ha hecho. A quien ya lo hizo, cada paso le sale con lo que tiene.
+  late final bool _firstTime = _prefs.get(_shownPref) == 0;
+
   /// Sale solo por lo nuevo.
   late final bool _onlyNew;
 
@@ -180,9 +185,8 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     super.initState();
     // Lo que fija el Hub no se pregunta.
     bool free(Preference<dynamic> pref) => !fluxerIsLocked(pref.key);
-    final shown = _prefs.get(_shownPref);
-    // Solo lo nuevo cuando sale por eso; al repetirlo desde Ajustes, entero.
-    _onlyNew = shown >= _onlyNewFrom && shown < _version && (_birthdayMissing || _canArrange || _expectsRows);
+    // Entero, menos si solo quedaba ordenar Inicio.
+    _onlyNew = _prefs.get(_shownPref) >= _version && _prefs.get(_homePendingPref) && (_canArrange || _expectsRows);
     if (_canArrange) _order = _makeOrder();
     // La bienvenida, solo mientras llegan las filas.
     _allSteps = _onlyNew ? [if (!_canArrange && _expectsRows) _Step.intro, _Step.home, if (FluxerPhoneMenu.offered) _Step.menu, _Step.birthday] : [
@@ -226,7 +230,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   @override
   void dispose() {
     _orderFocus.dispose();
-    _orderNext.dispose();
+    _orderSkip.dispose();
     _order?.dispose();
     super.dispose();
   }
@@ -241,13 +245,14 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           if (FluxerScreensaver.available.contains(saver.style) && (saver.video == null || _categoryOf(saver.video) != null)) saver,
       ];
 
-  /// El que tiene, si es uno de los que se ofrecen.
+  /// El que tiene, si está encendido y es uno de los que se ofrecen.
   _Saver? _currentSaver() {
+    if (!_prefs.get(UserPreferences.screensaverEnabled)) return null;
     final style = FluxerScreensaver.chosen(_prefs.get);
     final video = style == FluxerScreensaver.videos
         ? FluxerScreensaverVideos.video(_prefs.get(FluxerScreensaverVideos.categoryPreference), _prefs.get(FluxerScreensaverVideos.videoPreference))?.youtubeId
         : null;
-    return _savers.where((o) => o.style == style && o.video == video).firstOrNull;
+    return _offeredSavers.where((o) => o.style == style && o.video == video).firstOrNull;
   }
 
   // ── Pasar de paso ─────────────────────────────────────────────────────────
@@ -369,10 +374,10 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
 
   Future<void> _leave() async {
     // Sin haber podido enseñar lo de ordenar Inicio, queda pendiente.
-    final shown = _prefs.get(_shownPref);
-    final pending = shown < _version && _order == null && _expectsRows;
+    final pending = (_prefs.get(_shownPref) < _version || _prefs.get(_homePendingPref)) && _order == null && _expectsRows;
     _rowsNeverCame = pending;
-    await _prefs.set(_shownPref, pending ? math.max(shown, _version - 1) : _version);
+    await _prefs.set(_homePendingPref, pending);
+    await _prefs.set(_shownPref, _version);
     if (mounted) context.go(Destinations.home);
   }
 
@@ -385,7 +390,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     final s = FluxerStrings.of(context);
     final l10n = AppLocalizations.of(context);
     if (_step == _Step.theme) {
-      return FluxerThemePickerScreen(timeline: _timeline(s), onDone: _themeChosen, onBack: _back);
+      return FluxerThemePickerScreen(timeline: _timeline(s), propose: _firstTime, onDone: _themeChosen, onBack: _back);
     }
     return PopScope(
       canPop: false,
@@ -491,7 +496,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
             buttons: [
               FluxerSetupTextButton(label: s.back, onPressed: _busy ? null : _back),
               // Elegir ya pasa al siguiente: aquí solo se deja como está.
-              FluxerSetupTextButton(label: last ? s.setupFinish : s.skipKeepDefault, filled: last, autofocus: last, onPressed: _busy ? null : () => unawaited(_next())),
+              FluxerSetupTextButton(label: last ? s.setupFinish : s.skipKeepDefault, filled: last, autofocus: last || (_step == _Step.screensaver && _saver == null), onPressed: _busy ? null : () => unawaited(_next())),
             ],
           ),
         ],
@@ -570,7 +575,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
       textAlign: TextAlign.center,
       style: TextStyle(fontFamily: fluxerSetupFont, color: FluxerSetupBrand.text, fontSize: (_phone ? 13 : 17) * scale, height: 1.25, fontWeight: FontWeight.w500),
     );
-    final list = FluxerHomeOrderList(key: _orderList, draft: _order!, focusNode: _orderFocus, autofocus: !_phone, onDown: _orderNext.requestFocus);
+    final list = FluxerHomeOrderList(key: _orderList, draft: _order!, focusNode: _orderFocus, onDown: _orderSkip.requestFocus);
     if (_phone) {
       return LayoutBuilder(
         builder: (context, box) => Column(
@@ -606,8 +611,8 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           FluxerSetupFooter(
             buttons: [
               FluxerSetupTextButton(label: s.back, onPressed: _busy ? null : _back),
-              FluxerSetupTextButton(label: s.skipKeepDefault, onPressed: _busy ? null : () => unawaited(_skip())),
-              FluxerSetupTextButton(label: s.save, filled: true, focusNode: _orderNext, onPressed: _busy ? null : () => unawaited(_saveOrder())),
+              FluxerSetupTextButton(label: s.skipKeepDefault, autofocus: true, focusNode: _orderSkip, onPressed: _busy ? null : () => unawaited(_skip())),
+              FluxerSetupTextButton(label: s.save, filled: true, onPressed: _busy ? null : () => unawaited(_saveOrder())),
             ],
           ),
         ],
@@ -732,7 +737,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
 
   Widget _screensaver(FluxerStrings s, double scale) {
     final savers = _offeredSavers;
-    final selected = _saver ?? savers.first;
     final grid = GridView.builder(
       shrinkWrap: true,
       padding: EdgeInsets.all(10 * scale),
@@ -750,7 +754,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           image: _asset('screensaver_${saver.image}'),
           label: s.screensaverName(saver.image),
           selected: _saver == saver,
-          autofocus: saver == selected,
+          autofocus: _saver == saver,
           onTap: () => unawaited(_accept(() => _saver = saver)),
         );
       },
@@ -838,7 +842,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         ),
       );
 
-  Widget _phoneStep(FluxerStrings s, {required String title, required Widget preview, required String name, String? description, required Widget picker, VoidCallback? use}) =>
+  Widget _phoneStep(FluxerStrings s, {required String title, required Widget preview, required String name, String? description, required Widget picker}) =>
       FluxerSetupPhoneStep(
         timeline: _timeline(s),
         title: title,
@@ -847,12 +851,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         description: description,
         picker: picker,
         useLabel: s.useOption(name),
-        onUse: _busy
-            ? null
-            : () {
-                use?.call();
-                unawaited(_next());
-              },
+        onUse: _busy ? null : () => unawaited(_next()),
         onSkip: _busy ? null : () => unawaited(_skip()),
         onBack: _busy ? null : _back,
       );
@@ -882,20 +881,27 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
 
   Widget _phoneSaver(FluxerStrings s) {
     final savers = _offeredSavers;
-    final selected = _saver != null && savers.contains(_saver) ? _saver! : savers.first;
+    // El que tiene, si no es de estos (o está apagado): seguir lo deja igual.
+    const own = (image: '', style: FluxerScreensaver.moonfin, video: null);
+    final ownName = _prefs.get(UserPreferences.screensaverEnabled) ? s.screensaverOwn : s.screensaverOff;
+    String nameOf(_Saver saver) => saver == own ? ownName : s.screensaverName(saver.image);
+    final selected = _saver ?? own;
     return _phoneStep(
       s,
       title: s.setupScreensaver,
-      preview: _framed(Image.asset(_asset('screensaver_${selected.image}'), fit: BoxFit.cover)),
-      name: s.screensaverName(selected.image),
+      preview: _framed(
+        selected == own
+            ? const ColoredBox(color: Colors.black, child: Icon(Icons.nightlight_outlined, color: FluxerSetupBrand.muted, size: 56))
+            : Image.asset(_asset('screensaver_${selected.image}'), fit: BoxFit.cover),
+      ),
+      name: nameOf(selected),
       description: s.setupScreensaverHint,
       picker: FluxerSetupDropdown<_Saver>(
         label: s.setupScreensaver,
         value: selected,
-        items: [for (final saver in savers) (saver, s.screensaverName(saver.image))],
-        onChanged: (v) => setState(() => _saver = v),
+        items: [for (final saver in [if (_currentSaver() == null) own, ...savers]) (saver, nameOf(saver))],
+        onChanged: (v) => setState(() => _saver = v == own ? null : v),
       ),
-      use: () => _saver = selected,
     );
   }
 }

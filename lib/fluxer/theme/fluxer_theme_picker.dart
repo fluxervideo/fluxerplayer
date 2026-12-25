@@ -51,10 +51,14 @@ String fluxerThemeName(AppLocalizations l10n, ThemeSpec spec) => switch (spec.id
     };
 
 class FluxerThemePickerScreen extends StatefulWidget {
-  const FluxerThemePickerScreen({super.key, this.timeline, this.onDone, this.onBack});
+  const FluxerThemePickerScreen({super.key, this.timeline, this.propose = false, this.onDone, this.onBack});
 
   /// Los pasos del asistente, arriba.
   final Widget? timeline;
+
+  /// La primera vez, a quien no tiene un tema Fluxer se le marca el primero.
+  /// Si no, sale marcado el que tiene.
+  final bool propose;
 
   /// En el asistente: seguir (con el tema ya puesto, si se ha elegido) y
   /// volver al paso anterior. Sin ellos, al salir se va al inicio.
@@ -305,8 +309,7 @@ class _FluxerThemePickerScreenState extends State<FluxerThemePickerScreen> {
     final others = _others;
     final choices = [...fluxer, ...others];
     _Choice? byKey(String? key) => choices.where((c) => c.key == key).firstOrNull;
-    // En el asistente, quien no tiene un tema Fluxer empieza con el dinámico marcado.
-    if (widget.onDone != null && !_picked && _selected == _current && !_current.startsWith('fluxer:') && fluxer.isNotEmpty) {
+    if (widget.propose && !_picked && _selected == _current && !_current.startsWith('fluxer:') && fluxer.isNotEmpty) {
       final proposed = fluxer.first;
       _selected = proposed.key;
       WidgetsBinding.instance.addPostFrameCallback((_) {

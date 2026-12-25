@@ -13,6 +13,8 @@ import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_order_list.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_phone_menu.dart';
+import 'package:moonfin/fluxer/ads/fluxer_banners.dart';
+import 'package:moonfin/fluxer/screensaver/fluxer_screensaver.dart';
 import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/preference_constants.dart';
@@ -113,7 +115,7 @@ void main() {
   });
 
   test('a quien ya hizo el anterior le vuelve a salir una vez', () async {
-    for (final (shown, home) in [(7, true), (8, true), (9, true), (10, true), (11, false)]) {
+    for (final (shown, home) in [(5, true), (7, true), (11, true), (12, false)]) {
       SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': shown});
       final store = PreferenceStore();
       await store.init();
@@ -123,7 +125,7 @@ void main() {
       expect(fluxerSetupRedirect(Destinations.home), home ? fluxerSetupPath : isNull, reason: '$shown');
     }
     // En un servidor que no es de Fluxer no hay nada que ordenar.
-    SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': 8});
+    SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': 12, 'fluxer_setup_home_pending': true});
     final store = PreferenceStore();
     await store.init();
     GetIt.instance
@@ -160,6 +162,59 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
   });
+
+  for (final saverOn in [true, false]) {
+    testWidgets('quien ya lo tenía todo elegido lo encuentra marcado y al aceptar sigue igual (salvapantallas ${saverOn ? 'encendido' : 'apagado'})', (tester) async {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await prefs.set(FluxerPhoneMenu.preference, NavbarPosition.left);
+      await prefs.set(UserPreferences.seasonalSurprise, UserPreferences.seasonalSakura);
+      await prefs.set(FluxerScreensaver.preference, FluxerScreensaver.digitalClock);
+      await prefs.set(UserPreferences.screensaverEnabled, saverOn);
+      await prefs.set(FluxerBanners.preference, false);
+      final controller = AppThemeController.fromPreferences(prefs);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(AppThemeScope(
+        controller: controller,
+        child: MaterialApp.router(
+          locale: const Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: GoRouter(
+            initialLocation: fluxerSetupPath,
+            routes: [fluxerSetupRoute, GoRoute(path: Destinations.home, builder: (_, _) => const Text('inicio'))],
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(seconds: 5));
+      Future<void> tap(Finder what) async {
+        await tester.tap(what.last);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      await tap(find.text('Empezar'));
+      final theme = controller.pickedThemeId;
+      await tap(find.textContaining('Usar «'));
+      await tap(find.text('Guardar'));
+      await tap(find.text('Usar «A la izquierda»'));
+      await tap(find.text('Usar «Sakura»'));
+      await tap(find.text(saverOn ? 'Usar «Reloj digital»' : 'Usar «Sin salvapantallas»'));
+      await tap(find.text('Terminar'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('inicio'), findsOneWidget);
+      expect(controller.pickedThemeId, theme);
+      expect(prefs.get(FluxerPhoneMenu.preference), NavbarPosition.left);
+      expect(prefs.get(UserPreferences.seasonalSurprise), UserPreferences.seasonalSakura);
+      expect(prefs.get(FluxerScreensaver.preference), FluxerScreensaver.digitalClock);
+      expect(prefs.get(UserPreferences.screensaverEnabled), saverOn);
+      expect(prefs.get(FluxerBanners.preference), isFalse);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
 
   for (final (layout, size, platform) in [
     (InterfaceLayout.tv, const Size(960, 540), TargetPlatform.android),
@@ -243,7 +298,10 @@ void main() {
       Map<String, dynamic>? sent;
       FluxerHomeArrange.debugSave = (body) async => null;
       if (layout == InterfaceLayout.tv) {
-        // Con el mando se empieza en la lista, y por abajo se sale a Guardar.
+        // Con el mando se empieza en dejarlo como está, y hacia arriba está la lista.
+        expect(FocusManager.instance.primaryFocus?.debugLabel, 'fluxer_setup_order_skip');
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pump();
         expect(FocusManager.instance.primaryFocus?.debugLabel, 'fluxer_setup_order');
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
         await tester.pump();

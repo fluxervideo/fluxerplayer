@@ -124,7 +124,8 @@ void main() {
 
   test('a quien ya hizo el asistente solo se le pregunta el cumpleaños, si falta', () async {
     FluxerThemes.restore();
-    await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 7);
+    await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 12);
+    await prefs.set(Preference<bool>(key: 'fluxer_setup_home_pending', defaultValue: false), true);
     await receive('dos');
     // Con el inicio nuevo sale siempre, aunque aún no hayan llegado sus filas.
     expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
@@ -142,7 +143,8 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       FluxerThemes.restore();
-      await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 7);
+      await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 12);
+    await prefs.set(Preference<bool>(key: 'fluxer_setup_home_pending', defaultValue: false), true);
       await receive('dos', birthday: null);
       final controller = AppThemeController.fromPreferences(prefs);
       addTearDown(controller.dispose);
@@ -190,14 +192,16 @@ void main() {
   }
 
   for (final arrive in [true, false]) {
-    testWidgets('recién actualizada, el asistente espera a las filas del Inicio (${arrive ? 'llegan' : 'no llegan'})', (tester) async {
+    testWidgets('si solo falta ordenar Inicio, el asistente espera a las filas del Inicio (${arrive ? 'llegan' : 'no llegan'})', (tester) async {
       PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       FluxerThemes.restore();
       final version = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
-      await prefs.set(version, 10);
+      final pending = Preference<bool>(key: 'fluxer_setup_home_pending', defaultValue: false);
+      await prefs.set(version, 12);
+      await prefs.set(pending, true);
       await receive('dos');
       expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
       final controller = AppThemeController.fromPreferences(prefs);
@@ -237,12 +241,12 @@ void main() {
         await tester.tap(find.text('Saltar y dejarlo por defecto'));
         await wait(1);
         expect(find.text('inicio'), findsOneWidget);
-        expect(prefs.get(version), 11);
+        expect(prefs.get(pending), isFalse);
       } else {
         // Entra igual, y queda pendiente para la próxima vez.
         await wait(12);
         expect(find.text('inicio'), findsOneWidget);
-        expect(prefs.get(version), 10);
+        expect(prefs.get(pending), isTrue);
         expect(fluxerSetupRedirect(Destinations.home), isNull);
         resetFluxerSetupForTest();
         expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
@@ -252,6 +256,36 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   }
+
+  testWidgets('a quien ya lo hizo en la versión anterior le sale entero', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    FluxerThemes.restore();
+    await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 11);
+    await receive('dos');
+    FluxerHomeArrange.debugData = const {'rows': <dynamic>[]};
+    expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
+    final controller = AppThemeController.fromPreferences(prefs);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(AppThemeScope(
+      controller: controller,
+      child: MaterialApp.router(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: GoRouter(initialLocation: fluxerSetupPath, routes: [fluxerSetupRoute]),
+      ),
+    ));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+    // La bienvenida, no directamente ordenar Inicio.
+    expect(find.text('Empezar'), findsOneWidget);
+    expect(find.byType(FluxerHomeOrderList), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('la pantalla de carga espera a las filas del Inicio, y si no llegan sigue', (tester) async {
     expect(FluxerHomeArrange.missing, isTrue);
@@ -424,7 +458,7 @@ void main() {
       }
 
       bool? asIs;
-      await show(FluxerThemePickerScreen(timeline: const SizedBox(), onDone: (v) => asIs = v, onBack: () {}));
+      await show(FluxerThemePickerScreen(propose: true, timeline: const SizedBox(), onDone: (v) => asIs = v, onBack: () {}));
       if (layout == InterfaceLayout.phone) {
         // Se propone el dinámico, y elegir otro no lo pone.
         await tester.pump(const Duration(milliseconds: 300));
