@@ -68,7 +68,7 @@ class FluxerBetaNotice extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.science_outlined, size: 16, color: Color(0xFFFFC107)),
           const SizedBox(width: 6),

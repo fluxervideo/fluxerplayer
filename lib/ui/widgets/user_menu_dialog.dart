@@ -49,6 +49,7 @@ import '../../fluxer/hub/fluxer_hub_client.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
+import '../../fluxer/widgets/fluxer_sidebar_user_tags.dart'; // FLUXER:
 import '../../fluxer/fluxer_routes.dart'; // FLUXER:
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/app_login/fluxer_profile_panel.dart'; // FLUXER:
@@ -659,6 +660,7 @@ class _AccountDialogState extends State<_AccountDialog> {
               subtitle: _buildAccountSubtitle(account, withActive: false),
               onEditPicture: _openPictureMenu,
               editPictureLabel: l10n.profilePictureEditHint,
+              nameBadge: const FluxerWornBadge(size: 34, startGap: 8),
             ),
       card: FluxerSubscriptionCard(compact: true, pickTitle: true, accountLabel: l10n.accountActive),
       accounts: [
@@ -672,7 +674,8 @@ class _AccountDialogState extends State<_AccountDialog> {
       ],
       active: active,
       tiles: FluxerHomeLinks.menu(context),
-      footer: FluxerHomeLinks.menuFooter(context),
+      settings: FluxerHomeLinks.settings(context),
+      usual: FluxerHomeLinks.usualFromMenu(context),
       busy: waiting,
       onAccount: (i) => _switchAccount(_accounts[i]),
       onAdd: _addUser,

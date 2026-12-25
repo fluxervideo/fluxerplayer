@@ -175,7 +175,6 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
     final rows = <(IconData, String)>[
       if (endsAt != null)
         (Icons.event, renewsAlone || plan?['auto_renew'] == true ? s.renewsOn(endsAt) : s.endsOn(endsAt)),
-      (Icons.autorenew, plan?['auto_renew'] == true ? s.autoRenewYes : s.autoRenewNo),
       if (price != null && price > 0) (Icons.sell_outlined, s.renewalPrice(price, endsAt)),
       if (balance != null) (Icons.account_balance_wallet_outlined, s.balance(balance)),
       if (email != null && email.isNotEmpty) (Icons.mail_outline, email),
@@ -196,7 +195,6 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
             label,
             notice,
             topUpWarning,
-            autoRenew: plan?['auto_renew'] == true,
             endsAt: endsAt,
             renews: renewsAlone || plan?['auto_renew'] == true,
             balance: balance,
@@ -536,7 +534,6 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
     String label,
     String? notice,
     String? topUpWarning, {
-    required bool autoRenew,
     required DateTime? endsAt,
     required bool renews,
     required double? balance,
@@ -563,11 +560,12 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
       ],
     );
 
+    // El primer grupo va al lado del título; el resto, y el estado del plan si
+    // no está bien (caduca pronto o caducado), debajo.
+    final beside = widget.pickTitle && _labelOwner == null ? _groups.take(1) : const <String>[];
     final chips = <Widget>[
-      if (accountLabel != null) _filledChip(accountLabel, green),
-      // El estado del plan solo si no está bien (caduca pronto o caducado).
       if (tone != AppColorScheme.statusAvailable) _chip(tone, label),
-      for (final g in _groups) FluxerGroupBadge(g, fontSize: 12),
+      for (final g in _groups.skip(beside.length)) FluxerGroupBadge(g, fontSize: 12),
     ];
 
     return Padding(
@@ -576,17 +574,36 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (widget.pickTitle && _labelOwner == null)
-            const FluxerTitlePicker(compact: true)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              // En una línea: algo más pequeño si no cabe y, si aun así no, el título se desplaza.
+              child: LayoutBuilder(
+                builder: (context, constraints) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: constraints.maxWidth / 0.8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        const Flexible(child: FluxerTitlePicker(compact: true)),
+                        for (final g in beside) FluxerGroupBadge(g, fontSize: 12),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            )
           else
             FluxerAchievementLabel(owner: _labelOwner, fontSize: 13, bottomGap: 8),
           if (chips.isNotEmpty) ...[
             Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: chips),
             const SizedBox(height: 12),
           ],
-          // Plan, renovación y saldo en una caja.
+          // Plan, saldo y estado de la cuenta en una caja.
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: Colors.black.withValues(alpha: 0.28),
               borderRadius: BorderRadius.circular(14),
@@ -594,34 +611,20 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              spacing: 6,
               children: [
-                IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _fit(
-                          info(Icons.workspace_premium_outlined, plan?['name'] as String? ?? s.noPlan, iconColor: accent, strong: true),
-                        ),
-                      ),
-                      VerticalDivider(width: 12, thickness: 1, color: onSurface.withValues(alpha: 0.18)),
-                      Expanded(
-                        child: _fit(
-                          info(Icons.autorenew, autoRenew ? s.autoRenewYes : s.autoRenewNo, iconColor: accent),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 16,
-                  runSpacing: 6,
+                _fit(Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (balance != null) info(Icons.account_balance_wallet_outlined, s.balanceShort(balance), strong: true),
-                    if (endsAt != null) info(Icons.event, renews ? s.renewsOn(endsAt) : s.endsOn(endsAt)),
+                    info(Icons.workspace_premium_outlined, plan?['name'] as String? ?? s.noPlan, iconColor: accent, strong: true),
+                    if (balance != null) ...[
+                      Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 12), color: onSurface.withValues(alpha: 0.18)),
+                      info(Icons.account_balance_wallet_outlined, s.balanceShort(balance), strong: true),
+                    ],
+                    if (accountLabel != null) ...[const SizedBox(width: 12), _filledChip(accountLabel, green)],
                   ],
-                ),
+                )),
+                if (endsAt != null) info(Icons.event, renews ? s.renewsOn(endsAt) : s.endsOn(endsAt)),
               ],
             ),
           ),

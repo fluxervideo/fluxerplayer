@@ -707,7 +707,6 @@ class FluxerStrings {
         'hasta el ${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}',
         'until ${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}',
       );
-  String get autoRenewOn => _t('renovación automática', 'auto-renew');
   String balanceLine(double v) => _t('Saldo: ${v.toStringAsFixed(2)} €', 'Balance: €${v.toStringAsFixed(2)}');
   String get availableBalance => _t('Saldo disponible', 'Available balance');
   String money(double v) => _t('${v.toStringAsFixed(2).replaceAll('.', ',')} €', '€${v.toStringAsFixed(2)}');
@@ -791,8 +790,6 @@ class FluxerStrings {
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
   String renewsOn(DateTime d) => _t('Se renueva el ${_date(d)}', 'Renews on ${_date(d)}');
   String endsOn(DateTime d) => _t('Caduca el ${_date(d)}', 'Ends on ${_date(d)}');
-  String get autoRenewYes => _t('Renovación automática', 'Auto-renew on');
-  String get autoRenewNo => _t('Sin renovación automática', 'Auto-renew off');
   String get myAccount => _t('Mi cuenta', 'My account');
   String get choosePlan => _t('Elegir plan', 'Choose a plan');
   String get changePlan => _t('Cambiar plan', 'Change plan');
@@ -834,6 +831,7 @@ class FluxerStrings {
   String get autoLoginAsk => _t('Preguntar quién va a ver', 'Ask who is watching');
   String get whoIsWatching => _t('¿Quién va a ver?', 'Who is watching?');
   String get addUser => _t('Añadir usuario', 'Add user');
+  String get addShort => _t('Añadir', 'Add');
   String get removeUser => _t('Quitar este usuario', 'Remove this user');
   String removeUserConfirm(String name) => _t(
         '$name dejará de estar en este aparato. Para volver tendrá que entrar con su cuenta de Fluxer.',

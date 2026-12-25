@@ -14,6 +14,7 @@ import 'package:moonfin/auth/repositories/session_repository.dart';
 import 'package:moonfin/auth/store/authentication_store.dart';
 import 'package:moonfin/data/models/home_row.dart';
 import 'package:moonfin/data/services/app_update_service.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_achievement_image.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_rewards.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz.dart';
@@ -114,7 +115,11 @@ void main() {
     await FluxerServers.addUser('s', 'u2');
     FluxerGaming.available = true;
     FluxerHomeArrange.debugData = {'rows': <dynamic>[]};
-    FluxerRewards.equipped.value = {'s:u1': FluxerEquipped({'title': 'Devorador de series'})};
+    FluxerRewards.equipped.value = {
+      's:u1': FluxerEquipped({'title': 'Devorador de series', 'badges': [
+        {'id': 1, 'name': 'Chapa', 'rarity': 'epic'},
+      ]}),
+    };
     FluxerSubscriptionCard.debugMe = {
       'plan': {'name': 'Plan Mensual', 'status': 'active', 'auto_renew': true, 'balance_covers_next_renewal': true},
       'customer': {'email': 'usuario@example.com', 'balance': 12, 'groups': ['Miembro inaugural']},
@@ -208,6 +213,12 @@ void main() {
         for (final text in ['Mis avatares', 'Ajustes', 'Inicio de siempre', 'Cerrar sesión', 'Otra cuenta', 'Recargar saldo', 'Plan Mensual']) {
           expect(find.text(text), findsOneWidget, reason: text);
         }
+        // Se paga con el saldo: nada que suene a cobros automáticos.
+        expect(find.textContaining('automática'), findsNothing);
+        // La chapa, al lado del nombre; «Miembro inaugural», al lado del título.
+        double middle(Finder f) => tester.getCenter(f).dy;
+        expect(middle(find.byType(FluxerMedal)), closeTo(middle(find.text('Usuario').first), 12));
+        expect(middle(find.text('Miembro inaugural')), closeTo(middle(find.text('Devorador de series')), 6));
         // Lo que es para ver no va en el perfil.
         for (final text in ['Géneros', 'Temáticas']) {
           expect(find.text(text), findsNothing);
@@ -354,11 +365,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       if (focused() case final label?) seen.add(label);
     }
-    await press(LogicalKeyboardKey.arrowUp);
-    for (final key in [LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowRight]) {
+    for (final key in [
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowDown,
+    ]) {
       await press(key);
     }
-    expect(seen, containsAll(['Otra cuenta', 'Cerrar sesión', 'Inicio de siempre']));
+    expect(seen, containsAll(['Otra cuenta', 'Cerrar sesión', 'Inicio de siempre', 'Ajustes']));
     for (var i = 0; i < 4; i++) {
       await press(LogicalKeyboardKey.arrowLeft);
     }

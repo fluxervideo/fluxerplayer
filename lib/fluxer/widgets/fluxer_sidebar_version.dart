@@ -20,7 +20,10 @@ import '../update/fluxer_update_gate.dart';
 import 'fluxer_version_label.dart';
 
 class FluxerSidebarVersion extends StatelessWidget {
-  const FluxerSidebarVersion({super.key, required this.expanded, this.onlyNotices = false});
+  const FluxerSidebarVersion({super.key, required this.expanded, this.onlyNotices = false, this.inline = false});
+
+  /// En una línea, con «Versión de pruebas» a la derecha de la versión.
+  final bool inline;
 
   /// Solo los avisos: en el modo Gaming la versión va junto a «Ajustes».
   final bool onlyNotices;
@@ -35,7 +38,9 @@ class FluxerSidebarVersion extends StatelessWidget {
       builder: (context, notice, child) => notice
           ? Column(mainAxisSize: MainAxisSize.min, children: [FluxerRemoteNotice(expanded: expanded), child!])
           : child!,
-      child: fluxerIsBeta(fluxerVersion)
+      child: inline
+          ? _inline()
+          : fluxerIsBeta(fluxerVersion)
           ? Column(
               mainAxisSize: MainAxisSize.min,
               children: [_version(context), FluxerBetaNotice(expanded: expanded)],
@@ -43,6 +48,22 @@ class FluxerSidebarVersion extends StatelessWidget {
           : _version(context),
     );
   }
+
+  Widget _inline() => ValueListenableBuilder<DesktopUpdateInfo?>(
+        valueListenable: fluxerKnownUpdate,
+        builder: (context, update, _) => update != null
+            ? _UpdateButton(update: update, expanded: true)
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const FluxerVersionLabel(version: fluxerVersion, prefix: 'FluxerPlayer ', color: Colors.white),
+                    if (fluxerIsBeta(fluxerVersion)) ...[const SizedBox(width: 14), const FluxerBetaNotice(expanded: true)],
+                  ],
+                ),
+              ),
+      );
 
   Widget _version(BuildContext context) {
     return ValueListenableBuilder<DesktopUpdateInfo?>(

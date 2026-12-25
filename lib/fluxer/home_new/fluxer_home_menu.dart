@@ -14,7 +14,6 @@ import '../../l10n/app_localizations.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/widgets/bottom_nav/bottom_nav_metrics.dart';
-import '../../ui/widgets/bottom_nav/bottom_navbar.dart';
 import '../../ui/widgets/bottom_nav/bottom_nav_sheet.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../ui/widgets/profile_carousel.dart';
@@ -36,7 +35,8 @@ class FluxerHomeMenu extends StatelessWidget {
     required this.accounts,
     required this.active,
     required this.tiles,
-    required this.footer,
+    required this.settings,
+    required this.usual,
     required this.busy,
     required this.onAccount,
     required this.onAdd,
@@ -61,10 +61,9 @@ class FluxerHomeMenu extends StatelessWidget {
     }
   }
 
-  // Como la hoja de la barra de abajo: una tarjeta por encima de ella.
+  // Como la hoja de la barra de abajo, pero a todo lo alto.
   static Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) {
     final attached = GetIt.instance<UserPreferences>().get(UserPreferences.bottomNavbarStyle) == BottomNavbarStyle.strip;
-    final bar = BottomNavbar.heightFor(context);
     return showFocusRestoringModalBottomSheet<T>(
       context: context,
       useRootNavigator: true,
@@ -74,7 +73,8 @@ class FluxerHomeMenu extends StatelessWidget {
       builder: (sheet) {
         final media = MediaQuery.of(sheet);
         final side = attached ? 0.0 : BottomNavMetrics.floatingInset;
-        final bottom = attached ? 0.0 : bar + BottomNavMetrics.capsulePlayerGap;
+        // Tapa la barra de abajo: así cabe entero.
+        final bottom = attached ? 0.0 : media.padding.bottom + 8;
         const radius = Radius.circular(BottomNavMetrics.hubRadius);
         return Padding(
           padding: EdgeInsets.fromLTRB(side + media.padding.left, 0, side + media.padding.right, bottom),
@@ -83,7 +83,7 @@ class FluxerHomeMenu extends StatelessWidget {
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: BottomNavMetrics.dockMaxWidth,
-                maxHeight: media.size.height - media.padding.top - 16 - bottom,
+                maxHeight: media.size.height - media.padding.top - 8 - bottom,
               ),
               child: Material(
                 color: fluxerSheetColor,
@@ -110,8 +110,11 @@ class FluxerHomeMenu extends StatelessWidget {
   final int active;
   final List<FluxerHomeTile> tiles;
 
-  /// Las de abajo, más bajas: ajustes y el inicio de siempre.
-  final List<FluxerHomeTile> footer;
+  /// Abajo, a la izquierda de la versión.
+  final FluxerHomeTile settings;
+
+  /// Arriba a la derecha, siempre a la vista.
+  final FluxerHomeTile usual;
   final bool busy;
   final ValueChanged<int> onAccount;
   final VoidCallback onAdd;
@@ -119,7 +122,9 @@ class FluxerHomeMenu extends StatelessWidget {
   final ValueChanged<FluxerHomeTile> onTile;
 
   @override
-  Widget build(BuildContext context) => PlatformDetection.useMobileUi ? _narrow(context) : _wide(context);
+  Widget build(BuildContext context) => PlatformDetection.useMobileUi
+      ? _narrow(context)
+      : _WithNode(builder: (context, top) => _wide(context, top));
 
   // La foto, con el adorno del tema, sobre la tarjeta.
   Widget _panel() => FluxerProfilePanel(
@@ -146,36 +151,66 @@ class FluxerHomeMenu extends StatelessWidget {
           child: ProfileAvatar(entry: account, decodeSize: 52),
         ),
       _Account(
-        label: l10n.addUser,
+        label: FluxerStrings.of(context).addShort,
         onTap: busy ? null : onAdd,
         child: Icon(Icons.add, size: 24, color: AppColorScheme.onSurface.withValues(alpha: 0.85)),
       ),
     ];
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: constraints.maxWidth),
-          child: Row(
-            mainAxisAlignment: center ? MainAxisAlignment.center : MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
+    return Row(
+      mainAxisAlignment: center ? MainAxisAlignment.center : MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: children),
           ),
         ),
-      ),
+        // Fuera de lo que se desliza: con muchas cuentas también se ve.
+        _Account(
+          label: l10n.signOut,
+          color: _red,
+          onTap: busy ? null : onSignOut,
+          child: const Icon(Icons.logout_rounded, size: 22, color: _red),
+        ),
+      ],
     );
   }
 
-  List<Widget> _footer(BuildContext context) => [
-        for (final tile in footer)
-          _MenuButton(icon: Icon(tile.icon), label: tile.label, onTap: () => onTile(tile)),
-        _MenuButton(
-          icon: const Icon(Icons.logout_rounded),
-          label: AppLocalizations.of(context).signOut,
-          color: const Color(0xFFFF8A8A),
-          onTap: busy ? null : onSignOut,
+  static const _red = Color(0xFFFF8A8A);
+
+  // Ajustes y, a su derecha, la versión o el botón de actualizar.
+  Widget _bottomLine() => Row(
+        spacing: 8,
+        children: [
+          _MenuButton(icon: Icon(settings.icon), label: settings.label, onTap: () => onTile(settings)),
+          const Expanded(child: FluxerSidebarVersion(expanded: true, inline: true)),
+        ],
+      );
+
+  Widget _usual([FocusNode? node]) => _Pressable(
+        node: node,
+        label: usual.label,
+        onTap: () => onTile(usual),
+        builder: (lit) => AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: BoxDecoration(
+            color: Color.alphaBlend(lit ? AppColorScheme.accent.withValues(alpha: 0.35) : AppColorScheme.onSurface.withValues(alpha: 0.09), fluxerSheetColor),
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: lit ? AppColorScheme.accent : AppColorScheme.onSurface.withValues(alpha: 0.14), width: lit ? 2 : 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 5,
+            children: [
+              Icon(usual.icon, size: 16, color: AppColorScheme.onSurface),
+              Text(usual.label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColorScheme.onSurface)),
+            ],
+          ),
         ),
-      ];
+      );
 
   Widget _tile(FluxerHomeTile tile, {bool autofocus = false}) => _MenuButton(
         key: ValueKey(tile.id),
@@ -195,7 +230,8 @@ class FluxerHomeMenu extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // El gorro o el aro del tema asoman por encima de la foto.
-            SizedBox(height: FluxerDecoration.active?.avatar != null ? 26 : 10),
+            // Y en pantallas estrechas, por debajo del botón de arriba.
+            SizedBox(height: MediaQuery.sizeOf(context).width < 370 ? 44 : (FluxerDecoration.active?.avatar != null ? 40 : 14)),
             inset(_panel()),
             const SizedBox(height: 14),
             inset(_accounts(context, center: true)),
@@ -210,34 +246,31 @@ class FluxerHomeMenu extends StatelessWidget {
                 itemBuilder: (_, i) => SizedBox(width: 88, child: _tile(tiles[i])),
               ),
             ),
-            const SizedBox(height: 8),
-            inset(Row(
-              spacing: 8,
-              children: [for (final button in _footer(context)) Expanded(child: button)],
-            )),
           ],
       ),
     );
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          BottomNavSheetGrabber(color: AppColorScheme.onSurface),
-          Flexible(child: body),
-          // Siempre a la vista: la versión o, si hay una nueva, el botón de actualizar.
-          const Padding(
-            padding: EdgeInsets.fromLTRB(side - 10, 6, side - 10, 10),
-            child: FluxerSidebarVersion(expanded: true),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              BottomNavSheetGrabber(color: AppColorScheme.onSurface),
+              Flexible(child: body),
+              // Siempre a la vista.
+              Padding(padding: const EdgeInsets.fromLTRB(side, 10, side, 12), child: _bottomLine()),
+            ],
           ),
+          Positioned(top: 8, right: 8, child: _usual()),
         ],
       ),
     );
   }
 
   /// Las medidas son de una ventana de 1100: si no cabe, se hace pequeña entera.
-  Widget _wide(BuildContext context) {
+  Widget _wide(BuildContext context, FocusNode top) {
     const width = 1100.0;
     // Hasta cinco, en una línea.
     final columns = tiles.length <= 5 ? tiles.length : 4;
@@ -275,7 +308,17 @@ class FluxerHomeMenu extends StatelessWidget {
                                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColorScheme.onSurface.withValues(alpha: 0.65)),
                                 ),
                                 const SizedBox(height: 10),
-                                _accounts(context, center: false),
+                                // Con el mando, arriba de las cuentas está el botón de la esquina.
+                                Focus(
+                                  canRequestFocus: false,
+                                  skipTraversal: true,
+                                  onKeyEvent: (_, event) {
+                                    if (event is KeyUpEvent || event.logicalKey != LogicalKeyboardKey.arrowUp) return KeyEventResult.ignored;
+                                    top.requestFocus();
+                                    return KeyEventResult.handled;
+                                  },
+                                  child: _accounts(context, center: false),
+                                ),
                                 const SizedBox(height: 18),
                                 for (var row = 0; row < tiles.length; row += columns) ...[
                                   if (row > 0) const SizedBox(height: 12),
@@ -292,29 +335,29 @@ class FluxerHomeMenu extends StatelessWidget {
                                   ),
                                 ],
                                 const SizedBox(height: 12),
-                                Row(
-                                  spacing: 12,
-                                  children: [for (final button in _footer(context)) Expanded(child: button)],
-                                ),
-                                const SizedBox(height: 16),
-                                // La versión o, si hay una nueva, el botón de actualizar.
-                                const FluxerSidebarVersion(expanded: true),
+                                _bottomLine(),
                               ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                    if (!PlatformDetection.isTV)
-                      Positioned(
-                        top: 14,
-                        right: 14,
-                        child: IconButton(
-                          icon: const Icon(Icons.close),
-                          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
+                    Positioned(
+                      top: 14,
+                      right: 14,
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          _usual(top),
+                          if (!PlatformDetection.isTV)
+                            IconButton(
+                              icon: const Icon(Icons.close),
+                              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),
@@ -343,14 +386,37 @@ Future<bool?> confirmFluxerSignOut(BuildContext context, {required String name, 
   );
 }
 
+class _WithNode extends StatefulWidget {
+  const _WithNode({required this.builder});
+
+  final Widget Function(BuildContext context, FocusNode node) builder;
+
+  @override
+  State<_WithNode> createState() => _WithNodeState();
+}
+
+class _WithNodeState extends State<_WithNode> {
+  final _node = FocusNode();
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _node);
+}
+
 /// Se pulsa con el dedo, el ratón, el teclado o el mando.
 class _Pressable extends StatefulWidget {
-  const _Pressable({required this.label, required this.onTap, required this.builder, this.selected, this.autofocus = false});
+  const _Pressable({required this.label, required this.onTap, required this.builder, this.selected, this.autofocus = false, this.node});
 
   final String label;
   final VoidCallback? onTap;
   final bool? selected;
   final bool autofocus;
+  final FocusNode? node;
   final Widget Function(bool lit) builder;
 
   @override
@@ -370,6 +436,7 @@ class _PressableState extends State<_Pressable> {
         excludeSemantics: true,
         onTap: widget.onTap,
         child: Focus(
+          focusNode: widget.node,
           autofocus: widget.autofocus,
           canRequestFocus: widget.onTap != null && !PlatformDetection.useMobileUi,
           onFocusChange: (focused) {
@@ -396,7 +463,7 @@ class _PressableState extends State<_Pressable> {
 }
 
 class _MenuButton extends StatelessWidget {
-  const _MenuButton({super.key, required this.icon, required this.label, required this.onTap, this.tall = false, this.color, this.autofocus = false});
+  const _MenuButton({super.key, required this.icon, required this.label, required this.onTap, this.tall = false, this.autofocus = false});
 
   final Widget icon;
   final String label;
@@ -404,12 +471,11 @@ class _MenuButton extends StatelessWidget {
 
   /// Con el icono encima del nombre.
   final bool tall;
-  final Color? color;
   final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
-    final ink = color ?? AppColorScheme.onSurface;
+    final ink = AppColorScheme.onSurface;
     final accent = AppColorScheme.accent;
     final mobile = PlatformDetection.useMobileUi;
     // El nombre entero, aunque la letra salga algo más pequeña.
@@ -424,7 +490,7 @@ class _MenuButton extends StatelessWidget {
       builder: (lit) => AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         height: tall ? null : (mobile ? 44 : 54),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: EdgeInsets.symmetric(horizontal: tall ? 8 : 14),
         decoration: BoxDecoration(
           color: lit ? Color.alphaBlend(accent.withValues(alpha: 0.35), fluxerSheetColor) : AppColorScheme.onSurface.withValues(alpha: 0.07),
           borderRadius: BorderRadius.circular(18),
@@ -440,7 +506,7 @@ class _MenuButton extends StatelessWidget {
                 ],
               )
             : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 spacing: mobile ? 5 : 9,
                 children: [
                   IconTheme(data: IconThemeData(size: mobile ? 17 : 21, color: ink), child: icon),
@@ -453,22 +519,24 @@ class _MenuButton extends StatelessWidget {
 }
 
 class _Account extends StatelessWidget {
-  const _Account({super.key, required this.label, required this.onTap, required this.child, this.selected = false});
+  const _Account({super.key, required this.label, required this.onTap, required this.child, this.selected = false, this.color});
 
   final String label;
   final VoidCallback? onTap;
   final bool selected;
   final Widget child;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = AppColorScheme.onSurface;
+    final onSurface = color ?? AppColorScheme.onSurface;
     return _Pressable(
       label: label,
       selected: selected,
       onTap: onTap,
       builder: (lit) => SizedBox(
-        width: 74,
+        // En pantallas muy estrechas, para que quepan cuatro.
+        width: MediaQuery.sizeOf(context).width < 370 ? 66 : 74,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           spacing: 4,
@@ -490,12 +558,18 @@ class _Account extends StatelessWidget {
               ),
               child: child,
             ),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11.5, color: onSurface.withValues(alpha: selected || lit ? 1 : 0.7)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 74),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11.5, color: onSurface.withValues(alpha: selected || lit ? 1 : 0.7)),
+                ),
+              ),
             ),
           ],
         ),

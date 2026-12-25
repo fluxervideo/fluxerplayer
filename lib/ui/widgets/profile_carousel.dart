@@ -712,10 +712,14 @@ class ProfileHero extends StatelessWidget {
     this.onNext,
     this.onEditPicture,
     this.editPictureLabel = '',
+    this.nameBadge,
   });
 
   final ProfileEntry entry;
   final Widget? subtitle;
+
+  /// FLUXER: al lado del nombre (la chapa que lleva puesta).
+  final Widget? nameBadge;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
 
@@ -793,17 +797,25 @@ class ProfileHero extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 22),
-              Text(
-                entry.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
-                  color: onSurface,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      entry.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        color: onSurface,
+                      ),
+                    ),
+                  ),
+                  ?nameBadge, // FLUXER:
+                ],
               ),
               if (subtitle != null) ...[
                 const SizedBox(height: 4),

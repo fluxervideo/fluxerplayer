@@ -335,19 +335,16 @@ abstract final class FluxerHomeLinks {
     context.go(Destinations.home);
   }
 
-  /// Abajo del menú del perfil.
-  static List<FluxerHomeTile> menuFooter(BuildContext context) => [
-        settings(context),
-        FluxerHomeTile(
-          id: 'usual',
-          label: FluxerStrings.of(context).usualHome,
-          icon: Icons.swap_horiz_rounded,
-          open: (context) {
-            unawaited(FluxerNewHome.toggle());
-            if (!_atHome(context)) context.go(Destinations.home);
-          },
-        ),
-      ];
+  /// Arriba en el menú del perfil: el inicio de siempre, desde donde se esté.
+  static FluxerHomeTile usualFromMenu(BuildContext context) => FluxerHomeTile(
+        id: 'usual',
+        label: FluxerStrings.of(context).usualHome,
+        icon: Icons.swap_horiz_rounded,
+        open: (context) {
+          unawaited(FluxerNewHome.toggle());
+          if (!_atHome(context)) context.go(Destinations.home);
+        },
+      );
 
   /// El menú del avatar en un servidor que no es de Fluxer.
   static List<FluxerHomeTile> account(BuildContext context, FluxerNewHomeModel model) {
