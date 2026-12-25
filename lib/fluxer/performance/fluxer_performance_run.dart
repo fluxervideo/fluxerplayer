@@ -43,6 +43,7 @@ class _FluxerPerformanceRunState extends State<FluxerPerformanceRun> with Single
   final _timings = <FrameTiming>[];
   _Part _part = _Part.graphics;
   bool _over = false;
+  bool _measuring = false;
 
   @override
   void initState() {
@@ -55,10 +56,18 @@ class _FluxerPerformanceRunState extends State<FluxerPerformanceRun> with Single
   @override
   void dispose() {
     _over = true;
-    SchedulerBinding.instance.removeTimingsCallback(_timings.addAll);
+    _measure(false);
     _lifecycle.dispose();
     _scene.dispose();
     super.dispose();
+  }
+
+  void _measure(bool on) {
+    if (on == _measuring) return;
+    _measuring = on;
+    on
+        ? SchedulerBinding.instance.addTimingsCallback(_timings.addAll)
+        : SchedulerBinding.instance.removeTimingsCallback(_timings.addAll);
   }
 
   void _finish(FluxerPerformanceResult? result) {
@@ -72,11 +81,14 @@ class _FluxerPerformanceRunState extends State<FluxerPerformanceRun> with Single
       // Que la pantalla de antes acabe de irse.
       await Future<void>.delayed(const Duration(milliseconds: 500));
       if (_over) return;
-      SchedulerBinding.instance.addTimingsCallback(_timings.addAll);
+      // Una vez sin contar: la primera, el aparato aún prepara los dibujos.
       await _scene.forward().orCancel;
+      if (_over) return;
+      _measure(true);
+      await _scene.forward(from: 0).orCancel;
       await Future<void>.delayed(FluxerPerformanceRun._lastTimings);
       if (_over) return;
-      SchedulerBinding.instance.removeTimingsCallback(_timings.addAll);
+      _measure(false);
       final drawn = fluxerFrameCost([
         for (final t in _timings) (build: t.buildDuration.inMicroseconds, raster: t.rasterDuration.inMicroseconds),
       ]);

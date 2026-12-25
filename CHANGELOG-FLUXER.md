@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.24 — 1.000 puntos, un Fire TV Stick 4K Max
+
+- El test de rendimiento se entiende mejor: un Fire TV Stick 4K Max ronda los 1.000 puntos. Si sacas más, tu aparato es más rápido.
+- Además es más exacto: calienta antes de medir. Tarda unos segundos más, y los puntos cambian; si ya lo habías hecho, repítelo.
+
 ## 2.2.0-beta.23 — Un test más justo
 
 - El test de rendimiento mueve ahora una pantalla como la de Inicio. El de antes pedía demasiado y daba por lentos aparatos que van bien. Los puntos cambian: si ya lo habías hecho, repítelo.

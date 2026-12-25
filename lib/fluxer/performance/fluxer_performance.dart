@@ -28,10 +28,10 @@ class FluxerPerformanceResult {
   });
 
   /// Si cambia lo que se mide, otra: las puntuaciones ya no se comparan.
-  static const version = 2;
+  static const version = 3;
 
-  /// Lo que da 1000 en cada parte, más o menos un aparato de tele corriente.
-  static const _frameRef = 8.0, _cpuRef = 800.0, _cpuAllRef = 3000.0, _memoryRef = 3500.0;
+  /// Lo que da 1000 en cada parte: lo medido en un Fire TV Stick 4K Max.
+  static const _frameRef = 13.0, _cpuRef = 700.0, _cpuAllRef = 2580.0, _memoryRef = 3850.0;
 
   /// Lo que cuesta dibujar una imagen de la escena, en ms.
   final double frameMs;
@@ -52,9 +52,9 @@ class FluxerPerformanceResult {
   /// Media geométrica: ser muy bueno en una cosa no tapa ser malo en otra.
   int get score => (math.pow(graphicsScore, 0.4) * math.pow(cpuScore, 0.5) * math.pow(memoryScore, 0.1)).round();
 
-  FluxerSmoothness get smoothness => smooth >= 95
+  FluxerSmoothness get smoothness => smooth >= 90
       ? FluxerSmoothness.great
-      : smooth >= 75
+      : smooth >= 60
           ? FluxerSmoothness.fine
           : FluxerSmoothness.poor;
 

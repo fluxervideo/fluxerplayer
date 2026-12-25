@@ -13,8 +13,8 @@ import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/ui/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-FluxerPerformanceResult _result({double frame = 8, double power = 1, int smooth = 97, bool? uhd = true}) =>
-    FluxerPerformanceResult(frameMs: frame, smooth: smooth, cpu: 800 * power, cpuAll: 3000 * power, memory: 3500 * power, uhd: uhd);
+FluxerPerformanceResult _result({double frame = 13, double power = 1, int smooth = 97, bool? uhd = true}) =>
+    FluxerPerformanceResult(frameMs: frame, smooth: smooth, cpu: 700 * power, cpuAll: 2580 * power, memory: 3850 * power, uhd: uhd);
 
 /// Con FLUXER_SHOTS=<carpeta> guarda las pantallas como imagen.
 final _shots = Platform.environment['FLUXER_SHOTS'];
@@ -56,11 +56,11 @@ void main() {
 
   test('la puntuación crece con el aparato y no tiene tope', () {
     expect(_result().score, closeTo(1000, 2));
-    expect(_result(frame: 4, power: 2).score, closeTo(2000, 4));
-    expect(_result(frame: 0.4, power: 20).score, closeTo(20000, 40));
+    expect(_result(frame: 6.5, power: 2).score, closeTo(2000, 4));
+    expect(_result(frame: 0.65, power: 20).score, closeTo(20000, 40));
     // Ir sobrado en una cosa no tapa lo demás.
-    expect(_result(frame: 0.8).score, lessThan(3000));
-    expect([for (final v in [97, 80, 40]) _result(smooth: v).smoothness], FluxerSmoothness.values);
+    expect(_result(frame: 1.3).score, lessThan(3000));
+    expect([for (final v in [90, 60, 59]) _result(smooth: v).smoothness], FluxerSmoothness.values);
     expect([fluxerScore(950), fluxerScore(12345), fluxerScore(1234567)], ['950', '12.345', '1.234.567']);
   });
 
@@ -105,6 +105,23 @@ void main() {
     expect(find.text('A este aparato le cuesta'), findsOneWidget);
     expect(find.text('Vídeo 4K'), findsNothing);
     expect(find.text('La última vez: ${fluxerScore(_result().score)}'), findsOneWidget);
+  });
+
+  testWidgets('entero: calienta, mide y sin imágenes que contar acaba sin resultado', (tester) async {
+    Object? result = 'sin acabar';
+    await tester.pumpWidget(_app(Builder(
+      builder: (context) => TextButton(onPressed: () async => result = await FluxerPerformanceRun.open(context), child: const Text('ir')),
+    )));
+    await tester.tap(find.text('ir'));
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(result, 'sin acabar');
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // En las pruebas no llegan las medidas de las imágenes.
+    expect(result, isNull);
   });
 
   for (final (name, size) in const [('tele', Size(960, 540)), ('movil', Size(400, 860))]) {

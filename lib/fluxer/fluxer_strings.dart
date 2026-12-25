@@ -966,8 +966,8 @@ class FluxerStrings {
   String get performanceTest => _t('Test de rendimiento', 'Performance test');
   String get performanceSubtitle => _t('Comprueba lo rápido que es este aparato', 'Check how fast this device is');
   String get performanceIntro => _t(
-        'Mide lo rápido que es este aparato moviendo la app y te da una puntuación: no hay máximo, cuanto más alta mejor. Tarda unos 15 segundos.',
-        'Measures how fast this device runs the app and gives it a score: there is no maximum, the higher the better. Takes about 15 seconds.',
+        'Mide lo rápido que es este aparato moviendo la app y te da una puntuación: no hay máximo, cuanto más alta mejor. Tarda unos 20 segundos.',
+        'Measures how fast this device runs the app and gives it a score: there is no maximum, the higher the better. Takes about 20 seconds.',
       );
   String get performanceStart => _t('Empezar', 'Start');
   String get performanceGraphicsNow => _t('Moviendo la pantalla…', 'Moving the screen…');
