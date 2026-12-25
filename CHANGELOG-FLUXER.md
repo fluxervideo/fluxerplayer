@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.15 — Empieza la función
+
+- Animación de FluxerPlayer, con sonido, antes de una película o un episodio que empieza desde el principio. Mientras, el vídeo se va cargando. Se salta con OK o tocando la pantalla, y se quita en Ajustes → FluxerPlayer.
+- «Estás viendo»: al empezar, el título sale abajo a la izquierda durante unos segundos. Vuelve a salir cada vez que aparecen los controles.
+- El vídeo empieza limpio, sin controles por delante. Al mover el ratón, tocar la pantalla o usar el mando salen, y se van a los 3 segundos, también en pausa. El tiempo se cambia en Ajustes.
+- En el ordenador y la tele, el inicio nuevo tiene el menú a la izquierda.
+- El asistente para ordenar tu Inicio vuelve a salir una vez.
+- En Windows, las teclas multimedia y los botones de los auriculares controlan el vídeo aunque estés en otra ventana.
+
 ## 2.2.0-beta.14 — Tu perfil, más claro
 
 - En el móvil, el menú de perfil ocupa toda la pantalla: ya no se corta arriba ni abajo.
