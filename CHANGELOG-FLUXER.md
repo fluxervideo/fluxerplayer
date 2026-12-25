@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.16 — Más ligera
+
+- Ocupa menos: al actualizarse guarda solo lo que usa, y en la tele las carátulas ocupan 150 MB como mucho. Se cambia en Ajustes.
+- En Android, esta actualización enseña una vez la ventana de instalar del sistema.
+- El asistente vuelve a salir entero, con lo que ya tenías elegido marcado. Si te gusta como está, basta con seguir.
+- El inicio nuevo es ya el único. Donde ponía «Inicio de siempre» ahora está «Editar Inicio», para ordenar tus filas.
+- En el Quiz, el recuadro de la imagen se adapta a su forma: las carátulas altas se ven enteras.
+
 ## 2.2.0-beta.15 — Empieza la función
 
 - Animación de FluxerPlayer, con sonido, antes de una película o un episodio que empieza desde el principio. Mientras, el vídeo se va cargando. Se salta con OK o tocando la pantalla, y se quita en Ajustes → FluxerPlayer.
