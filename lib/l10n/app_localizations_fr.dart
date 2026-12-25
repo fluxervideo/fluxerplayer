@@ -5079,7 +5079,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get leftSidebar => 'Barre latérale gauche';
 
   @override
-  String get showShuffleButton => 'Afficher le bouton Aléatoire';
+  String get showShuffleButton => 'Afficher le bouton Surprenez-moi';
 
   @override
   String get showGenresButton => 'Afficher le bouton Genres';
@@ -12810,7 +12810,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsShowShuffleButtonInNavigation =>
-      'Afficher le bouton de lecture aléatoire dans la barre de navigation';
+      'Afficher le bouton Surprenez-moi dans la barre de navigation';
 
   @override
   String get settingsShowGenresButtonInNavigation =>
@@ -20282,23 +20282,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get readerPdfWrongPassword => 'That password doesn\'t open this PDF';
 
   @override
-  String get shufflePickBadge => 'HELP ME PICK';
+  String get shufflePickBadge => 'AIDEZ-MOI À CHOISIR';
 
   @override
   String shufflePickProgress(int current, int total) {
-    return 'Question $current of $total';
+    return 'Question $current sur $total';
   }
 
   @override
   String shufflePickProgressShort(int current, int total) {
-    return '$current of $total';
+    return '$current sur $total';
   }
 
   @override
-  String get shufflePickYourAnswers => 'YOUR ANSWERS';
+  String get shufflePickYourAnswers => 'VOS RÉPONSES';
 
   @override
-  String get shufflePickChange => 'Change';
+  String get shufflePickChange => 'Modifier';
 
   @override
   String shufflePickQuestionCaption(int number) {
@@ -20306,25 +20306,26 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get shufflePickTypeTitle => 'Movie or a show?';
+  String get shufflePickTypeTitle => 'Film ou série ?';
 
   @override
-  String get shufflePickTypeSub => 'Pick one, or let it be either.';
+  String get shufflePickTypeSub =>
+      'Choisissez, ou laissez les deux possibilités ouvertes.';
 
   @override
-  String get shufflePickMovie => 'A movie';
+  String get shufflePickMovie => 'Un film';
 
   @override
-  String get shufflePickShow => 'A show';
+  String get shufflePickShow => 'Une série';
 
   @override
-  String get shufflePickEither => 'Either';
+  String get shufflePickEither => 'Peu importe';
 
   @override
-  String get shufflePickAnythingGoes => 'Anything goes';
+  String get shufflePickAnythingGoes => 'Tout me va';
 
   @override
-  String get shufflePickMovieOrShow => 'Movie or show';
+  String get shufflePickMovieOrShow => 'Film ou série';
 
   @override
   String shufflePickMovieCount(int count) {
@@ -20335,8 +20336,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString movies',
-      one: '1 movie',
+      other: '$countString films',
+      one: '$countString film',
     );
     return '$_temp0';
   }
@@ -20350,8 +20351,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString shows',
-      one: '1 show',
+      other: '$countString séries',
+      one: '$countString série',
     );
     return '$_temp0';
   }
@@ -20365,120 +20366,124 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString titles',
-      one: '1 title',
+      other: '$countString titres',
+      one: '$countString titre',
     );
     return '$_temp0';
   }
 
   @override
-  String get shufflePickLibraryTitle => 'Which library?';
+  String get shufflePickLibraryTitle => 'Quelle bibliothèque ?';
 
   @override
   String get shufflePickLibrarySubMovies =>
-      'Only libraries with movies are listed.';
+      'Seules les bibliothèques contenant des films sont affichées.';
 
   @override
   String get shufflePickLibrarySubShows =>
-      'Only libraries with shows are listed.';
+      'Seules les bibliothèques contenant des séries sont affichées.';
 
   @override
   String get shufflePickLibrarySubBoth =>
-      'Only libraries with movies or shows are listed.';
+      'Seules les bibliothèques contenant des films ou des séries sont affichées.';
 
   @override
   String get shufflePickAllLibraries => 'Toutes les bibliothèques';
 
   @override
-  String get shufflePickGenreTitle => 'Any genre in mind?';
+  String get shufflePickGenreTitle => 'Un genre en tête ?';
 
   @override
-  String get shufflePickGenreSub => 'Pick one, or leave it open.';
+  String get shufflePickGenreSub => 'Choisissez-en un, ou laissez ouvert.';
 
   @override
-  String get shufflePickAnyGenre => 'Any genre';
+  String get shufflePickAnyGenre => 'Tous les genres';
 
   @override
-  String get shufflePickTimeTitle => 'How much time do you have?';
+  String get shufflePickTimeTitle => 'Combien de temps avez-vous ?';
 
   @override
-  String get shufflePickTimeSub => 'We\'ll only pick movies that fit.';
+  String get shufflePickTimeSub =>
+      'Seuls les films de cette durée seront proposés.';
 
   @override
-  String get shufflePickTimeShort => 'Under 90 minutes';
+  String get shufflePickTimeShort => 'Moins de 90 minutes';
 
   @override
-  String get shufflePickTimeShortHint => 'Something quick';
+  String get shufflePickTimeShortHint => 'Quelque chose de court';
 
   @override
-  String get shufflePickTimeNormal => 'About 2 hours';
+  String get shufflePickTimeNormal => 'Environ 2 heures';
 
   @override
-  String get shufflePickTimeNormalHint => 'A normal movie night';
+  String get shufflePickTimeNormalHint => 'Une soirée film classique';
 
   @override
-  String get shufflePickTimeLong => 'An epic';
+  String get shufflePickTimeLong => 'Épique';
 
   @override
-  String get shufflePickTimeLongHint => 'Long ones welcome';
+  String get shufflePickTimeLongHint => 'Les longs films sont les bienvenus';
 
   @override
-  String get shufflePickDoesntMatter => 'Doesn\'t matter';
+  String get shufflePickDoesntMatter => 'Peu importe';
 
   @override
-  String get shufflePickAnyLength => 'Any length';
+  String get shufflePickAnyLength => 'Toutes les durées';
 
   @override
-  String get shufflePickSeenTitle => 'Seen it before?';
+  String get shufflePickSeenTitle => 'Déjà vu ?';
 
   @override
   String get shufflePickSeenSub =>
-      'Stick to new ones, or go back to an old favorite.';
+      'Découvrez un nouveau titre, ou retrouvez un favori.';
 
   @override
-  String get shufflePickSomethingNew => 'Something new';
+  String get shufflePickSomethingNew => 'Une nouveauté';
 
   @override
-  String get shufflePickSomethingNewHint => 'Haven\'t watched it';
+  String get shufflePickSomethingNewHint => 'Pas encore vu';
 
   @override
-  String get shufflePickRewatch => 'A rewatch';
+  String get shufflePickRewatch => 'À revoir';
 
   @override
-  String get shufflePickRewatchHint => 'An old favorite';
+  String get shufflePickRewatchHint => 'Un favori de longue date';
 
   @override
-  String get shufflePickSeenOrNot => 'Seen or not';
+  String get shufflePickSeenOrNot => 'Déjà vu ou non';
 
   @override
-  String get shufflePickProgressTitle => 'Something new or keep watching?';
+  String get shufflePickProgressTitle => 'Commencer ou continuer une série ?';
 
   @override
-  String get shufflePickProgressSub => 'Start a new show or pick one back up.';
+  String get shufflePickProgressSub =>
+      'Commencez une nouvelle série ou reprenez-en une.';
 
   @override
-  String get shufflePickStartNew => 'Start something new';
+  String get shufflePickStartNew => 'Commencer une nouvelle série';
 
   @override
-  String get shufflePickStartNewHint => 'Shows you haven\'t started';
+  String get shufflePickStartNewHint =>
+      'Séries que vous n\'avez pas commencées';
 
   @override
-  String get shufflePickKeepWatching => 'Keep watching';
+  String get shufflePickKeepWatching => 'Continuer à regarder';
 
   @override
-  String get shufflePickKeepWatchingHint => 'Pick up where you left off';
+  String get shufflePickKeepWatchingHint =>
+      'Reprenez là où vous vous êtes arrêté';
 
   @override
-  String get shufflePickNewOrStarted => 'New or started';
+  String get shufflePickNewOrStarted => 'Nouvelle ou commencée';
 
   @override
-  String get shufflePickSurprise => 'Surprise me';
+  String get shufflePickSurprise => 'Surprenez-moi';
 
   @override
-  String get shufflePickPicked => 'PICKED FOR YOU';
+  String get shufflePickPicked => 'CHOISI POUR VOUS';
 
   @override
-  String get shufflePickClosest => 'CLOSEST MATCH';
+  String get shufflePickClosest => 'CE QUI S\'EN RAPPROCHE LE PLUS';
 
   @override
   String shufflePickRelaxed(int count, String answers) {
@@ -20486,44 +20491,44 @@ class AppLocalizationsFr extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Nothing matched every answer, so this pick ignores your $answers answers.',
+          'Aucun titre ne correspond à toutes vos réponses. Critères ignorés : $answers.',
       one:
-          'Nothing matched every answer, so this pick ignores your $answers answer.',
+          'Aucun titre ne correspond à toutes vos réponses. Critère ignoré : $answers.',
     );
     return '$_temp0';
   }
 
   @override
-  String get shufflePickRelaxSeen => 'seen it';
+  String get shufflePickRelaxSeen => 'déjà vu ou non';
 
   @override
-  String get shufflePickRelaxProgress => 'new or started';
+  String get shufflePickRelaxProgress => 'série nouvelle ou commencée';
 
   @override
-  String get shufflePickRelaxTime => 'time';
+  String get shufflePickRelaxTime => 'durée';
 
   @override
   String get shufflePickRelaxGenre => 'genre';
 
   @override
-  String get shufflePickRelaxLibrary => 'library';
+  String get shufflePickRelaxLibrary => 'bibliothèque';
 
   @override
   String shufflePickAnd(String first, String second) {
-    return '$first and $second';
+    return '$first et $second';
   }
 
   @override
-  String get shufflePickMoreInfo => 'More info';
+  String get shufflePickMoreInfo => 'Plus d\'infos';
 
   @override
-  String get shufflePickNotThisOne => 'Not this one';
+  String get shufflePickNotThisOne => 'Pas celui-ci';
 
   @override
-  String get shufflePickShuffleAgain => 'Shuffle again';
+  String get shufflePickShuffleAgain => 'Relancer';
 
   @override
-  String get shufflePickStartOver => 'Start over';
+  String get shufflePickStartOver => 'Recommencer';
 
   @override
   String shufflePickCount(int current, int total) {
@@ -20534,23 +20539,24 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Pick $current of $totalString matches',
-      one: 'Pick $current of 1 match',
+      other: 'Suggestion $current sur $totalString',
+      one: 'Suggestion $current sur $totalString',
     );
     return '$_temp0';
   }
 
   @override
-  String get shufflePickAlsoFits => 'ALSO FITS';
+  String get shufflePickAlsoFits => 'CORRESPOND AUSSI';
 
   @override
-  String get shufflePickInProgress => 'In progress';
+  String get shufflePickInProgress => 'En cours';
 
   @override
-  String get shufflePickNothing => 'Nothing to pick from';
+  String get shufflePickNothing => 'Aucun titre à proposer';
 
   @override
-  String get shufflePickLoadFailed => 'Couldn\'t load from the server.';
+  String get shufflePickLoadFailed =>
+      'Impossible de charger les données depuis le serveur.';
 
   @override
   String get subtitleSyncTitle => 'Sync to audio';

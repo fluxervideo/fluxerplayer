@@ -5056,7 +5056,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topBar => 'Viršutinė juosta';
 
   @override
-  String get leftSidebar => 'Kairioji šoninė juosta';
+  String get leftSidebar => 'Šoninė juosta kairėje';
 
   @override
   String get showShuffleButton => 'Rodyti „Nustebink mane“ mygtuką';
@@ -5415,7 +5415,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get mediaBarModeGallery => 'Gallery';
 
   @override
-  String get mediaBarModeBanner => 'Reklamjuostė';
+  String get mediaBarModeBanner => 'Banner';
 
   @override
   String get mediaBarModeAya => 'Aya';
@@ -7670,7 +7670,7 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get adminDrawerDatabase => 'Database';
+  String get adminDrawerDatabase => 'Duomenų bazė';
 
   @override
   String get adminPageDescDatabase => 'Cache size and upkeep';
@@ -13287,7 +13287,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Rodyti pasirinkto elemento išsamią informaciją bibliotekos puslapių viršuje.';
 
   @override
-  String get libraryCardTitles => 'Titles Under Posters';
+  String get libraryCardTitles => 'Pavadinimai po plakatais';
 
   @override
   String get libraryCardTitlesDescription =>
@@ -17178,11 +17178,11 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get setupMediaBarBookshelfHint =>
-      'Titles shelved as book spines, with the featured one face out.';
+      'Elementai sudėti kaip knygos lentynoje – nugarėlėmis į išorę, o pasirinktas atsuktas viršeliu į priekį.';
 
   @override
   String get setupMediaBarGalleryHint =>
-      'Pagrindinis pavadinimas išsiskleidė, o keli kiti išrikiuoti šalia jo.';
+      'Išskleistas pristatomas turinys, o šalia jo išsirikiuoti kiti.';
 
   @override
   String get setupMediaBarBannerHint =>
