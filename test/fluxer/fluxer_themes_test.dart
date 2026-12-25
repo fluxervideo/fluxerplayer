@@ -521,6 +521,7 @@ void main() {
       expect(FluxerThemes.isDynamic, isFalse);
       expect(find.descendant(of: other, matching: find.byIcon(Icons.check_circle)), findsOneWidget);
       await show(const FluxerOwnSettingsScreen());
+      await tester.scrollUntilVisible(find.text('Fecha de nacimiento'), 200, scrollable: find.byType(Scrollable).first);
       await tester.ensureVisible(find.text('Fecha de nacimiento'));
       await shot('fluxerplayer');
       expect(find.text('29 de febrero de 1988'), findsOneWidget);

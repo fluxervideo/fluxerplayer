@@ -9,6 +9,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../ui/navigation/app_router.dart';
 import '../../ui/navigation/destinations.dart';
 import '../fluxer_strings.dart';
+import '../sound/fluxer_sounds.dart';
 
 OverlayEntry? _current;
 VoidCallback? _closeCurrent;
@@ -27,6 +28,7 @@ bool showFluxerServerMessage({
   required String text,
   String? header,
   String? timeoutMs,
+  FluxerSound sound = FluxerSound.notice,
 }) {
   final context = appRouter.routerDelegate.navigatorKey.currentContext;
   if (context == null || !context.mounted) return false;
@@ -49,6 +51,7 @@ bool showFluxerServerMessage({
   );
   _toast = entry;
   overlay.insert(entry);
+  FluxerSounds.play(sound);
   return true;
 }
 
@@ -123,6 +126,7 @@ Future<bool>? showFluxerCard({
   );
   _current = entry;
   overlay.insert(entry);
+  FluxerSounds.play(FluxerSound.notice);
   return result.future;
 }
 

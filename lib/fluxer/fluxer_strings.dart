@@ -206,6 +206,14 @@ class FluxerStrings {
         'Turn them off if the app stutters on this device. Snow and the other seasonal effects go too, and lights and decorations stay still.',
       );
 
+  String get sounds => _t('Sonidos', 'Sounds');
+  String get soundsHint => _t('Al abrir, al volver, los avisos y el Quiz. Con un vídeo nunca suenan.', 'Opening, going back, notices and the Quiz. Never during a video.');
+  String get soundsAll => _t('Todos', 'All');
+  String get soundsQuiz => _t('Solo en el Quiz', 'Quiz only');
+  String get soundsNone => _t('Ninguno', 'None');
+  String get soundsSteps => _t('Sonido al moverse', 'Sound when moving');
+  String get soundsStepsHint => _t('Una gota cada vez que pasas de un elemento a otro con el mando o el teclado.', 'A drop each time you move to another item with the remote or keyboard.');
+
   String get intro => _t('Animación de FluxerPlayer al empezar', 'FluxerPlayer animation at the start');
   String get introHint => _t('Antes de una película o un episodio, solo si empieza desde el principio. No sale cuando el siguiente episodio salta solo. Se salta con OK o tocando la pantalla.', 'Before a movie or an episode, only when it starts from the beginning. Not when the next episode plays on its own. Skip it with OK or by tapping the screen.');
 

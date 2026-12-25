@@ -320,6 +320,7 @@ flutter:
     - assets/fluxer/startup/
     - assets/fluxer/gaming/
     - assets/fluxer/intro/
+    - assets/fluxer/sounds/
 
   fonts:
     # The web engine fetches Roboto from fonts.gstatic.com unless it finds a

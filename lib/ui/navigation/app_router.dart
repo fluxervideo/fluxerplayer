@@ -105,6 +105,7 @@ import 'destinations.dart';
 import 'focus_route_observer.dart';
 import 'route_lifecycle_observer.dart';
 import '../screens/watch_party/watch_together_route.dart';
+import '../../fluxer/sound/fluxer_sounds.dart'; // FLUXER:
 import '../../fluxer/fluxer_routes.dart'; // FLUXER:
 import '../../fluxer/documents/fluxer_documents.dart'; // FLUXER:
 import '../../fluxer/theme/fluxer_theme_picker.dart'; // FLUXER: elegir tema
@@ -236,6 +237,7 @@ final appRouter = GoRouter(
     routeLifecycleObserver,
     pageRouteLifecycleObserver,
     PlayerRouteObserver.instance,
+    FluxerSoundObserver(), // FLUXER:
   ],
   redirect: (context, state) {
     final path = state.uri.path;

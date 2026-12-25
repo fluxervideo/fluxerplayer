@@ -21,6 +21,7 @@ import '../widgets/fluxer_tile.dart';
 import 'fluxer_recharge_screen.dart';
 import 'fluxer_speed_test_screen.dart';
 import 'fluxer_subscription_card.dart';
+import '../sound/fluxer_sounds.dart';
 
 class FluxerAccountScreen extends StatefulWidget {
   const FluxerAccountScreen({super.key});
@@ -101,6 +102,7 @@ class _FluxerAccountScreenState extends State<FluxerAccountScreen> {
       opened = url != null && await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (_) {}
     if (!opened && mounted) {
+      FluxerSounds.play(FluxerSound.error);
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(s.yearInFluxerFailed)));
     }
   }
@@ -129,6 +131,7 @@ class _FluxerAccountScreenState extends State<FluxerAccountScreen> {
       message = id == null ? s.reportNeedsFluxerLogin : s.reportSent;
     } catch (_) {
       message = s.reportFailed;
+      FluxerSounds.play(FluxerSound.error);
     }
     if (!mounted) return;
     setState(() => _sendingDiagnostic = false);

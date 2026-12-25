@@ -44,6 +44,7 @@ import '../widgets/fluxer_hover_focus.dart';
 import 'fluxer_setup_phone.dart';
 import 'fluxer_setup_timeline.dart';
 import 'fluxer_setup_welcome.dart';
+import '../sound/fluxer_sounds.dart';
 
 const String fluxerSetupPath = '/fluxer-setup';
 
@@ -319,6 +320,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!ok) {
+      FluxerSounds.play(FluxerSound.error);
       messenger?.showSnackBar(SnackBar(content: Text(s.arrangeFailed)));
       return;
     }
@@ -339,6 +341,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!ok) {
+      FluxerSounds.play(FluxerSound.error);
       messenger?.showSnackBar(SnackBar(content: Text(s.hubUnavailable)));
       return;
     }

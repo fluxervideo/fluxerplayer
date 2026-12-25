@@ -31,6 +31,10 @@ class MpvPlayerRegistry {
     return player;
   }
 
+  /// FLUXER: si se oye algún reproductor que no sea de [except].
+  bool fluxerSounding({required Set<Player> except}) => _live.entries.any((entry) =>
+      entry.value == null && !except.contains(entry.key) && entry.key.state.playing && entry.key.state.volume > 0);
+
   /// A dispose that's already running is shared so exit waits for it, and a
   /// disposed player is skipped since media_kit throws on a second dispose.
   Future<void> dispose(Player player) {

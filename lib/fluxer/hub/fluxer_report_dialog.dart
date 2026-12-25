@@ -14,6 +14,7 @@ import '../../auth/repositories/server_repository.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_portal.dart';
+import '../sound/fluxer_sounds.dart';
 
 /// Solo para lo que se reproduce (películas, capítulos, vídeos).
 bool fluxerCanReport(AggregatedItem item) =>
@@ -162,6 +163,7 @@ class _ReportDialogState extends State<_ReportDialog> {
         _sending = false;
         _error = s.reportFailed;
       });
+      FluxerSounds.play(FluxerSound.error);
     }
   }
 

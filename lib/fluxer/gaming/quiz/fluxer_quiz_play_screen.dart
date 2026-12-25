@@ -22,6 +22,7 @@ import '../../widgets/fluxer_wizard_button.dart';
 import '../fluxer_achievement_image.dart';
 import '../../motion/fluxer_count.dart';
 import '../../motion/fluxer_motion.dart';
+import '../../sound/fluxer_quiz_sounds.dart';
 import 'fluxer_quiz.dart';
 import 'fluxer_quiz_play_widgets.dart';
 import 'fluxer_quiz_session.dart';
@@ -39,6 +40,7 @@ class FluxerQuizPlayScreen extends StatefulWidget {
 
 class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   late final _session = FluxerQuizSession(widget.source, prepare: _prepare)..addListener(_changed);
+  late final FluxerQuizSounds _sounds;
   final _releasePicks = GetIt.instance<UserPreferences>().get(FluxerQuiz.releasePicks);
   final _keys = FocusNode(debugLabel: 'quiz');
 
@@ -58,6 +60,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   @override
   void initState() {
     super.initState();
+    _sounds = FluxerQuizSounds(_session);
     unawaited(_session.next());
   }
 
@@ -90,6 +93,7 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
   @override
   void dispose() {
     if (_playing) _themes.stop();
+    _sounds.dispose();
     _session.dispose();
     _keys.dispose();
     _button.dispose();

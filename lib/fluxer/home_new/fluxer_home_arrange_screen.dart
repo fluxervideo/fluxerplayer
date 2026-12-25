@@ -15,6 +15,7 @@ import 'fluxer_home_arrange.dart';
 import 'fluxer_home_order_list.dart';
 import 'fluxer_new_home_page.dart';
 import 'fluxer_new_home_rows.dart';
+import '../sound/fluxer_sounds.dart';
 
 Future<void> openFluxerHomeArrange(
   BuildContext context, {
@@ -116,7 +117,10 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
     ok ? Navigator.of(context).pop() : _failed();
   }
 
-  void _failed() => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(FluxerStrings.of(context).arrangeFailed)));
+  void _failed() {
+    FluxerSounds.play(FluxerSound.error);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(FluxerStrings.of(context).arrangeFailed)));
+  }
 
   Future<void> _restore() async {
     final s = FluxerStrings.of(context);

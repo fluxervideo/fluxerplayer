@@ -23,6 +23,7 @@ import 'fluxer_direct_paths.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_hub_home.dart';
 import 'fluxer_portal.dart';
+import '../sound/fluxer_sounds.dart';
 
 class FluxerHubWatcher {
   FluxerHubWatcher._();
@@ -189,7 +190,7 @@ class FluxerHubWatcher {
     final context = appRouter.routerDelegate.navigatorKey.currentContext;
     if (context == null || !context.mounted) return;
     final s = FluxerStrings.of(context);
-    void plain() => showFluxerServerMessage(header: s.rewardsNewTitle, text: s.rewardsNewText(count));
+    void plain() => showFluxerServerMessage(header: s.rewardsNewTitle, text: s.rewardsNewText(count), sound: FluxerSound.achievement);
     // Encima de un vídeo, el aviso pequeño de siempre.
     if (!FluxerMotion.on(context) || fluxerPlayerOnScreen()) return plain();
     unawaited(FluxerRewards.load().then((data) {

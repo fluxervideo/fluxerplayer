@@ -10,6 +10,7 @@ import '../kids/fluxer_kids.dart';
 import '../widgets/fluxer_date_dialog.dart';
 import '../widgets/fluxer_tile.dart';
 import 'fluxer_themes.dart';
+import '../sound/fluxer_sounds.dart';
 
 /// La fecha de nacimiento (para el tema dinámico) y, en las betas, qué día es
 /// hoy para probarlo.
@@ -54,6 +55,7 @@ class _FluxerDateTilesState extends State<FluxerDateTiles> {
     final ok = await save(choice.date);
     // The settings panel owns this messenger and may have been closed.
     if (!ok && messenger != null && messenger.mounted) {
+      FluxerSounds.play(FluxerSound.error);
       messenger.showSnackBar(SnackBar(content: Text(s.hubUnavailable)));
     }
     if (mounted) setState(() => _busy = false);

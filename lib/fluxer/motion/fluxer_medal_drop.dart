@@ -10,6 +10,7 @@ import '../../ui/widgets/offline_aware_image.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_achievement_image.dart';
 import '../gaming/fluxer_rewards.dart';
+import '../sound/fluxer_sounds.dart';
 import 'fluxer_count.dart';
 import 'fluxer_motion.dart';
 
@@ -74,6 +75,7 @@ bool showFluxerMedal(OverlayState overlay, FluxerMedalNews news) {
   );
   _shown = entry;
   overlay.insert(entry);
+  FluxerSounds.play(FluxerSound.achievement);
   return true;
 }
 

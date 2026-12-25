@@ -18,6 +18,7 @@ import '../../util/server_url.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_servers.dart';
+import '../sound/fluxer_sounds.dart';
 
 enum FluxerSagaStatus { available, package, unavailable, upcoming, requested, missing }
 
@@ -338,8 +339,10 @@ class _SagaPartDialogState extends State<_SagaPartDialog> {
         content: Text([s.sagaRequestSent, if (left != null) s.sagaRequestsLeft(left)].join(' ')),
       ));
     } on FluxerHubMessage catch (e) {
+      FluxerSounds.play(FluxerSound.error);
       if (mounted) setState(() => _error = e.message ?? s.sagaRequestFailed);
     } catch (_) {
+      FluxerSounds.play(FluxerSound.error);
       if (mounted) setState(() => _error = s.sagaRequestFailed);
     } finally {
       if (mounted) setState(() => _sending = false);

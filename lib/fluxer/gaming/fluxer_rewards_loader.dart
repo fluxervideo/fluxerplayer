@@ -17,6 +17,7 @@ import '../hub/fluxer_hub_client.dart';
 import '../server_message/fluxer_server_message.dart';
 import '../widgets/fluxer_wizard_button.dart';
 import 'fluxer_rewards.dart';
+import '../sound/fluxer_sounds.dart';
 
 mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
   /// Mientras el Hub lee por primera vez lo que ha visto, se vuelve a pedir.
@@ -72,9 +73,9 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
         await _load();
         return true;
       }
-      showFluxerServerMessage(text: s.hubUnreachable);
+      showFluxerServerMessage(text: s.hubUnreachable, sound: FluxerSound.error);
     } on FluxerHubMessage catch (e) {
-      showFluxerServerMessage(text: e.message ?? s.hubUnreachable);
+      showFluxerServerMessage(text: e.message ?? s.hubUnreachable, sound: FluxerSound.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

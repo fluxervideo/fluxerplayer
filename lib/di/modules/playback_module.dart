@@ -60,6 +60,7 @@ import '../../util/season_queue_context.dart';
 import '../../util/subtitle_track_logic.dart';
 import '../../util/playback_track_selection.dart';
 import '../../util/secondary_subtitle_track_selection.dart';
+import '../../fluxer/sound/fluxer_sounds.dart'; // FLUXER:
 
 final _getIt = GetIt.instance;
 
@@ -702,6 +703,7 @@ void registerPlaybackModule() {
   manager.setResolverConfigurator(_ensureResolverForItem);
   FluxerTwins.install(manager); // FLUXER:
   FluxerIntro.install(manager); // FLUXER:
+  FluxerSounds.install(manager); // FLUXER:
   FluxerNowWatching.enabled = true; // FLUXER:
   final audioArbiter = PlaybackArbiter();
   _getIt.registerSingleton<PlaybackArbiter>(audioArbiter);

@@ -14,6 +14,7 @@ import '../server_message/fluxer_server_message.dart';
 import '../widgets/fluxer_sidebar_user_tags.dart';
 import 'fluxer_gaming.dart';
 import 'fluxer_rewards.dart';
+import '../sound/fluxer_sounds.dart';
 
 const _gold = Color(0xFFFFC83C);
 
@@ -73,9 +74,9 @@ class _FluxerTitlePickerState extends State<FluxerTitlePicker> {
     if (picked == null || picked == (current ?? 0) || !mounted || _owner != FluxerHubClient.activeOwner) return;
     setState(() => _busy = true);
     try {
-      if (!await FluxerRewards.equip({'achievement_id': picked == 0 ? null : picked})) showFluxerServerMessage(text: s.hubUnreachable);
+      if (!await FluxerRewards.equip({'achievement_id': picked == 0 ? null : picked})) showFluxerServerMessage(text: s.hubUnreachable, sound: FluxerSound.error);
     } on FluxerHubMessage catch (e) {
-      showFluxerServerMessage(text: e.message ?? s.hubUnreachable);
+      showFluxerServerMessage(text: e.message ?? s.hubUnreachable, sound: FluxerSound.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

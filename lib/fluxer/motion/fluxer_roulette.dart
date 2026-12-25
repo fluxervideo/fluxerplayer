@@ -10,6 +10,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../ui/widgets/bounded_network_image.dart';
 import '../../util/focus/dpad_keys.dart';
+import '../sound/fluxer_sounds.dart';
 
 class FluxerRoulette extends StatefulWidget {
   const FluxerRoulette({super.key, required this.posters, required this.onDone});
@@ -36,6 +37,7 @@ class _FluxerRouletteState extends State<FluxerRoulette> with SingleTickerProvid
     super.didChangeDependencies();
     if (_asked) return;
     _asked = true;
+    FluxerSounds.prepare(const [FluxerSound.roulette]);
     unawaited(_start());
   }
 
@@ -46,12 +48,14 @@ class _FluxerRouletteState extends State<FluxerRoulette> with SingleTickerProvid
       Future<void>.delayed(const Duration(milliseconds: 900)),
     ]);
     if (!mounted) return;
+    FluxerSounds.play(FluxerSound.roulette);
     await _spin.forward().orCancel.catchError((Object _) {});
     if (mounted) _finish();
   }
 
   @override
   void dispose() {
+    if (!_done) FluxerSounds.stop(const [FluxerSound.roulette]);
     _spin.dispose();
     super.dispose();
   }
@@ -59,6 +63,7 @@ class _FluxerRouletteState extends State<FluxerRoulette> with SingleTickerProvid
   void _finish() {
     if (_done) return;
     _done = true;
+    if (_spin.value < 0.8) FluxerSounds.stop(const [FluxerSound.roulette]);
     widget.onDone();
   }
 
