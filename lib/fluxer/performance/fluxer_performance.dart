@@ -28,7 +28,7 @@ class FluxerPerformanceResult {
   });
 
   /// Si cambia lo que se mide, otra: las puntuaciones ya no se comparan.
-  static const version = 1;
+  static const version = 2;
 
   /// Lo que da 1000 en cada parte, más o menos un aparato de tele corriente.
   static const _frameRef = 8.0, _cpuRef = 800.0, _cpuAllRef = 3000.0, _memoryRef = 3500.0;

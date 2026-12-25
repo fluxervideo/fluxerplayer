@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -160,112 +161,197 @@ class _FluxerPerformanceRunState extends State<FluxerPerformanceRun> with Single
   return (ms: costs[costs.length ~/ 2] / 1000, smooth: (onTime * 100 / counted.length).round());
 }
 
-/// Filas de portadas que van y vienen, con sus sombras, degradados y textos,
-/// y una que crece, como al moverse por Inicio. Siempre igual en todos.
-class FluxerPerformanceScene extends StatelessWidget {
+/// Un Inicio de mentira, siempre igual: los destacados al fondo y tres filas de
+/// tarjetas con su imagen, su degradado y su texto, que se desplazan mientras
+/// la elegida va cambiando. Como el de verdad, solo la elegida lleva sombra.
+class FluxerPerformanceScene extends StatefulWidget {
   const FluxerPerformanceScene({super.key, required this.time});
 
   final Animation<double> time;
 
-  static const _rows = 4, _perRow = 14;
+  @override
+  State<FluxerPerformanceScene> createState() => _FluxerPerformanceSceneState();
+}
+
+class _FluxerPerformanceSceneState extends State<FluxerPerformanceScene> {
+  static const _rows = 3, _perRow = 12, _steps = 12;
+
+  late final ui.Image _hero = _paint(1280, 720, 0);
+  late final List<ui.Image> _art = [for (var i = 0; i < 8; i++) _paint(480, 270, i + 1)];
+
+  /// La elegida: cambia tres veces por segundo, como pasando con el mando.
+  final _chosen = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.time.addListener(_onTime);
+  }
+
+  @override
+  void dispose() {
+    widget.time.removeListener(_onTime);
+    _chosen.dispose();
+    _hero.dispose();
+    for (final image in _art) {
+      image.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onTime() => _chosen.value = math.min((widget.time.value * _steps).floor(), _steps - 1);
+
+  static ui.Image _paint(int width, int height, int seed) {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final size = Size(width.toDouble(), height.toDouble());
+    final hue = seed * 43.0 % 360;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [HSVColor.fromAHSV(1, hue, 0.6, 0.85).toColor(), HSVColor.fromAHSV(1, (hue + 50) % 360, 0.8, 0.3).toColor()],
+        ).createShader(Offset.zero & size),
+    );
+    for (var i = 0; i < 5; i++) {
+      canvas.drawCircle(
+        Offset(size.width * ((i * 37 + seed * 11) % 100) / 100, size.height * ((i * 53 + seed * 7) % 100) / 100),
+        size.height * (0.12 + i * 0.05),
+        Paint()..color = Colors.white.withValues(alpha: 0.1),
+      );
+    }
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    return image;
+  }
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
         child: LayoutBuilder(
           builder: (context, box) {
-            final height = box.maxHeight / (_rows - 0.6);
-            final width = height * 0.62;
-            return AnimatedBuilder(
-              animation: time,
-              builder: (context, _) {
-                final t = time.value;
-                return ClipRect(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment(-1 + t, -1),
-                            end: Alignment(1, 1 - t),
-                            colors: [AppColorScheme.accent.withValues(alpha: 0.45), AppColorScheme.background, AppColorScheme.background],
+            final width = (box.maxWidth * 0.194).clamp(170.0, 420.0);
+            final height = width * 0.565;
+            final gap = width * 0.06;
+            return ClipRect(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  RepaintBoundary(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        RawImage(image: _hero, fit: BoxFit.cover),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [AppColorScheme.background.withValues(alpha: 0.1), AppColorScheme.background],
+                              stops: const [0, 0.8],
+                            ),
                           ),
                         ),
-                      ),
-                      for (var row = 0; row < _rows; row++)
-                        for (var i = 0; i < _perRow; i++) _card(row, i, t, width, height, box.maxWidth),
-                    ],
+                      ],
+                    ),
                   ),
-                );
-              },
+                  _moving(
+                    (t) => Offset(0, box.maxHeight * (0.42 - 0.3 * t)),
+                    OverflowBox(
+                      alignment: Alignment.topLeft,
+                      maxHeight: double.infinity,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var row = 0; row < _rows; row++)
+                            Padding(
+                              padding: EdgeInsets.only(bottom: height * 0.3),
+                              child: SizedBox(
+                                height: height,
+                                child: _moving(
+                                  (t) => Offset(gap - (row.isEven ? t : 1 - t) * (width + gap) * 4, 0),
+                                  OverflowBox(
+                                    alignment: Alignment.topLeft,
+                                    maxWidth: double.infinity,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        for (var i = 0; i < _perRow; i++)
+                                          Padding(padding: EdgeInsets.only(right: gap), child: _card(row, i, width, height)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             );
           },
         ),
       );
 
-  Widget _card(int row, int i, double t, double width, double height, double screen) {
-    final wave = math.sin(t * math.pi * 4 + row);
-    final left = (i - 2) * width * 1.08 + wave * width * (row.isEven ? 2 : -2);
-    if (left > screen + width || left < -2 * width) return const SizedBox.shrink();
-    final grown = 1 + 0.12 * math.max(0, math.sin(t * math.pi * 8 - i * 0.9 - row));
-    final hue = (row * 67 + i * 29) % 360;
-    return Positioned(
-      left: left,
-      top: (row - 0.25) * height - t * height * 0.4,
-      width: width,
-      height: height * 0.94,
-      child: Transform.scale(
-        scale: grown,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 14 * grown, offset: const Offset(0, 6))],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        HSVColor.fromAHSV(1, hue.toDouble(), 0.6, 0.85).toColor(),
-                        HSVColor.fromAHSV(1, (hue + 50) % 360, 0.8, 0.35).toColor(),
-                      ],
-                    ),
+  Widget _moving(Offset Function(double t) offset, Widget child) => AnimatedBuilder(
+        animation: widget.time,
+        builder: (_, child) => Transform.translate(offset: offset(widget.time.value), child: child),
+        child: child,
+      );
+
+  Widget _card(int row, int i, double width, double height) => RepaintBoundary(
+        child: ValueListenableBuilder(
+          valueListenable: _chosen,
+          builder: (_, chosen, child) {
+            final focused = row == chosen ~/ 4 && i == chosen % 4 + 2;
+            return AnimatedScale(
+              scale: focused ? 1.05 : 1,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: Container(
+                width: width,
+                height: height,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: AppColorScheme.surface,
+                  borderRadius: BorderRadius.circular(height * 0.066),
+                  boxShadow: [if (focused) BoxShadow(color: AppColorScheme.accent.withValues(alpha: 0.4), blurRadius: 16, spreadRadius: 2)],
+                ),
+                child: child,
+              ),
+            );
+          },
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              RawImage(image: _art[(row * 3 + i) % _art.length], fit: BoxFit.cover),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00030815), Color(0x99030815), Color(0xF0030815)],
+                    stops: [0.25, 0.6, 1],
                   ),
                 ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.center,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Colors.black87],
-                    ),
+              ),
+              Align(
+                alignment: Alignment.bottomLeft,
+                child: Padding(
+                  padding: EdgeInsets.all(height * 0.09),
+                  child: Text(
+                    'Fluxer ${row * _perRow + i + 1}',
+                    maxLines: 1,
+                    style: TextStyle(fontSize: height * 0.115, fontWeight: FontWeight.w800, color: Colors.white),
                   ),
                 ),
-                Opacity(
-                  opacity: 0.55 + 0.4 * (wave + 1) / 2,
-                  child: Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Padding(
-                      padding: EdgeInsets.all(width * 0.08),
-                      child: Text(
-                        'Fluxer ${row * _perRow + i + 1}',
-                        maxLines: 1,
-                        style: TextStyle(fontSize: width * 0.12, fontWeight: FontWeight.w700, color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-      ),
-    );
-  }
+      );
 }
