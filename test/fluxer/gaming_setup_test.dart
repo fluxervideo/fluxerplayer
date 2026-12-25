@@ -163,6 +163,69 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
+  // Con las cuatro preguntas: a la vista sin
+  // desplazarse, también en pantallas pequeñas y con la letra grande.
+  for (final (layout, size, text) in [
+    (InterfaceLayout.tv, const Size(960, 540), 1.0),
+    (InterfaceLayout.desktop, const Size(1280, 720), 1.0),
+    (InterfaceLayout.desktop, const Size(1000, 560), 1.0),
+    (InterfaceLayout.phone, const Size(390, 844), 1.0),
+    (InterfaceLayout.phone, const Size(360, 640), 1.0),
+    (InterfaceLayout.phone, const Size(360, 740), 1.3),
+  ]) {
+    testWidgets('actualizaciones y avisos cabe entero (${layout.name} ${size.width.toInt()}x${size.height.toInt()}, letra $text)', (tester) async {
+      PlatformDetection.setInterfaceLayout(layout);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      debugFluxerSetupUpdates = true;
+      addTearDown(() => debugFluxerSetupUpdates = false);
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final controller = AppThemeController.fromPreferences(prefs);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(RepaintBoundary(
+        key: _boundary,
+        child: AppThemeScope(
+          controller: controller,
+          child: MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Roboto'),
+            locale: const Locale('es'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: GoRouter(
+              initialLocation: fluxerSetupPath,
+              routes: [fluxerSetupRoute, GoRoute(path: Destinations.home, builder: (_, _) => const Text('inicio'))],
+            ),
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(seconds: 5));
+      Future<void> tap(String label) async {
+        await tester.tap(find.text(label).last);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      await tap('Empezar');
+      for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
+        await tap('Saltar y dejarlo por defecto');
+      }
+      final options = ['Siempre actualizado (recomendado)', 'Actualizar yo', 'Recibir versiones beta', 'Mostrar banners de Fluxer'];
+      final end = tester.getTopLeft(find.text('Terminar')).dy;
+      for (final option in options) {
+        expect(find.text(option), findsOneWidget);
+        expect(tester.getBottomLeft(find.text(option)).dy, lessThan(end));
+        expect(find.ancestor(of: find.text(option), matching: find.byType(Scrollable)), findsNothing);
+      }
+      expect(tester.takeException(), isNull);
+      await _shot(tester, 'avisos_${layout.name}_${size.width.toInt()}x${size.height.toInt()}');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
   for (final saverOn in [true, false]) {
     testWidgets('quien ya lo tenía todo elegido lo encuentra marcado y al aceptar sigue igual (salvapantallas ${saverOn ? 'encendido' : 'apagado'})', (tester) async {
       PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);

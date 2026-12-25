@@ -3,6 +3,7 @@
 // opcional, nada cambia si no se toca, y todo está después en Ajustes.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -96,6 +97,10 @@ bool get _expectsRows => FluxerNewHome.enabled && FluxerServers.activeIsFluxer;
 
 /// Se han esperado y no han llegado: se vuelve a probar al abrir la app otra vez.
 bool _rowsNeverCame = false;
+
+/// Las preguntas de actualizar, que solo salen donde la app se instala sola.
+@visibleForTesting
+bool debugFluxerSetupUpdates = false;
 
 @visibleForTesting
 void resetFluxerSetupForTest() => _rowsNeverCame = false;
@@ -773,7 +778,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   }
 
   Widget _updates(FluxerStrings s, double scale) {
-    final picture = AnimatedOpacity(
+    final example = AnimatedOpacity(
       opacity: _banners ? 1 : 0.35,
       duration: const Duration(milliseconds: 200),
       child: Container(
@@ -781,11 +786,11 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFF3A4A75)),
         ),
-        child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(_asset('banners'))),
+        child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(_asset('banners'), height: (_phone ? 84 : 112) * scale)),
       ),
     );
-    final rows = [
-      if (FluxerBackgroundUpdate.supported) ...[
+    List<Widget> rows({required bool picture}) => [
+      if (FluxerBackgroundUpdate.supported || debugFluxerSetupUpdates) ...[
         _RadioRow(
           label: s.updateModeAlways,
           hint: s.updateModeAlwaysHint,
@@ -799,7 +804,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           onTap: () => setState(() => _autoInstall = false),
         ),
       ],
-      if (AppDistribution.supportsInAppUpdates)
+      if (AppDistribution.supportsInAppUpdates || debugFluxerSetupUpdates)
         _SwitchRow(
           label: s.betaUpdates,
           hint: s.betaUpdatesSubtitle,
@@ -810,16 +815,27 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         label: s.banners,
         hint: s.bannersHint,
         value: _banners,
-        picture: picture,
+        picture: picture ? example : null,
         onTap: () => setState(() => _banners = !_banners),
       ),
     ];
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 1014 * scale),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: _phone ? 0 : 10, vertical: 10 * scale),
-          child: Column(spacing: 14 * scale, children: rows),
+    // Todo a la vista, sin desplazarse: con poco alto o letra grande, se encoge.
+    return LayoutBuilder(
+      builder: (context, box) => Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: math.min(box.maxWidth, 1014 * scale),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: _phone ? 0 : 10, vertical: (_phone ? 4 : 10) * scale),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: (_phone ? 8 : 14) * scale,
+                // En un móvil pequeño, sin la imagen de ejemplo: que se lea bien.
+                children: rows(picture: !_phone || box.maxHeight > MediaQuery.textScalerOf(context).scale(560)),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -964,8 +980,8 @@ class _SwitchRow extends StatelessWidget {
     );
     final row = Row(
       children: [
-        Expanded(flex: 4, child: _OptionText(label: label, hint: hint, trailing: picture != null && !phone ? null : toggle)),
-        if (picture != null && !phone) ...[Expanded(flex: 4, child: picture), SizedBox(width: 16 * scale), toggle],
+        Expanded(child: _OptionText(label: label, hint: hint, trailing: picture != null && !phone ? null : toggle)),
+        if (picture != null && !phone) ...[SizedBox(width: 16 * scale), picture, SizedBox(width: 24 * scale), toggle],
       ],
     );
     return MergeSemantics(
