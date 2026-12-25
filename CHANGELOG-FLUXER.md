@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.11 — Tu Inicio, a tu manera
+
+- El inicio nuevo es ahora el de entrada. El de siempre sigue a un toque, para comparar.
+- Ordena tu Inicio: mueve las filas arriba y abajo y oculta las que no quieras, con el resultado en miniatura al lado. Las ocultas se quedan en la lista, para recuperarlas cuando quieras.
+- Se abre dejando pulsado el título de una fila en el móvil, con el botón derecho en el ordenador y dejando pulsado OK (o con el botón de opciones) en la tele. También desde el menú de tu avatar.
+- Cada fila puede tener su forma: normal, moderna o carrusel, con carátulas, apaisada o en pancarta. Y los destacados, el estilo que más te guste.
+- Tu orden se guarda en tu cuenta, uno para el móvil, otro para el ordenador y otro para la tele.
+- Tu avatar, tu medalla y tus logros tienen su propia fila en Inicio. El modo Gaming ya no se elige: está siempre.
+- El asistente del principio enseña a ordenar el Inicio y deja hacerlo allí mismo.
+
 ## 2.2.0-beta.10 — Retoques del inicio nuevo
 
 - Los destacados del inicio nuevo llevan sus carátulas, sin números, también en el móvil.
