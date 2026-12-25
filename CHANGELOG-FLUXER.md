@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.23 — Un test más justo
+
+- El test de rendimiento mueve ahora una pantalla como la de Inicio. El de antes pedía demasiado y daba por lentos aparatos que van bien. Los puntos cambian: si ya lo habías hecho, repítelo.
+
 ## 2.2.0-beta.22 — ¿Cómo va tu aparato?
 
 - Test de rendimiento: en unos 15 segundos te dice lo rápido que es tu aparato, con una puntuación sin máximo, y si la app va fluida. Está en tu perfil, al lado del test de velocidad, y en Ajustes → FluxerPlayer.
