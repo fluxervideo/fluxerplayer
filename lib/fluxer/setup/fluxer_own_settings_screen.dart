@@ -33,13 +33,6 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
         children: [
           adaptiveListSection(
             children: [
-              if (FluxerNewHome.offered)
-                SwitchPreferenceTile(
-                  preference: FluxerNewHome.preference,
-                  title: s.newHome,
-                  subtitle: s.newHomeHint,
-                  icon: Icons.dashboard_customize_outlined,
-                ),
               if (FluxerNewHome.enabled && FluxerHomeArrange.available)
                 FluxerTile(
                   leading: const Icon(Icons.swap_vert_rounded),

@@ -20,7 +20,6 @@ import 'package:moonfin/fluxer/gaming/fluxer_rewards.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_menu.dart';
-import 'package:moonfin/fluxer/home_new/fluxer_new_home.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_bar.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_metrics.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_rows.dart';
@@ -210,7 +209,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byType(FluxerHomeMenu), findsOneWidget);
         expect(FluxerHomeMenu.open.value, isTrue);
-        for (final text in ['Mis avatares', 'Ajustes', 'Inicio de siempre', 'Cerrar sesión', 'Otra cuenta', 'Recargar saldo', 'Plan Mensual']) {
+        for (final text in ['Mis avatares', 'Ajustes', 'Editar Inicio', 'Cerrar sesión', 'Otra cuenta', 'Recargar saldo', 'Plan Mensual']) {
           expect(find.text(text), findsOneWidget, reason: text);
         }
         // Se paga con el saldo: nada que suene a cobros automáticos.
@@ -234,9 +233,6 @@ void main() {
   }
 
   testWidgets('la foto de abajo abre el mismo menú que la de arriba', (tester) async {
-    await FluxerNewHome.toggle();
-    expect(FluxerHomeMenu.offered, isFalse);
-    await FluxerNewHome.toggle();
     usePhoneView(tester);
     await tester.pumpWidget(RepaintBoundary(key: shot, child: MaterialApp(
       locale: const Locale('es'),
@@ -343,6 +339,24 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('«Editar Inicio» abre el orden del Inicio, si han llegado las filas', (tester) async {
+    await open(tester, const Size(400, 889), InterfaceLayout.phone);
+    // Uno solo: no se repite entre los botones.
+    expect(find.text('Ordenar Inicio'), findsNothing);
+    await tester.tap(find.text('Editar Inicio'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(FluxerHomeArrange.asked.value, isTrue);
+    expect(find.byType(FluxerHomeMenu), findsNothing);
+    FluxerHomeArrange.asked.value = false;
+    await close(tester);
+
+    FluxerHomeArrange.debugData = null;
+    await open(tester, const Size(400, 889), InterfaceLayout.phone);
+    expect(find.text('Editar Inicio'), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('cerrar sesión pregunta antes', (tester) async {
     await open(tester, const Size(400, 889), InterfaceLayout.phone);
     await tester.tap(find.text('Cerrar sesión'));
@@ -376,7 +390,7 @@ void main() {
     ]) {
       await press(key);
     }
-    expect(seen, containsAll(['Otra cuenta', 'Cerrar sesión', 'Inicio de siempre', 'Ajustes']));
+    expect(seen, containsAll(['Otra cuenta', 'Cerrar sesión', 'Editar Inicio', 'Ajustes']));
     for (var i = 0; i < 4; i++) {
       await press(LogicalKeyboardKey.arrowLeft);
     }

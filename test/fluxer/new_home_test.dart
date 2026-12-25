@@ -26,7 +26,6 @@ import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange_screen.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_order_list.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_preview.dart';
-import 'package:moonfin/fluxer/home_new/fluxer_new_home.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_bar.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_cards.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_hero.dart';
@@ -192,12 +191,6 @@ void main() {
 
   List<String> ids(FluxerNewHomeModel model, {bool sideBySide = false}) =>
       [for (final section in model.sections(sideBySide: sideBySide)) section.id];
-
-  test('encendido mientras no se elija el de siempre', () async {
-    expect(FluxerNewHome.enabled, isTrue);
-    await FluxerNewHome.toggle();
-    expect(FluxerNewHome.enabled, isFalse);
-  });
 
   test('las filas van en el orden del Hub', () async {
     final base = _Base(_some());
@@ -386,7 +379,6 @@ void main() {
     getIt.registerSingleton<MediaServerClient>(client);
     getIt.registerSingleton<MediaServerClientFactory>(factory);
     getIt.registerSingleton<ScreensaverController>(screensaver);
-    await prefs.set(FluxerNewHome.preference, true);
 
     final model = FluxerNewHomeModel(_Base([
       _row('resume', ['Movie', 'Episode'], type: HomeRowType.resume),

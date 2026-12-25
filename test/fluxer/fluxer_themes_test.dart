@@ -14,7 +14,6 @@ import 'package:moonfin/data/models/media_bar_slide_item.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_order_list.dart';
-import 'package:moonfin/fluxer/home_new/fluxer_new_home.dart';
 import 'package:moonfin/fluxer/hub/fluxer_servers.dart';
 import 'package:moonfin/fluxer/setup/fluxer_own_settings_screen.dart';
 import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
@@ -129,8 +128,6 @@ void main() {
     await receive('dos');
     // Con el inicio nuevo sale siempre, aunque aún no hayan llegado sus filas.
     expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
-    await prefs.set(FluxerNewHome.preference, false);
-    expect(fluxerSetupRedirect(Destinations.home), isNull);
     await receive('dos', birthday: null);
     expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
   });

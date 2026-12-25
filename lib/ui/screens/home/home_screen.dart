@@ -107,7 +107,6 @@ import '../../util/home_row_title_localizer.dart';
 import '../../../util/game_library.dart';
 import '../../../util/overview_text.dart';
 import '../../../util/tmdb_thumb.dart';
-import 'home_backdrop.dart';
 import 'home_row_card_image.dart';
 import 'home_row_look.dart';
 import 'home_row_prefetch.dart';
@@ -142,8 +141,6 @@ import '../../../fluxer/widgets/fluxer_row_title.dart'; // FLUXER:
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
 import '../../../fluxer/media_bar/fluxer_media_bar_widget.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
-import '../../../fluxer/home_new/fluxer_home_switch.dart'; // FLUXER:
-import '../../../fluxer/home_new/fluxer_new_home.dart'; // FLUXER:
 import '../../../fluxer/home_new/fluxer_new_home_page.dart'; // FLUXER:
 
 Color get _homeBackground => AppColorScheme.background;
@@ -233,22 +230,13 @@ class _HomeShellState extends State<_HomeShell>
   bool _lastCanReachServer = true;
   late final HomeViewModel _viewModel;
 
-  // FLUXER: el inicio nuevo, si es el elegido.
+  // FLUXER: la página de Inicio.
   final _fluxerPageKey = GlobalKey<FluxerNewHomePageState>();
-  bool _fluxerNew = FluxerNewHome.enabled;
-
-  /// Counts returns to Home, so a quick second return can tell an earlier
-  /// one's refresh from its own.
-  int _returnRefreshes = 0;
 
   late final _selection = HomeRowSelection(
-    isOnTop: () => _contentRowsKey.currentState?.isOnTop ?? true,
+    isOnTop: () => true, // FLUXER:
     onSelected: _onSelectionSettled,
   );
-  final GlobalKey<HomeRowListState> _contentRowsKey =
-      GlobalKey<HomeRowListState>();
-  Timer? _hoverPauseTimer;
-  final ValueNotifier<bool> _isHoverPausedNotifier = ValueNotifier(false);
   final ValueNotifier<bool> _isScrolledToTopNotifier = ValueNotifier(true);
   String _lastSectionsJson = '';
   bool _lastMultiServer = false;
@@ -387,9 +375,7 @@ class _HomeShellState extends State<_HomeShell>
     FluxerHomeToTop.instance.removeListener(_fluxerToTop); // FLUXER:
     userDataSync.removeListener(_onUserDataChanged);
     WidgetsBinding.instance.removeObserver(this);
-    _hoverPauseTimer?.cancel();
     _selection.dispose();
-    _isHoverPausedNotifier.dispose();
     _isScrolledToTopNotifier.dispose();
     _pluginSyncService.removeListener(_onPluginSyncChanged);
     _userPrefs.removeListener(_onPrefsChanged);
@@ -448,7 +434,6 @@ class _HomeShellState extends State<_HomeShell>
   void _fluxerToTop() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _contentRowsKey.currentState?.returnToTop();
       _fluxerPageKey.currentState?.returnToTop();
     });
     WidgetsBinding.instance.ensureVisualUpdate();
@@ -541,21 +526,11 @@ class _HomeShellState extends State<_HomeShell>
       _viewModel.refresh();
     }
     _maybeRegisterThemeMusic();
-    // FLUXER: se ha cambiado de inicio.
-    if (FluxerNewHome.enabled != _fluxerNew) {
-      setState(() => _fluxerNew = FluxerNewHome.enabled);
-      _isScrolledToTopNotifier.value = true;
-    }
     SettingsPanel.rebuildWhenVisible(context);
   }
 
   void _onSelectionSettled(AggregatedItem? item) {
     if (!mounted) return;
-    _isHoverPausedNotifier.value = true;
-    _hoverPauseTimer?.cancel();
-    _hoverPauseTimer = Timer(const Duration(seconds: 15), () {
-      if (mounted) _isHoverPausedNotifier.value = false;
-    });
     _maybePlayThemeMusic(item);
   }
 
@@ -645,7 +620,6 @@ class _HomeShellState extends State<_HomeShell>
     // A full refresh still runs on the Home button and pull-to-refresh. The
     // refresh can remove a row that refetched empty, so once it lands,
     // re-assert focus in case it held the focused row.
-    final returnRefresh = ++_returnRefreshes;
     Future.delayed(const Duration(milliseconds: 300), () async {
       if (!mounted) return;
       if (GetIt.instance.isRegistered<PlaybackManager>()) {
@@ -659,9 +633,6 @@ class _HomeShellState extends State<_HomeShell>
       if (!mounted) return;
       await _viewModel.refreshResumeAndNextUp();
       if (!mounted) return;
-      _contentRowsKey.currentState?.ensureFocusAfterReturnRefresh(
-        retireAnchor: returnRefresh == _returnRefreshes,
-      );
       _fluxerPageKey.currentState?.onReturn(); // FLUXER:
     });
     _maybeRegisterThemeMusic();
@@ -672,10 +643,6 @@ class _HomeShellState extends State<_HomeShell>
 
   @override
   Widget build(BuildContext context) {
-    final backdropStyle = _userPrefs.resolveHomeBackdropStyle();
-    final blurAmount = _userPrefs
-        .get(UserPreferences.browsingBackgroundBlurAmount)
-        .toDouble();
     final seasonalEffect = UserPreferences.normalizeSeasonalSurprise(
       _userPrefs.get(UserPreferences.seasonalSurprise),
     );
@@ -697,57 +664,30 @@ class _HomeShellState extends State<_HomeShell>
               !PlatformDetection.isTV,
           child: NavigationLayout(
             activeRoute: Destinations.home,
-            fluxerBare: _fluxerNew, // FLUXER: el inicio nuevo lleva su propia barra
+            fluxerBare: true, // FLUXER: el inicio nuevo lleva su propia barra
             child: QuickReturnWrapper(
               isAtStart: _isScrolledToTopNotifier,
               onReturn: () {
-                _contentRowsKey.currentState?.returnToTop();
                 _fluxerPageKey.currentState?.returnToTop(); // FLUXER:
               },
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (backdropStyle != UserPreferences.homeBackdropOff && !_fluxerNew) // FLUXER:
-                    ValueListenableBuilder<String?>(
-                      valueListenable: _selection.backdropUrl,
-                      builder: (context, url, _) {
-                        return HomeBackdrop(
-                          url: url,
-                          blurAmount: blurAmount,
-                          style: PlatformDetection.useMobileUi
-                              ? UserPreferences.homeBackdropFullScreen
-                              : backdropStyle,
-                        );
-                      },
-                    ),
-                  if (!_fluxerNew) const HomeGradientScrim(), // FLUXER:
                   Positioned.fill(
                     child: RouteListener(
                       listener: this,
                       // FLUXER:
-                      child: _fluxerNew
-                          ? FluxerNewHomePage(
-                              key: _fluxerPageKey,
-                              source: _viewModel,
-                              bar: _viewModel.mediaBarViewModel,
-                              prefs: _userPrefs,
-                              onItemSelected: _selection.select,
-                              isScrolledToTop: _isScrolledToTopNotifier,
-                              backdropUrl: _selection.backdropUrl,
-                            )
-                          : HomeRowList(
-                        key: _contentRowsKey,
-                        viewModel: _viewModel,
-                        mediaBarViewModel: _viewModel.mediaBarViewModel,
+                      child: FluxerNewHomePage(
+                        key: _fluxerPageKey,
+                        source: _viewModel,
+                        bar: _viewModel.mediaBarViewModel,
                         prefs: _userPrefs,
-                        selectedItemNotifier: _selection.item,
                         onItemSelected: _selection.select,
-                        isHoverPausedNotifier: _isHoverPausedNotifier,
-                        isScrolledToTopNotifier: _isScrolledToTopNotifier,
+                        isScrolledToTop: _isScrolledToTopNotifier,
+                        backdropUrl: _selection.backdropUrl,
                       ),
                     ),
                   ),
-                  if (!_fluxerNew) Positioned.fill(child: FluxerDecorationLayer.home(atTop: _isScrolledToTopNotifier)), // FLUXER:
                   if (seasonalEffect != UserPreferences.seasonalNone)
                     Positioned.fill(
                       child: ValueListenableBuilder<int>(
@@ -770,7 +710,6 @@ class _HomeShellState extends State<_HomeShell>
                         ),
                       ),
                     ),
-                  if (!_fluxerNew) FluxerHomeSwitch(atTop: _isScrolledToTopNotifier), // FLUXER:
                 ],
               ),
             ),

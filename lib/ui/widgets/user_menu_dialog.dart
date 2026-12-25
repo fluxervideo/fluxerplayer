@@ -675,7 +675,7 @@ class _AccountDialogState extends State<_AccountDialog> {
       active: active,
       tiles: FluxerHomeLinks.menu(context),
       settings: FluxerHomeLinks.settings(context),
-      usual: FluxerHomeLinks.usualFromMenu(context),
+      edit: FluxerHomeLinks.edit(context),
       busy: waiting,
       onAccount: (i) => _switchAccount(_accounts[i]),
       onAdd: _addUser,

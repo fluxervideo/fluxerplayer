@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
-import 'package:moonfin/fluxer/home_new/fluxer_new_home.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_phone_menu.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/preference_constants.dart';
@@ -145,9 +144,6 @@ void main() {
     await prefs.set(FluxerPhoneMenu.preference, NavbarPosition.left);
     expect(NavigationLayout.sanitizeNavbarPosition(NavbarPosition.top), NavbarPosition.left);
     await prefs.set(FluxerPhoneMenu.preference, NavbarPosition.bottom);
-    await FluxerNewHome.toggle();
-    expect(NavigationLayout.sanitizeNavbarPosition(NavbarPosition.top), NavbarPosition.left);
-    await FluxerNewHome.toggle();
     PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
     expect(FluxerPhoneMenu.offered, isFalse);
     expect(NavigationLayout.sanitizeNavbarPosition(NavbarPosition.bottom), NavbarPosition.left);

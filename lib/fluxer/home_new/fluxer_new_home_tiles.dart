@@ -46,7 +46,6 @@ import '../topics/fluxer_topics.dart';
 import '../topics/fluxer_topics_screen.dart';
 import 'fluxer_home_arrange.dart';
 import 'fluxer_home_me.dart';
-import 'fluxer_new_home.dart';
 import 'fluxer_new_home_rows.dart';
 
 /// Qué forma tiene un botón.
@@ -292,16 +291,19 @@ abstract final class FluxerHomeLinks {
           open: (context) => _panel(context, const FluxerAccountScreen()),
         ),
         settings(context),
-        usual(context),
+        ?edit(context),
       ];
 
-  static FluxerHomeTile usual(BuildContext context) => FluxerHomeTile(
-        id: 'usual',
-        label: FluxerStrings.of(context).usualHome,
-        icon: Icons.swap_horiz_rounded,
-        color: const Color(0xFF3A3F4B),
-        open: (_) => unawaited(FluxerNewHome.toggle()),
-      );
+  /// Abre «Ordenar Inicio»; null si aún no han llegado las filas del Hub.
+  static FluxerHomeTile? edit(BuildContext context) => !FluxerHomeArrange.available
+      ? null
+      : FluxerHomeTile(
+          id: 'edit',
+          label: FluxerStrings.of(context).editHome,
+          icon: Icons.edit_outlined,
+          color: const Color(0xFF3A3F4B),
+          open: FluxerHomeArrange.openFrom,
+        );
 
   /// Lo del menú del perfil (fluxer_home_menu.dart): lo de la cuenta y el
   /// aparato. Lo que es para ver ya está en Inicio.
@@ -320,8 +322,6 @@ abstract final class FluxerHomeLinks {
       if (_prefs.get(UserPreferences.showServerMessagesButton) && (messages?.hasAnything ?? false))
         FluxerHomeTile(id: 'messages', label: l10n.serverMessages, icon: Icons.info_outline_rounded, open: (context) => unawaited(showServerMessagesDialog(context))),
       FluxerHomeTile(id: 'speed', label: s.speedTest, icon: Icons.speed_rounded, open: (context) => _panel(context, const FluxerSpeedTestScreen())),
-      if (FluxerHomeArrange.available)
-        FluxerHomeTile(id: 'arrange', label: s.arrangeHome, icon: Icons.swap_vert_rounded, open: FluxerHomeArrange.openFrom),
       FluxerHomeTile(id: 'refresh', label: s.newHomeRefresh, icon: Icons.refresh_rounded, open: _refresh),
       ...extras(context, liveTv: FluxerNewHomeModel.liveTv),
     ];
@@ -334,17 +334,6 @@ abstract final class FluxerHomeLinks {
     homeRefreshBus.requestAfterNavigation();
     context.go(Destinations.home);
   }
-
-  /// Arriba en el menú del perfil: el inicio de siempre, desde donde se esté.
-  static FluxerHomeTile usualFromMenu(BuildContext context) => FluxerHomeTile(
-        id: 'usual',
-        label: FluxerStrings.of(context).usualHome,
-        icon: Icons.swap_horiz_rounded,
-        open: (context) {
-          unawaited(FluxerNewHome.toggle());
-          if (!_atHome(context)) context.go(Destinations.home);
-        },
-      );
 
   /// El menú del avatar en un servidor que no es de Fluxer.
   static List<FluxerHomeTile> account(BuildContext context, FluxerNewHomeModel model) {
@@ -390,9 +379,7 @@ abstract final class FluxerHomeLinks {
         open: (_) => homeRefreshBus.request(newMediaBar: true),
       ),
       settings(context),
-      if (FluxerHomeArrange.available)
-        FluxerHomeTile(id: 'arrange', label: s.arrangeHome, icon: Icons.swap_vert_rounded, open: FluxerHomeArrange.openFrom),
-      usual(context),
+      ?edit(context),
     ];
   }
 

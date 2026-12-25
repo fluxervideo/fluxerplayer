@@ -36,7 +36,7 @@ class FluxerHomeMenu extends StatelessWidget {
     required this.active,
     required this.tiles,
     required this.settings,
-    required this.usual,
+    required this.edit,
     required this.busy,
     required this.onAccount,
     required this.onAdd,
@@ -44,7 +44,7 @@ class FluxerHomeMenu extends StatelessWidget {
     required this.onTile,
   });
 
-  /// Con el inicio nuevo y un servidor de Fluxer. Si no, los de siempre.
+  /// Con un servidor de Fluxer. Si no, los de siempre.
   static bool get offered => FluxerNewHome.enabled && FluxerServers.activeIsFluxer;
 
   /// Abierto: la foto que lo abre se queda marcada.
@@ -114,7 +114,7 @@ class FluxerHomeMenu extends StatelessWidget {
   final FluxerHomeTile settings;
 
   /// Arriba a la derecha, siempre a la vista.
-  final FluxerHomeTile usual;
+  final FluxerHomeTile? edit;
   final bool busy;
   final ValueChanged<int> onAccount;
   final VoidCallback onAdd;
@@ -188,10 +188,10 @@ class FluxerHomeMenu extends StatelessWidget {
         ],
       );
 
-  Widget _usual([FocusNode? node]) => _Pressable(
+  Widget _edit(FluxerHomeTile edit, [FocusNode? node]) => _Pressable(
         node: node,
-        label: usual.label,
-        onTap: () => onTile(usual),
+        label: edit.label,
+        onTap: () => onTile(edit),
         builder: (lit) => AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           height: 34,
@@ -205,8 +205,8 @@ class FluxerHomeMenu extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 5,
             children: [
-              Icon(usual.icon, size: 16, color: AppColorScheme.onSurface),
-              Text(usual.label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColorScheme.onSurface)),
+              Icon(edit.icon, size: 16, color: AppColorScheme.onSurface),
+              Text(edit.label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColorScheme.onSurface)),
             ],
           ),
         ),
@@ -263,7 +263,7 @@ class FluxerHomeMenu extends StatelessWidget {
               Padding(padding: const EdgeInsets.fromLTRB(side, 10, side, 12), child: _bottomLine()),
             ],
           ),
-          Positioned(top: 8, right: 8, child: _usual()),
+          if (edit case final edit?) Positioned(top: 8, right: 8, child: _edit(edit)),
         ],
       ),
     );
@@ -313,7 +313,7 @@ class FluxerHomeMenu extends StatelessWidget {
                                   canRequestFocus: false,
                                   skipTraversal: true,
                                   onKeyEvent: (_, event) {
-                                    if (event is KeyUpEvent || event.logicalKey != LogicalKeyboardKey.arrowUp) return KeyEventResult.ignored;
+                                    if (edit == null || event is KeyUpEvent || event.logicalKey != LogicalKeyboardKey.arrowUp) return KeyEventResult.ignored;
                                     top.requestFocus();
                                     return KeyEventResult.handled;
                                   },
@@ -348,7 +348,7 @@ class FluxerHomeMenu extends StatelessWidget {
                       child: Row(
                         spacing: 8,
                         children: [
-                          _usual(top),
+                          if (edit case final edit?) _edit(edit, top),
                           if (!PlatformDetection.isTV)
                             IconButton(
                               icon: const Icon(Icons.close),

@@ -53,13 +53,7 @@ class FluxerStrings {
   String get startupCoversReady => _t('Carátulas: listas', 'Artwork: ready');
   String get startupOpening => _t('Abriendo Inicio…', 'Opening Home…');
 
-  // Inicio nuevo.
-  String get newHome => _t('Inicio nuevo', 'New Home');
-  String get newHomeHint => _t(
-        'Página nueva, sin menú lateral: destacados a lo grande, barra de botones arriba y recomendados. Puedes volver al de siempre cuando quieras.',
-        'New page without the side menu: big featured titles, a button bar on top and picks for you. You can go back to the usual one anytime.',
-      );
-  String get usualHome => _t('Inicio de siempre', 'Usual Home');
+  // Inicio.
   String get newHomeForYou => _t('Para ti', 'For you');
   String get newHomeMovies => _t('Películas', 'Movies');
   String get newHomeSeries => _t('Series', 'Shows');
@@ -81,6 +75,7 @@ class FluxerStrings {
 
   // Ordenar Inicio.
   String signOutAsk(String name) => _t('¿Cerrar la sesión de $name en este aparato?', 'Sign $name out on this device?');
+  String get editHome => _t('Editar Inicio', 'Edit Home');
   String get arrangeHome => _t('Ordenar Inicio', 'Arrange Home');
   String get arrangeHomeHint => _t('Mueve, oculta y cambia el estilo de tus filas.', 'Move, hide and restyle your rows.');
   String get arrangeFeatured => _t('Destacados', 'Featured');
@@ -337,8 +332,6 @@ class FluxerStrings {
   String get setupFinish => _t('Terminar', 'Finish');
   String get continueLabel => _t('Continuar', 'Continue');
   String setupStepOf(int step, int total) => _t('Paso $step de $total', 'Step $step of $total');
-  String get setupHighlights => _t('Destacados del inicio', 'Home highlights');
-  String get setupHighlightsHint => _t('Lo primero que se ve al abrir la app.', 'The first thing you see when you open the app.');
   String get setupEffectsHint => _t('Una animación suave sobre el inicio.', 'A gentle animation over the home screen.');
   String get setupScreensaver => _t('Salvapantallas', 'Screensaver');
   String get setupScreensaverHint => _t('Cuando no usas la app. En Ajustes hay más.', 'When you are not using the app. There are more in Settings.');
@@ -351,7 +344,6 @@ class FluxerStrings {
         'Notices, news and offers below the highlights on Home.',
       );
   String get setupStepTheme => _t('Tema', 'Theme');
-  String get setupStepHighlights => _t('Destacados', 'Highlights');
   String get setupStepEffects => _t('Efectos', 'Effects');
   String get setupStepUpdates => _t('Actualizaciones', 'Updates');
   String get setupLater => _t('Puedes cambiarlo más tarde en Ajustes.', 'You can change it later in Settings.');

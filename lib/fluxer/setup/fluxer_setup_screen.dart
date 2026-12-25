@@ -12,7 +12,6 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 
 import '../../auth/repositories/session_repository.dart';
 import '../../l10n/app_localizations.dart';
-import '../../preference/media_bar_style.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
@@ -81,7 +80,7 @@ String? fluxerSetupRedirect(String path) {
   return fluxerSetupPath;
 }
 
-enum _Step { intro, theme, birthday, home, menu, highlights, effects, screensaver, updates }
+enum _Step { intro, theme, birthday, home, menu, effects, screensaver, updates }
 
 /// Sin fecha de nacimiento, en una cuenta que no es infantil y con el Hub.
 bool get _birthdayMissing =>
@@ -149,7 +148,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
 
   List<_Step> get _steps => [
         for (final step in _allSteps)
-          if ((!_themeAsIs || !const {_Step.highlights, _Step.effects, _Step.screensaver}.contains(step)) &&
+          if ((!_themeAsIs || !const {_Step.effects, _Step.screensaver}.contains(step)) &&
               (step != _Step.birthday || _askBirthday) &&
               (step != _Step.home || _order != null))
             step,
@@ -164,7 +163,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   /// Sale solo por lo nuevo.
   late final bool _onlyNew;
 
-  late String _mediaBar = UserPreferences.normalizeMediaBarMode(_prefs.get(UserPreferences.mediaBarMode));
   late NavbarPosition _menu = _prefs.get(FluxerPhoneMenu.preference);
   late String _effect = UserPreferences.normalizeSeasonalSurprise(_prefs.get(UserPreferences.seasonalSurprise));
   late _Saver? _saver = _currentSaver();
@@ -193,8 +191,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
       _Step.birthday,
       _Step.home,
       if (FluxerPhoneMenu.offered) _Step.menu,
-      // Con el inicio nuevo, el estilo de los destacados se elige al ordenar.
-      if (!FluxerNewHome.enabled && free(UserPreferences.mediaBarMode)) _Step.highlights,
       if (free(UserPreferences.seasonalSurprise)) _Step.effects,
       if (free(FluxerScreensaver.preference)) _Step.screensaver,
       _Step.updates,
@@ -268,8 +264,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         break;
       case _Step.menu:
         await put(FluxerPhoneMenu.preference, _menu);
-      case _Step.highlights:
-        await put(UserPreferences.mediaBarMode, _mediaBar);
       case _Step.effects:
         await put(UserPreferences.seasonalSurprise, _effect);
       case _Step.screensaver:
@@ -355,7 +349,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   void _themeChosen(bool asIs) {
     setState(() {
       _themeAsIs = asIs;
-      _mediaBar = UserPreferences.normalizeMediaBarMode(_prefs.get(UserPreferences.mediaBarMode));
       _effect = UserPreferences.normalizeSeasonalSurprise(_prefs.get(UserPreferences.seasonalSurprise));
       _saver = _currentSaver();
     });
@@ -430,7 +423,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
                 onChanged: (v) => setState(() => _menu = v),
               ),
             ),
-          _Step.highlights when _phone => _phoneList(s, s.setupHighlights, s.setupHighlightsHint, _highlightOptions(l10n), _mediaBar, (v) => _mediaBar = v, mediaBarPreview),
           _Step.effects when _phone => _phoneList(s, l10n.seasonalEffects, s.setupEffectsHint, _effectOptions(l10n), _effect, (v) => _effect = v, _effectPreview),
           _Step.screensaver when _phone => _phoneSaver(s),
           _Step.updates when _phone => FluxerSetupPhoneStep(
@@ -454,7 +446,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
               skipLabel: s.skipForLater,
             ),
           _Step.birthday => _birthdayPage(s),
-          _Step.highlights => _page(s, s.setupHighlights, (scale) => _highlights(s, l10n, scale)),
           _Step.effects => _page(s, l10n.seasonalEffects, (scale) => _effects(s, l10n, scale)),
           _Step.screensaver => _page(s, s.setupScreensaver, (scale) => _screensaver(s, scale)),
           _Step.updates => _page(s, s.setupUpdates, (scale) => _updates(s, scale)),
@@ -479,7 +470,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
               _Step.home => s.setupStepHome,
               _Step.menu => s.setupStepMenu,
               _Step.theme || _Step.intro => s.setupStepTheme,
-              _Step.highlights => s.setupStepHighlights,
               _Step.effects => s.setupStepEffects,
               _Step.screensaver => s.setupScreensaver,
               _Step.updates => s.setupStepUpdates,
@@ -625,7 +615,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     );
   }
 
-  Map<String, String> _highlightOptions(AppLocalizations l10n) => {for (final style in MediaBarStyle.values) style.name: style.label(l10n)};
 
   Map<String, String> _effectOptions(AppLocalizations l10n) => {
         UserPreferences.seasonalNone: l10n.none,
@@ -664,15 +653,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
             ),
           ),
         ],
-      );
-
-  Widget _highlights(FluxerStrings s, AppLocalizations l10n, double scale) => _withPreview(
-        scale: scale,
-        hint: s.setupHighlightsHint,
-        options: _highlightOptions(l10n),
-        selected: _mediaBar,
-        onPick: (value) => _mediaBar = value,
-        preview: mediaBarPreview,
       );
 
   Widget _effects(FluxerStrings s, AppLocalizations l10n, double scale) => _withPreview(
