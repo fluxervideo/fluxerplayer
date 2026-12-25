@@ -12,12 +12,10 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../preference/media_bar_style.dart';
-import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
 import '../../ui/navigation/destinations.dart';
 import '../../ui/screens/setup/setup_wizard_previews.dart';
-import '../../ui/widgets/navigation_layout.dart';
 import '../../ui/widgets/seasonal/seasonal_effects.dart';
 import '../../util/app_distribution.dart';
 import '../../util/device_performance.dart';
@@ -25,7 +23,11 @@ import '../../util/platform_detection.dart';
 import '../ads/fluxer_banners.dart';
 import '../fluxer_locks.dart';
 import '../fluxer_strings.dart';
-import '../gaming/fluxer_gaming.dart';
+import '../home_new/fluxer_home_arrange.dart';
+import '../home_new/fluxer_home_demo.dart';
+import '../home_new/fluxer_home_order_list.dart';
+import '../home_new/fluxer_new_home.dart';
+import '../hub/fluxer_hub_home.dart';
 import '../hub/fluxer_servers.dart';
 import '../kids/fluxer_kids.dart';
 import '../screensaver/fluxer_screensaver.dart';
@@ -47,10 +49,10 @@ const String fluxerSetupPath = '/fluxer-setup';
 /// Se sube solo cuando hay algo grande que preguntar: vuelve a salir a todos,
 /// una vez. 1-3: elegir tema. 4: modo Gaming y los demás pasos. 5: temas Fluxer.
 /// 6: diseño nuevo. 7: en el móvil, vista previa y botón para usarlo.
-/// 8: el cumpleaños; a quien ya tenía la 7 solo se le pregunta eso, y solo si
-/// no lo ha puesto.
-const _version = 8;
-const _birthdayOnlyFrom = 7;
+/// 8: el cumpleaños. 9: ordenar Inicio. A quien ya tenía la 7 solo le sale lo
+/// nuevo, y el cumpleaños si no lo ha puesto.
+const _version = 9;
+const _onlyNewFrom = 7;
 final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
 
 /// Sin animación: sale en cuanto se pide, y lo que falte se carga ya dentro.
@@ -67,18 +69,23 @@ String? fluxerSetupRedirect(String path) {
   try {
     final shown = GetIt.instance<UserPreferences>().get(_shownPref);
     if (shown >= _version) return null;
-    if (shown >= _birthdayOnlyFrom && !_birthdayMissing) return null;
+    // Con el inicio nuevo espera a tener las filas: recién actualizada, llegan
+    // un poco después.
+    if (shown >= _onlyNewFrom && !_canArrange && (FluxerNewHome.enabled || !_birthdayMissing)) return null;
   } catch (_) {
     return null;
   }
   return fluxerSetupPath;
 }
 
-enum _Step { intro, mode, theme, birthday, highlights, effects, screensaver, updates }
+enum _Step { intro, theme, birthday, home, highlights, effects, screensaver, updates }
 
 /// Sin fecha de nacimiento, en una cuenta que no es infantil y con el Hub.
 bool get _birthdayMissing =>
     !FluxerKids.isKidsAccount && FluxerServers.activeIsFluxer && FluxerThemes.hasAny && FluxerThemes.birthday == null;
+
+/// Con el inicio nuevo y sus filas ya recibidas del Hub.
+bool get _canArrange => FluxerNewHome.enabled && FluxerHomeArrange.available;
 
 /// Los salvapantallas que se ofrecen aquí; en Ajustes están todos. Un vídeo
 /// que ya no esté en el Hub no sale.
@@ -106,7 +113,17 @@ class FluxerSetupScreen extends StatefulWidget {
 
 class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   final _prefs = GetIt.instance<UserPreferences>();
-  final _positionFocus = FocusNode(debugLabel: 'fluxer_setup_position');
+  final _orderFocus = FocusNode(debugLabel: 'fluxer_setup_order');
+  final _orderNext = FocusNode(debugLabel: 'fluxer_setup_order_next');
+  final _orderList = GlobalKey<FluxerHomeOrderListState>();
+
+  /// Lo que se va ordenando; se guarda al seguir.
+  FluxerHomeDraft? _order;
+  FluxerHomeDraft? _makeOrder() {
+    final data = FluxerHomeArrange.data;
+    return data == null ? null : FluxerHomeDraft(data, FluxerHomeArrange.order(data));
+  }
+
   late final List<_Step> _allSteps;
 
   /// Con un tema Fluxer tal como viene, lo que ya pone él no se pregunta.
@@ -121,7 +138,8 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   List<_Step> get _steps => [
         for (final step in _allSteps)
           if ((!_themeAsIs || !const {_Step.highlights, _Step.effects, _Step.screensaver}.contains(step)) &&
-              (step != _Step.birthday || _askBirthday))
+              (step != _Step.birthday || _askBirthday) &&
+              (step != _Step.home || _order != null))
             step,
       ];
   int _index = 0;
@@ -131,8 +149,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   static const _maxWait = Duration(seconds: 4);
   bool _ready = false;
 
-  late bool _gaming = _prefs.get(FluxerGaming.preference);
-  late NavbarPosition _navbar = FluxerGaming.classicNavbar;
   late String _mediaBar = UserPreferences.normalizeMediaBarMode(_prefs.get(UserPreferences.mediaBarMode));
   late String _effect = UserPreferences.normalizeSeasonalSurprise(_prefs.get(UserPreferences.seasonalSurprise));
   late _Saver? _saver = _currentSaver();
@@ -151,15 +167,16 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     // Lo que fija el Hub no se pregunta.
     bool free(Preference<dynamic> pref) => !fluxerIsLocked(pref.key);
     final shown = _prefs.get(_shownPref);
-    // Solo el cumpleaños cuando sale solo por eso; al repetirlo desde
-    // Ajustes, entero.
-    final birthdayOnly = shown >= _birthdayOnlyFrom && shown < _version && _birthdayMissing;
-    _allSteps = birthdayOnly ? const [_Step.birthday] : [
+    // Solo lo nuevo cuando sale por eso; al repetirlo desde Ajustes, entero.
+    final onlyNew = shown >= _onlyNewFrom && shown < _version && (_birthdayMissing || _canArrange);
+    if (_canArrange) _order = _makeOrder();
+    _allSteps = onlyNew ? const [_Step.home, _Step.birthday] : [
       _Step.intro,
-      if (FluxerGaming.offered) _Step.mode,
       _Step.theme,
       _Step.birthday,
-      if (free(UserPreferences.mediaBarMode)) _Step.highlights,
+      _Step.home,
+      // Con el inicio nuevo, el estilo de los destacados se elige al ordenar.
+      if (!FluxerNewHome.enabled && free(UserPreferences.mediaBarMode)) _Step.highlights,
       if (free(UserPreferences.seasonalSurprise)) _Step.effects,
       if (free(FluxerScreensaver.preference)) _Step.screensaver,
       _Step.updates,
@@ -170,11 +187,9 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
 
   Future<void> _load() async {
     if (!mounted) return;
-    for (final name in const ['mode_classic', 'mode_gaming']) {
-      unawaited(precacheImage(AssetImage(_asset(name)), context, onError: (_, _) {}));
-    }
     final loads = [
       SetupPreviewData.ensureLoaded(),
+      if (!_canArrange) FluxerHubHome.refresh(),
       // Los vídeos del salvapantallas, por si aún no han llegado del Hub.
       if (GetIt.instance.isRegistered<SessionRepository>()) FluxerScreensaverVideos.refresh().then((_) => FluxerThemes.refresh()),
     ];
@@ -186,13 +201,18 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     if (!mounted) return;
     setState(() {
       _ready = true;
-      if (_steps.indexOf(_Step.theme) >= _index) _askBirthday = _birthdayMissing;
+      if (_steps.indexOf(_Step.theme) >= _index) {
+        _askBirthday = _birthdayMissing;
+        if (_canArrange) _order ??= _makeOrder();
+      }
     });
   }
 
   @override
   void dispose() {
-    _positionFocus.dispose();
+    _orderFocus.dispose();
+    _orderNext.dispose();
+    _order?.dispose();
     super.dispose();
   }
 
@@ -225,15 +245,8 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     }
 
     switch (_step) {
-      case _Step.intro || _Step.theme || _Step.birthday:
+      case _Step.intro || _Step.theme || _Step.birthday || _Step.home:
         break;
-      case _Step.mode:
-        await put(FluxerGaming.preference, _gaming);
-        if (!_gaming) {
-          if (!fluxerIsLocked(UserPreferences.navbarPosition.key)) await put(UserPreferences.navbarPosition, _navbar);
-        }
-        NavigationLayout.positionNotifier.value =
-            NavigationLayout.sanitizeNavbarPosition(_prefs.get(UserPreferences.navbarPosition));
       case _Step.highlights:
         await put(UserPreferences.mediaBarMode, _mediaBar);
       case _Step.effects:
@@ -270,6 +283,28 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     });
   }
 
+  Future<void> _saveOrder() async {
+    final order = _order;
+    if (_busy || order == null) return;
+    if (!order.changed) return _next();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final s = FluxerStrings.of(context);
+    setState(() => _busy = true);
+    final ok = await FluxerHomeArrange.save(order);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ok) {
+      messenger?.showSnackBar(SnackBar(content: Text(s.arrangeFailed)));
+      return;
+    }
+    // Si se vuelve atrás, parte de lo guardado.
+    if (_makeOrder() case final fresh?) {
+      _order = fresh;
+      WidgetsBinding.instance.addPostFrameCallback((_) => order.dispose());
+    }
+    await _next();
+  }
+
   Future<void> _saveBirthday() async {
     if (_busy) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -299,7 +334,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   void _themeChosen(bool asIs) {
     setState(() {
       _themeAsIs = asIs;
-      _navbar = FluxerGaming.classicNavbar;
       _mediaBar = UserPreferences.normalizeMediaBarMode(_prefs.get(UserPreferences.mediaBarMode));
       _effect = UserPreferences.normalizeSeasonalSurprise(_prefs.get(UserPreferences.seasonalSurprise));
       _saver = _currentSaver();
@@ -308,7 +342,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   }
 
   void _back() {
-    if (_busy) return;
+    if (_busy || (_step == _Step.home && (_orderList.currentState?.cancelHeld() ?? false))) return;
     if (_index == 0) {
       unawaited(_leave());
       return;
@@ -345,7 +379,16 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         key: ValueKey(_step),
         autofocus: true,
         child: switch (_step) {
-          _Step.mode when _phone => _phoneMode(s),
+          _Step.home when _phone => FluxerSetupPhoneStep(
+              timeline: _timeline(s),
+              title: s.setupHome,
+              body: _homeBody(s, 1),
+              useLabel: s.save,
+              onUse: _busy ? null : () => unawaited(_saveOrder()),
+              onSkip: _busy ? null : () => unawaited(_skip()),
+              onBack: _busy ? null : _back,
+            ),
+          _Step.home => _homePage(s),
           _Step.highlights when _phone => _phoneList(s, s.setupHighlights, s.setupHighlightsHint, _highlightOptions(l10n), _mediaBar, (v) => _mediaBar = v, mediaBarPreview),
           _Step.effects when _phone => _phoneList(s, l10n.seasonalEffects, s.setupEffectsHint, _effectOptions(l10n), _effect, (v) => _effect = v, _effectPreview),
           _Step.screensaver when _phone => _phoneSaver(s),
@@ -370,7 +413,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
               skipLabel: s.skipForLater,
             ),
           _Step.birthday => _birthdayPage(s),
-          _Step.mode => _modePage(s),
           _Step.highlights => _page(s, s.setupHighlights, (scale) => _highlights(s, l10n, scale)),
           _Step.effects => _page(s, l10n.seasonalEffects, (scale) => _effects(s, l10n, scale)),
           _Step.screensaver => _page(s, s.setupScreensaver, (scale) => _screensaver(s, scale)),
@@ -393,7 +435,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           for (final step in _steps.skip(_steps.first == _Step.intro ? 1 : 0))
             switch (step) {
               _Step.birthday => s.setupStepBirthday,
-              _Step.mode => s.setupStepMode,
+              _Step.home => s.setupStepHome,
               _Step.theme || _Step.intro => s.setupStepTheme,
               _Step.highlights => s.setupStepHighlights,
               _Step.effects => s.setupStepEffects,
@@ -488,123 +530,56 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     await _next();
   }
 
-  /// En el modo clásico falta elegir dónde va el menú, si se puede.
-  void _classic() {
-    if (FluxerGaming.classic(() => fluxerIsLocked(UserPreferences.navbarPosition.key))) {
-      unawaited(_accept(() => _gaming = false));
-      return;
-    }
-    setState(() => _gaming = false);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _positionFocus.context != null) _positionFocus.requestFocus();
-    });
-  }
+  // ── Ordenar Inicio ────────────────────────────────────────────────────────
 
-  Widget _modePage(FluxerStrings s) => FluxerSetupBrandPage(
-        timeline: _timeline(s),
-        builder: (context, scale, pad) => Column(
+  Widget _homeBody(FluxerStrings s, double scale) {
+    final hint = Text(
+      s.setupHomeHint,
+      textAlign: TextAlign.center,
+      style: TextStyle(fontFamily: fluxerSetupFont, color: FluxerSetupBrand.text, fontSize: (_phone ? 13 : 17) * scale, height: 1.25, fontWeight: FontWeight.w500),
+    );
+    final list = FluxerHomeOrderList(key: _orderList, draft: _order!, focusNode: _orderFocus, autofocus: !_phone, onDown: _orderNext.requestFocus);
+    if (_phone) {
+      return LayoutBuilder(
+        builder: (context, box) => Column(
           children: [
-            SizedBox(height: (_phone ? 14 : 22) * scale),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: pad),
-              child: FluxerSetupTitle(s.setupMode, pick: true),
-            ),
-            Expanded(child: _mode(s, scale, pad)),
-            Padding(
-              padding: EdgeInsets.fromLTRB(pad * 0.6, 0, pad * 0.6, 10 * scale),
-              child: Row(
-                mainAxisAlignment: _phone ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
-                spacing: 12 * scale,
-                children: [
-                  FluxerSetupTextButton(label: s.back, onPressed: _busy ? null : _back),
-                  // Elegir ya pasa al siguiente: aquí solo se deja como está.
-                  FluxerSetupTextButton(label: _gaming ? s.skipKeepDefault : s.continueLabel, onPressed: _busy ? null : () => unawaited(_next())),
-                ],
-              ),
-            ),
+            hint,
+            const SizedBox(height: 8),
+            SizedBox(height: (box.maxHeight * 0.36).clamp(120.0, 230.0), child: const FluxerHomeDemo()),
+            const SizedBox(height: 8),
+            Expanded(child: list),
           ],
         ),
       );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 28 * scale,
+      children: [
+        Expanded(child: list),
+        Expanded(child: Column(children: [hint, SizedBox(height: 12 * scale), const Expanded(child: FluxerHomeDemo())])),
+      ],
+    );
+  }
 
-  Widget _mode(FluxerStrings s, double scale, double pad) {
-    const aspect = 1.57;
-    Widget card(bool gaming) => FluxerSetupCard(
-          image: _asset(gaming ? 'mode_gaming' : 'mode_classic'),
-          aspect: aspect,
-          label: gaming ? s.gamingMode : s.classicMode,
-          hint: gaming ? s.gamingModeHint : s.classicModeHint,
-          selected: _gaming == gaming,
-          autofocus: _gaming == gaming,
-          onTap: () => gaming ? unawaited(_accept(() => _gaming = true)) : _classic(),
-        );
-    final positions = !_gaming && !FluxerGaming.classic(() => fluxerIsLocked(UserPreferences.navbarPosition.key));
-    final names = {NavbarPosition.left: s.menuLeft, NavbarPosition.top: s.menuTop, NavbarPosition.bottom: s.menuBottom};
-    final options = [
-      for (final position in NavigationLayout.availableNavbarPositions)
-        FluxerSetupOption(
-          leading: _MenuSketch(position),
-          label: names[position]!,
-          selected: _navbar == position,
-          focusNode: _navbar == position ? _positionFocus : null,
-          onTap: () => unawaited(_accept(() => _navbar = position)),
-        ),
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        // Las dos tarjetas tan grandes como quepan, con el menú debajo.
-        final height = box.maxHeight - 40 - 150 * scale - (positions ? 62 + 80 * scale : 0);
-        final width = (height * aspect * 2 + 64 * scale).clamp(440.0, 1014 * scale);
-        return Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: pad, vertical: 14 * scale),
-            child: Column(
-              children: [
-                if (_phone) ...[
-                  card(false),
-                  const SizedBox(height: 16),
-                  card(true),
-                ] else
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: width),
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: 18 * scale,
-                        children: [Expanded(child: card(false)), Expanded(child: card(true))],
-                      ),
-                    ),
-                  ),
-                if (positions) ...[
-                  SizedBox(height: 16 * scale),
-                  Text(
-                    s.menuPosition,
-                    style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: (_phone ? 17 : 20) * scale, fontWeight: FontWeight.w800),
-                  ),
-                  SizedBox(height: 10 * scale),
-                  if (_phone)
-                    Column(spacing: 10, children: options)
-                  else
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 1014 * scale),
-                      child: Row(spacing: 18 * scale, children: [for (final option in options) Expanded(child: option)]),
-                    ),
-                ],
-                SizedBox(height: 16 * scale),
-                Text(
-                  s.setupLater,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: fluxerSetupFont,
-                    color: FluxerSetupBrand.text,
-                    fontSize: (_phone ? 14 : 20) * scale,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
+  Widget _homePage(FluxerStrings s) {
+    return FluxerSetupBrandPage(
+      timeline: _timeline(s),
+      builder: (context, scale, pad) => Column(
+        children: [
+          SizedBox(height: 14 * scale),
+          Padding(padding: EdgeInsets.symmetric(horizontal: pad), child: FluxerSetupTitle(s.setupHome)),
+          SizedBox(height: 12 * scale),
+          Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: pad * 0.85), child: _homeBody(s, scale))),
+          FluxerSetupFooter(
+            buttons: [
+              FluxerSetupTextButton(label: s.back, onPressed: _busy ? null : _back),
+              FluxerSetupTextButton(label: s.skipKeepDefault, onPressed: _busy ? null : () => unawaited(_skip())),
+              FluxerSetupTextButton(label: s.save, filled: true, focusNode: _orderNext, onPressed: _busy ? null : () => unawaited(_saveOrder())),
+            ],
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -883,39 +858,6 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
         ),
       );
 
-  Widget _phoneMode(FluxerStrings s) {
-    final positions = !_gaming && !FluxerGaming.classic(() => fluxerIsLocked(UserPreferences.navbarPosition.key));
-    final names = {NavbarPosition.left: s.menuLeft, NavbarPosition.top: s.menuTop, NavbarPosition.bottom: s.menuBottom};
-    return _phoneStep(
-      s,
-      title: s.setupMode,
-      preview: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Image.asset(_asset(_gaming ? 'mode_gaming' : 'mode_classic'), fit: BoxFit.contain),
-      ),
-      name: _gaming ? s.gamingMode : s.classicMode,
-      description: _gaming ? s.gamingModeHint : s.classicModeHint,
-      picker: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          FluxerSetupSegments<bool>(
-            value: _gaming,
-            items: [(false, s.classicMode, null), (true, s.gamingMode, null)],
-            onChanged: (v) => setState(() => _gaming = v),
-          ),
-          if (positions)
-            FluxerSetupSegments<NavbarPosition>(
-              label: s.menuPosition,
-              value: _navbar,
-              items: [for (final p in NavigationLayout.availableNavbarPositions) (p, names[p]!, null)],
-              onChanged: (v) => setState(() => _navbar = v),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _phoneSaver(FluxerStrings s) {
     final savers = _offeredSavers;
     final selected = _saver != null && savers.contains(_saver) ? _saver! : savers.first;
@@ -1009,57 +951,6 @@ class _SwitchRow extends StatelessWidget {
               ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [row, picture])
               : row,
         ),
-      ),
-    );
-  }
-}
-
-/// Una pantalla con el menú dibujado en su sitio.
-class _MenuSketch extends StatelessWidget {
-  const _MenuSketch(this.position);
-
-  final NavbarPosition position;
-
-  @override
-  Widget build(BuildContext context) {
-    const color = Colors.white;
-    const accent = FluxerSetupBrand.accent;
-    final left = position == NavbarPosition.left;
-    final dashes = [
-      for (var i = 0; i < 4; i++)
-        Container(
-          width: left ? 6 : 7,
-          height: 2.5,
-          decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2)),
-        ),
-    ];
-    final side = BorderSide(color: color.withValues(alpha: 0.5));
-    return Container(
-      width: 58,
-      height: 36,
-      alignment: switch (position) {
-        NavbarPosition.left => Alignment.centerLeft,
-        NavbarPosition.top => Alignment.topCenter,
-        _ => Alignment.bottomCenter,
-      },
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.8), width: 2),
-      ),
-      child: Container(
-        width: left ? 14 : double.infinity,
-        height: left ? double.infinity : 10,
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.15),
-          border: switch (position) {
-            NavbarPosition.left => Border(right: side),
-            NavbarPosition.top => Border(bottom: side),
-            _ => Border(top: side),
-          },
-        ),
-        child: left
-            ? Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: dashes)
-            : Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: dashes),
       ),
     );
   }

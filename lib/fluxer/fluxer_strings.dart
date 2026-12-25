@@ -74,6 +74,59 @@ class FluxerStrings {
   String get newHomeShow => _t('Serie', 'Show');
   String get newHomeRefresh => _t('Recargar Inicio', 'Reload Home');
   String get newHomeMenu => _t('Mi cuenta y más', 'My account and more');
+  String get newHomeAvatarsHint => _t('Cambia tu avatar', 'Change your avatar');
+  String get newHomeRewardsHint => _t('Títulos, medallas y más', 'Titles, medals and more');
+  String get newHomeNoHub => _t('No se ha podido cargar tu Inicio.', 'Your Home could not be loaded.');
+
+  // Ordenar Inicio.
+  String get arrangeHome => _t('Ordenar Inicio', 'Arrange Home');
+  String get arrangeHomeHint => _t('Mueve, oculta y cambia el estilo de tus filas.', 'Move, hide and restyle your rows.');
+  String get arrangeFeatured => _t('Destacados', 'Featured');
+  String get arrangeHiddenRow => _t('Oculta', 'Hidden');
+  String get arrangePosters => _t('Carátulas', 'Posters');
+  String get arrangeImage => _t('Imagen', 'Image');
+  String get arrangeUndo => _t('Deshacer', 'Undo');
+  String get arrangeRestore => _t('Restablecer', 'Reset');
+  String get arrangeRestoreAsk => _t('¿Volver al orden de Fluxer? Se pierden tus cambios de Inicio.', 'Go back to the Fluxer order? Your Home changes will be lost.');
+  String get arrangeDone => _t('Guardar', 'Save');
+  String get arrangeCancel => _t('Cancelar', 'Cancel');
+  String get arrangeLeaveAsk => _t('¿Guardar los cambios de tu Inicio?', 'Save the changes to your Home?');
+  String get arrangeDiscard => _t('Descartar', 'Discard');
+  String get arrangeFailed => _t('No se ha podido guardar. Prueba otra vez.', 'Could not save. Try again.');
+  String get arrangeHide => _t('Ocultar', 'Hide');
+  String get arrangeShow => _t('Mostrar', 'Show');
+  String get arrangeStyle => _t('Estilo', 'Style');
+  String get arrangeMove => _t('Mover', 'Move');
+  String get arrangeFixed => _t('Esta fila está fija.', 'This row is fixed.');
+  String get arrangeTv => _t(
+        'OK coge la fila, arriba y abajo la mueven y OK la suelta. A la derecha: estilo y ocultar.',
+        'OK picks the row up, up and down move it and OK drops it. To the right: style and hide.',
+      );
+  String get arrangeMouse => _t('Arrastra las filas. El ojo las oculta y las vuelve a mostrar.', 'Drag the rows. The eye hides them and brings them back.');
+  String get arrangeTouch => _t('Arrastra las filas con el dedo. El ojo las oculta y las vuelve a mostrar.', 'Drag the rows with your finger. The eye hides them and brings them back.');
+  String get arrangeForm => _t('Forma', 'Shape');
+  String get arrangeAsUsual => _t('La normal', 'Default');
+  String get arrangeCarousel => _t('Carrusel', 'Carousel');
+  String get arrangeModern => _t('Moderna', 'Modern');
+  String get arrangePoster => _t('Carátula', 'Poster');
+  String get arrangeThumb => _t('Apaisada', 'Wide');
+  String get arrangeBanner => _t('Pancarta', 'Banner');
+  String get heroShowcase => _t('Escaparate', 'Showcase');
+  String get setupStepHome => _t('Inicio', 'Home');
+  String get setupHome => _t('Ordena tu Inicio', 'Arrange your Home');
+  String get setupHomeHint => _t(
+        'Ahora puedes mover y ocultar las filas. Después, siempre que quieras:',
+        'You can now move and hide the rows. Later, whenever you like:',
+      );
+  String get demoTvHold => _t('Deja pulsado OK en una carátula', 'Hold OK on a title');
+  String get demoTvMove => _t('OK coge la fila; arriba y abajo la mueven', 'OK picks the row up; up and down move it');
+  String get demoTvHide => _t('A la derecha, el ojo la oculta; otra vez y vuelve', 'To the right, the eye hides it; press again to bring it back');
+  String get demoMouseHold => _t('Botón derecho en el título de una fila', "Right click on a row's title");
+  String get demoMouseMove => _t('Arrástrala a su sitio', 'Drag it into place');
+  String get demoTouchHold => _t('Deja pulsado el título de una fila', "Hold a row's title");
+  String get demoTouchMove => _t('Arrástrala con el dedo', 'Drag it with your finger');
+  String get demoHide => _t('El ojo la oculta; otra vez y vuelve', 'The eye hides it; press again to bring it back');
+
   String get newHomeAllGenres => _t('Todos', 'All');
 
   // Modo Gaming: logros y avatares.
@@ -97,13 +150,6 @@ class FluxerStrings {
   String get completed => _t('Completo', 'Completed');
   String get achievements => _t('Logros', 'Achievements');
   String get avatars => _t('Avatares', 'Avatars');
-  String get gamingMode => _t('Modo Gaming', 'Gaming mode');
-  String get gamingModeHint => _t(
-        'Logros, insignias y Fluxer Quiz. Menú fijo a la izquierda.',
-        'Achievements, badges and Fluxer Quiz. Menu fixed on the left.',
-      );
-  String get classicMode => _t('Modo clásico', 'Classic mode');
-  String get classicModeHint => _t('Menú de Moonfin, sin logros ni juegos.', 'Moonfin menu, no achievements or games.');
   String get others => _t('Otros', 'Others');
   String get wearing => _t('Puesto', 'In use');
   String get rewardNew => _t('Nuevo', 'New');
@@ -265,7 +311,7 @@ class FluxerStrings {
   String get quizAverage => _t('Media al acertar', 'Average when correct');
 
   // Asistente del principio y Ajustes → FluxerPlayer.
-  String get fluxerPlayerSettingsSubtitle => _t('Modo Gaming, banners y asistente inicial', 'Gaming mode, banners and setup assistant');
+  String get fluxerPlayerSettingsSubtitle => _t('Ordenar Inicio, banners y asistente inicial', 'Arrange Home, banners and setup assistant');
   String get setupTitle => _t('Pon FluxerPlayer a tu gusto', 'Make FluxerPlayer yours');
   String get setupSubtitle => _t(
         'Puedes cambiar tus preferencias en cualquier momento desde Ajustes.',
@@ -276,7 +322,6 @@ class FluxerStrings {
   String get setupFinish => _t('Terminar', 'Finish');
   String get continueLabel => _t('Continuar', 'Continue');
   String setupStepOf(int step, int total) => _t('Paso $step de $total', 'Step $step of $total');
-  String get setupMode => _t('¿Cómo quieres usar FluxerPlayer?', 'How do you want to use FluxerPlayer?');
   String get setupHighlights => _t('Destacados del inicio', 'Home highlights');
   String get setupHighlightsHint => _t('Lo primero que se ve al abrir la app.', 'The first thing you see when you open the app.');
   String get setupEffectsHint => _t('Una animación suave sobre el inicio.', 'A gentle animation over the home screen.');
@@ -284,17 +329,12 @@ class FluxerStrings {
   String get setupScreensaverHint => _t('Cuando no usas la app. En Ajustes hay más.', 'When you are not using the app. There are more in Settings.');
   String get setupUpdates => _t('Actualizaciones y avisos', 'Updates and notices');
   String get setupAgain => _t('Repetir el asistente inicial', 'Run the setup assistant again');
-  String get setupAgainSubtitle => _t('Modo, tema, destacados, efectos y salvapantallas', 'Mode, theme, highlights, effects and screensaver');
-  String get menuPosition => _t('Posición del menú en modo clásico', 'Menu position in classic mode');
-  String get menuLeft => _t('Izquierda', 'Left');
-  String get menuTop => _t('Superior', 'Top');
-  String get menuBottom => _t('Inferior', 'Bottom');
+  String get setupAgainSubtitle => _t('Tema, Inicio, efectos y salvapantallas', 'Theme, Home, effects and screensaver');
   String get banners => _t('Mostrar banners de Fluxer', 'Show Fluxer banners');
   String get bannersHint => _t(
         'Avisos, novedades y promociones debajo de los destacados en Inicio.',
         'Notices, news and offers below the highlights on Home.',
       );
-  String get setupStepMode => _t('Modo', 'Mode');
   String get setupStepTheme => _t('Tema', 'Theme');
   String get setupStepHighlights => _t('Destacados', 'Highlights');
   String get setupStepEffects => _t('Efectos', 'Effects');

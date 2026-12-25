@@ -19,7 +19,7 @@ import 'fluxer_servers.dart';
 class FluxerHubHome {
   FluxerHubHome._();
 
-  /// {"profile": "tv", "data": <respuesta de player-home>}
+  /// {"profile": "tv", "home": 2, "data": (respuesta de player-home)}
   static final _pref = Preference<String>(key: 'fluxer_hub_home', defaultValue: '');
 
   static Map<String, dynamic>? _data;
@@ -27,6 +27,7 @@ class FluxerHubHome {
   static Map<String, Object>? _locked;
   static Set<String>? _covered;
   static bool _running = false;
+  static bool _complete = false;
 
   static GetIt get _getIt => GetIt.instance;
 
@@ -38,6 +39,11 @@ class FluxerHubHome {
 
   /// Lo último que ha mandado el Hub (null si nada aún).
   static Map<String, dynamic>? get data => _data;
+
+  /// Lo que hay se ha pedido con esta versión de las filas. Lo que guardó una
+  /// versión anterior vale para dibujar, no para ordenar: le faltan filas y al
+  /// guardarlo se darían por quitadas.
+  static bool get complete => _complete;
 
   static Object? lockedFor(String key) => _locked?[key];
 
@@ -59,6 +65,7 @@ class FluxerHubHome {
       final saved = jsonDecode(raw) as Map<String, dynamic>;
       if (saved['profile'] != _profile) return;
       _apply((saved['data'] as Map).cast<String, dynamic>());
+      _complete = saved['home'] == FluxerHubClient.homeVersion;
     } catch (_) {}
   }
 
@@ -71,9 +78,8 @@ class FluxerHubHome {
     try {
       final data = await FluxerHubClient.instance.playerHome(profile);
       if (data == null) return;
-      final raw = jsonEncode({'profile': profile, 'data': data});
       final prefs = _getIt<UserPreferences>();
-      if (raw == prefs.get(_pref) && _defaults != null) return;
+      if (_encode(profile, data) == prefs.get(_pref) && _defaults != null) return;
       await _store(profile, data);
     } catch (_) {
       // Sin Hub se sigue con lo guardado.
@@ -89,19 +95,25 @@ class FluxerHubHome {
     if (profile == null || !_getIt.isRegistered<UserPreferences>()) return;
     final current = data ?? _data;
     if (current == null) return;
-    await _store(profile, current);
+    // Si no estaba completo, tampoco lo es lo que responde: se pide entero.
+    await _store(profile, current, complete: _complete);
+    if (!_complete) await refresh();
   }
 
-  static Future<void> _store(String profile, Map<String, dynamic> data) async {
+  static Future<void> _store(String profile, Map<String, dynamic> data, {bool complete = true}) async {
     _apply(data);
+    _complete = complete;
     final prefs = _getIt<UserPreferences>();
     // Guardarlo avisa a quien escucha los ajustes (el inicio, Ajustes).
-    await prefs.set(_pref, jsonEncode({'profile': profile, 'data': data}));
+    await prefs.set(_pref, _encode(profile, data, complete: complete));
     // La barra de navegación sigue a su aviso, no a la opción.
     NavigationLayout.positionNotifier.value =
         NavigationLayout.sanitizeNavbarPosition(prefs.get(UserPreferences.navbarPosition));
     homeRefreshBus.requestNowOrAfterNavigation();
   }
+
+  static String _encode(String profile, Map<String, dynamic> data, {bool complete = true}) =>
+      jsonEncode({'profile': profile, 'home': complete ? FluxerHubClient.homeVersion : 1, 'data': data});
 
   static String? get profile => _profile;
 

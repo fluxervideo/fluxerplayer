@@ -27,8 +27,10 @@ import '../../ui/widgets/shuffle_overlay.dart';
 import '../../ui/widgets/user_menu_dialog.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_avatars_screen.dart';
+import '../gaming/fluxer_collection_screen.dart';
 import '../gaming/fluxer_gaming.dart';
 import '../gaming/fluxer_rewards_screen.dart';
+import '../gaming/fluxer_rewards_summary_screen.dart';
 import '../gaming/quiz/fluxer_quiz.dart';
 import '../gaming/quiz/fluxer_quiz_screen.dart';
 import '../hub/fluxer_account_screen.dart';
@@ -39,11 +41,13 @@ import '../platforms/fluxer_platforms_screen.dart';
 import '../sagas/fluxer_sagas_screen.dart';
 import '../topics/fluxer_topics.dart';
 import '../topics/fluxer_topics_screen.dart';
+import 'fluxer_home_arrange.dart';
+import 'fluxer_home_me.dart';
 import 'fluxer_new_home.dart';
 import 'fluxer_new_home_rows.dart';
 
 /// Qué forma tiene un botón.
-enum FluxerTileKind { button, card, genre, topic }
+enum FluxerTileKind { button, card, me, genre, topic }
 
 class FluxerHomeTile {
   const FluxerHomeTile({
@@ -169,29 +173,12 @@ abstract final class FluxerHomeLinks {
           open: (context) => unawaited(showShuffleOverlay(context)),
         );
 
-  /// Las tres grandes.
+  /// Las dos grandes.
   static List<FluxerHomeTile> cards(BuildContext context, FluxerNewHomeModel model) {
     final s = FluxerStrings.of(context);
     final number = MaterialLocalizations.of(context).formatDecimal;
     return [
       ?surprise(context),
-      if (FluxerGaming.enabled)
-        FluxerHomeTile(
-          id: 'achievements',
-          label: s.myAchievements,
-          subtitle: switch (model.achievements) {
-            (:final owned, :final total) when total > 0 => s.newHomeProgress(owned, total),
-            _ => s.newHomeAchievementsHint,
-          },
-          progress: switch (model.achievements) {
-            (:final owned, :final total) when total > 0 => owned / total,
-            _ => null,
-          },
-          icon: Icons.emoji_events_outlined,
-          color: _gold,
-          ink: _onGold,
-          open: _go(FluxerRewardsScreen.route),
-        ),
       if (FluxerQuiz.offered)
         FluxerHomeTile(
           id: 'quiz',
@@ -204,6 +191,46 @@ abstract final class FluxerHomeLinks {
           color: const Color(0xFF7038CC),
           open: _go(FluxerQuizScreen.route),
         ),
+    ];
+  }
+
+  /// Avatar y logros: lo que lleva puesto y a dónde se va desde aquí.
+  static List<FluxerHomeTile> profile(BuildContext context, FluxerNewHomeModel model) {
+    final s = FluxerStrings.of(context);
+    return [
+      FluxerHomeTile(id: 'me', label: '', color: const Color(0xFF15233F), open: _go(FluxerRewardsSummaryScreen.route)),
+      FluxerHomeTile(
+        id: 'achievements',
+        label: s.myAchievements,
+        subtitle: switch (model.achievements) {
+          (:final owned, :final total) when total > 0 => s.newHomeProgress(owned, total),
+          _ => s.newHomeAchievementsHint,
+        },
+        progress: switch (model.achievements) {
+          (:final owned, :final total) when total > 0 => owned / total,
+          _ => null,
+        },
+        icon: Icons.emoji_events_outlined,
+        color: _gold,
+        ink: _onGold,
+        open: _go(FluxerRewardsScreen.route),
+      ),
+      FluxerHomeTile(
+        id: 'avatars',
+        label: s.myAvatars,
+        subtitle: s.newHomeAvatarsHint,
+        icon: Icons.face_rounded,
+        color: const Color(0xFF1E6FD9),
+        open: _go(FluxerAvatarsScreen.route),
+      ),
+      FluxerHomeTile(
+        id: 'rewards',
+        label: s.rewardsMenu,
+        subtitle: s.newHomeRewardsHint,
+        icon: Icons.redeem_rounded,
+        color: const Color(0xFFC23A72),
+        open: _go(FluxerCollectionScreen.route),
+      ),
     ];
   }
 
@@ -252,7 +279,6 @@ abstract final class FluxerHomeLinks {
         ?sagas(context),
         genres(context),
         ?topics(context),
-        if (!FluxerNewHomeModel.hasCards) ?surprise(context),
         ?favorites(context),
         ...extras(context, model),
         FluxerHomeTile(
@@ -318,6 +344,8 @@ abstract final class FluxerHomeLinks {
         open: (_) => homeRefreshBus.request(newMediaBar: true),
       ),
       settings(context),
+      if (FluxerHomeArrange.available)
+        FluxerHomeTile(id: 'arrange', label: s.arrangeHome, icon: Icons.swap_vert_rounded, open: FluxerHomeArrange.openFrom),
       usual(context),
     ];
   }
@@ -458,6 +486,7 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
                 child: switch (widget.kind) {
                   FluxerTileKind.button => _button(),
                   FluxerTileKind.card => _card(),
+                  FluxerTileKind.me => FluxerHomeMe(height: _h),
                   FluxerTileKind.genre => _genre(),
                   FluxerTileKind.topic => _topic(),
                 },

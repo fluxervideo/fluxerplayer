@@ -530,9 +530,12 @@ class FluxerHubClient {
 
   /// El inicio y los valores por defecto del Hub para este tipo de aparato
   /// (mobile, desktop, tv). Null sin conexión o sin vincular.
+  /// Las filas que entiende esta app: 2, también las del inicio nuevo.
+  static const homeVersion = 2;
+
   Future<Map<String, dynamic>?> playerHome(String profile) async {
     final response = await _request(
-      (options) => _dio.get<Map<String, dynamic>>('player-home', queryParameters: {'profile': profile}, options: options),
+      (options) => _dio.get<Map<String, dynamic>>('player-home', queryParameters: {'profile': profile, 'home': homeVersion}, options: options),
     );
     return response?.data;
   }
@@ -560,12 +563,13 @@ class FluxerHubClient {
   Future<Map<String, dynamic>?> savePlayerHome(
     String profile,
     List<Map<String, dynamic>> rows,
-    Map<String, dynamic> allStyle,
-  ) async {
+    Map<String, dynamic> allStyle, {
+    int home = homeVersion,
+  }) async {
     final response = await _request(
       (options) => _dio.put<Map<String, dynamic>>(
         'player-home',
-        data: {'profile': profile, 'rows': rows, 'all_style': allStyle},
+        data: {'profile': profile, 'home': home, 'rows': rows, 'all_style': allStyle},
         options: options,
       ),
     );
@@ -577,7 +581,7 @@ class FluxerHubClient {
     final response = await _request(
       (options) => _dio.post<Map<String, dynamic>>(
         'player-home/restore',
-        data: {'profile': profile, 'row': ?row},
+        data: {'profile': profile, 'home': homeVersion, 'row': ?row},
         options: options,
       ),
     );

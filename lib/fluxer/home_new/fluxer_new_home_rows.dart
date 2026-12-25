@@ -12,6 +12,8 @@ import '../../data/models/home_row.dart';
 import '../../data/repositories/user_views_repository.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../l10n/current_app_localizations.dart';
+import '../../preference/user_preferences.dart';
+import '../../ui/screens/home/home_row_look.dart';
 import '../../ui/screens/home/home_row_source.dart';
 import '../../util/live_tv_library.dart';
 import '../ads/fluxer_ad.dart';
@@ -21,17 +23,25 @@ import '../gaming/fluxer_menu_lists.dart';
 import '../gaming/fluxer_rewards.dart';
 import '../gaming/quiz/fluxer_quiz.dart';
 import '../home/fluxer_home_layout.dart';
+import '../hub/fluxer_hub_rows.dart';
 import '../topics/fluxer_topics.dart';
+import 'fluxer_home_arrange.dart';
 
 /// Lo que se ve: todo, o solo un tipo.
 enum FluxerHomeTab { all, movies, series }
 
 /// Cómo se dibuja un apartado.
 enum FluxerSectionKind {
+  /// Los destacados.
+  hero,
+
+  /// Quién es, lo que lleva puesto y sus logros.
+  profile,
+
   /// Tarjetas apaisadas: lo que se está viendo y lo recomendado.
   wide,
 
-  /// Las tres grandes: Sorpréndeme, Mis logros y Fluxer Quiz.
+  /// Las grandes: Sorpréndeme y Fluxer Quiz.
   cards,
 
   /// Los botones de colores.
@@ -46,7 +56,7 @@ enum FluxerSectionKind {
 }
 
 class FluxerHomeSection {
-  const FluxerHomeSection(this.kind, this.id, [this.rows = const []]);
+  const FluxerHomeSection(this.kind, this.id, [this.rows = const [], this.unit]);
 
   final FluxerSectionKind kind;
   final String id;
@@ -54,12 +64,15 @@ class FluxerHomeSection {
   /// Su fila; en [FluxerSectionKind.wide] pueden ser dos, una junto a la otra.
   final List<HomeRow> rows;
 
-  @override
-  bool operator ==(Object other) =>
-      other is FluxerHomeSection && other.kind == kind && other.id == id && listEquals(other.rows, rows);
+  /// La fila del Hub de la que sale; null si no es de ninguna.
+  final FluxerHomeUnit? unit;
 
   @override
-  int get hashCode => Object.hash(kind, id, Object.hashAll(rows));
+  bool operator ==(Object other) =>
+      other is FluxerHomeSection && other.kind == kind && other.id == id && other.unit == unit && listEquals(other.rows, rows);
+
+  @override
+  int get hashCode => Object.hash(kind, id, unit, Object.hashAll(rows));
 }
 
 class FluxerNewHomeModel extends ChangeNotifier {
@@ -71,6 +84,20 @@ class FluxerNewHomeModel extends ChangeNotifier {
   }
 
   static const recommendedId = 'fluxer-new:recommended';
+
+  /// La clave del Hub de una fila cargada.
+  @visibleForTesting
+  String? Function(HomeRow row) keyOf = (row) => FluxerHubRows.keyOf(homeRowSection(row, GetIt.instance<UserPreferences>()));
+
+  /// Para verlo mientras se ordena.
+  FluxerHomeDraft? _draft;
+  FluxerHomeDraft? get draft => _draft;
+  set draft(FluxerHomeDraft? value) {
+    _draft?.removeListener(_changed);
+    _draft = value?..addListener(_changed);
+    FluxerHomeArrange.draft = value;
+    _changed();
+  }
 
   final HomeRowSource source;
   bool _disposed = false;
@@ -106,6 +133,8 @@ class FluxerNewHomeModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _draft?.removeListener(_changed);
+    if (_draft != null) FluxerHomeArrange.draft = null;
     source.removeListener(_onSource);
     FluxerRewards.changed.removeListener(_onRewards);
     FluxerQuiz.available.removeListener(_onQuiz);
@@ -134,8 +163,8 @@ class FluxerNewHomeModel extends ChangeNotifier {
 
   static bool _isWide(HomeRow row) => row.rowType == HomeRowType.resume || row.rowType == HomeRowType.nextUp;
 
-  /// Con pocos a medias y sitio de sobra ([sideBySide]), lo recomendado va en
-  /// la misma línea.
+  /// Las filas del Hub, en su orden. Con pocos a medias y sitio de sobra
+  /// ([sideBySide]), lo recomendado va en la misma línea si es la siguiente.
   List<FluxerHomeSection> sections({required bool sideBySide}) {
     final all = _tab == FluxerHomeTab.all;
     final base = [for (final row in source.rows) if (row.rowType != HomeRowType.liveTv && (row.isLoading || row.items.isNotEmpty)) ?(all ? row : _only(row))];
@@ -143,44 +172,68 @@ class FluxerNewHomeModel extends ChangeNotifier {
       null => null,
       final row => all ? row : _only(row),
     };
-    final lead = <FluxerHomeSection>[];
-    final rest = <FluxerHomeSection>[];
-    // Los anuncios que van los primeros en el Hub siguen los primeros.
-    var leading = true;
+    FluxerHomeSection drawn(HomeRow row, [FluxerHomeUnit? unit]) => FluxerHomeSection(
+          _isWide(row) && !(unit?.hasOwnType ?? false)
+              ? FluxerSectionKind.wide
+              : row.rowType == HomeRowType.watchParties
+                  ? FluxerSectionKind.parties
+                  : FluxerAd.ofRow(row) != null
+                      ? FluxerSectionKind.ad
+                      : FluxerSectionKind.row,
+          row.id,
+          [row],
+          unit,
+        );
+    final data = FluxerHomeArrange.data;
+    if (data == null) {
+      return [const FluxerHomeSection(FluxerSectionKind.hero, 'hero'), for (final row in base) drawn(row)];
+    }
+    final order = FluxerHomeArrange.order(data);
+    final known = {for (final unit in order.shown.followedBy(order.hidden)) unit.key};
+    final byKey = <String, List<HomeRow>>{};
+    final loose = <FluxerHomeSection>[];
     for (final row in base) {
-      if (_isWide(row)) {
-        lead.add(FluxerHomeSection(FluxerSectionKind.wide, row.id, [row]));
-        leading = false;
-      } else if (row.rowType == HomeRowType.watchParties) {
-        lead.insert(0, FluxerHomeSection(FluxerSectionKind.parties, row.id, [row]));
-      } else if (FluxerAd.ofRow(row) != null) {
-        (leading ? lead : rest).add(FluxerHomeSection(FluxerSectionKind.ad, row.id, [row]));
+      if (keyOf(row) case final key? when known.contains(key)) {
+        (byKey[key] ??= []).add(row);
       } else {
-        rest.add(FluxerHomeSection(FluxerSectionKind.row, row.id, [row]));
-        leading = false;
+        loose.add(drawn(row));
       }
     }
-    if (recommended != null) {
-      final last = lead.lastOrNull;
-      if (sideBySide && last != null && last.kind == FluxerSectionKind.wide && !last.rows.first.isLoading && last.rows.first.items.length <= 2) {
-        lead.last = FluxerHomeSection(FluxerSectionKind.wide, last.id, [last.rows.first, recommended]);
-      } else {
-        lead.add(FluxerHomeSection(FluxerSectionKind.wide, recommendedId, [recommended]));
-      }
-    }
-    return [
-      ...lead,
-      if (all && hasCards) const FluxerHomeSection(FluxerSectionKind.cards, 'cards'),
-      if (all) const FluxerHomeSection(FluxerSectionKind.tiles, 'tiles'),
-      if (genres.isNotEmpty) const FluxerHomeSection(FluxerSectionKind.genres, 'genres'),
-      if (all && topics.isNotEmpty) const FluxerHomeSection(FluxerSectionKind.topics, 'topics'),
-      // Las filas del Hub, al final.
-      ...rest,
+    final result = <FluxerHomeSection>[
+      // Quien está viendo algo en grupo, lo primero: solo sale mientras dura.
+      ...loose.where((section) => section.kind == FluxerSectionKind.parties),
     ];
+    for (final unit in _draft?.shown ?? order.shown) {
+      FluxerHomeSection own(FluxerSectionKind kind) => FluxerHomeSection(kind, unit.key, const [], unit);
+      switch (unit.kind) {
+        case 'recommended':
+          if (recommended == null) continue;
+          final last = result.lastOrNull;
+          if (unit.hasOwnType) {
+            result.add(FluxerHomeSection(FluxerSectionKind.row, unit.key, [recommended], unit));
+          } else if (sideBySide && last != null && last.kind == FluxerSectionKind.wide && !last.rows.first.isLoading && last.rows.first.items.length <= 2) {
+            result.last = FluxerHomeSection(FluxerSectionKind.wide, last.id, [last.rows.first, recommended], last.unit);
+          } else {
+            result.add(FluxerHomeSection(FluxerSectionKind.wide, unit.key, [recommended], unit));
+          }
+        case 'profile':
+          if (all && FluxerGaming.enabled) result.add(own(FluxerSectionKind.profile));
+        case 'play':
+          if (all) result.add(own(FluxerSectionKind.cards));
+        case 'shortcuts':
+          if (all) result.add(own(FluxerSectionKind.tiles));
+        case 'genres':
+          if (genres.isNotEmpty) result.add(own(FluxerSectionKind.genres));
+        case 'topics':
+          if (all && topics.isNotEmpty) result.add(own(FluxerSectionKind.topics));
+        case _ when unit.isHero:
+          result.add(own(FluxerSectionKind.hero));
+        default:
+          result.addAll([for (final row in byKey[unit.key] ?? const <HomeRow>[]) drawn(row, unit)]);
+      }
+    }
+    return [...result, ...loose.where((section) => section.kind != FluxerSectionKind.parties)];
   }
-
-  /// Sin logros ni quiz, «Sorpréndeme» va con los demás botones.
-  static bool get hasCards => FluxerGaming.enabled || FluxerQuiz.offered;
 
   static bool _matches(AggregatedItem item, FluxerHomeTab tab) => switch (item.type) {
         'Movie' => tab == FluxerHomeTab.movies,

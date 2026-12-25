@@ -68,6 +68,9 @@ class FluxerHubRows {
 
   static _Row? _rowOf(HomeSectionConfig section) => _current?.byStableId[section.stableId];
 
+  /// La clave en el Hub de la fila de [section], o null si no es suya.
+  static String? keyOf(HomeSectionConfig? section) => section == null || !active ? null : _rowOf(section)?.key;
+
   /// Filas que no son del Hub (las demás de Moonfin): no salen en Ajustes.
   static bool hides(HomeSectionConfig section) => active && _rowOf(section) == null;
 
@@ -118,22 +121,60 @@ class FluxerHubRows {
     for (final section in enabled) {
       final row = built.byStableId[section.stableId];
       if (row == null) continue;
-      body.add({'key': row.key, 'style': _styleJson(rows.rows[section.stableId])});
+      body.add({'key': row.key, 'style': _withHero(row.key, _styleJson(rows.rows[section.stableId]))});
     }
+    _addUnknown(body);
     final all = _allJson(rows);
     // Nada distinto de lo que ya tiene el Hub (Ajustes guarda al abrirse).
-    if (jsonEncode({'rows': body, 'all': all}) == built.signature) {
+    if (jsonEncode({'rows': body, 'all': all}) == built.signature()) {
       _pendingSections = null;
       _pendingRows = null;
       return;
     }
     Map<String, dynamic>? result;
     try {
-      result = await FluxerHubClient.instance.savePlayerHome(profile, body, all);
+      result = await FluxerHubClient.instance.savePlayerHome(
+        profile,
+        body,
+        all,
+        // A lo que guardó una versión anterior le faltan filas: se manda como tal,
+        // o el Hub las daría por quitadas.
+        home: FluxerHubHome.complete ? FluxerHubClient.homeVersion : 1,
+      );
     } catch (_) {}
     _pendingSections = null;
     _pendingRows = null;
     await FluxerHubHome.replace(result);
+  }
+
+  static List<Map<String, dynamic>> get _raw =>
+      [for (final row in (FluxerHubHome.data?['rows'] as List?) ?? const []) if (row is Map) row.cast<String, dynamic>()];
+
+  /// El estilo de los destacados del inicio nuevo no lo sabe Moonfin: se conserva.
+  static Map<String, dynamic>? _withHero(String key, Map<String, dynamic>? style) {
+    final hero = (_raw.where((row) => row['key'] == key).firstOrNull?['style'] as Map?)?['hero'];
+    return hero == null ? style : {...?style, 'hero': hero};
+  }
+
+  /// Las que aquí no salen (las propias del inicio nuevo y las que traiga una
+  /// versión futura del Hub) siguen, detrás de la que las precede.
+  static void _addUnknown(List<Map<String, dynamic>> body) {
+    final known = {for (final row in _current?.byStableId.values ?? const <_Row>[]) row.key};
+    String? previous;
+    for (final row in _raw) {
+      final key = row['key'];
+      if (key is! String) continue;
+      if (!known.contains(key)) {
+        final style = (row['style'] as Map?)?.cast<String, dynamic>();
+        body.insert(
+          previous == null ? 0 : body.indexWhere((r) => r['key'] == previous) + 1,
+          {'key': key, 'style': style == null || style.isEmpty ? null : style},
+        );
+      } else if (!body.any((r) => r['key'] == key)) {
+        continue;
+      }
+      previous = key;
+    }
   }
 
   /// Vuelve una fila (o, sin [section], el inicio entero) a lo de por defecto.
@@ -194,11 +235,17 @@ class _Row {
 
 /// El inicio del Hub traducido para una dirección de servidor.
 class _Built {
-  _Built(this.sectionsJson, this.rowsJson, this.rowsSettings, this.byStableId, this.signature);
+  _Built(this.sectionsJson, this.rowsJson, this.rowsSettings, this.byStableId, this._body);
 
   final String sectionsJson;
+  final List<Map<String, dynamic>> _body;
+
   /// Lo que se mandaría al Hub sin cambiar nada.
-  final String signature;
+  String signature() {
+    final body = [for (final row in _body) {'key': row['key'], 'style': FluxerHubRows._withHero(row['key'] as String, row['style'] as Map<String, dynamic>?)}];
+    FluxerHubRows._addUnknown(body);
+    return jsonEncode({'rows': body, 'all': FluxerHubRows._allJson(rowsSettings)});
+  }
   final String rowsJson;
   final HomeRowsSettings rowsSettings;
   final Map<String, _Row> byStableId;
@@ -256,8 +303,7 @@ class _Built {
       for (final section in sections)
         if (section.enabled) {'key': byStableId[section.stableId]!.key, 'style': FluxerHubRows._styleJson(styles[section.stableId])},
     ];
-    final signature = jsonEncode({'rows': body, 'all': FluxerHubRows._allJson(settings)});
-    return _Built(HomeSectionConfig.toJsonString(sections), settings.encode(), settings, byStableId, signature);
+    return _Built(HomeSectionConfig.toJsonString(sections), settings.encode(), settings, byStableId, body);
   }
 
   static HomeSectionConfig? _configFor(Map<String, dynamic> row, String serverId, {required bool enabled, required int order}) {

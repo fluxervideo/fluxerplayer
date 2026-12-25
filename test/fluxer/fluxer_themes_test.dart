@@ -11,6 +11,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/auth/repositories/session_repository.dart';
 import 'package:moonfin/data/models/media_bar_slide_item.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_new_home.dart';
 import 'package:moonfin/fluxer/hub/fluxer_servers.dart';
 import 'package:moonfin/fluxer/setup/fluxer_own_settings_screen.dart';
 import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
@@ -123,6 +124,9 @@ void main() {
     await receive('dos');
     expect(fluxerSetupRedirect(Destinations.home), isNull);
     await receive('dos', birthday: null);
+    // El inicio nuevo espera a sus filas para preguntarlo todo de una vez.
+    expect(fluxerSetupRedirect(Destinations.home), isNull);
+    await prefs.set(FluxerNewHome.preference, false);
     expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
   });
 

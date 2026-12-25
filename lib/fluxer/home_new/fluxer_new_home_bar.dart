@@ -16,6 +16,7 @@ import '../../util/focus/dpad_keys.dart';
 import '../../util/user_image_url.dart';
 import '../fluxer_strings.dart';
 import '../theme/fluxer_decoration.dart';
+import '../widgets/fluxer_sidebar_user_tags.dart';
 import 'fluxer_new_home_metrics.dart';
 import 'fluxer_new_home_rows.dart';
 import 'fluxer_new_home_tiles.dart';
@@ -276,7 +277,13 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
         ),
         child: Center(
           child: avatar
-              ? FluxerHomeAvatar(size: box * 0.76)
+              ? Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    FluxerHomeAvatar(size: box * 0.76),
+                    Positioned(right: -box * 0.1, bottom: -box * 0.1, child: FluxerWornBadge(size: box * 0.4)),
+                  ],
+                )
               : Icon(
                   tile.icon,
                   size: box * 0.6,

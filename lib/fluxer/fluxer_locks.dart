@@ -12,6 +12,8 @@ import 'hub/fluxer_hub_rows.dart';
 import 'hub/fluxer_media_bar.dart' show fluxerTrendingSource;
 import 'fluxer_features.dart';
 import 'gaming/fluxer_gaming.dart';
+import 'home_new/fluxer_home_arrange.dart';
+import 'home_new/fluxer_new_home.dart';
 import 'kids/fluxer_kids.dart';
 import 'fluxer_strings.dart';
 import 'hub/fluxer_servers.dart';
@@ -175,6 +177,10 @@ Object? fluxerLockedValue(String key) {
   // Modo Gaming: el menú, siempre a la izquierda. Lo elegido para el modo
   // clásico se queda guardado.
   if (key == 'pref_navbar_position' && FluxerGaming.locksNavbar) return NavbarPosition.left;
+  // En el inicio nuevo, el estilo de su fila de destacados.
+  if (key == UserPreferences.mediaBarMode.key) {
+    if (FluxerHomeArrange.barMode case final mode?) return mode;
+  }
   // Filas de inicio y su estilo: las del Hub (fluxer_hub_rows.dart).
   if (key == 'home_sections_config' || key == 'pref_home_rows') return FluxerHubRows.lockedValue(key);
   // Fijadas: las del Hub en cuanto ha mandado algo (igual que los valores
@@ -190,7 +196,7 @@ Object? fluxerLockedValue(String key) {
 /// por el prefijo de su id. Las filas de inicio salen cuando las manda el Hub.
 bool fluxerHidesSettingsSection(String slug) {
   if (!FluxerServers.activeIsFluxer) return false;
-  if (slug == 'home-sections') return !FluxerHubRows.active;
+  if (slug == 'home-sections') return !FluxerHubRows.active || FluxerNewHome.enabled;
   return const {'plugin-sync', 'settings-sync', 'row-options-rows', 'external-sources'}.contains(slug);
 }
 

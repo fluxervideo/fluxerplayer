@@ -16,6 +16,7 @@ import '../../data/models/home_row.dart';
 import '../../data/models/media_bar_state.dart';
 import '../../data/viewmodels/media_bar_view_model.dart';
 import '../../l10n/app_localizations.dart';
+import '../../preference/home_rows.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/destinations.dart';
@@ -27,9 +28,12 @@ import '../../ui/screens/watch_party/silo_watch_party_screen.dart';
 import '../../ui/util/home_row_title_localizer.dart';
 import '../../ui/widgets/bottom_nav/bottom_navbar.dart';
 import '../../ui/widgets/focus/can_claim_initial_focus.dart';
+import '../../ui/widgets/focus/context_action.dart';
 import '../../ui/widgets/focus/context_menu_sheet.dart';
 import '../../ui/widgets/home_row_spacing.dart';
+import '../../ui/widgets/media_bar.dart';
 import '../../ui/widgets/media_card.dart';
+import '../../ui/widgets/mediabar/banner_media_bar.dart';
 import '../../ui/widgets/merged_copy_picker.dart';
 import '../../ui/widgets/navigation_layout.dart';
 import '../../ui/widgets/watch_party/watch_party_home_card.dart';
@@ -41,12 +45,17 @@ import '../ads/fluxer_ad.dart';
 import '../fluxer_strings.dart';
 import '../home/fluxer_detail_style.dart';
 import '../hub/fluxer_hub_rows.dart';
+import '../hub/fluxer_servers.dart';
+import '../media_bar/fluxer_media_bar_widget.dart';
 import '../posters/fluxer_poster_info.dart';
 import '../sagas/fluxer_saga_list.dart';
 import '../sagas/fluxer_sagas.dart';
 import '../theme/fluxer_decoration.dart';
+import 'fluxer_home_arrange.dart';
+import 'fluxer_home_arrange_screen.dart';
 import 'fluxer_new_home_bar.dart';
 import 'fluxer_new_home_cards.dart';
+import 'fluxer_new_home_expand.dart';
 import 'fluxer_new_home_hero.dart';
 import 'fluxer_new_home_metrics.dart';
 import 'fluxer_new_home_rows.dart';
@@ -62,6 +71,8 @@ class FluxerNewHomePage extends StatefulWidget {
     required this.onItemSelected,
     required this.isScrolledToTop,
     this.model,
+    this.screen,
+    this.scroll,
   });
 
   final HomeRowSource source;
@@ -70,8 +81,14 @@ class FluxerNewHomePage extends StatefulWidget {
   final void Function(AggregatedItem? item) onItemSelected;
   final ValueNotifier<bool> isScrolledToTop;
 
-  @visibleForTesting
   final FluxerNewHomeModel? model;
+
+  /// En la vista previa de «Ordenar Inicio», el tamaño de la pantalla que
+  /// imita: no se puede tocar ni coge el foco.
+  final Size? screen;
+  final ScrollController? scroll;
+
+  bool get preview => screen != null;
 
   @override
   State<FluxerNewHomePage> createState() => FluxerNewHomePageState();
@@ -82,7 +99,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
 
   late final _model = widget.model ?? FluxerNewHomeModel(widget.source);
   late final _hero = FluxerHeroController(widget.bar, widget.prefs);
-  final _scroll = ScrollController();
+  late final _scroll = widget.scroll ?? ScrollController();
   final _nodes = <String, FocusNode>{};
   final _solid = ValueNotifier(false);
   late FluxerHomeMetrics _m;
@@ -106,19 +123,49 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     super.initState();
     _scroll.addListener(_onScroll);
     _hero.addListener(_onHero);
+    if (widget.preview) return;
     _oldFocusContent = NavigationLayout.focusContentFromNavbarNotifier.value;
     NavigationLayout.focusContentFromNavbarNotifier.value = _focusContent;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus());
+    FluxerHomeArrange.asked.addListener(_onAsked);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _claimFocus();
+      _onAsked();
+    });
+  }
+
+  // ── Ordenar ────────────────────────────────────────────────────────────────
+
+  void _onAsked() {
+    if (!mounted || !FluxerHomeArrange.asked.value) return;
+    FluxerHomeArrange.asked.value = false;
+    // Con lo que lo ha pedido ya cerrado.
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(arrange()));
+  }
+
+  bool _arranging = false;
+
+  /// Abre «Ordenar Inicio», con la fila [key] ya elegida.
+  Future<void> arrange([String? key]) async {
+    if (!mounted || widget.preview || _arranging || !FluxerHomeArrange.available) return;
+    _arranging = true;
+    _model.tab = FluxerHomeTab.all;
+    await openFluxerHomeArrange(context, model: _model, page: widget, touched: key);
+    _arranging = false;
+    if (mounted) {
+      setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus());
+    }
   }
 
   @override
   void dispose() {
+    if (!widget.preview) FluxerHomeArrange.asked.removeListener(_onAsked);
     if (NavigationLayout.focusContentFromNavbarNotifier.value == _focusContent) {
       NavigationLayout.focusContentFromNavbarNotifier.value = _oldFocusContent;
     }
     _hero.dispose();
     if (widget.model == null) _model.dispose();
-    _scroll.dispose();
+    widget.scroll == null ? _scroll.dispose() : _scroll.removeListener(_onScroll);
     _solid.dispose();
     for (final node in _nodes.values) {
       node.dispose();
@@ -130,18 +177,35 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
 
   void _onHero() {
     // Llegan los destacados: la página cambia de medidas.
-    if (_hasHero != _hadHero && mounted) {
+    if (_hasItems != _hadHero && mounted) {
       setState(() {});
       if (_last == _barId && !_moved) WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus(force: true));
     }
   }
 
-  bool get _hasHero => _hero.items.isNotEmpty || widget.bar.state is MediaBarLoading;
+  bool get _hasItems => _hero.items.isNotEmpty || widget.bar.state is MediaBarLoading;
+
+  /// Los destacados a lo grande, arriba del todo.
+  bool get _hasHero => _showcaseTop && _hasItems;
+  bool _showcaseTop = false;
+
+  static bool _isParties(FluxerHomeSection section) => section.kind == FluxerSectionKind.parties;
+
+  /// Lo que se dibuja debajo de la barra.
+  void _readSections() {
+    final all = _model.sections(sideBySide: _m.wide);
+    final first = all.where((section) => !_isParties(section)).firstOrNull;
+    _showcaseTop = first?.kind == FluxerSectionKind.hero && FluxerHomeArrange.heroMode == FluxerHomeArrange.showcase;
+    _sections = [
+      for (final section in all)
+        if (section.kind != FluxerSectionKind.hero || (!_showcaseTop && _hasItems)) section,
+    ];
+  }
 
   void _onScroll() {
     final offset = _scroll.offset;
     final top = offset <= 20;
-    if (widget.isScrolledToTop.value != top) widget.isScrolledToTop.value = top;
+    if (!widget.preview && widget.isScrolledToTop.value != top) widget.isScrolledToTop.value = top;
     _solid.value = offset > _solidAt;
     _hero.pause(this, offset > _m.heroHeight * 0.6);
   }
@@ -154,15 +218,16 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   bool _moved = false;
 
   List<String> get _order => [
-        if (_m.wide && _hero.items.isNotEmpty) _heroId,
+        if (_m.wide && _showcaseTop && _hero.items.isNotEmpty) _heroId,
         _barId,
-        if (!_m.wide && _hero.items.isNotEmpty) _heroId,
+        if (!_m.wide && _showcaseTop && _hero.items.isNotEmpty) _heroId,
         for (final section in _sections)
           if (_focusable(section)) section.id,
       ];
 
   bool _focusable(FluxerHomeSection section) => switch (section.kind) {
         FluxerSectionKind.tiles || FluxerSectionKind.cards => _m.wide,
+        FluxerSectionKind.hero => _hero.items.isNotEmpty,
         FluxerSectionKind.row || FluxerSectionKind.wide => section.rows.any((row) => row.items.isNotEmpty),
         _ => true,
       };
@@ -221,7 +286,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
 
   /// Con el mando, algo tiene que tener el foco: el destacado, o la barra.
   void _claimFocus({bool force = false}) {
-    if (!mounted || PlatformDetection.useMobileUi || !canClaimInitialFocus(context)) return;
+    if (!mounted || widget.preview || PlatformDetection.useMobileUi || !canClaimInitialFocus(context)) return;
     final primary = FocusManager.instance.primaryFocus;
     final held = primary != null && _nodes.values.any((node) => node.hasFocus);
     if (held && !force) return;
@@ -299,6 +364,8 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     }));
   }
 
+  String? _keyOfRow(HomeRow row) => _sections.where((section) => section.rows.contains(row)).firstOrNull?.unit?.key;
+
   void _menu(HomeRow row, AggregatedItem item) {
     if (identical(item, _seeAll)) return;
     unawaited(showContextMenu(
@@ -308,8 +375,14 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         if (mounted) setState(() {});
       },
       isContinueWatchingOrNextUp: _watching(row),
+      extra: [
+        if (FluxerHomeArrange.available)
+          ItemContextAction(icon: Icons.swap_vert_rounded, label: FluxerStrings.of(context).arrangeHome, onSelect: () => arrange(_keyOfRow(row))),
+      ],
     ));
   }
+
+  Widget? _built;
 
   // ── La página ──────────────────────────────────────────────────────────────
 
@@ -318,10 +391,12 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         builder: (context, box) => ListenableBuilder(
           listenable: _model,
           builder: (context, _) {
-            _m = FluxerHomeMetrics.of(context, box.biggest, _prefs);
-            _sections = _model.sections(sideBySide: _m.wide);
-            _hadHero = _hasHero;
-            return _page(context);
+            // Mientras se ordena encima, esta espera sin rehacerse.
+            if (_arranging && _built != null) return _built!;
+            _m = FluxerHomeMetrics.of(context, widget.screen ?? box.biggest, _prefs);
+            _readSections();
+            _hadHero = _hasItems;
+            return _built = _page(context);
           },
         ),
       );
@@ -379,7 +454,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         if (hero && m.wide) top,
         bar,
         if (hero && !m.wide) top,
-        SliverToBoxAdapter(child: SizedBox(height: m.pick(16, 10))),
+        SliverToBoxAdapter(child: SizedBox(height: _sections.firstOrNull?.kind == FluxerSectionKind.hero ? 0 : m.pick(16, 10))),
         SliverList.builder(
           itemCount: _sections.length,
           findChildIndexCallback: (key) {
@@ -392,16 +467,18 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             return Padding(
               key: ValueKey(section.id),
               padding: EdgeInsets.only(bottom: m.sectionGap),
-              child: RepaintBoundary(child: _section(context, section)),
+              child: _held(section, RepaintBoundary(child: _section(context, section))),
             );
           },
         ),
+        if (!loading && FluxerHomeArrange.data == null && FluxerServers.activeIsFluxer && _sections.every((section) => section.rows.isEmpty))
+          SliverToBoxAdapter(child: _retry(context)),
         if (loading && _sections.every((section) => section.rows.isEmpty))
           const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))),
         SliverToBoxAdapter(child: SizedBox(height: bottomContentInset(context) + m.pick(60, 40))),
       ],
     );
-    if (PlatformDetection.useMobileUi) {
+    if (PlatformDetection.useMobileUi && !widget.preview) {
       page = RefreshIndicator(edgeOffset: m.safe.top, onRefresh: _model.refresh, child: page);
     }
     return Stack(
@@ -425,19 +502,175 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             child: RepaintBoundary(child: FluxerHeroBackdrop(hero: _hero, metrics: m)),
           ),
         // Detrás de los botones, para que no los tape.
-        FluxerDecorationLayer.home(atTop: widget.isScrolledToTop, sideMenu: false),
+        if (!widget.preview) FluxerDecorationLayer.home(atTop: widget.isScrolledToTop, sideMenu: false),
         page,
       ],
     );
   }
 
+  final _sectionKeys = <String, GlobalKey>{};
+
+  /// Dejar pulsado (o el botón derecho) abre «Ordenar Inicio», salvo en lo que
+  /// tiene su propio menú. En la vista previa se marca la última tocada.
+  Widget _held(FluxerHomeSection section, Widget child) {
+    final key = section.unit?.key;
+    if (key == null) return child;
+    if (widget.preview) {
+      return Container(
+        key: _sectionKeys.putIfAbsent(key, GlobalKey.new),
+        foregroundDecoration: _model.draft?.touched != key
+            ? null
+            : BoxDecoration(border: Border.all(color: _focusColor, width: 6), borderRadius: BorderRadius.circular(16)),
+        child: child,
+      );
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onLongPress: PlatformDetection.useMobileUi ? () => unawaited(arrange(key)) : null,
+      onSecondaryTap: () => unawaited(arrange(key)),
+      child: child,
+    );
+  }
+
+  /// En la vista previa, lleva a la fila [key].
+  void showSection(String key, {int tries = 0, bool animate = true}) {
+    if (!mounted || !_scroll.hasClients) return;
+    final index = _sections.indexWhere((section) => section.unit?.key == key);
+    final position = _scroll.position;
+    if (index < 0) {
+      if (_showcaseTop && FluxerHomeArrange.draft?.hero?.key == key) unawaited(position.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
+      return;
+    }
+    final box = _sectionKeys[key]?.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) {
+      if (tries > 12) return;
+      // Hacia dónde está: por encima o por debajo de lo ya hecho.
+      final built = [
+        for (final (i, section) in _sections.indexed)
+          if (_sectionKeys[section.unit?.key]?.currentContext != null) i,
+      ];
+      final up = built.isNotEmpty && index < built.first;
+      position.jumpTo((position.pixels + (up ? -1 : 1) * position.viewportDimension * 0.7).clamp(0.0, position.maxScrollExtent));
+      WidgetsBinding.instance.addPostFrameCallback((_) => showSection(key, tries: tries + 1));
+      WidgetsBinding.instance.ensureVisualUpdate();
+      return;
+    }
+    final target = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0.4).offset.clamp(0.0, position.maxScrollExtent);
+    unawaited(position.animateTo(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
+  }
+
+  Widget _retry(BuildContext context) => Padding(
+        padding: const EdgeInsets.all(40),
+        child: Column(
+          spacing: 16,
+          children: [
+            Text(FluxerStrings.of(context).newHomeNoHub, textAlign: TextAlign.center, style: TextStyle(color: AppColorScheme.onBackground, fontSize: 17)),
+            FilledButton(onPressed: () => unawaited(_model.refresh()), child: Text(AppLocalizations.of(context).retry)),
+          ],
+        ),
+      );
+
+  // ── Destacados ─────────────────────────────────────────────────────────────
+
+  /// Lo que ocupa cada estilo, como en el inicio de siempre.
+  double _barModeHeight(String mode) {
+    final size = _m.size;
+    final mobile = PlatformDetection.useMobileUi;
+    final upright = size.width <= size.height;
+    final height = switch (mode) {
+      'banner' => PlatformDetection.isTV ? 320.0 : mobile ? 200.0 : 240.0,
+      'aya' => size.height * 0.65,
+      'kayrousel' => !mobile ? size.height * 0.78 : upright ? math.max(size.height * 0.74, 520.0) : math.max(size.height * 0.9, 330.0),
+      'fluxer' when mobile && upright => math.max(size.height * 0.72, 460.0),
+      'makd' => size.height,
+      _ => mobile && upright ? size.height * 0.55 : size.height,
+    };
+    // Con la barra fija arriba y la primera fila asomando.
+    return math.min(height, (size.height - _barExtent - _m.iconsHeight) * 0.92);
+  }
+
+  Widget _heroRow(BuildContext context, FluxerHomeSection section) {
+    final m = _m;
+    final mode = FluxerHomeArrange.heroMode;
+    final node = _node(section.id);
+    if (mode == FluxerHomeArrange.showcase) {
+      if (_hero.items.isEmpty) return const SizedBox(height: 200, child: Center(child: CircularProgressIndicator()));
+      return SizedBox(
+        height: m.heroHeight,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FluxerHeroBackdrop(hero: _hero, metrics: m),
+            FluxerHero(
+              hero: _hero,
+              metrics: m,
+              focusNode: node,
+              onUp: () => _move(section.id, true),
+              onDown: () => _move(section.id, false),
+            ),
+          ],
+        ),
+      );
+    }
+    final height = _barModeHeight(mode);
+    Future<void> up() async => _move(section.id, true);
+    Future<void> down() async => _move(section.id, false);
+    return SizedBox(
+      key: ValueKey('hero-$mode'),
+      height: height,
+      child: ListenableBuilder(
+        listenable: node,
+        builder: (context, _) {
+          final paused = widget.preview || _arranging;
+          if (mode == 'banner') {
+            return BannerMediaBar(
+              viewModel: widget.bar,
+              prefs: _prefs,
+              height: height,
+              externallyPaused: paused,
+              focusNode: node,
+              onNavigateDown: down,
+              onNavigateUp: up,
+              onOpen: (item) => context.push(MediaBar.destinationFor(item)),
+              onPlay: (item) => context.push(MediaBar.destinationFor(item, autoPlay: true)),
+            );
+          }
+          if (mode == 'fluxer' || mode == 'kayrousel') {
+            return FluxerMediaBar(
+              slider: mode == 'kayrousel',
+              viewModel: widget.bar,
+              prefs: _prefs,
+              height: height,
+              externallyPaused: paused,
+              focusNode: node,
+              onNavigateDown: down,
+              onNavigateUp: up,
+            );
+          }
+          return MediaBar(
+            viewModel: widget.bar,
+            prefs: _prefs,
+            height: height,
+            externallyPaused: paused,
+            trailerPaused: paused || (PlatformDetection.isTV && !node.hasFocus),
+            focusNode: node,
+            onNavigateDown: down,
+            onNavigateUp: up,
+          );
+        },
+      ),
+    );
+  }
+
   Widget _section(BuildContext context, FluxerHomeSection section) => switch (section.kind) {
+        FluxerSectionKind.hero => _heroRow(context, section),
+        FluxerSectionKind.profile => _profile(context, section),
         FluxerSectionKind.wide => _wideRow(context, section),
         FluxerSectionKind.row => _posterRow(context, section, section.rows.first),
         FluxerSectionKind.ad => _adRow(section, FluxerAd.ofRow(section.rows.first)!),
         FluxerSectionKind.parties => _partiesRow(context, section),
-        FluxerSectionKind.cards => _bigCards(context),
-        FluxerSectionKind.tiles => _tiles(context),
+        FluxerSectionKind.cards => _bigCards(context, section),
+        FluxerSectionKind.tiles => _tiles(context, section),
         FluxerSectionKind.genres => _tileRow(
             section,
             FluxerTileKind.genre,
@@ -588,20 +821,48 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   Widget _posterRow(BuildContext context, FluxerHomeSection section, HomeRow row) {
     final m = _m;
     if (row.isLoading && row.items.isEmpty) return _placeholder(context, row, width: m.posterHeight * 2 / 3, height: m.posterHeight);
-    final type = homeRowImageTypeForRow(row, _prefs);
+    final style = HomeRowEntry.fromJson(section.unit?.style);
+    final type = row.isAudio ? homeRowImageTypeForRow(row, _prefs) : style.imageType ?? homeRowImageTypeForRow(row, _prefs);
     double aspectOf(AggregatedItem item) => aspectRatioForRowItem(identical(item, _seeAll) ? row.items.first : item, row, type);
     double imageHeight(double aspect) => aspect > 1 ? m.posterHeight * 0.72 : m.posterHeight;
     final items = [...row.items, if (HomeRowListState.fluxerShowsSeeAll(row, _prefs)) _seeAll];
     final tallest = items.map((item) => imageHeight(aspectOf(item))).reduce(math.max);
     final band = row.items.any((item) => _banded(row, item)) ? FluxerPosterBand.heightForImage(tallest) : 0.0;
     final labels = classicCardCaptionHeight * MediaQuery.textScalerOf(context).scale(14) / 14;
-    final scale = artworkDevicePixelRatio(MediaQuery.devicePixelRatioOf(context));
+    // La nieve y lo demás del tema asoman por arriba.
+    final top = FluxerDecoration.active == null ? m.pick(10, 5) : m.pick(30, 16);
+    if (style.type case final kind? when kind != HomeRowKind.classic && !row.isAudio) {
+      return FluxerExpandRow(
+        id: section.id,
+        metrics: m,
+        title: _titleOf(context, row),
+        items: items,
+        itemKey: _itemKey,
+        expands: (item) => !identical(item, _seeAll) && aspectOf(item) < 1,
+        posterWidth: (item) => imageHeight(aspectOf(item)) * aspectOf(item),
+        imageHeight: tallest,
+        height: tallest + band + labels,
+        top: top,
+        poster: (item, i, focused, onTap) => _poster(context, row, item, i, focused, type, aspectOf(item), imageHeight(aspectOf(item)), onTap),
+        images: (item) => widget.source.imageApiForServer(item.serverId),
+        prefs: _prefs,
+        panel: kind == HomeRowKind.carousel,
+        details: style.details ?? true,
+        watching: _watching(row),
+        focusColor: _focusColor,
+        focusNode: _node(section.id),
+        onVertical: (isUp) => _move(section.id, isUp),
+        onOpen: (item) => _open(row, item),
+        onMenu: (item) => _menu(row, item),
+        onSelected: (item) => widget.onItemSelected(identical(item, _seeAll) ? null : item),
+        onNearEnd: row.hasMore ? () => unawaited(_model.loadMore(row)) : null,
+      );
+    }
     return FluxerHomeStrip<AggregatedItem>(
       id: section.id,
       metrics: m,
       title: _titleOf(context, row),
-      // La nieve y lo demás del tema asoman por arriba.
-      top: FluxerDecoration.active == null ? m.pick(10, 5) : m.pick(30, 16),
+      top: top,
       items: items,
       itemKey: (item, _) => _itemKey(item),
       widthOf: (i) => imageHeight(aspectOf(items[i])) * aspectOf(items[i]),
@@ -612,58 +873,70 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
       onLongPress: (item) => _menu(row, item),
       onSelected: (item) => widget.onItemSelected(identical(item, _seeAll) ? null : item),
       onNearEnd: row.hasMore ? () => unawaited(_model.loadMore(row)) : null,
-      itemBuilder: (context, item, i, focused) {
-        final aspect = aspectOf(item);
-        final height = imageHeight(aspect);
-        if (identical(item, _seeAll)) {
-          return MediaCard(
-            title: AppLocalizations.of(context).seeAll,
-            showLabel: false,
-            width: height * aspect,
-            aspectRatio: aspect,
-            focusGrowsDown: true,
-            focusColor: _focusColor,
-            externalIsFocused: focused,
-            onTap: () => _open(row, item),
-          );
-        }
-        final episode = item.type == 'Episode';
-        final code = episode ? item.seasonEpisodeLabel(AppLocalizations.of(context)) : null;
-        return MediaCard(
-          title: episode ? item.seriesName ?? item.name : item.name,
-          subtitle: episode ? [?code, item.name].join(' · ') : item.subtitle ?? (item.productionYear == null ? null : '${item.productionYear}'),
-          imageUrl: resolveRowImageUrl(
-            item,
-            widget.source.imageApiForServer(item.serverId),
-            height,
-            type,
-            _prefs.get(UserPreferences.seriesThumbnailsEnabled),
-            scale,
-            isMyMediaRow: row.rowType == HomeRowType.libraryTiles,
-          ),
-          width: height * aspect,
-          aspectRatio: aspect,
-          fluxerPiece: FluxerCardPieces.seed(item.id, i),
-          fluxerInfoItemId: _banded(row, item) ? FluxerPosterInfo.bandIdFor(item.id, item.rawData) : null,
-          posterBadgeItemId: item.serverId == 'seerr' ? null : item.id,
-          classicHomeLabel: true,
-          focusGrowsDown: true,
-          isFavorite: item.isFavorite,
-          isPlayed: item.isPlayed,
-          unplayedCount: item.unplayedItemCount,
-          playedPercentage: item.playedPercentage,
-          watchedBehavior: _prefs.get(UserPreferences.watchedIndicatorBehavior),
-          itemType: item.type,
-          seerrMediaType: item.seerrMediaType,
-          seerrStatus: item.seerrStatus,
-          focusColor: _focusColor,
-          cardFocusExpansion: false,
-          externalIsFocused: focused,
-          onHoverStart: () => widget.onItemSelected(item),
-          onTap: () => _open(row, item),
-          onLongPress: () => _menu(row, item),
-        );
-      },
+      itemBuilder: (context, item, i, focused) =>
+          _poster(context, row, item, i, focused, type, aspectOf(item), imageHeight(aspectOf(item)), () => _open(row, item)),
+    );
+  }
+
+  Widget _poster(
+    BuildContext context,
+    HomeRow row,
+    AggregatedItem item,
+    int i,
+    bool focused,
+    ImageType type,
+    double aspect,
+    double height,
+    VoidCallback onTap,
+  ) {
+    final scale = artworkDevicePixelRatio(MediaQuery.devicePixelRatioOf(context));
+    if (identical(item, _seeAll)) {
+      return MediaCard(
+        title: AppLocalizations.of(context).seeAll,
+        showLabel: false,
+        width: height * aspect,
+        aspectRatio: aspect,
+        focusGrowsDown: true,
+        focusColor: _focusColor,
+        externalIsFocused: focused,
+        onTap: onTap,
+      );
+    }
+    final episode = item.type == 'Episode';
+    final code = episode ? item.seasonEpisodeLabel(AppLocalizations.of(context)) : null;
+    return MediaCard(
+      title: episode ? item.seriesName ?? item.name : item.name,
+      subtitle: episode ? [?code, item.name].join(' · ') : item.subtitle ?? (item.productionYear == null ? null : '${item.productionYear}'),
+      imageUrl: resolveRowImageUrl(
+        item,
+        widget.source.imageApiForServer(item.serverId),
+        height,
+        type,
+        _prefs.get(UserPreferences.seriesThumbnailsEnabled),
+        scale,
+        isMyMediaRow: row.rowType == HomeRowType.libraryTiles,
+      ),
+      width: height * aspect,
+      aspectRatio: aspect,
+      fluxerPiece: FluxerCardPieces.seed(item.id, i),
+      fluxerInfoItemId: _banded(row, item) ? FluxerPosterInfo.bandIdFor(item.id, item.rawData) : null,
+      posterBadgeItemId: item.serverId == 'seerr' ? null : item.id,
+      classicHomeLabel: true,
+      focusGrowsDown: true,
+      isFavorite: item.isFavorite,
+      isPlayed: item.isPlayed,
+      unplayedCount: item.unplayedItemCount,
+      playedPercentage: item.playedPercentage,
+      watchedBehavior: _prefs.get(UserPreferences.watchedIndicatorBehavior),
+      itemType: item.type,
+      seerrMediaType: item.seerrMediaType,
+      seerrStatus: item.seerrStatus,
+      focusColor: _focusColor,
+      cardFocusExpansion: false,
+      externalIsFocused: focused,
+      onHoverStart: () => widget.onItemSelected(item),
+      onTap: onTap,
+      onLongPress: () => _menu(row, item),
     );
   }
 
@@ -748,14 +1021,16 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         focusNode: _node(section.id),
         onVertical: (isUp) => _move(section.id, isUp),
         onTap: (tile) => tile.open(context),
+        onLongPress: (_) => unawaited(arrange(section.unit?.key)),
         itemBuilder: (context, tile, _, focused) =>
             FluxerHomeTileView(kind: kind, tile: tile, width: height * aspect, height: height, focused: focused, focusColor: _focusColor),
       );
 
   /// Todos los de [tiles] en una línea, de lado a lado; la primera, [first]
   /// veces más ancha.
-  Widget _filled(String id, FluxerTileKind kind, List<FluxerHomeTile> tiles, double height, {double first = 1, double least = 0}) {
+  Widget _filled(FluxerHomeSection section, FluxerTileKind kind, List<FluxerHomeTile> tiles, double height, {double first = 1, double least = 0}) {
     final m = _m;
+    final id = section.id;
     final gap = kind == FluxerTileKind.button ? 14 * m.k : m.gap;
     final room = m.size.width - m.left - m.right - gap * (tiles.length - 1);
     final share = room / (tiles.length - 1 + first);
@@ -772,16 +1047,52 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
       focusNode: _node(id),
       onVertical: (isUp) => _move(id, isUp),
       onTap: (tile) => tile.open(context),
+      onLongPress: (_) => unawaited(arrange(section.unit?.key)),
       itemBuilder: (context, tile, i, focused) =>
           FluxerHomeTileView(kind: kind, tile: tile, width: widthOf(i), height: height, focused: focused, focusColor: _focusColor),
     );
   }
 
-  Widget _bigCards(BuildContext context) {
+  Widget _profile(BuildContext context, FluxerHomeSection section) {
+    final m = _m;
+    final tiles = FluxerHomeLinks.profile(context, _model);
+    final height = math.max(m.wide ? 100.0 : 92.0, m.pick(180, 92));
+    return FluxerHomeStrip<FluxerHomeTile>(
+      id: section.id,
+      metrics: m,
+      items: tiles,
+      itemKey: (tile, _) => tile.id,
+      widthOf: (i) => _profileWidth(i, tiles.length, height),
+      height: height,
+      focusNode: _node(section.id),
+      onVertical: (isUp) => _move(section.id, isUp),
+      onTap: (tile) => tile.open(context),
+      onLongPress: (_) => unawaited(arrange(section.unit?.key)),
+      itemBuilder: (context, tile, i, focused) => FluxerHomeTileView(
+        kind: i == 0 ? FluxerTileKind.me : FluxerTileKind.card,
+        tile: tile,
+        width: _profileWidth(i, tiles.length, height),
+        height: height,
+        focused: focused,
+        focusColor: _focusColor,
+      ),
+    );
+  }
+
+  /// Con sitio, llenan la línea; en el móvil se pasan con el dedo.
+  double _profileWidth(int i, int count, double height) {
+    final m = _m;
+    if (!m.wide) return i == 0 ? math.min(m.size.width - m.left - m.right, 330) : 210;
+    const first = 1.6;
+    final share = (m.size.width - m.left - m.right - m.gap * (count - 1)) / (count - 1 + first);
+    return math.max(height * (i == 0 ? 2.4 : 1.6), share * (i == 0 ? first : 1)) - 0.01;
+  }
+
+  Widget _bigCards(BuildContext context, FluxerHomeSection section) {
     final tiles = FluxerHomeLinks.cards(context, _model);
     if (tiles.isEmpty) return const SizedBox.shrink();
     final m = _m;
-    if (m.wide) return _filled('cards', FluxerTileKind.card, tiles, math.max(100, 180 * m.k), first: tiles.length > 1 ? 1.2 : 1);
+    if (m.wide) return _filled(section, FluxerTileKind.card, tiles, math.max(100, 180 * m.k), first: tiles.length > 1 ? 1.2 : 1);
     // En el móvil, la primera entera y las otras dos debajo.
     final width = m.size.width - m.left - m.right;
     return Padding(
@@ -805,10 +1116,10 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     );
   }
 
-  Widget _tiles(BuildContext context) {
+  Widget _tiles(BuildContext context, FluxerHomeSection section) {
     final m = _m;
     final tiles = FluxerHomeLinks.tiles(context, _model);
-    if (m.wide) return _filled('tiles', FluxerTileKind.button, tiles, math.max(68, 116 * m.k), least: math.max(80, 130 * m.k));
+    if (m.wide) return _filled(section, FluxerTileKind.button, tiles, math.max(68, 116 * m.k), least: math.max(80, 130 * m.k));
     final width = (m.size.width - m.left - m.right - 27) / 4 - 0.01;
     return Padding(
       padding: EdgeInsets.only(left: m.left, right: m.right),

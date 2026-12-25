@@ -19,6 +19,7 @@ Future<void> showContextMenu(
   VoidCallback? onChanged,
   CollectionRemovalContext? collectionRemoval,
   bool isContinueWatchingOrNextUp = false,
+  List<ItemContextAction> extra = const [], // FLUXER: al final del menú
 }) {
   final service = ItemMembershipService.instance;
   final playlists = service.getCachedPlaylistsContaining(item);
@@ -32,7 +33,7 @@ Future<void> showContextMenu(
     playlistMemberships: playlists,
     collectionMemberships: collections,
   ).isNotEmpty;
-  if (!hasActions) return Future<void>.value();
+  if (!hasActions && extra.isEmpty) return Future<void>.value();
 
   final anchor = PlatformDetection.useDesktopUi
       ? InputModeTracker.lastPointerDownPosition
@@ -46,6 +47,7 @@ Future<void> showContextMenu(
       onChanged: onChanged,
       collectionRemoval: collectionRemoval,
       isContinueWatchingOrNextUp: isContinueWatchingOrNextUp,
+      extra: extra, // FLUXER:
       initialPlaylists: playlists,
       initialCollections: collections,
     ),
@@ -58,6 +60,7 @@ class _ContextMenu extends StatefulWidget {
   final VoidCallback? onChanged;
   final CollectionRemovalContext? collectionRemoval;
   final bool isContinueWatchingOrNextUp;
+  final List<ItemContextAction> extra; // FLUXER:
   final List<ItemPlaylistMembership> initialPlaylists;
   final List<ItemCollectionMembership> initialCollections;
 
@@ -67,6 +70,7 @@ class _ContextMenu extends StatefulWidget {
     this.onChanged,
     this.collectionRemoval,
     this.isContinueWatchingOrNextUp = false,
+    this.extra = const [], // FLUXER:
     required this.initialPlaylists,
     required this.initialCollections,
   });
@@ -150,7 +154,7 @@ class _ContextMenuState extends State<_ContextMenu> {
         collectionMemberships: _collections,
       );
     }
-    final actions = _actions;
+    final actions = [..._actions, ...widget.extra]; // FLUXER:
     if (actions.isEmpty) return const SizedBox.shrink();
 
     final theme = Theme.of(context);

@@ -10,9 +10,10 @@ import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/data/models/media_bar_slide_item.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_home_order_list.dart';
 import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
-import 'package:moonfin/preference/media_bar_style.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/navigation/destinations.dart';
@@ -41,6 +42,32 @@ Future<void> _shot(WidgetTester tester, String name) async {
   });
 }
 
+/// Las filas que manda el Hub.
+Map<String, dynamic> _hub() => {
+      'rows': [
+        for (final (key, kind, type, name) in const [
+          ('media-bar', 'moonfin', 'mediaBar', 'Tendencias'),
+          ('resume', 'moonfin', 'resume', 'Continuar viendo'),
+          ('recommended', 'recommended', null, 'Recomendado para ti'),
+          ('profile', 'profile', null, 'Avatar y logros'),
+          ('play', 'play', null, 'Sorpréndeme y Quiz'),
+          ('shortcuts', 'shortcuts', null, 'Accesos directos'),
+          ('genre-tiles', 'genres', null, 'Géneros'),
+          ('platforms', 'platforms', null, 'Plataformas'),
+        ])
+          {
+            'key': key,
+            'kind': kind,
+            'moonfin_type': type,
+            'name': name,
+            'style': <String, dynamic>{},
+            'locks': {'remove': key == 'profile', 'move': false, 'style': false},
+          },
+      ],
+      'catalog': const [],
+      'all_style': const {'type': 'carousel'},
+    };
+
 void main() {
   late UserPreferences prefs;
 
@@ -64,26 +91,47 @@ void main() {
     await store.init();
     prefs = UserPreferences(store);
     FluxerGaming.available = true;
+    FluxerHomeArrange.debugData = _hub();
     GetIt.instance
       ..registerSingleton<PreferenceStore>(store)
       ..registerSingleton<UserPreferences>(prefs);
   });
   tearDown(() async {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
+    FluxerHomeArrange.debugData = null;
+    FluxerHomeArrange.debugSave = null;
     await GetIt.instance.reset();
   });
 
-  test('en modo Gaming el menú va a la izquierda y el elegido se guarda', () async {
+  test('avatar y logros están siempre, con el menú a la izquierda', () async {
     await prefs.set(UserPreferences.navbarPosition, NavbarPosition.top);
-    await prefs.set(FluxerGaming.preference, true);
+    expect(FluxerGaming.enabled, isTrue);
     expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.left);
     expect(NavigationLayout.sanitizeNavbarPosition(NavbarPosition.top), NavbarPosition.left);
-    expect(FluxerGaming.classicNavbar, NavbarPosition.top);
-    await prefs.set(FluxerGaming.preference, false);
-    expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.top);
   });
 
-  testWidgets('quien se salta el asistente se queda en modo Gaming', (tester) async {
+  test('a quien ya hizo el anterior le vuelve a salir una vez', () async {
+    for (final (shown, home) in [(7, true), (8, true), (9, false)]) {
+      SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': shown});
+      final store = PreferenceStore();
+      await store.init();
+      GetIt.instance
+        ..unregister<UserPreferences>()
+        ..registerSingleton<UserPreferences>(UserPreferences(store));
+      expect(fluxerSetupRedirect(Destinations.home), home ? fluxerSetupPath : isNull, reason: '$shown');
+    }
+    // Sin las filas del Hub espera a tenerlas.
+    SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': 8});
+    final store = PreferenceStore();
+    await store.init();
+    GetIt.instance
+      ..unregister<UserPreferences>()
+      ..registerSingleton<UserPreferences>(UserPreferences(store));
+    FluxerHomeArrange.debugData = null;
+    expect(fluxerSetupRedirect(Destinations.home), isNull);
+  });
+
+  testWidgets('quien se salta el asistente lo tiene todo por defecto', (tester) async {
     final controller = AppThemeController.fromPreferences(prefs);
     addTearDown(controller.dispose);
     await tester.pumpWidget(AppThemeScope(
@@ -170,92 +218,53 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await shot();
       await tap('Empezar');
-      if (layout == InterfaceLayout.phone) {
-        // Elegir solo cambia la vista previa; el botón lo usa.
-        await _shot(tester, 'phone_modo');
-        expect(find.text('Usar «Modo Gaming»'), findsOneWidget);
-        await tap('Modo clásico');
-        expect(prefs.get(FluxerGaming.preference), isTrue);
-        await tap('Superior');
-        await _shot(tester, 'phone_modo_clasico');
-        await tap('Usar «Modo clásico»');
-        expect(prefs.get(FluxerGaming.preference), isFalse);
-        expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.top);
-        await _shot(tester, 'phone_tema');
-        expect(find.text('Saltar y dejarlo por defecto'), findsOneWidget);
-        await tester.tap(find.textContaining('Usar «'));
-        await tester.pump(const Duration(milliseconds: 600));
-        await tester.pump(const Duration(milliseconds: 600));
-        final before = prefs.get(UserPreferences.mediaBarMode);
-        final other = MediaBarStyle.values.firstWhere((v) => v.name != before).label(AppLocalizations.of(tester.element(find.byType(Scaffold).first)));
-        await _shot(tester, 'phone_destacados');
-        await tester.tap(find.byType(DropdownButton<String>));
-        await tester.pump(const Duration(milliseconds: 500));
-        await _shot(tester, 'phone_desplegable');
-        await tap(other);
-        expect(prefs.get(UserPreferences.mediaBarMode), before);
-        await tap('Usar «$other»');
-        expect(prefs.get(UserPreferences.mediaBarMode), isNot(before));
-        for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
-          await shot();
-          await tap('Saltar y dejarlo por defecto');
-        }
-        await _shot(tester, 'phone_avisos');
-        expect(find.text('Saltar y dejarlo por defecto'), findsNothing);
-        await tap('Terminar');
-        await tester.pump(const Duration(seconds: 1));
-        expect(find.text('inicio'), findsOneWidget);
-        expect(fluxerSetupRedirect(Destinations.home), isNull);
-        await tester.pumpWidget(const SizedBox());
-        await tester.pump(const Duration(seconds: 2));
-        return;
-      }
-      if (layout == InterfaceLayout.desktop) {
-        await hover(find.text('Modo clásico'));
-        await _shot(tester, 'desktop_hover');
-        expect(prefs.get(FluxerGaming.preference), isTrue);
-        await hover(find.text('Saltar y dejarlo por defecto'));
-        await hover(find.text('Modo Gaming'));
-      }
-      await _shot(tester, '${layout.name}_modo');
-      // El modo Gaming viene elegido; en el clásico se elige el menú.
-      expect(find.text('Posición del menú en modo clásico'), findsNothing);
-      await tester.ensureVisible(find.text('Modo clásico'));
-      await tap('Modo clásico');
-      expect(find.text('Posición del menú en modo clásico'), findsOneWidget);
-      await shot();
-      await tester.ensureVisible(find.text('Modo Gaming'));
-      // Elegir ya guarda y pasa al siguiente paso.
-      await tap('Modo Gaming');
-      expect(prefs.get(FluxerGaming.preference), isTrue);
-      expect(find.text('Modo clásico'), findsNothing);
-      await shot();
-      await tap('Volver');
-      await tester.ensureVisible(find.text('Modo clásico'));
-      await tap('Modo clásico');
-      await tester.ensureVisible(find.text('Superior'));
-      await tap('Superior');
-      expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.top);
-      expect(prefs.get(FluxerGaming.preference), isFalse);
+      final phone = layout == InterfaceLayout.phone;
       // El tema que ya tiene: lo acepta y sigue.
-      await tester.ensureVisible(find.byKey(const ValueKey('fluxer')));
-      await tester.tap(find.byKey(const ValueKey('fluxer')));
-      await tester.pump(const Duration(milliseconds: 1100));
+      if (phone) {
+        await _shot(tester, 'phone_tema');
+        await tester.tap(find.textContaining('Usar «'));
+      } else {
+        await tester.ensureVisible(find.byKey(const ValueKey('fluxer')));
+        await tester.tap(find.byKey(const ValueKey('fluxer')));
+        await tester.pump(const Duration(milliseconds: 1100));
+      }
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('Elige tu tema'), findsNothing);
-      await shot();
-      final before = prefs.get(UserPreferences.mediaBarMode);
-      final other = MediaBarStyle.values.firstWhere((v) => v.name != before);
-      // Que la lista termine de ir a la opción puesta.
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.ensureVisible(find.byKey(ValueKey(other.name)));
-      await tester.tap(find.byKey(ValueKey(other.name)));
-      await tester.pump(const Duration(milliseconds: 1300));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(prefs.get(UserPreferences.mediaBarMode), other.name);
-      expect(find.byKey(ValueKey(other.name)), findsNothing);
+      await tester.pump(const Duration(milliseconds: 600));
+
+      // Ordenar Inicio: con la animación, y se guarda al seguir.
+      expect(find.byType(FluxerHomeOrderList), findsOneWidget);
+      for (var i = 0; i < 6; i++) {
+        await _shot(tester, '${layout.name}_inicio_$i');
+        await tester.pump(const Duration(seconds: 2));
+      }
+      expect(tester.takeException(), isNull);
+      Map<String, dynamic>? sent;
+      FluxerHomeArrange.debugSave = (body) async => null;
+      if (layout == InterfaceLayout.tv) {
+        // Con el mando se empieza en la lista, y por abajo se sale a Guardar.
+        expect(FocusManager.instance.primaryFocus?.debugLabel, 'fluxer_setup_order');
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pump(const Duration(milliseconds: 300));
+      } else {
+        tester.widget<FluxerHomeOrderList>(find.byType(FluxerHomeOrderList)).draft.move('media-bar', 1);
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await tap('Guardar');
+      // Si falla, no pasa de paso.
+      expect(find.byType(FluxerHomeOrderList), findsOneWidget);
+      FluxerHomeArrange.debugSave = (body) async => sent = body;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(seconds: 1));
+      await tap('Guardar');
+      expect([for (final row in sent!['rows'] as List) row['key']].take(2), ['resume', 'media-bar']);
+      expect(find.byType(FluxerHomeOrderList), findsNothing);
       for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
         await shot();
+        if (layout == InterfaceLayout.desktop && i == 0) await hover(find.text('Saltar y dejarlo por defecto'));
         await tap('Saltar y dejarlo por defecto');
       }
       await shot();

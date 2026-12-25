@@ -9,6 +9,7 @@ import '../../ui/widgets/settings/preference_tiles.dart';
 import '../ads/fluxer_banners.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
+import '../home_new/fluxer_home_arrange.dart';
 import '../home_new/fluxer_new_home.dart';
 import '../theme/fluxer_date_tiles.dart';
 import '../theme/fluxer_page_transition.dart';
@@ -36,14 +37,14 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                   subtitle: s.newHomeHint,
                   icon: Icons.dashboard_customize_outlined,
                 ),
-              if (FluxerGaming.offered)
-                SwitchPreferenceTile(
-                  preference: FluxerGaming.preference,
-                  title: s.gamingMode,
-                  subtitle: s.gamingModeHint,
-                  icon: Icons.emoji_events_rounded,
+              if (FluxerNewHome.enabled && FluxerHomeArrange.available)
+                FluxerTile(
+                  leading: const Icon(Icons.swap_vert_rounded),
+                  title: Text(s.arrangeHome),
+                  subtitle: Text(s.arrangeHomeHint),
+                  onTap: () => FluxerHomeArrange.openFrom(context),
                 ),
-              if (FluxerGaming.offered)
+              if (FluxerGaming.enabled)
                 SwitchPreferenceTile(
                   preference: FluxerGaming.quietInVideo,
                   title: s.rewardsQuiet,

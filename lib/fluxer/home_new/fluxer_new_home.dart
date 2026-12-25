@@ -8,8 +8,8 @@ import '../../preference/user_preferences.dart';
 import '../kids/fluxer_kids.dart';
 
 abstract final class FluxerNewHome {
-  /// Apagado mientras no se elija: se sigue con el inicio de siempre.
-  static final preference = Preference<bool>(key: 'fluxer_new_home', defaultValue: false);
+  /// Encendido mientras no se elija el de siempre, que sigue para comparar.
+  static final preference = Preference<bool>(key: 'fluxer_new_home', defaultValue: true);
 
   /// Las cuentas Fluxer Kids tienen su propio inicio.
   static bool get offered => !FluxerKids.isKidsAccount;
