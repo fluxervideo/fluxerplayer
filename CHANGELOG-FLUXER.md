@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.22 — ¿Cómo va tu aparato?
+
+- Test de rendimiento: en unos 15 segundos te dice lo rápido que es tu aparato, con una puntuación sin máximo, y si la app va fluida. Está en tu perfil, al lado del test de velocidad, y en Ajustes → FluxerPlayer.
+- Los sonidos cambian: ahora suena una gota cada vez que pasas de un elemento a otro con el mando o el teclado, y ya no al abrir ni al volver. Se quitan en Ajustes → FluxerPlayer → «Sonidos».
+- Corregido: en Android los sonidos podían no oírse después de actualizar.
+- En la tele y el ordenador, Inicio empieza en los Destacados, o en la primera fila si no los hay, y no en la barra de arriba.
+
 ## 2.2.0-beta.21 — Ahora también suena
 
 - El Quiz tiene música mientras respondes, tictac en los últimos segundos y un sonido para cada momento: acertar, fallar, llevar tres seguidas, quedarte sin tiempo y el final. Las preguntas que traen su propio sonido se quedan sin música.
