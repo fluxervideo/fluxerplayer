@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.12 — El inicio nuevo cobra vida
+
+- Vista previa en las filas del inicio nuevo: al quedarte un momento en una carátula, en la tele o el ordenador, se ve un trozo del vídeo o su tráiler. Se enciende en Ajustes → Apariencia → Pantalla de Inicio, «Vista previa de medios».
+- El fondo del Inicio cambia con el título que tengas elegido. Con los destacados arriba, aparece al bajar.
+- La música de cada título suena también en el inicio nuevo, si la tienes encendida.
+- Las recomendaciones y las filas modernas llevan su nota.
+- Ocultar el progreso, los pendientes o las descripciones en Ajustes vale ahora también para el inicio nuevo.
+
 ## 2.2.0-beta.11 — Tu Inicio, a tu manera
 
 - El inicio nuevo es ahora el de entrada. El de siempre sigue a un toque, para comparar.
