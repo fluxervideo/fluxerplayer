@@ -101,12 +101,10 @@ void main() {
 
   test('el ajuste manda, y con un vídeo o un tráiler se callan', () async {
     bool on(FluxerSound sound) => FluxerSounds.allowed(sound);
-    expect([on(FluxerSound.open), on(FluxerSound.notice), on(FluxerSound.quizRight), on(FluxerSound.step0)], [true, true, true, false]);
-    await prefs.set(FluxerSounds.stepsPreference, true);
-    expect(on(FluxerSound.step0), isTrue);
+    expect(FluxerSound.values.where(on), FluxerSound.values);
 
     heard.busy = true;
-    expect([on(FluxerSound.open), on(FluxerSound.step0), on(FluxerSound.quizRight)], [false, false, true]);
+    expect([on(FluxerSound.notice), on(FluxerSound.step0), on(FluxerSound.quizRight)], [false, false, true]);
     heard.busy = false;
     PlayerRouteObserver.instance.isPlayerActive.value = true;
     expect(FluxerSound.values.where(on), isEmpty);
@@ -118,14 +116,12 @@ void main() {
     expect(FluxerSound.values.where(on), isEmpty);
   });
 
-  testWidgets('moverse, abrir y volver', (tester) async {
-    await prefs.set(FluxerSounds.stepsPreference, true);
+  testWidgets('suena al moverse, y no al abrir ni al volver', (tester) async {
     FluxerMenuSounds.instance.listen();
     addTearDown(FluxerMenuSounds.instance.unlisten);
     Future<void> wait() => tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 90)));
 
     await tester.pumpWidget(MaterialApp(
-      navigatorObservers: [FluxerSoundObserver()],
       home: Builder(
         builder: (context) => Column(
           children: [
@@ -158,11 +154,11 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(heard.take(), ['open']);
+    expect(heard.take(), isEmpty);
     await wait();
     Navigator.of(tester.element(find.text('ficha'))).pop();
     await tester.pumpAndSettle();
-    expect(heard.take(), ['back']);
+    expect(heard.take(), isEmpty);
   });
 
   test('una partida entera', () {
@@ -197,7 +193,7 @@ void main() {
     });
   });
 
-  testWidgets('el ajuste se ve, y el de moverse solo con todos', (tester) async {
+  testWidgets('el ajuste se ve', (tester) async {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
     addTearDown(() => PlatformDetection.setInterfaceLayout(InterfaceLayout.phone));
     await tester.binding.setSurfaceSize(const Size(900, 1400));
@@ -205,9 +201,5 @@ void main() {
     await tester.pumpWidget(const MaterialApp(locale: Locale('es'), home: FluxerOwnSettingsScreen()));
     await tester.pump();
     expect(find.byIcon(Icons.music_note_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.water_drop_outlined), findsOneWidget);
-    await prefs.set(FluxerSounds.preference, FluxerSoundMode.none);
-    await tester.pump();
-    expect(find.byIcon(Icons.water_drop_outlined), findsNothing);
   });
 }

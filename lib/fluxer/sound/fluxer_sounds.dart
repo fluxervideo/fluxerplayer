@@ -4,7 +4,6 @@
 
 import 'dart:async';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
@@ -15,7 +14,6 @@ import 'package:playback_core/playback_core.dart';
 import '../../playback/mpv_player_registry.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/app_router.dart';
-import '../../ui/navigation/destinations.dart';
 import '../../util/device_performance.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/platform_detection.dart';
@@ -35,8 +33,6 @@ enum FluxerSoundMode {
 }
 
 enum FluxerSound {
-  open('open'),
-  back('back'),
   step0('step0'),
   step1('step1'),
   step2('step2'),
@@ -83,9 +79,6 @@ abstract final class FluxerSounds {
     values: FluxerSoundMode.values,
   );
 
-  /// El de moverse es el que más se repite: viene apagado.
-  static final stepsPreference = Preference<bool>(key: 'fluxer_sounds_steps', defaultValue: false);
-
   /// Null: sin sonidos (aún no ha arrancado, o no se puede en este aparato).
   @visibleForTesting
   static FluxerSoundOutput? output;
@@ -112,8 +105,7 @@ abstract final class FluxerSounds {
     final mode = prefs.get(preference);
     if (sound.ofQuiz) return mode != FluxerSoundMode.none && (sound != FluxerSound.quizMusic || !_playing);
     if (mode != FluxerSoundMode.all) return false;
-    if (_playing || output!.busy) return false;
-    return !FluxerSound.steps.contains(sound) || prefs.get(stepsPreference);
+    return !_playing && !output!.busy;
   }
 
   static bool get _playing => _manager?.state.isPlaying ?? false;
@@ -141,18 +133,16 @@ abstract final class FluxerSounds {
       ]);
 }
 
-/// Los de moverse, abrir y volver.
+/// El de pasar de un elemento a otro con el mando o el teclado.
 class FluxerMenuSounds {
   FluxerMenuSounds._();
   static final instance = FluxerMenuSounds._();
 
   static const _arrowCounts = Duration(milliseconds: 150);
-  static const _pushCounts = Duration(seconds: 1);
   static const _between = Duration(milliseconds: 70);
 
   final _clock = Stopwatch()..start();
   Duration _arrow = const Duration(days: -1);
-  Duration _input = const Duration(days: -1);
   Duration _sounded = const Duration(days: -1);
   FocusNode? _focus;
   int _step = 0;
@@ -162,7 +152,6 @@ class FluxerMenuSounds {
     if (_listening) return;
     _listening = true;
     HardwareKeyboard.instance.addHandler(_onKey);
-    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     FocusManager.instance.addListener(_onFocus);
   }
 
@@ -170,20 +159,14 @@ class FluxerMenuSounds {
   void unlisten() {
     _listening = false;
     HardwareKeyboard.instance.removeHandler(_onKey);
-    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
     FocusManager.instance.removeListener(_onFocus);
   }
 
   bool _onKey(KeyEvent event) {
     if (event is KeyUpEvent) return false;
-    _input = _clock.elapsed;
     final key = event.logicalKey;
-    if (key.isUpKey || key.isDownKey || key.isLeftKey || key.isRightKey) _arrow = _input;
+    if (key.isUpKey || key.isDownKey || key.isLeftKey || key.isRightKey) _arrow = _clock.elapsed;
     return false;
-  }
-
-  void _onPointer(PointerEvent event) {
-    if (event is PointerDownEvent || event is PointerUpEvent) _input = _clock.elapsed;
   }
 
   void _onFocus() {
@@ -191,40 +174,13 @@ class FluxerMenuSounds {
     if (identical(focus, _focus)) return;
     _focus = focus;
     if (focus == null || focus is FocusScopeNode || _clock.elapsed - _arrow > _arrowCounts) return;
-    if (_say(FluxerSound.steps[_step % FluxerSound.steps.length])) _step++;
-  }
-
-  /// Solo lo que abre quien la usa, no lo que se abre solo.
-  void opened() {
-    if (_clock.elapsed - _input < _pushCounts) _say(FluxerSound.open);
-  }
-
-  void closed() => _say(FluxerSound.back);
-
-  /// Dos a la vez (cerrar un menú y abrir una ficha) suenan como uno.
-  bool _say(FluxerSound sound) {
+    // Con la flecha apretada, no una por cada paso.
     final now = _clock.elapsed;
-    if (now - _sounded < _between || !FluxerSounds.allowed(sound)) return false;
+    final sound = FluxerSound.steps[_step % FluxerSound.steps.length];
+    if (now - _sounded < _between || !FluxerSounds.allowed(sound)) return;
     _sounded = now;
+    _step++;
     FluxerSounds.play(sound);
-    return true;
-  }
-}
-
-class FluxerSoundObserver extends NavigatorObserver {
-  static bool _counts(Route<dynamic> route) {
-    final name = route.settings.name;
-    return route is ModalRoute && (name == null || !Destinations.isPlayerRoute(name));
-  }
-
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (previousRoute != null && _counts(route)) FluxerMenuSounds.instance.opened();
-  }
-
-  @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (previousRoute != null && _counts(route)) FluxerMenuSounds.instance.closed();
   }
 }
 

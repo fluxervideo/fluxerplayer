@@ -1,15 +1,12 @@
 // FluxerPlayer: Ajustes → FluxerPlayer. Lo que no tiene Moonfin, junto.
 
 import 'package:flutter/material.dart';
-import 'package:get_it/get_it.dart';
 
 import '../../preference/preference_constants.dart';
-import '../../preference/user_preferences.dart';
 import '../../ui/navigation/home_refresh_bus.dart';
 import '../../ui/screens/settings/settings_app_bar.dart';
 import '../../ui/widgets/adaptive/adaptive_list_section.dart';
 import '../../ui/widgets/settings/preference_tiles.dart';
-import '../../util/platform_detection.dart';
 import '../ads/fluxer_banners.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
@@ -87,20 +84,6 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                 labelOf: (v) => v.label(s),
                 onChanged: FluxerSounds.changed,
               ),
-              // Con el dedo no se va de un elemento a otro.
-              if (!PlatformDetection.useMobileUi)
-                ListenableBuilder(
-                  listenable: GetIt.instance<UserPreferences>(),
-                  builder: (_, _) => GetIt.instance<UserPreferences>().get(FluxerSounds.preference) != FluxerSoundMode.all
-                      ? const SizedBox.shrink()
-                      : SwitchPreferenceTile(
-                          preference: FluxerSounds.stepsPreference,
-                          title: s.soundsSteps,
-                          subtitle: s.soundsStepsHint,
-                          icon: Icons.water_drop_outlined,
-                          onChanged: FluxerSounds.changed,
-                        ),
-                ),
               EnumPreferenceTile<FluxerPageTransition>(
                 preference: FluxerPageTransition.preference,
                 title: s.pageTransition,
