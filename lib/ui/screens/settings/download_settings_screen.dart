@@ -340,7 +340,7 @@ class DownloadSettingsScreen extends ConsumerWidget {
     int current,
   ) {
     final l10n = AppLocalizations.of(context);
-    final values = [0, 100, 200, 350, 500, 1024, 2048];
+    final values = [0, 100, 150, 200, 350, 500, 1024, 2048];
     _showOptionSheet<int>(
       context,
       current: current,

@@ -89,6 +89,12 @@ final Map<String, Object> _defaultsMobile = {
   'pref_detail_screen_style': DetailScreenStyle.modern,
 };
 
+/// Y en la tele, estos.
+final Map<String, Object> _defaultsTv = {
+  // Carátulas guardadas: un Fire TV tiene poco sitio (Moonfin, 350 MB).
+  'image_cache_limit_mb': 150,
+};
+
 bool get _mobileValues => PlatformDetection.useMobileUi && !PlatformDetection.isWeb;
 
 /// Opciones que antes estaban fijadas y ahora se pueden cambiar: lo guardado
@@ -172,7 +178,7 @@ void _forgetSyncedMoonfinTheme(PreferenceStore store) {
 /// Hub, lo de aquí.
 Object? fluxerDefaultValue(String key) {
   if (FluxerHubHome.covers(key)) return FluxerHubHome.defaultFor(key);
-  return (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key];
+  return (PlatformDetection.isTV ? _defaultsTv[key] : null) ?? (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key];
 }
 
 /// El valor fijado para [key] si la sesión activa es de Fluxer; si no, null.
