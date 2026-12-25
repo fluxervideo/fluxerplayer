@@ -255,6 +255,8 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
     final m = widget.metrics;
     final avatar = tile.id == 'avatar';
     final box = math.max(36.0, m.pick(64, 42));
+    // Con adornos del tema detrás, sobre un círculo oscuro.
+    final back = !avatar && (FluxerDecoration.active?.home ?? false) ? 0.6 : 0.0;
     return _Tap(
       key: _keyOf(tile.id),
       label: tile.label,
@@ -266,7 +268,10 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
         height: box,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColorScheme.onBackground.withValues(alpha: hovered ? 0.14 : 0),
+          color: Color.alphaBlend(
+            AppColorScheme.onBackground.withValues(alpha: hovered ? 0.14 : 0),
+            AppColorScheme.background.withValues(alpha: back),
+          ),
           border: Border.all(color: focused ? widget.focusColor : Colors.transparent, width: 3),
         ),
         child: Center(

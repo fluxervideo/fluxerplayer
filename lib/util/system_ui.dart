@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'; // FLUXER:
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -16,8 +17,30 @@ abstract final class SystemUi {
   static _ResumeObserver? _observer;
 
   @visibleForTesting
-  static Future<void> Function(SystemUiMode mode) apply =
-      SystemChrome.setEnabledSystemUIMode;
+  static Future<void> Function(SystemUiMode mode) apply = _fluxerApply; // FLUXER:
+
+  // FLUXER: los tres botones de Android (atrás, inicio y recientes) no se ven
+  // en ninguna pantalla; salen un momento al deslizar desde el borde. Con
+  // gestos no se toca nada: habría que hacer dos veces el de volver.
+  static bool _fluxerButtons = false;
+
+  static Future<void> _fluxerApply(SystemUiMode mode) =>
+      _fluxerButtons && mode == SystemUiMode.edgeToEdge
+      ? SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: [SystemUiOverlay.top])
+      : SystemChrome.setEnabledSystemUIMode(mode);
+
+  static void _fluxerLookForButtons() {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+    if (view == null) return;
+    final gestures = view.systemGestureInsets.left > 0;
+    final bar = view.viewPadding.bottom / view.devicePixelRatio;
+    // Escondidos ya no ocupan: solo dejan de contar si se pasa a gestos.
+    final buttons = !gestures && (_fluxerButtons || bar >= 40);
+    if (buttons == _fluxerButtons) return;
+    _fluxerButtons = buttons;
+    unawaited(_sync());
+  }
 
   static bool get immersive => _claims.isNotEmpty;
 
@@ -33,6 +56,7 @@ abstract final class SystemUi {
       ),
     );
     unawaited(_sync());
+    _fluxerLookForButtons(); // FLUXER:
   }
 
   /// Applies even when the owner already holds a claim, because Android drops
@@ -56,13 +80,17 @@ abstract final class SystemUi {
     if (observer != null) WidgetsBinding.instance.removeObserver(observer);
     _observer = null;
     _claims.clear();
-    apply = SystemChrome.setEnabledSystemUIMode;
+    _fluxerButtons = false; // FLUXER:
+    apply = _fluxerApply; // FLUXER:
   }
 }
 
 /// Android can reset the window flags while the app sits in the background, so
 /// the mode is applied again every time the app comes back.
 class _ResumeObserver with WidgetsBindingObserver {
+  @override
+  void didChangeMetrics() => SystemUi._fluxerLookForButtons(); // FLUXER:
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) unawaited(SystemUi._sync());

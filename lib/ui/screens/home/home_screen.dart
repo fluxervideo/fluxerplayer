@@ -742,7 +742,7 @@ class _HomeShellState extends State<_HomeShell>
                       ),
                     ),
                   ),
-                  Positioned.fill(child: FluxerDecorationLayer.home(atTop: _isScrolledToTopNotifier)), // FLUXER:
+                  if (!_fluxerNew) Positioned.fill(child: FluxerDecorationLayer.home(atTop: _isScrolledToTopNotifier)), // FLUXER:
                   if (seasonalEffect != UserPreferences.seasonalNone)
                     Positioned.fill(
                       child: ValueListenableBuilder<int>(

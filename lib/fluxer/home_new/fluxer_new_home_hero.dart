@@ -1,5 +1,5 @@
 // FluxerPlayer: la cabecera del inicio nuevo: un destacado a lo grande que va
-// pasando, y al lado la lista con su número. Los títulos son los del Hub.
+// pasando, y las carátulas de todos. Los títulos son los del Hub.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -17,7 +17,9 @@ import '../../ui/widgets/media_bar.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../fluxer_strings.dart';
+import '../media_bar/fluxer_slider_view.dart';
 import '../posters/fluxer_poster_info.dart';
+import '../theme/fluxer_decoration.dart';
 import 'fluxer_new_home_metrics.dart';
 
 const fluxerHomeGold = Color(0xFFE8B84A);
@@ -165,7 +167,7 @@ class FluxerHeroBackdrop extends StatelessWidget {
                 fade(Alignment.centerLeft, Alignment.centerRight, const [(0, 0.92), (0.32, 0.55), (0.62, 0)]),
                 fade(Alignment.topCenter, Alignment.bottomCenter, const [(0, 0.25), (0.2, 0), (0.55, 0), (0.88, 0.85), (1, 1)]),
               ] else
-                fade(Alignment.topCenter, Alignment.bottomCenter, const [(0, 0.6), (0.2, 0.1), (0.38, 0), (0.78, 0.88), (0.95, 1), (1, 1)]),
+                fade(Alignment.topCenter, Alignment.bottomCenter, const [(0, 0.6), (0.2, 0.1), (0.3, 0), (0.6, 0.8), (0.78, 1), (1, 1)]),
             ],
           ),
         ),
@@ -174,14 +176,13 @@ class FluxerHeroBackdrop extends StatelessWidget {
   }
 }
 
-/// Lo que se lee encima de la imagen, y la lista con los números.
+/// Lo que se lee encima de la imagen, y las carátulas.
 class FluxerHero extends StatefulWidget {
   const FluxerHero({
     super.key,
     required this.hero,
     required this.metrics,
     required this.focusNode,
-    required this.focusColor,
     required this.onUp,
     required this.onDown,
   });
@@ -189,7 +190,6 @@ class FluxerHero extends StatefulWidget {
   final FluxerHeroController hero;
   final FluxerHomeMetrics metrics;
   final FocusNode focusNode;
-  final Color focusColor;
   final bool Function() onUp;
   final bool Function() onDown;
 
@@ -303,7 +303,7 @@ class _FluxerHeroState extends State<FluxerHero> {
           Expanded(
             child: Align(
               alignment: Alignment.bottomRight,
-              child: _HeroRanking(hero: hero, metrics: m, focused: _focused, focusColor: widget.focusColor),
+              child: _HeroPosters(hero: hero, metrics: m, focused: _focused),
             ),
           ),
         ],
@@ -313,15 +313,18 @@ class _FluxerHeroState extends State<FluxerHero> {
 
   Widget _narrow(MediaBarSlideItem item) {
     final m = widget.metrics;
-    return Padding(
-      padding: EdgeInsets.only(left: m.left, right: m.right),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Flexible(child: _HeroInfo(item: item, metrics: m, focused: _focused)),
-          _HeroNumbers(hero: hero),
-        ],
-      ),
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Flexible(
+          child: Padding(
+            padding: EdgeInsets.only(left: m.left, right: m.right),
+            child: _HeroInfo(item: item, metrics: m, focused: _focused),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _HeroPosters(hero: hero, metrics: m, focused: _focused),
+      ],
     );
   }
 }
@@ -481,215 +484,45 @@ class _FluxerQualityTextState extends State<FluxerQualityText> {
   }
 }
 
-/// Los destacados con su número grande y su carátula, como en una lista de lo
-/// más visto. El que se ve va marcado y siempre a la vista.
-class _HeroRanking extends StatefulWidget {
-  const _HeroRanking({required this.hero, required this.metrics, required this.focused, required this.focusColor});
+/// Las carátulas de los destacados, con la que se ve marcada y siempre a la
+/// vista. Pulsar otra la enseña; pulsar la marcada abre su ficha.
+class _HeroPosters extends StatelessWidget {
+  const _HeroPosters({required this.hero, required this.metrics, required this.focused});
 
   final FluxerHeroController hero;
   final FluxerHomeMetrics metrics;
   final bool focused;
-  final Color focusColor;
-
-  @override
-  State<_HeroRanking> createState() => _HeroRankingState();
-}
-
-class _HeroRankingState extends State<_HeroRanking> {
-  final _scroll = ScrollController();
-  int? _shown;
-
-  double get _poster => 200 * widget.metrics.k;
-
-  /// Los de dos cifras necesitan más sitio.
-  double _cell(int i) => _poster * (i < 9 ? 1.12 : 1.5);
-
-  double _offsetOf(int i) {
-    var x = 0.0;
-    for (var n = 0; n < i; n++) {
-      x += _cell(n);
-    }
-    return x;
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _follow(double width) {
-    final index = widget.hero.index;
-    if (index == _shown) return;
-    final first = _shown == null;
-    _shown = index;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      final target = (_offsetOf(index) + _cell(index) / 2 - width / 2).clamp(0.0, _scroll.position.maxScrollExtent);
-      if (first) {
-        _scroll.jumpTo(target);
-      } else {
-        unawaited(_scroll.animateTo(target, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic));
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
-    final items = widget.hero.items;
-    if (items.length < 2) return const SizedBox.shrink();
-    final k = widget.metrics.k;
-    final height = _poster + 24 * k;
+    final items = hero.items;
+    if (items.length < 2) return SizedBox(height: metrics.pick(0, 14));
+    final wide = metrics.wide;
+    final width = metrics.heroPoster;
+    final gap = metrics.heroPosterGap;
+    Widget strip(double side) => FluxerPosterStrip(
+          items: items,
+          index: hero.index,
+          width: width,
+          gap: gap,
+          side: side,
+          focused: focused,
+          onOpen: (item) => unawaited(context.push(MediaBar.destinationFor(item))),
+          onSelect: hero.select,
+        );
+    final height = width * 1.5 + gap * 2;
+    if (!wide) return SizedBox(height: height, child: strip(metrics.left));
     return LayoutBuilder(
       builder: (context, box) {
-        // Celdas enteras, cinco como mucho; con menos de dos, nada.
-        final cells = math.min(math.min(items.length, 5), ((box.maxWidth - 12 * k) / _cell(0)).floor());
-        if (cells < 2) return const SizedBox.shrink();
-        final width = _offsetOf(cells) + 12 * k;
-        _follow(width);
+        // Enteras, seis como mucho; si no caben dos, nada.
+        final shown = math.min(math.min(items.length, 6), ((box.maxWidth - gap) / (width + gap)).floor());
+        if (shown < 2) return const SizedBox.shrink();
         return SizedBox(
-          width: width,
+          width: shown * (width + gap) + gap,
           height: height,
-          child: ListView.builder(
-            controller: _scroll,
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 6 * k, vertical: 12 * k),
-            itemCount: items.length,
-            itemExtentBuilder: (i, _) => i < items.length ? _cell(i) : null,
-            itemBuilder: (context, i) => _cellView(items[i], i),
-          ),
+          child: ClipPath(clipper: const FluxerPiecesClip(), child: strip(gap)),
         );
       },
-    );
-  }
-
-  Widget _cellView(MediaBarSlideItem item, int i) {
-    final selected = i == widget.hero.index;
-    final radius = BorderRadius.circular(_poster * 0.05);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${i + 1}. ${item.title}',
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          // El que ya se ve, se abre.
-          onTap: () => selected
-              ? unawaited(context.push(MediaBar.destinationFor(item)))
-              : widget.hero.select(i),
-          child: AnimatedOpacity(
-            opacity: selected ? 1 : 0.72,
-            duration: const Duration(milliseconds: 200),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 0,
-                  bottom: -_poster * 0.1,
-                  child: Text(
-                    '${i + 1}',
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      fontSize: _poster * 0.92,
-                      height: 1,
-                      letterSpacing: -_poster * 0.06,
-                      fontWeight: FontWeight.w900,
-                      color: AppColorScheme.accent,
-                      shadows: [Shadow(blurRadius: 6, color: AppColorScheme.background.withValues(alpha: 0.7))],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: _poster * 0.06,
-                  top: 0,
-                  bottom: 0,
-                  width: _poster * 2 / 3,
-                  child: AnimatedScale(
-                    scale: selected ? 1.05 : 1,
-                    duration: const Duration(milliseconds: 200),
-                    child: Container(
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        color: AppColorScheme.surface,
-                        borderRadius: radius,
-                        boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 8)],
-                      ),
-                      foregroundDecoration: BoxDecoration(
-                        borderRadius: radius,
-                        border: selected
-                            ? Border.all(color: widget.focused ? widget.focusColor : Colors.white.withValues(alpha: 0.85), width: widget.focused ? 3 : 2)
-                            : null,
-                      ),
-                      child: (item.posterUrl ?? '').isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(4),
-                                child: Text(item.title, maxLines: 4, textAlign: TextAlign.center, style: TextStyle(fontSize: _poster * 0.08)),
-                              ),
-                            )
-                          : BoundedNetworkImage(
-                              imageUrl: item.posterUrl!,
-                              maxWidth: 320,
-                              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                            ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// En el móvil, solo los números; el que se ve, más grande.
-class _HeroNumbers extends StatelessWidget {
-  const _HeroNumbers({required this.hero});
-
-  final FluxerHeroController hero;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = hero.items.length;
-    if (count < 2) return const SizedBox(height: 14);
-    final shown = math.min(count, 7);
-    final first = (hero.index - shown ~/ 2).clamp(0, count - shown);
-    return SizedBox(
-      height: 46,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = first; i < first + shown; i++)
-            Semantics(
-              button: true,
-              selected: i == hero.index,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => hero.select(i),
-                child: SizedBox(
-                  width: 34,
-                  height: 46,
-                  child: Center(
-                    child: AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 200),
-                      style: DefaultTextStyle.of(context).style.copyWith(
-                            fontSize: i == hero.index ? 32 : 17,
-                            height: 1,
-                            fontWeight: FontWeight.w900,
-                            color: i == hero.index ? AppColorScheme.accent : AppColorScheme.onBackground.withValues(alpha: 0.6),
-                          ),
-                      child: Text('${i + 1}', textScaler: TextScaler.noScaling),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

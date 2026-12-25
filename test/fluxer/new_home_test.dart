@@ -26,11 +26,13 @@ import 'package:moonfin/fluxer/home_new/fluxer_new_home_hero.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_page.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_rows.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_tiles.dart';
+import 'package:moonfin/fluxer/media_bar/fluxer_slider_view.dart';
 import 'package:moonfin/fluxer/topics/fluxer_topics.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/screens/home/home_row_source.dart';
 import 'package:moonfin/ui/screensaver/screensaver_controller.dart';
+import 'package:moonfin/ui/widgets/bottom_nav/bottom_navbar.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart' hide ImageType;
@@ -98,6 +100,10 @@ List<HomeRow> _some() => [
       _row('sagas', ['BoxSet', 'BoxSet']),
     ];
 
+/// En el móvil, con lo que tapan los botones de abajo.
+Widget _barBelow(InterfaceLayout layout, Widget page) =>
+    layout == InterfaceLayout.phone ? BottomNavInsetScope(height: 64, child: page) : page;
+
 void main() {
   late UserPreferences prefs;
 
@@ -142,12 +148,12 @@ void main() {
     expect(FluxerNewHome.enabled, isTrue);
   });
 
-  test('tiene todas las filas del de siempre, en su orden', () async {
+  test('tiene todas las filas del de siempre, en su orden y al final', () async {
     final base = _Base(_some());
     final model = FluxerNewHomeModel(base)..genres = [(key: 'g', name: 'Drama', image: null, route: () => '/g')];
     addTearDown(model.dispose);
-    expect(ids(model), ['resume', 'cards', 'tiles', 'mixed', 'sagas', 'genres']);
-    expect(model.sections(sideBySide: false)[3].rows.single, same(base.rows[1]));
+    expect(ids(model), ['resume', 'cards', 'tiles', 'genres', 'mixed', 'sagas']);
+    expect(model.sections(sideBySide: false)[4].rows.single, same(base.rows[1]));
     await model.loadMore(base.rows[1]);
     await model.loadMore(base.rows[0]);
     expect(base.loaded, [1]);
@@ -253,14 +259,14 @@ void main() {
           key: shot,
           child: ColoredBox(
             color: const Color(0xFF0B0F1A),
-            child: FluxerNewHomePage(
+            child: _barBelow(layout, FluxerNewHomePage(
               source: model.source,
               bar: barModel,
               prefs: prefs,
               onItemSelected: (_) {},
               isScrolledToTop: ValueNotifier(true),
               model: model,
-            ),
+            )),
           ),
         ),
       ),
@@ -304,7 +310,11 @@ void main() {
       await pump(tester, size, layout);
       expect(tester.takeException(), isNull);
       expect(find.byType(FluxerHero), findsOneWidget);
+      expect(find.byType(FluxerPosterStrip), findsOneWidget);
       await save(tester, '$name-0');
+      if (layout == InterfaceLayout.phone && size.width > 700) {
+        expect(tester.getBottomLeft(find.byType(FluxerHomeBar)).dy, lessThanOrEqualTo(size.height - 64));
+      }
       final scroll = page(tester).position;
       final seen = <String>{};
       for (var i = 1; i < 14; i++) {
@@ -349,7 +359,7 @@ void main() {
 
     String focused() => FocusManager.instance.primaryFocus?.debugLabel ?? '';
 
-    const order = ['hero', 'bar', 'resume', 'cards', 'tiles', 'mixed', 'sagas', 'genres', 'topics'];
+    const order = ['hero', 'bar', 'resume', 'cards', 'tiles', 'genres', 'topics', 'mixed', 'sagas'];
     expect(focused(), 'FluxerNewHome hero');
     await save(tester, 'tele-mando-0');
     for (final (i, id) in order.indexed.skip(1)) {

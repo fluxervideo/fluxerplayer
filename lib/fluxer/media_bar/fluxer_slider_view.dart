@@ -130,7 +130,7 @@ class FluxerSliderView extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: _Strip(
+                child: FluxerPosterStrip(
                   items: items,
                   index: index,
                   width: poster,
@@ -429,8 +429,9 @@ class _Button extends StatelessWidget {
 }
 
 /// Los pósteres; la elegida siempre queda a la vista.
-class _Strip extends StatefulWidget {
-  const _Strip({
+class FluxerPosterStrip extends StatefulWidget {
+  const FluxerPosterStrip({
+    super.key,
     required this.items,
     required this.index,
     required this.width,
@@ -451,17 +452,17 @@ class _Strip extends StatefulWidget {
   final ValueChanged<int>? onSelect;
 
   @override
-  State<_Strip> createState() => _StripState();
+  State<FluxerPosterStrip> createState() => _FluxerPosterStripState();
 }
 
-class _StripState extends State<_Strip> {
+class _FluxerPosterStripState extends State<FluxerPosterStrip> {
   final _scroll = ScrollController();
   // La que tiene el ratón encima; pasado un momento se elige, como con el mando.
   int? _hover;
   Timer? _hoverSelect;
 
   @override
-  void didUpdateWidget(_Strip old) {
+  void didUpdateWidget(FluxerPosterStrip old) {
     super.didUpdateWidget(old);
     if (old.index != widget.index || old.width != widget.width) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());

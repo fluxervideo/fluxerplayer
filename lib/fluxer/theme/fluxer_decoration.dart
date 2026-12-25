@@ -136,11 +136,14 @@ class FluxerDecoration {
 
 /// Las piezas de la ventana. Nunca recibe toques ni foco.
 class FluxerDecorationLayer extends StatelessWidget {
-  const FluxerDecorationLayer.home({super.key, required ValueNotifier<bool> this.atTop});
-  const FluxerDecorationLayer.settings({super.key}) : atTop = null;
+  const FluxerDecorationLayer.home({super.key, required ValueNotifier<bool> this.atTop, this.sideMenu = true});
+  const FluxerDecorationLayer.settings({super.key}) : atTop = null, sideMenu = false;
 
   /// Inicio: solo arriba del todo; al bajar por las filas se va.
   final ValueNotifier<bool>? atTop;
+
+  /// Si la pantalla enseña el menú de la izquierda cuando está puesto ahí.
+  final bool sideMenu;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -150,7 +153,7 @@ class FluxerDecorationLayer extends StatelessWidget {
           final atTop = this.atTop;
           if (decoration == null || !(atTop == null ? decoration.settings : decoration.home)) return const SizedBox.shrink();
           // Con el menú a la izquierda, esa esquina es del menú.
-          final withLeft = atTop == null || NavigationLayout.positionNotifier.value != NavbarPosition.left;
+          final withLeft = !sideMenu || NavigationLayout.positionNotifier.value != NavbarPosition.left;
           final pieces = LayoutBuilder(builder: (context, box) => _pieces(decoration, box.biggest, withLeft: withLeft, withBackground: atTop == null));
           return IgnorePointer(
             child: ExcludeSemantics(

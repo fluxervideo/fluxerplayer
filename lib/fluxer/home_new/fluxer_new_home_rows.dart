@@ -172,9 +172,10 @@ class FluxerNewHomeModel extends ChangeNotifier {
       ...lead,
       if (all && hasCards) const FluxerHomeSection(FluxerSectionKind.cards, 'cards'),
       if (all) const FluxerHomeSection(FluxerSectionKind.tiles, 'tiles'),
-      ...rest,
       if (genres.isNotEmpty) const FluxerHomeSection(FluxerSectionKind.genres, 'genres'),
       if (all && topics.isNotEmpty) const FluxerHomeSection(FluxerSectionKind.topics, 'topics'),
+      // Las filas del Hub, al final.
+      ...rest,
     ];
   }
 

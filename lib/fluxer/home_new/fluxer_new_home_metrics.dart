@@ -7,17 +7,18 @@ import 'package:flutter/widgets.dart';
 
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
+import '../../ui/widgets/bottom_nav/bottom_navbar.dart';
 import '../../util/platform_detection.dart';
 
 class FluxerHomeMetrics {
-  FluxerHomeMetrics._(this.size, this.safe, this.wide, this.k, this.posters);
+  FluxerHomeMetrics._(this.size, this.safe, this.wide, this.k, this.posters, this.bottomBar);
 
   factory FluxerHomeMetrics.of(BuildContext context, Size size, UserPreferences prefs) {
     final wide = size.width >= 700;
     final least = PlatformDetection.isTV ? 0.5 : 0.62;
     final k = wide ? (size.width / 1920).clamp(least, 1.5) * prefs.get(UserPreferences.desktopUiScale).scaleFactor : 1.0;
     final posters = (prefs.get(UserPreferences.posterSize).portraitHeight / PosterSize.medium.portraitHeight).clamp(0.85, 1.4);
-    return FluxerHomeMetrics._(size, MediaQuery.paddingOf(context), wide, k, posters);
+    return FluxerHomeMetrics._(size, MediaQuery.paddingOf(context), wide, k, posters, BottomNavInsetScope.maybeOf(context) ?? 0);
   }
 
   final Size size;
@@ -28,13 +29,26 @@ class FluxerHomeMetrics {
   final double k;
   final double posters;
 
+  /// Lo que tapan los botones de abajo del móvil.
+  final double bottomBar;
+
   /// [design] en grande y [phone] en el móvil.
   double pick(double design, double phone) => wide ? design * k : phone;
 
   double get left => math.max(pick(72, 16), safe.left + 8);
   double get right => math.max(pick(72, 16), safe.right + 8);
 
-  double get heroHeight => wide ? math.max(size.height * 0.6, 610 * k) : (size.height * 0.62).clamp(430.0, 640.0);
+  double get heroHeight => wide ? _wideHero : (size.height * 0.72).clamp(500.0, 720.0);
+
+  /// Tumbado, que los botones de abajo no tapen la barra.
+  double get _wideHero {
+    final height = math.max(size.height * 0.6, 610 * k);
+    return bottomBar == 0 ? height : math.min(height, math.max(300, size.height - bottomBar));
+  }
+
+  /// Las carátulas de los destacados: su ancho y lo que las separa.
+  double get heroPoster => pick(140, 96);
+  double get heroPosterGap => pick(20, 12);
 
   /// La barra de arriba, sin el margen del aparato.
   double get barHeight => pick(math.max(92, 44 / k), 52);

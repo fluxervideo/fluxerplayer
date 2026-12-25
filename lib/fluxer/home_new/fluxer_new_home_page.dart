@@ -25,6 +25,7 @@ import '../../ui/screens/home/home_row_source.dart';
 import '../../ui/screens/home/home_screen.dart';
 import '../../ui/screens/watch_party/silo_watch_party_screen.dart';
 import '../../ui/util/home_row_title_localizer.dart';
+import '../../ui/widgets/bottom_nav/bottom_navbar.dart';
 import '../../ui/widgets/focus/can_claim_initial_focus.dart';
 import '../../ui/widgets/focus/context_menu_sheet.dart';
 import '../../ui/widgets/home_row_spacing.dart';
@@ -363,7 +364,6 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
                 hero: _hero,
                 metrics: m,
                 focusNode: _node(_heroId),
-                focusColor: _focusColor,
                 onUp: () => _move(_heroId, true),
                 onDown: () => _move(_heroId, false),
               ),
@@ -398,7 +398,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         ),
         if (loading && _sections.every((section) => section.rows.isEmpty))
           const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))),
-        SliverToBoxAdapter(child: SizedBox(height: m.safe.bottom + m.pick(60, 40))),
+        SliverToBoxAdapter(child: SizedBox(height: bottomContentInset(context) + m.pick(60, 40))),
       ],
     );
     if (PlatformDetection.useMobileUi) {
@@ -424,6 +424,8 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             },
             child: RepaintBoundary(child: FluxerHeroBackdrop(hero: _hero, metrics: m)),
           ),
+        // Detrás de los botones, para que no los tape.
+        FluxerDecorationLayer.home(atTop: widget.isScrolledToTop, sideMenu: false),
         page,
       ],
     );
