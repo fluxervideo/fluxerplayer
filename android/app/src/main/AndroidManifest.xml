@@ -60,11 +60,6 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="moonfin"/>
             </intent-filter>
-            <!-- Keep the engine's built-in deep linking off so raw moonfin://
-                 URIs only reach DeepLinkService. -->
-            <meta-data
-                android:name="flutter_deeplinking_enabled"
-                android:value="false" />
         </activity>
         <!-- background_downloader: WorkManager foreground service so a media
              download whose length the server declared is not killed at the

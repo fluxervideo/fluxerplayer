@@ -3,6 +3,7 @@ import 'dart:math' show max;
 import 'dart:ui' show ImageFilter;
 import 'package:collection/collection.dart';
 import '../../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
+import '../../../widgets/bidi_text.dart';
 import '../../../widgets/baked_gradient.dart';
 import '../../../widgets/offline_aware_image.dart';
 import '../../../widgets/anime_marker_badge.dart';
@@ -4729,7 +4730,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
             const SizedBox(height: 8),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: _landscape ? 800 : double.infinity),
-            child: Text(
+            child: BidiText(
               tagline,
               style: textTheme.titleSmall?.copyWith(
                 fontStyle: FontStyle.italic,
@@ -4780,7 +4781,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
             maxVisibleButtonsOverride: null,
             rowMaxWidth: _landscape
                 ? ModernLandscapeLayout.heroWidthFor(
-                    MediaQuery.sizeOf(context),
+                    context,
                     hasUpNext: hasUpNext,
                     isBoxSet: item.type == 'BoxSet',
                   )

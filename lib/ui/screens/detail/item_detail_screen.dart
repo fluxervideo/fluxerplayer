@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import '../../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../theme/focus_foreground.dart';
 import '../../widgets/baked_gradient.dart';
+import '../../widgets/bidi_text.dart';
 import '../../widgets/bounded_network_image.dart';
 import '../../widgets/offline_aware_image.dart';
 import '../../widgets/anime_marker_badge.dart';

@@ -196,6 +196,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   final _homeButtonFocusNode = FocusNode(debugLabel: 'library_home_button');
   final _sortFocusNode = FocusNode(debugLabel: 'library_sort_button');
   final _dockedPanelScope = FocusScopeNode(debugLabel: 'library_docked_panel');
+  final _groupChipFocusNodes = <String, FocusNode>{};
   bool? _hasSubtitlesCache;
   final _prefs = GetIt.instance<UserPreferences>();
   final _backdrop = BrowseBackdropController();
@@ -241,10 +242,13 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     skipTraversal: true,
   );
 
-  /// The node keeps its context after the bar goes away, for instance when a
-  /// sort without letters replaces the one it opened with, so only a mounted
+  /// A node keeps its context after its widget goes away, so only a mounted
   /// one is on screen.
-  bool get _alphabetBarShown => _allLetterFocusNode.context?.mounted ?? false;
+  static bool _isShown(FocusNode? node) => node?.context?.mounted ?? false;
+
+  /// The bar goes away when a sort without letters replaces the one it opened
+  /// with.
+  bool get _alphabetBarShown => _isShown(_allLetterFocusNode);
 
   /// On TV, Back from the grid moves up to the alphabet bar when it's shown,
   /// and the next Back leaves the library. It has to run before the route
@@ -272,6 +276,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     _homeButtonFocusNode.dispose();
     _sortFocusNode.dispose();
     _dockedPanelScope.dispose();
+    for (final node in _groupChipFocusNodes.values) {
+      node.dispose();
+    }
     InlineBackInterceptor.remove(_backToAlphabet);
     _allLetterFocusNode.dispose();
     _gridAreaFocusNode.dispose();
@@ -1164,16 +1171,45 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     }
   }
 
-  /// Right out of the panel goes back to the card focused last, or the first.
-  void _focusDockedGrid() {
+  /// Right out of the panel and Down from a group chip go back to the card
+  /// focused last, or the first.
+  void _focusGrid() {
     final last = lastFocusedGridIndex;
     final remembered = last == null ? null : gridItemFocusNodes[last];
-    final target = remembered?.context != null
+    final target = _isShown(remembered)
         ? remembered!
         : _vm.items.isNotEmpty
         ? getGridItemFocusNode(0)
         : null;
-    if (target?.context != null) target!.requestFocus();
+    if (_isShown(target)) target!.requestFocus();
+  }
+
+  /// The selected chip, or any chip still built once the row has scrolled the
+  /// selected one away.
+  bool _focusGroupChips() {
+    final selected =
+        _groupChipFocusNodes[_vm.selectedCategoryTab ??
+            _vm.groupedCategories.keys.firstOrNull];
+    final target = _isShown(selected)
+        ? selected
+        : _groupChipFocusNodes.values.where(_isShown).firstOrNull;
+    target?.requestFocus();
+    return target != null;
+  }
+
+  KeyEventResult _onGroupChipKey(KeyEvent event, int index) {
+    if (!event.isActionable) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key.isLeftKey && index == 0 && _usesDockedPanel) {
+      _focusDockedPanel();
+    } else if (PlatformDetection.isTV && key.isUpKey) {
+      _focusAboveGroupChips();
+    } else if (PlatformDetection.isTV && key.isDownKey) {
+      _focusGrid();
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
   }
 
   Widget _buildGridArea(BuildContext context) {
@@ -1263,7 +1299,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
           DockedLibraryPanel(
             model: model,
             scopeNode: _dockedPanelScope,
-            onExitRight: _focusDockedGrid,
+            onExitRight: _focusGrid,
           ),
           Expanded(
             child: Column(
@@ -1833,6 +1869,11 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                 groupedCategories: _vm.groupedCategories,
                 selectedTab: _vm.selectedCategoryTab,
                 onSelectTab: (cat) => _vm.setSelectedCategoryTab(cat),
+                focusNodeFor: (cat) => _groupChipFocusNodes.putIfAbsent(
+                  cat,
+                  () => FocusNode(debugLabel: 'library_group_chip:$cat'),
+                ),
+                onChipKey: _onGroupChipKey,
               ),
               Expanded(child: verticalScrollView),
             ],
@@ -1844,10 +1885,15 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     );
   }
 
+  /// The group chips sit directly above the grid when they show.
+  void _focusAboveGrid() {
+    if (!_focusGroupChips()) _focusAboveGroupChips();
+  }
+
   /// The alphabet bar sits directly above the grid, so it takes focus from the
   /// top row, and the header button covers a page that shows no bar. Nothing
   /// sits above the grid in Docked, so the panel takes it there.
-  void _focusAboveGrid() {
+  void _focusAboveGroupChips() {
     if (_usesDockedPanel) {
       _focusDockedPanel();
     } else if (_alphabetBarShown) {
@@ -4090,11 +4136,15 @@ class _CategoryTabBar extends StatelessWidget {
   final Map<String, List<AggregatedItem>> groupedCategories;
   final String? selectedTab;
   final ValueChanged<String> onSelectTab;
+  final FocusNode Function(String category) focusNodeFor;
+  final KeyEventResult Function(KeyEvent event, int index) onChipKey;
 
   const _CategoryTabBar({
     required this.groupedCategories,
     required this.selectedTab,
     required this.onSelectTab,
+    required this.focusNodeFor,
+    required this.onChipKey,
   });
 
   @override
@@ -4126,6 +4176,8 @@ class _CategoryTabBar extends StatelessWidget {
                 label: '$key ($count)',
                 isSelected: isSelected,
                 onTap: () => onSelectTab(key),
+                focusNode: focusNodeFor(key),
+                onKey: (event) => onChipKey(event, index),
               ),
             );
           },
@@ -4139,11 +4191,15 @@ class _CategoryChip extends StatefulWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
+  final FocusNode focusNode;
+  final KeyEventResult Function(KeyEvent event) onKey;
 
   const _CategoryChip({
     required this.label,
     required this.isSelected,
     required this.onTap,
+    required this.focusNode,
+    required this.onKey,
   });
 
   @override
@@ -4174,13 +4230,14 @@ class _CategoryChipState extends State<_CategoryChip> with FocusStateMixin {
       onEnter: (_) => setHovered(true),
       onExit: (_) => setHovered(false),
       child: Focus(
+        focusNode: widget.focusNode,
         onFocusChange: _onFocusChange,
         onKeyEvent: (_, event) {
           if (isActivateKey(event)) {
             widget.onTap();
             return KeyEventResult.handled;
           }
-          return KeyEventResult.ignored;
+          return widget.onKey(event);
         },
         child: GestureDetector(
           onTap: widget.onTap,

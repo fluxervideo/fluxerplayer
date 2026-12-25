@@ -1940,6 +1940,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get downloadUnwatchedMovies => 'Tutti i film non visti';
 
   @override
+  String get downloadAllItems => 'All items';
+
+  @override
+  String get downloadUnwatchedItems => 'All unwatched items';
+
+  @override
   String get downloadScopeLoading => 'Caricamento elementi…';
 
   @override
@@ -13494,7 +13500,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Mostra poster personalizzabili che si espandono al focus. Disabilita per mostrare sempre la miniatura orizzontale.';
 
   @override
-  String get homeRowsAllRows => 'All rows';
+  String get homeRowsAllRows => 'Tutte le righe';
 
   @override
   String get homeRowsAllRowsTypeDescription =>
@@ -17726,11 +17732,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get homeRows => 'Righe';
 
   @override
-  String get arrangeRows => 'Arrange Rows';
+  String get arrangeRows => 'Riordina Righe';
 
   @override
   String get arrangeRowsSubtitle =>
-      'Turn rows on and off and move them with Left and Right';
+      'Attiva o disattiva righe e muovile con Sinistra e Destra';
 
   @override
   String get homeRowsSubtitle =>

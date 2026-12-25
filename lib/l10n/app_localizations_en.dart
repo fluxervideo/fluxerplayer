@@ -1929,6 +1929,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadUnwatchedMovies => 'All unwatched movies';
 
   @override
+  String get downloadAllItems => 'All items';
+
+  @override
+  String get downloadUnwatchedItems => 'All unwatched items';
+
+  @override
   String get downloadScopeLoading => 'Loading items...';
 
   @override
@@ -20321,6 +20327,15 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   String get animeMarkerSubbedAndDubbed => 'Subbed/Dubbed';
 
   @override
+  String get animeMarkerSubbedShort => 'Sub';
+
+  @override
+  String get animeMarkerDubbedShort => 'Dub';
+
+  @override
+  String get animeMarkerSubbedAndDubbedShort => 'Sub/Dub';
+
+  @override
   String get animeMarkerPending => 'Pending';
 
   @override
@@ -20334,6 +20349,9 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get signIn => 'Sign In';
+
+  @override
+  String get signingIn => 'Signing in...';
 
   @override
   String get empty => 'Empty';
@@ -20358,6 +20376,14 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   @override
   String get quickConnectInstruction =>
       'Enter this code on your server\'s web dashboard:';
+
+  @override
+  String get quickConnectScanHint =>
+      'Or scan this with a phone that\'s signed in to your server';
+
+  @override
+  String get quickConnectTapOrScanHint =>
+      'Tap to approve in your browser, or scan this with another device';
 
   @override
   String get waitingForAuthorization => 'Waiting for authorisation…';

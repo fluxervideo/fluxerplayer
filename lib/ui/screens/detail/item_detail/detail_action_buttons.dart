@@ -2177,7 +2177,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             serverId: item.serverId,
           ),
         ),
-      if (canShowDownloadActions && shows(DetailButton.download))
+      if (canShowDownloadActions &&
+          itemIsOnActiveServer(item.serverId) &&
+          shows(DetailButton.download))
         DetailButton.download: _DownloadButton(
           // Led by the picked version so the size estimate and the download
           // follow it.

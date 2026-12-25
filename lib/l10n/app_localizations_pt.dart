@@ -1939,6 +1939,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get downloadUnwatchedMovies => 'All unwatched movies';
 
   @override
+  String get downloadAllItems => 'All items';
+
+  @override
+  String get downloadUnwatchedItems => 'All unwatched items';
+
+  @override
   String get downloadScopeLoading => 'Loading items...';
 
   @override
@@ -20482,6 +20488,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get animeMarkerSubbedAndDubbed => 'Legendado/Dublado';
 
   @override
+  String get animeMarkerSubbedShort => 'Sub';
+
+  @override
+  String get animeMarkerDubbedShort => 'Dublado';
+
+  @override
+  String get animeMarkerSubbedAndDubbedShort => 'Sub e Dublado';
+
+  @override
   String get animeMarkerPending => 'Pendente';
 
   @override
@@ -20858,6 +20873,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get detailScreenStyleMinimalist => 'Minimalista';
+
+  @override
+  String get detailScreenStyleStage => 'Palco';
 
   @override
   String get detailScreenStylePremiere => 'Estreia';
@@ -22293,6 +22311,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get carServerUnreachable => 'Não foi possível acessar seu servidor';
+
+  @override
+  String get carInstantMix => 'Mix instantâneo';
 
   @override
   String downloadsCount(int count) {
@@ -25362,6 +25383,19 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Combine as duas linhas em uma única seção inicial';
 
   @override
+  String get continueWatchingDefaultAction => 'Ação Padrão';
+
+  @override
+  String get continueWatchingDefaultActionDescription =>
+      'O que acontece ao selecionar Continuar Assistindo ou Próximo';
+
+  @override
+  String get goToDetailsScreen => 'Ir para Detalhes';
+
+  @override
+  String get playImmediately => 'Tocar imediatamente';
+
+  @override
   String get nextUpMaxDays => 'Máximo de dias para Próximos';
 
   @override
@@ -26081,6 +26115,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get keep => 'Manter';
+
+  @override
+  String get removeRequest => 'Remover Pedido';
 
   @override
   String get itemNotFoundInLibrary =>
@@ -31655,6 +31692,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get contextMenuRemoveFromFavorites => 'Remover dos Favoritos';
 
   @override
+  String get contextMenuGoToSeason => 'Ir para Temporada';
+
+  @override
   String get contextMenuGoToSeries => 'Ir para a série';
 
   @override
@@ -32469,6 +32509,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get homeRowsStyleModern => 'Moderno';
+
+  @override
+  String get homeRowsStyleCarousel => 'Carrossel';
 
   @override
   String get homeRowsSection => 'Linhas iniciais';
@@ -35028,6 +35071,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Uma tela de detalhes limpa e com menos elementos visuais';
 
   @override
+  String get setupStyleStage => 'Palco';
+
+  @override
   String get setupStylePremiere => 'Estreia';
 
   @override
@@ -35039,6 +35085,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get setupNavbarStyleQuestion =>
       'Qual estilo de barra de navegação você prefere?';
+
+  @override
+  String get setupTopNavbarStyleQuestion =>
+      'Qual deve ser a aparência da barra do topo?';
+
+  @override
+  String get setupSidebarStyleQuestion =>
+      'Qual deve ser a aparência da barra lateral?';
 
   @override
   String get setupNavbarStyleDockHint =>
@@ -35074,6 +35128,45 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get setupCurrent => 'Atual';
+
+  @override
+  String get setupTvHint =>
+      'Cima e baixo para prever · OK para selecionar · Voltar duas vezes pula';
+
+  @override
+  String get setupNavbarTopHint => 'Abas ao longo do topo da tela.';
+
+  @override
+  String get setupNavbarLeftHint =>
+      'Uma fina barra de ícones no lado esquerdo.';
+
+  @override
+  String get setupMediaBarMoonfinHint =>
+      'Arte grande com título, detalhes e visão geral ao longo dela.';
+
+  @override
+  String get setupMediaBarMakdHint =>
+      'Arte grande precedida por um grande logo do título.';
+
+  @override
+  String get setupMediaBarBookshelfHint =>
+      'Títulos aparecem como livros em uma prateleira, com o destacado aparente.';
+
+  @override
+  String get setupMediaBarGalleryHint =>
+      'Título em destaque aberto, com os próximos alinhados ao seu lado.';
+
+  @override
+  String get setupMediaBarBannerHint =>
+      'Um banner mais curto sobre as linhas, para que a tela acomode mais deles.';
+
+  @override
+  String get setupMediaBarAyaHint =>
+      'Arte primeiro em um painel emoldurado, com suas linhas logo abaixo.';
+
+  @override
+  String get setupMediaBarOffHint =>
+      'Sem área de destaque. A tela inicial abre direto nas suas linhas.';
 
   @override
   String get runSetupAgain => 'Executar configuração novamente';
