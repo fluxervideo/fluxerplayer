@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.18 — Todo se mueve
+
+- La app cobra vida: la carátula vuela hasta su ficha, el marco se desliza de una a otra, las filas entran en cascada y los botones responden al pulsarlos.
+- Al ganar un logro cae una medalla, y en el Quiz los puntos vuelan y el podio se llena de uno en uno.
+- Al pedir algo al azar, las carátulas giran como una ruleta antes de elegir. Se salta con OK o tocando la pantalla.
+- Si tu aparato va justo, en Ajustes → FluxerPlayer → «Animaciones y efectos» se apaga todo, también la nieve y los demás efectos de temporada. En los aparatos con muy poca memoria viene apagado.
+- El logo de carga se viste para cada fecha: Navidad, Reyes, San Valentín, Carnaval, Pascua, Primavera, Sant Joan, Verano, Halloween y Otoño.
+- En el asistente, la pantalla de actualizaciones y avisos cabe entera.
+
 ## 2.2.0-beta.17 — La carga, con luz
 
 - Mientras carga un vídeo, una luz recorre el borde del logo, sin el texto en inglés. Si quieres texto, se enciende en Ajustes.
