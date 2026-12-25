@@ -201,6 +201,10 @@ class SearchViewModel extends ChangeNotifier {
 
   Timer? _debounceTimer;
 
+  /// FLUXER: con menos letras no se busca solo mientras se escribe; hace falta
+  /// pulsar Buscar ([searchImmediate]).
+  static const autoSearchMinLength = 3;
+
   static const _debounceMs = 600;
   static const _resultLimit = 24;
   static const _globalFetchLimit = 240;
@@ -260,7 +264,11 @@ class SearchViewModel extends ChangeNotifier {
   }
 
   void searchDebounced(String query) {
-    final trimmed = query.trim();
+    var trimmed = query.trim();
+    if (trimmed == _query) return;
+    // FLUXER: con pocas letras, como si no hubiera nada escrito. Va después de
+    // comparar, para no borrar lo que se haya buscado pulsando Buscar.
+    if (trimmed.length < autoSearchMinLength) trimmed = '';
     if (trimmed == _query) return;
     _query = trimmed;
 

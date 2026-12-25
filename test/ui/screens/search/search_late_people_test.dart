@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:custom_tv_text_field/custom_tv_text_field.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -132,6 +133,7 @@ class _MockImageApi extends Mock implements ImageApi {}
 class _FakeItemsApi extends Fake implements ItemsApi {
   // Made on the first search so it completes inside the test's fake clock.
   Completer<Map<String, dynamic>>? people;
+  final searches = <String>[];
 
   @override
   Future<Map<String, dynamic>> getPersons({
@@ -142,12 +144,16 @@ class _FakeItemsApi extends Fake implements ItemsApi {
   }) => (people ??= Completer()).future;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => Future.value(const {
-    'Items': [
-      {'Id': 'm1', 'Name': 'Movie One', 'Type': 'Movie'},
-      {'Id': 'f1', 'Name': 'Folder One', 'Type': 'Folder'},
-    ],
-  });
+  dynamic noSuchMethod(Invocation invocation) {
+    final term = invocation.namedArguments[#searchTerm];
+    if (term is String) searches.add(term);
+    return Future.value(const {
+      'Items': [
+        {'Id': 'm1', 'Name': 'Movie One', 'Type': 'Movie'},
+        {'Id': 'f1', 'Name': 'Folder One', 'Type': 'Folder'},
+      ],
+    });
+  }
 }
 
 void main() {
@@ -463,4 +469,92 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  // FLUXER: sin buscar solo hasta las 3 letras.
+  Future<void> openEmpty(WidgetTester tester, InterfaceLayout layout) async {
+    PlatformDetection.setInterfaceLayout(layout);
+    itemsApi.people = Completer()..complete({'Items': []});
+    await GetIt.instance<UserPreferences>().set(
+      UserPreferences.keyboardStyle,
+      KeyboardStyle.docked,
+    );
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const SearchScreen(),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('con 2 letras solo busca al pulsar Buscar; con 3, solo', (
+    tester,
+  ) async {
+    await openEmpty(tester, InterfaceLayout.desktop);
+
+    await tester.enterText(find.byType(TextField), 'up');
+    await tester.pump(const Duration(seconds: 2));
+    expect(itemsApi.searches, isEmpty);
+
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump(const Duration(seconds: 2));
+    expect(itemsApi.searches, isNotEmpty);
+    expect(itemsApi.searches.toSet(), {'up'});
+    expect(find.text('Movie One'), findsOneWidget);
+
+    itemsApi.searches.clear();
+    await tester.enterText(find.byType(TextField), 'upa');
+    await tester.pump(const Duration(seconds: 2));
+    expect(itemsApi.searches.toSet(), {'upa'});
+  });
+
+  testWidgets('en la tele no busca detrás del teclado, sino al cerrarlo', (
+    tester,
+  ) async {
+    await openEmpty(tester, InterfaceLayout.tv);
+    final field = tester.state<CustomTVTextFieldState>(
+      find.byType(CustomTVTextField),
+    );
+    KeyboardController keyboard() => tester
+        .widget<CustomKeyboard>(find.byType(CustomKeyboard))
+        .keyboardController;
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+    }
+
+    field.openKeyboard();
+    await settle();
+    keyboard().insertText('up');
+    await settle();
+    expect(itemsApi.searches, isEmpty);
+
+    // Con la tercera, solo las sugerencias del teclado: nada detrás.
+    keyboard().insertText('a');
+    await settle();
+    expect(itemsApi.searches, ['upa']);
+    expect(find.text('Movies'), findsNothing);
+
+    // Atrás, sin pulsar Buscar.
+    field.closeKeyboard(submit: false);
+    await settle();
+    expect(find.text('Movies'), findsOneWidget);
+
+    // Dos letras y Buscar.
+    field.openKeyboard();
+    await settle();
+    itemsApi.searches.clear();
+    keyboard().backspace();
+    await settle();
+    expect(itemsApi.searches, isEmpty);
+    field.closeKeyboard();
+    await settle();
+    expect(itemsApi.searches.toSet(), {'up'});
+    expect(find.text('Movies'), findsOneWidget);
+  });
 }

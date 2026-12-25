@@ -426,6 +426,13 @@ class CustomKeyboardState extends State<CustomKeyboard> {
   String _lastControllerText = '';
   List<String> _searchSuggestions = const [];
 
+  // FLUXER: el foco del teclado, para que cada tecla lo escuche por su cuenta.
+  late final Listenable _selection = Listenable.merge([
+    _selectedRow,
+    _selectedCol,
+    _selectedChip,
+  ]);
+
   String get _selectedKey => _selectedRow.value < 0
       ? ''
       : _currentLayout[_selectedRow.value][_selectedCol.value];
@@ -651,6 +658,8 @@ class CustomKeyboardState extends State<CustomKeyboard> {
           if (normalized.length >= 5) break;
         }
 
+        // FLUXER: nada que redibujar si no había ni hay.
+        if (normalized.isEmpty && _searchSuggestions.isEmpty) return;
         setState(() {
           _searchSuggestions = normalized;
         });
@@ -1236,6 +1245,7 @@ class CustomKeyboardState extends State<CustomKeyboard> {
     return _KeyboardGrid(
       layout: _currentLayout,
       uniformKeySpans: _usesNumberPad,
+      selection: _selection,
       selectedRow: _selectedRow,
       selectedCol: _selectedCol,
       isShifted: _isShifted,
@@ -1255,39 +1265,34 @@ class CustomKeyboardState extends State<CustomKeyboard> {
   Widget _buildKeys(List<_KeyboardChip> chips, _KeyboardPalette palette) {
     switch (_style) {
       case KeyboardStyle.docked:
-        return ListenableBuilder(
-          listenable: Listenable.merge([
-            _selectedRow,
-            _selectedCol,
-            _selectedChip,
-          ]),
-          builder: (context, _) => _DockedKeyboard(
-            layout: _currentLayout,
-            numberPad: _usesNumberPad,
-            selectedRow: _selectedRow.value,
-            selectedCol: _selectedCol.value,
-            selectedChip: _selectedChip.value,
-            chips: chips,
-            text: widget.keyboardController.text,
-            cursor: widget.keyboardController.cursor,
-            obscureText: widget.obscureText,
-            activeMode: _activeType.value == KeyboardType.numeric
-                ? 'MODE_NUM'
-                : (_isShifted.value ? 'MODE_UPPER' : 'MODE_LOWER'),
-            alternateOptions: _alternateOptions.value,
-            alternateIndex: _alternateIndex.value,
-            doneLabel: _doneLabel,
-            doneIcon: widget.inputPurpose == InputPurpose.search
-                ? Icons.search_rounded
-                : Icons.check_rounded,
-            styleChoice: _styleChoice.value,
-            palette: palette,
-            onKeyTapped: _tapKey,
-            onKeyLongPressed: _longPressKey,
-            onAlternateTapped: _tapAlternate,
-            onChipTapped: _tapChip,
-            onStylePicked: _pickStyle,
-          ),
+        // FLUXER: sin escuchar aquí el foco; lo escucha cada tecla.
+        return _DockedKeyboard(
+          layout: _currentLayout,
+          numberPad: _usesNumberPad,
+          selection: _selection,
+          selectedRow: _selectedRow,
+          selectedCol: _selectedCol,
+          selectedChip: _selectedChip,
+          chips: chips,
+          text: widget.keyboardController.text,
+          cursor: widget.keyboardController.cursor,
+          obscureText: widget.obscureText,
+          activeMode: _activeType.value == KeyboardType.numeric
+              ? 'MODE_NUM'
+              : (_isShifted.value ? 'MODE_UPPER' : 'MODE_LOWER'),
+          alternateOptions: _alternateOptions.value,
+          alternateIndex: _alternateIndex.value,
+          doneLabel: _doneLabel,
+          doneIcon: widget.inputPurpose == InputPurpose.search
+              ? Icons.search_rounded
+              : Icons.check_rounded,
+          styleChoice: _styleChoice.value,
+          palette: palette,
+          onKeyTapped: _tapKey,
+          onKeyLongPressed: _longPressKey,
+          onAlternateTapped: _tapAlternate,
+          onChipTapped: _tapChip,
+          onStylePicked: _pickStyle,
         );
       case KeyboardStyle.glass:
         final showHeader = chips.isNotEmpty || !_usesNumberPad;
@@ -1373,7 +1378,11 @@ class CustomKeyboardState extends State<CustomKeyboard> {
                 padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
                 child: Center(
                   heightFactor: 1,
-                  child: FittedBox(fit: BoxFit.scaleDown, child: keys),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    // FLUXER: mover el foco no repinta el panel ni su sombra.
+                    child: RepaintBoundary(child: keys),
+                  ),
                 ),
               ),
             ),
@@ -1614,9 +1623,61 @@ class _ContextChipBar extends StatelessWidget {
   }
 }
 
+/// FLUXER: redibuja una tecla solo cuando gana o pierde el foco, en vez de todo
+/// el teclado en cada movimiento.
+class _SelectionBuilder extends StatefulWidget {
+  final Listenable selection;
+  final bool Function() isSelected;
+  final Widget Function(BuildContext context, bool isSelected) builder;
+
+  const _SelectionBuilder({
+    required this.selection,
+    required this.isSelected,
+    required this.builder,
+  });
+
+  @override
+  State<_SelectionBuilder> createState() => _SelectionBuilderState();
+}
+
+class _SelectionBuilderState extends State<_SelectionBuilder> {
+  late bool _isSelected = widget.isSelected();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.selection.addListener(_onSelection);
+  }
+
+  @override
+  void didUpdateWidget(_SelectionBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selection != widget.selection) {
+      oldWidget.selection.removeListener(_onSelection);
+      widget.selection.addListener(_onSelection);
+    }
+    _isSelected = widget.isSelected();
+  }
+
+  @override
+  void dispose() {
+    widget.selection.removeListener(_onSelection);
+    super.dispose();
+  }
+
+  void _onSelection() {
+    final isSelected = widget.isSelected();
+    if (isSelected != _isSelected) setState(() => _isSelected = isSelected);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _isSelected);
+}
+
 class _KeyboardGrid extends StatelessWidget {
   final List<List<String>> layout;
   final bool uniformKeySpans;
+  final Listenable selection;
   final ValueListenable<int> selectedRow;
   final ValueListenable<int> selectedCol;
   final ValueListenable<bool> isShifted;
@@ -1634,6 +1695,7 @@ class _KeyboardGrid extends StatelessWidget {
   const _KeyboardGrid({
     required this.layout,
     required this.uniformKeySpans,
+    required this.selection,
     required this.selectedRow,
     required this.selectedCol,
     required this.isShifted,
@@ -1691,15 +1753,15 @@ class _KeyboardGrid extends StatelessWidget {
                 spacing: spacing,
                 children: List.generate(layout[r].length, (c) {
                   final key = layout[r][c];
-                  return ValueListenableBuilder<int>(
-                    valueListenable: selectedRow,
-                    builder: (context, sR, _) => ValueListenableBuilder<int>(
-                      valueListenable: selectedCol,
-                      builder: (context, sC, _) => _KeyboardKey(
+                  return _SelectionBuilder(
+                    selection: selection,
+                    isSelected: () =>
+                        selectedRow.value == r && selectedCol.value == c,
+                    builder: (context, isSelected) => _KeyboardKey(
                         label: key,
-                        isSelected: sR == r && sC == c,
+                        isSelected: isSelected,
                         isShifted: isShifted,
-                        alternateOptions: sR == r && sC == c
+                        alternateOptions: isSelected
                             ? alternateOptions
                             : null,
                         alternateIndex: alternateIndex,
@@ -1713,7 +1775,6 @@ class _KeyboardGrid extends StatelessWidget {
                         onAlternateTapped: onAlternateTapped,
                         onStylePicked: onStylePicked,
                       ),
-                    ),
                   );
                 }),
               ),
@@ -2223,9 +2284,10 @@ class _DockedKeyboard extends StatelessWidget {
 
   final List<List<String>> layout;
   final bool numberPad;
-  final int selectedRow;
-  final int selectedCol;
-  final int selectedChip;
+  final Listenable selection;
+  final ValueNotifier<int> selectedRow;
+  final ValueNotifier<int> selectedCol;
+  final ValueNotifier<int> selectedChip;
   final List<_KeyboardChip> chips;
   final String text;
   final int cursor;
@@ -2246,6 +2308,7 @@ class _DockedKeyboard extends StatelessWidget {
   const _DockedKeyboard({
     required this.layout,
     required this.numberPad,
+    required this.selection,
     required this.selectedRow,
     required this.selectedCol,
     required this.selectedChip,
@@ -2267,8 +2330,16 @@ class _DockedKeyboard extends StatelessWidget {
     required this.onStylePicked,
   });
 
-  String? get _selectedKey =>
-      selectedRow < 0 ? null : layout[selectedRow][selectedCol];
+  // FLUXER: fila y columna cambian una detrás de otra, y al cambiar de letras a
+  // números pueden caer un momento fuera de esta distribución.
+  String? get _selectedKey {
+    final row = selectedRow.value;
+    final col = selectedCol.value;
+    if (row < 0 || row >= layout.length || col >= layout[row].length) {
+      return null;
+    }
+    return layout[row][col];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2378,12 +2449,14 @@ class _DockedKeyboard extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(width: 4),
       itemBuilder: (context, index) {
         final label = chips[index].label;
-        final isSelected = selectedRow < 0 && selectedChip == index;
         final matched =
             typed.isNotEmpty && label.toLowerCase().startsWith(typed)
             ? typed.length
             : 0;
-        return GestureDetector(
+        return _SelectionBuilder(
+          selection: selection,
+          isSelected: () => selectedRow.value < 0 && selectedChip.value == index,
+          builder: (context, isSelected) => GestureDetector(
           onTap: () => onChipTapped(index),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 90),
@@ -2416,6 +2489,7 @@ class _DockedKeyboard extends StatelessWidget {
                 fontSize: 15,
               ),
             ),
+          ),
           ),
         );
       },
@@ -2509,7 +2583,6 @@ class _DockedKeyboard extends StatelessWidget {
 
   Widget _buildCell(int row, int col, double height) {
     final key = layout[row][col];
-    final isSelected = key == _selectedKey;
     final isRail = !numberPad && col == 0;
     final hasAlternates = KeyboardLayouts.hasAlternates(key);
 
@@ -2526,7 +2599,10 @@ class _DockedKeyboard extends StatelessWidget {
       border = Border.all(color: const Color(0x1AFFFFFF));
     }
 
-    return GestureDetector(
+    return _SelectionBuilder(
+      selection: selection,
+      isSelected: () => key == _selectedKey,
+      builder: (context, isSelected) => GestureDetector(
       onTap: () => onKeyTapped(row, col),
       onLongPress: hasAlternates || key == 'BACKSPACE'
           ? () => onKeyLongPressed(row, col)
@@ -2588,6 +2664,7 @@ class _DockedKeyboard extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
     );
   }

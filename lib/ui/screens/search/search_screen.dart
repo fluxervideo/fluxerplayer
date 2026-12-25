@@ -112,6 +112,8 @@ class _SearchScreenState extends State<SearchScreen>
   List<String> _shownTabKeys = const [];
   bool _focusTabsAfterResults = false;
   bool _applyingRemoteSearch = false;
+  // FLUXER: el teclado de la tele, abierto.
+  bool _tvKeyboardOpen = false;
   String _lastSearchText = '';
 
   // Tracks the current grid tab's content so async refreshes can restore focus
@@ -305,11 +307,26 @@ class _SearchScreenState extends State<SearchScreen>
       widget.remoteSearch?.close();
     }
     _lastSearchText = _searchController.text;
+    // FLUXER: con el teclado de la tele abierto, ni buscar ni redibujar lo de
+    // detrás: el foco se atascaba entre letra y letra. Se busca al cerrarlo.
+    if (_tvKeyboardOpen) return;
     _vm.searchDebounced(_searchController.text);
     if (mounted) setState(() {});
   }
 
-  Future<List<String>> _fetchKeyboardSuggestions(String query) {
+  // FLUXER: al cerrar el teclado de la tele sin pulsar Buscar, se busca lo que
+  // haya escrito. Al pulsar Buscar, [_onSearchSubmitted] llega justo después.
+  void _onTvKeyboardVisibility(bool visible) {
+    if (visible == _tvKeyboardOpen) return;
+    _tvKeyboardOpen = visible;
+    if (!visible && mounted) _vm.searchDebounced(_searchController.text);
+  }
+
+  Future<List<String>> _fetchKeyboardSuggestions(String query) async {
+    // FLUXER: tampoco sugerencias con menos letras.
+    if (query.trim().length < SearchViewModel.autoSearchMinLength) {
+      return const [];
+    }
     return _searchRepository.suggest(
       query,
       parentId: widget.scopedLibraryId,
@@ -1008,8 +1025,12 @@ class _SearchScreenState extends State<SearchScreen>
                             onKeyEvent: _onSearchKey,
                             child: SizedBox(
                               height: searchHeight,
-                              child: CustomTVTextField(
+                              // FLUXER: el campo se redibuja solo, sin la pantalla.
+                              child: ListenableBuilder(
+                                listenable: _searchController,
+                                builder: (context, _) => CustomTVTextField(
                                 key: _searchTvFieldKey,
+                                onVisibilityChanged: _onTvKeyboardVisibility,
                                 controller: _searchController,
                                 isFocused: searchHasFocus,
                                 inputPurpose: InputPurpose.search,
@@ -1048,6 +1069,7 @@ class _SearchScreenState extends State<SearchScreen>
                                 ),
                                 popParentOnKeyboardClose: false,
                                 onFieldSubmitted: _onSearchSubmitted,
+                                ),
                               ),
                             ),
                           )
