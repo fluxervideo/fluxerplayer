@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.10 — Retoques del inicio nuevo
+
+- Los destacados del inicio nuevo llevan sus carátulas, sin números, también en el móvil.
+- En el móvil, el inicio nuevo tiene los botones de abajo.
+- Los adornos del tema ya no tapan los botones de arriba.
+- Las filas personalizadas salen al final del inicio nuevo.
+- En Android, los botones de atrás, inicio y recientes se esconden en toda la app; salen al deslizar desde el borde. Con navegación por gestos no cambia nada.
+
 ## 2.2.0-beta.9 — El inicio nuevo, nuevo de verdad
 
 - El inicio nuevo es ahora una página propia, a pantalla completa y sin menú lateral: buscar, favoritos, ajustes y tu avatar, con el resto del menú, están arriba a la derecha.
