@@ -5,14 +5,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../data/models/aggregated_item.dart';
 import '../../ui/screens/home/home_row_card_image.dart';
 import '../../ui/widgets/carousel_panel.dart';
-import '../../util/overview_text.dart';
+import '../../ui/widgets/modern_row.dart';
 import '../../util/platform_detection.dart';
 import '../../preference/user_preferences.dart';
+import 'fluxer_home_preview.dart';
 import 'fluxer_new_home_cards.dart';
 import 'fluxer_new_home_metrics.dart';
 import 'fluxer_new_home_strip.dart';
@@ -43,6 +43,7 @@ class FluxerExpandRow extends StatefulWidget {
     required this.onOpen,
     required this.onMenu,
     required this.onSelected,
+    this.preview,
     this.onNearEnd,
   });
 
@@ -74,6 +75,7 @@ class FluxerExpandRow extends StatefulWidget {
   final void Function(AggregatedItem item) onOpen;
   final void Function(AggregatedItem item) onMenu;
   final void Function(AggregatedItem item) onSelected;
+  final FluxerHomePreview? preview;
   final VoidCallback? onNearEnd;
 
   @override
@@ -114,7 +116,8 @@ class _FluxerExpandRowState extends State<FluxerExpandRow> {
   Widget build(BuildContext context) {
     final m = widget.metrics;
     final wide = widget.imageHeight * 16 / 9;
-    final under = widget.details && !widget.panel ? m.pick(120, 74) : 0.0;
+    // La nota y tres líneas de resumen.
+    final under = widget.details && !widget.panel ? math.max(m.pick(120, 74), 34 + MediaQuery.textScalerOf(context).scale(56)) : 0.0;
     final height = math.max(widget.height, widget.imageHeight + under);
     final strip = FluxerHomeStrip<AggregatedItem>(
       id: widget.id,
@@ -191,6 +194,7 @@ class _FluxerExpandRowState extends State<FluxerExpandRow> {
                       desktopScale: scale,
                       backdropUrl: carouselBackdropUrl(item, widget.images(item)),
                       ratings: CarouselPanel.homeRatings(item, widget.prefs),
+                      showOverview: !widget.prefs.get(UserPreferences.hideHomeMediaDescription),
                     ),
                   ),
                 );
@@ -203,8 +207,6 @@ class _FluxerExpandRowState extends State<FluxerExpandRow> {
   }
 
   Widget _expanded(AggregatedItem item, bool focused, double width, double under, VoidCallback tap) {
-    final m = widget.metrics;
-    final overview = cleanOverview(item.overview ?? '');
     return SizedBox(
       width: width,
       child: Column(
@@ -221,6 +223,12 @@ class _FluxerExpandRowState extends State<FluxerExpandRow> {
             focusColor: widget.focusColor,
             onTap: tap,
             onLongPress: () => widget.onMenu(item),
+            prefs: widget.prefs,
+            row: widget.id,
+            preview: widget.preview,
+            // Con los datos debajo, la nota va en ellos.
+            showRating: !widget.details,
+            onHover: () => widget.onSelected(item),
           ),
           if (under > 0)
             SizedBox(
@@ -231,17 +239,15 @@ class _FluxerExpandRowState extends State<FluxerExpandRow> {
                   maxHeight: double.infinity,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (overview.isNotEmpty)
-                          Text(
-                            overview,
-                            maxLines: 4,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: math.max(11, m.pick(19, 12.5)), height: 1.25, color: AppColorScheme.onBackground.withValues(alpha: 0.75)),
-                          ),
-                      ],
+                    child: ModernCardDetails(
+                      prefs: widget.prefs,
+                      ratingSettings: UserPreferences.homeRowsRatings,
+                      cardWidth: width,
+                      detailsWidth: width,
+                      overview: item.overview,
+                      communityRating: item.communityRating,
+                      criticRating: item.criticRating,
+                      personalRating: item.personalRating,
                     ),
                   ),
                 ),

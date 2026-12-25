@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:get_it/get_it.dart';
@@ -20,6 +21,7 @@ import '../../preference/home_rows.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/destinations.dart';
+import '../../ui/screens/home/home_backdrop.dart';
 import '../../ui/screens/home/home_row_card_image.dart';
 import '../../ui/screens/home/home_row_look.dart';
 import '../../ui/screens/home/home_row_source.dart';
@@ -53,6 +55,7 @@ import '../sagas/fluxer_sagas.dart';
 import '../theme/fluxer_decoration.dart';
 import 'fluxer_home_arrange.dart';
 import 'fluxer_home_arrange_screen.dart';
+import 'fluxer_home_preview.dart';
 import 'fluxer_new_home_bar.dart';
 import 'fluxer_new_home_cards.dart';
 import 'fluxer_new_home_expand.dart';
@@ -70,6 +73,7 @@ class FluxerNewHomePage extends StatefulWidget {
     required this.prefs,
     required this.onItemSelected,
     required this.isScrolledToTop,
+    this.backdropUrl,
     this.model,
     this.screen,
     this.scroll,
@@ -80,6 +84,9 @@ class FluxerNewHomePage extends StatefulWidget {
   final UserPreferences prefs;
   final void Function(AggregatedItem? item) onItemSelected;
   final ValueNotifier<bool> isScrolledToTop;
+
+  /// El fondo del título elegido.
+  final ValueListenable<String?>? backdropUrl;
 
   final FluxerNewHomeModel? model;
 
@@ -113,14 +120,62 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   FocusNode _node(String id) => _nodes.putIfAbsent(id, () {
         final node = FocusNode(debugLabel: 'FluxerNewHome $id');
         node.addListener(() {
-          if (node.hasFocus) _last = id;
+          if (!node.hasFocus) return;
+          _last = id;
+          // En los botones no hay título: ni fondo ni música.
+          if (!_hasTitles(id)) _select(null);
         });
         return node;
       });
 
+  FluxerHomePreview? _preview;
+  ModalRoute<Object?>? _route;
+
+  /// Lo que se ve distinto según Ajustes, para rehacerse al cambiarlo.
+  late Object _look;
+  Object _readLook() => (
+        _prefs.get(UserPreferences.hideHomeMediaDescription),
+        _prefs.get(UserPreferences.hideHomeWatchProgress),
+        _prefs.get(UserPreferences.hideHomeUnwatchedCount),
+        _prefs.get(UserPreferences.homeRowsEnabledRatings),
+        _prefs.get(UserPreferences.homeRowsShowRatingLabels),
+        _prefs.get(UserPreferences.homeRowsShowRatingBadges),
+        _prefs.get(UserPreferences.browsingBackgroundBlurAmount),
+        _prefs.resolveHomeBackdropStyle(),
+      );
+
+  void _onPrefs() {
+    final look = _readLook();
+    if (look == _look || !mounted) return;
+    setState(() => _look = look);
+  }
+
+  bool _hasTitles(String id) => _sections.any(
+      (section) => section.id == id && (section.kind == FluxerSectionKind.row || section.kind == FluxerSectionKind.wide));
+
+  bool _selected = false;
+
+  /// Lo elegido pone el fondo y la música.
+  void _select(AggregatedItem? item) {
+    if (widget.preview || (item == null && !_selected)) return;
+    if (item != null && !_selected) setState(() => _selected = true);
+    widget.onItemSelected(item);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
   @override
   void initState() {
     super.initState();
+    _look = _readLook();
+    _prefs.addListener(_onPrefs);
+    if (!widget.preview) {
+      _preview = FluxerHomePreview(_prefs, isActive: () => mounted && !_arranging && (_route?.isCurrent ?? true));
+    }
     _scroll.addListener(_onScroll);
     _hero.addListener(_onHero);
     if (widget.preview) return;
@@ -148,6 +203,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   Future<void> arrange([String? key]) async {
     if (!mounted || widget.preview || _arranging || !FluxerHomeArrange.available) return;
     _arranging = true;
+    _preview?.finish(release: true);
     _model.tab = FluxerHomeTab.all;
     await openFluxerHomeArrange(context, model: _model, page: widget, touched: key);
     _arranging = false;
@@ -159,6 +215,8 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
 
   @override
   void dispose() {
+    _prefs.removeListener(_onPrefs);
+    _preview?.dispose();
     if (!widget.preview) FluxerHomeArrange.asked.removeListener(_onAsked);
     if (NavigationLayout.focusContentFromNavbarNotifier.value == _focusContent) {
       NavigationLayout.focusContentFromNavbarNotifier.value = _oldFocusContent;
@@ -305,8 +363,12 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     if (held) _node(_order.first).requestFocus();
   }
 
+  /// Se abre otra pantalla encima.
+  void onLeave() => _preview?.finish(release: true);
+
   /// De vuelta de otra pantalla.
   void onReturn() {
+    _preview?.register();
     _model.onReturn();
     WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus());
   }
@@ -501,10 +563,60 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             },
             child: RepaintBoundary(child: FluxerHeroBackdrop(hero: _hero, metrics: m)),
           ),
+        ?_backdrop(),
         // Detrás de los botones, para que no los tape.
         if (!widget.preview) FluxerDecorationLayer.home(atTop: widget.isScrolledToTop, sideMenu: false),
         page,
       ],
+    );
+  }
+
+  /// El fondo del título elegido, detrás de las filas. Con los destacados
+  /// arriba, sale cuando se dejan atrás.
+  Widget? _backdrop() {
+    final url = widget.backdropUrl;
+    final style = _prefs.resolveHomeBackdropStyle();
+    if (widget.preview || url == null || !_selected || style == UserPreferences.homeBackdropOff) return null;
+    final first = _sections.firstOrNull;
+    final hero = _hasHero
+        ? _m.heroHeight
+        : first?.kind == FluxerSectionKind.hero
+            ? _barModeHeight(FluxerHomeArrange.heroMode)
+            : 0.0;
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: ListenableBuilder(
+          listenable: _scroll,
+          builder: (context, child) {
+            final offset = _scroll.hasClients ? _scroll.offset : 0.0;
+            // Tapa el de Escaparate; los demás llevan el suyo y se espera a que
+            // casi no se vean.
+            final from = _hasHero ? 0.3 : 0.55;
+            final shown = hero == 0 ? 1.0 : ((offset / hero - from) / 0.45).clamp(0.0, 1.0);
+            return Opacity(opacity: shown, child: child);
+          },
+          child: ValueListenableBuilder(
+            valueListenable: url,
+            builder: (context, value, _) => AnimatedOpacity(
+              opacity: value == null ? 0 : 1,
+              duration: const Duration(milliseconds: 400),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(color: AppColorScheme.background),
+                  HomeBackdrop(
+                    url: value,
+                    blurAmount: _prefs.get(UserPreferences.browsingBackgroundBlurAmount).toDouble(),
+                    style: PlatformDetection.useMobileUi ? UserPreferences.homeBackdropFullScreen : style,
+                  ),
+                  const HomeGradientScrim(),
+                  ColoredBox(color: AppColorScheme.background.withValues(alpha: 0.35)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -770,7 +882,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
       onVertical: (isUp) => _move(section.id, isUp),
       onTap: (entry) => _open(entry.row, entry.item),
       onLongPress: (entry) => _menu(entry.row, entry.item),
-      onSelected: (entry) => widget.onItemSelected(entry.item),
+      onSelected: (entry) => _select(entry.item),
       onNearEnd: rows.last.hasMore ? () => unawaited(_model.loadMore(rows.last)) : null,
       itemBuilder: (context, entry, i, focused) {
         final card = FluxerWideCard(
@@ -783,6 +895,10 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
           focusColor: _focusColor,
           onTap: () => _open(entry.row, entry.item),
           onLongPress: () => _menu(entry.row, entry.item),
+          prefs: _prefs,
+          row: '${section.id}|${entry.row.id}',
+          preview: _preview,
+          onHover: () => _select(entry.item),
         );
         if (!pair) return card;
         return Padding(
@@ -846,6 +962,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         poster: (item, i, focused, onTap) => _poster(context, row, item, i, focused, type, aspectOf(item), imageHeight(aspectOf(item)), onTap),
         images: (item) => widget.source.imageApiForServer(item.serverId),
         prefs: _prefs,
+        preview: _preview,
         panel: kind == HomeRowKind.carousel,
         details: style.details ?? true,
         watching: _watching(row),
@@ -854,7 +971,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         onVertical: (isUp) => _move(section.id, isUp),
         onOpen: (item) => _open(row, item),
         onMenu: (item) => _menu(row, item),
-        onSelected: (item) => widget.onItemSelected(identical(item, _seeAll) ? null : item),
+        onSelected: (item) => _select(identical(item, _seeAll) ? null : item),
         onNearEnd: row.hasMore ? () => unawaited(_model.loadMore(row)) : null,
       );
     }
@@ -871,7 +988,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
       onVertical: (isUp) => _move(section.id, isUp),
       onTap: (item) => _open(row, item),
       onLongPress: (item) => _menu(row, item),
-      onSelected: (item) => widget.onItemSelected(identical(item, _seeAll) ? null : item),
+      onSelected: (item) => _select(identical(item, _seeAll) ? null : item),
       onNearEnd: row.hasMore ? () => unawaited(_model.loadMore(row)) : null,
       itemBuilder: (context, item, i, focused) =>
           _poster(context, row, item, i, focused, type, aspectOf(item), imageHeight(aspectOf(item)), () => _open(row, item)),
@@ -904,39 +1021,46 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     }
     final episode = item.type == 'Episode';
     final code = episode ? item.seasonEpisodeLabel(AppLocalizations.of(context)) : null;
-    return MediaCard(
-      title: episode ? item.seriesName ?? item.name : item.name,
-      subtitle: episode ? [?code, item.name].join(' · ') : item.subtitle ?? (item.productionYear == null ? null : '${item.productionYear}'),
-      imageUrl: resolveRowImageUrl(
-        item,
-        widget.source.imageApiForServer(item.serverId),
-        height,
-        type,
-        _prefs.get(UserPreferences.seriesThumbnailsEnabled),
-        scale,
-        isMyMediaRow: row.rowType == HomeRowType.libraryTiles,
+    return FluxerPreviewArea(
+      preview: _preview,
+      row: row.id,
+      item: item,
+      focused: focused,
+      builder: (context, video) => MediaCard(
+        imageOverlays: [if (video != null) Positioned.fill(child: video)],
+        title: episode ? item.seriesName ?? item.name : item.name,
+        subtitle: episode ? [?code, item.name].join(' · ') : item.subtitle ?? (item.productionYear == null ? null : '${item.productionYear}'),
+        imageUrl: resolveRowImageUrl(
+          item,
+          widget.source.imageApiForServer(item.serverId),
+          height,
+          type,
+          _prefs.get(UserPreferences.seriesThumbnailsEnabled),
+          scale,
+          isMyMediaRow: row.rowType == HomeRowType.libraryTiles,
+        ),
+        width: height * aspect,
+        aspectRatio: aspect,
+        fluxerPiece: FluxerCardPieces.seed(item.id, i),
+        fluxerInfoItemId: _banded(row, item) ? FluxerPosterInfo.bandIdFor(item.id, item.rawData) : null,
+        posterBadgeItemId: item.serverId == 'seerr' ? null : item.id,
+        classicHomeLabel: true,
+        focusGrowsDown: true,
+        isFavorite: item.isFavorite,
+        isPlayed: item.isPlayed,
+        unplayedCount: _prefs.get(UserPreferences.hideHomeUnwatchedCount) ? null : item.unplayedItemCount,
+        playedPercentage: _prefs.get(UserPreferences.hideHomeWatchProgress) ? null : item.playedPercentage,
+        watchedBehavior: _prefs.get(UserPreferences.watchedIndicatorBehavior),
+        itemType: item.type,
+        seerrMediaType: item.seerrMediaType,
+        seerrStatus: item.seerrStatus,
+        focusColor: _focusColor,
+        cardFocusExpansion: false,
+        externalIsFocused: focused,
+        onHoverStart: () => _select(item),
+        onTap: onTap,
+        onLongPress: () => _menu(row, item),
       ),
-      width: height * aspect,
-      aspectRatio: aspect,
-      fluxerPiece: FluxerCardPieces.seed(item.id, i),
-      fluxerInfoItemId: _banded(row, item) ? FluxerPosterInfo.bandIdFor(item.id, item.rawData) : null,
-      posterBadgeItemId: item.serverId == 'seerr' ? null : item.id,
-      classicHomeLabel: true,
-      focusGrowsDown: true,
-      isFavorite: item.isFavorite,
-      isPlayed: item.isPlayed,
-      unplayedCount: item.unplayedItemCount,
-      playedPercentage: item.playedPercentage,
-      watchedBehavior: _prefs.get(UserPreferences.watchedIndicatorBehavior),
-      itemType: item.type,
-      seerrMediaType: item.seerrMediaType,
-      seerrStatus: item.seerrStatus,
-      focusColor: _focusColor,
-      cardFocusExpansion: false,
-      externalIsFocused: focused,
-      onHoverStart: () => widget.onItemSelected(item),
-      onTap: onTap,
-      onLongPress: () => _menu(row, item),
     );
   }
 

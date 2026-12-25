@@ -25,6 +25,7 @@ import 'package:moonfin/fluxer/hub/fluxer_hub_client.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange_screen.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_order_list.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_home_preview.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_bar.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_cards.dart';
@@ -36,6 +37,7 @@ import 'package:moonfin/fluxer/media_bar/fluxer_slider_view.dart';
 import 'package:moonfin/fluxer/topics/fluxer_topics.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/ui/screens/home/home_backdrop.dart';
 import 'package:moonfin/ui/screens/home/home_row_source.dart';
 import 'package:moonfin/ui/screensaver/screensaver_controller.dart';
 import 'package:moonfin/ui/widgets/bottom_nav/bottom_navbar.dart';
@@ -338,6 +340,8 @@ void main() {
   // ── En pantalla ────────────────────────────────────────────────────────────
 
   final shot = GlobalKey();
+  final selected = <AggregatedItem?>[];
+  final backdrop = ValueNotifier<String?>(null);
 
   Future<FluxerNewHomeModel> pump(WidgetTester tester, Size size, InterfaceLayout layout, {bool bar = true}) async {
     tester.view.physicalSize = size;
@@ -422,7 +426,8 @@ void main() {
               source: model.source,
               bar: barModel,
               prefs: prefs,
-              onItemSelected: (_) {},
+              onItemSelected: selected.add,
+              backdropUrl: backdrop,
               isScrolledToTop: ValueNotifier(true),
               model: model,
             )),
@@ -682,6 +687,89 @@ void main() {
       await close(tester);
     });
   }
+
+  test('la vista previa sale solo si se ha elegido', () {
+    final preview = FluxerHomePreview(prefs, isActive: () => true);
+    addTearDown(preview.dispose);
+    final movie = _row('x', ['Movie']).items.single;
+    expect(preview.supports(movie), isFalse);
+    unawaited(prefs.set(UserPreferences.episodePreviewEnabled, true));
+    expect(preview.supports(movie), isTrue);
+    expect(preview.supports(_row('x', ['BoxSet']).items.single), isFalse);
+  });
+
+  testWidgets('la vista previa que no arranca deja la imagen y la música', (tester) async {
+    await prefs.set(UserPreferences.episodePreviewEnabled, true);
+    final (size, layout) = sizes['tele']!;
+    await pump(tester, size, layout);
+    final music = GetIt.instance<ThemeMusicService>();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    verifyNever(() => music.setExternalAudioActive(true));
+    await tester.pump(const Duration(milliseconds: 1300));
+    await settle(tester);
+    verifyInOrder([() => music.setExternalAudioActive(true), () => music.setExternalAudioActive(false)]);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
+  testWidgets('el fondo es el del título elegido y se va en los botones', (tester) async {
+    final (size, layout) = sizes['tele']!;
+    selected.clear();
+    backdrop.value = null;
+    await pump(tester, size, layout);
+    expect(find.byType(HomeBackdrop), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await settle(tester);
+    expect(selected.last?.id, 'resume-0');
+    expect(find.byType(HomeBackdrop), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await settle(tester);
+    expect(selected.last, isNull);
+    await prefs.set(UserPreferences.homeBackdropEnabled, false);
+    await settle(tester);
+    expect(find.byType(HomeBackdrop), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('nota, progreso, pendientes y descripción, según Ajustes', (tester) async {
+    final (size, layout) = sizes['escritorio']!;
+    FluxerHomeArrange.debugData = {
+      'rows': [_hubRow('resume', 'moonfin', type: 'resume'), _hubRow('recommended', 'recommended'), _hubRow('mixed', 'list')],
+    };
+    final model = await pump(tester, size, layout);
+    AggregatedItem item(String id, String type, Map<String, dynamic> data) =>
+        AggregatedItem(id: id, serverId: 's', rawData: {'Name': id, 'Type': type, ...data});
+    final base = model.source as _Base;
+    model.recommended = HomeRow(id: 'rec', title: 'Rec', rowType: HomeRowType.pluginDynamic, items: [
+      item('nota', 'Movie', {'CommunityRating': 7.84, 'ProductionYear': 2024}),
+    ]);
+    base.set([
+      HomeRow(id: 'resume', title: 'Seguir', rowType: HomeRowType.resume, items: [
+        item('medias', 'Movie', {
+          'RunTimeTicks': 72000000000,
+          'UserData': {'PlaybackPositionTicks': 36000000000, 'PlayedPercentage': 50.0},
+        }),
+      ]),
+      HomeRow(id: 'mixed', title: 'Mezcla', rowType: HomeRowType.pluginDynamic, items: [
+        item('serie', 'Series', {'UserData': {'UnplayedItemCount': 7}}),
+      ]),
+    ]);
+    await settle(tester);
+    expect(find.textContaining('7,8'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    await prefs.set(UserPreferences.hideHomeWatchProgress, true);
+    await prefs.set(UserPreferences.hideHomeUnwatchedCount, true);
+    await prefs.set(UserPreferences.homeRowsEnabledRatings, 'imdb');
+    await settle(tester);
+    expect(find.textContaining('7,8'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('7'), findsNothing);
+    await close(tester);
+  });
 
   for (final kind in ['modern', 'carousel']) {
     for (final name in ['escritorio', 'movil', 'tele']) {

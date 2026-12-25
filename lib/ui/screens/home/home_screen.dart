@@ -618,6 +618,7 @@ class _HomeShellState extends State<_HomeShell>
 
   @override
   void didPushNext() {
+    _fluxerPageKey.currentState?.onLeave(); // FLUXER:
     _partyRooms?.setHomeVisible(false);
     if (_themeMusicRegistered) {
       _themeMusicService.unregisterDetailScreen(this);
@@ -729,6 +730,7 @@ class _HomeShellState extends State<_HomeShell>
                               prefs: _userPrefs,
                               onItemSelected: _selection.select,
                               isScrolledToTop: _isScrolledToTopNotifier,
+                              backdropUrl: _selection.backdropUrl,
                             )
                           : HomeRowList(
                         key: _contentRowsKey,
@@ -1910,7 +1912,7 @@ class HomeRowListState extends State<HomeRowList>
     return '${item.serverId}:$id';
   }
 
-  MediaServerClient? _clientForItem(AggregatedItem item) {
+  static MediaServerClient? _clientForItem(AggregatedItem item) {
     final factory = GetIt.instance<MediaServerClientFactory>();
     final fromFactory = factory.getClientIfExists(item.serverId);
     if (fromFactory != null) {
@@ -2289,7 +2291,7 @@ class HomeRowListState extends State<HomeRowList>
     }
   }
 
-  void _logPreview(String message, {Object? error}) {
+  static void _logPreview(String message, {Object? error}) {
     if (!GetIt.instance.isRegistered<LogService>()) return;
     GetIt.instance<LogService>().playback(
       'Home preview: $message',
@@ -2350,8 +2352,8 @@ class HomeRowListState extends State<HomeRowList>
     return player;
   }
 
-  String? _homePreviewHwdecSetting() {
-    final hwDecodingEnabled = widget.prefs.get(
+  static String? _homePreviewHwdecSetting() {
+    final hwDecodingEnabled = GetIt.instance<UserPreferences>().get(
       UserPreferences.hardwareDecoding,
     );
     if (!hwDecodingEnabled) {
@@ -2366,8 +2368,32 @@ class HomeRowListState extends State<HomeRowList>
     return null;
   }
 
+  // FLUXER: las vistas previas del inicio nuevo (fluxer_home_preview.dart).
+  static bool fluxerCanPreview(AggregatedItem item, String mode) =>
+      mode != UserPreferences.mediaPreviewOff && _supportsPreview(item, mode);
+
+  static void fluxerLogPreview(Object error) => _logPreview('could not start', error: error);
+
+  static String? get fluxerPreviewHwdec => _homePreviewHwdecSetting();
+
+  static Future<({MediaServerClient? client, _PreviewSource source})?> fluxerPreviewSource(
+    AggregatedItem item,
+    String mode,
+    String playSessionId,
+  ) async {
+    final outside = outsideTitleOf(item);
+    final client = outside == null ? _clientForItem(item) : null;
+    if (outside == null && client == null) return null;
+    final source = outside != null
+        ? await _resolveOutsideTrailer(outside)
+        : mode == UserPreferences.mediaPreviewTrailer
+        ? await _resolvePreviewTrailer(client!, item, playSessionId)
+        : await _resolvePreviewClip(client!, item, playSessionId);
+    return source == null ? null : (client: client, source: source);
+  }
+
   /// The clip a card plays in media preview, from partway into the title.
-  Future<_PreviewSource?> _resolvePreviewClip(
+  static Future<_PreviewSource?> _resolvePreviewClip(
     MediaServerClient client,
     AggregatedItem item,
     String playSessionId,
@@ -2391,7 +2417,7 @@ class HomeRowListState extends State<HomeRowList>
   /// The trailer a card plays in trailer preview: a local one through the
   /// server's preview stream, otherwise the first YouTube one. The browser
   /// can't read YouTube's streams, so it only plays local trailers.
-  Future<_PreviewSource?> _resolvePreviewTrailer(
+  static Future<_PreviewSource?> _resolvePreviewTrailer(
     MediaServerClient client,
     AggregatedItem item,
     String playSessionId,
@@ -2436,7 +2462,7 @@ class HomeRowListState extends State<HomeRowList>
   }
 
   /// An outside title's trailer, as Moonbase finds it on TMDB.
-  Future<_PreviewSource?> _resolveOutsideTrailer(
+  static Future<_PreviewSource?> _resolveOutsideTrailer(
     ({String type, String? tmdbId, String? imdbId}) title,
   ) async {
     final details = await GetIt.instance<TmdbRepository>().titleDetails(
@@ -2449,7 +2475,7 @@ class HomeRowListState extends State<HomeRowList>
     return _youTubeTrailerSource(url, title.tmdbId ?? title.imdbId ?? '');
   }
 
-  Future<_PreviewSource?> _youTubeTrailerSource(
+  static Future<_PreviewSource?> _youTubeTrailerSource(
     String url,
     String owner,
   ) async {
@@ -2466,7 +2492,7 @@ class HomeRowListState extends State<HomeRowList>
     );
   }
 
-  Future<AggregatedItem?> _resolvePreviewTargetItem(
+  static Future<AggregatedItem?> _resolvePreviewTargetItem(
     MediaServerClient client,
     AggregatedItem item,
   ) async {
@@ -2516,7 +2542,7 @@ class HomeRowListState extends State<HomeRowList>
     }
   }
 
-  Duration _previewSeekPosition(AggregatedItem item) {
+  static Duration _previewSeekPosition(AggregatedItem item) {
     final resume = _playbackPositionFromRaw(item);
     if (resume != null && resume > Duration.zero) {
       return resume;
@@ -2533,7 +2559,7 @@ class HomeRowListState extends State<HomeRowList>
     return const Duration(minutes: 3);
   }
 
-  Duration? _playbackPositionFromRaw(AggregatedItem item) {
+  static Duration? _playbackPositionFromRaw(AggregatedItem item) {
     final userData = item.rawData['UserData'];
     if (userData is! Map) {
       return item.playbackPosition;
@@ -2547,7 +2573,7 @@ class HomeRowListState extends State<HomeRowList>
     return item.playbackPosition;
   }
 
-  String _buildPreviewUrl(
+  static String _buildPreviewUrl(
     MediaServerClient client,
     AggregatedItem item,
     Duration startPosition,
@@ -2617,11 +2643,11 @@ class HomeRowListState extends State<HomeRowList>
     return baseUri.replace(path: fullPath, queryParameters: params).toString();
   }
 
-  int? _getPreferredAudioIndex(AggregatedItem item) {
+  static int? _getPreferredAudioIndex(AggregatedItem item) {
     final allAudio = item.mediaStreams.where((s) => s['Type'] == 'Audio').toList();
     if (allAudio.isEmpty) return null;
 
-    final preferred = widget.prefs.get(UserPreferences.defaultAudioLanguage).trim();
+    final preferred = GetIt.instance<UserPreferences>().get(UserPreferences.defaultAudioLanguage).trim();
     List<Map<String, dynamic>> candidates = [];
 
     // find tracks matching the preferred language

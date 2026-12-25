@@ -9,10 +9,12 @@ import 'package:server_core/server_core.dart' show ImageApi;
 
 import '../../data/models/aggregated_item.dart';
 import '../../l10n/app_localizations.dart';
+import '../../preference/user_preferences.dart';
 import '../../ui/screens/home/home_row_card_image.dart';
 import '../../ui/widgets/bounded_network_image.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../fluxer_strings.dart';
+import 'fluxer_home_preview.dart';
 import 'fluxer_new_home_hero.dart';
 
 class FluxerWideCard extends StatefulWidget {
@@ -27,6 +29,11 @@ class FluxerWideCard extends StatefulWidget {
     required this.focusColor,
     required this.onTap,
     required this.onLongPress,
+    required this.prefs,
+    this.row = '',
+    this.showRating = true,
+    this.preview,
+    this.onHover,
   });
 
   final AggregatedItem item;
@@ -40,6 +47,13 @@ class FluxerWideCard extends StatefulWidget {
   final Color focusColor;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+  final UserPreferences prefs;
+
+  /// Su fila, para no confundirla con la misma en otra.
+  final String row;
+  final bool showRating;
+  final FluxerHomePreview? preview;
+  final VoidCallback? onHover;
 
   @override
   State<FluxerWideCard> createState() => _FluxerWideCardState();
@@ -65,6 +79,18 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
     return null;
   }
 
+  /// La nota, si en Ajustes no se ha quitado la de TMDb o la comunidad.
+  String? get _rating {
+    final rating = _item.communityRating;
+    if (rating == null || rating <= 0 || !_showsRating) return null;
+    final text = rating.toStringAsFixed(1);
+    return Localizations.localeOf(context).languageCode == 'es' ? text.replaceFirst('.', ',') : text;
+  }
+
+  bool get _showsRating => widget.prefs.get(UserPreferences.homeRowsEnabledRatings).split(',').any((source) => source.trim() == 'stars');
+
+  bool get _progress => !widget.prefs.get(UserPreferences.hideHomeWatchProgress);
+
   String _line(BuildContext context) {
     final s = FluxerStrings.of(context);
     if (!widget.watching) {
@@ -76,7 +102,7 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
     }
     final total = _item.runtime;
     final seen = _item.playbackPosition;
-    final left = total != null && seen != null && seen > Duration.zero && total > seen ? total - seen : null;
+    final left = _progress && total != null && seen != null && seen > Duration.zero && total > seen ? total - seen : null;
     return [
       ?_item.seasonEpisodeLabel(AppLocalizations.of(context)),
       if (left != null) s.newHomeLeft(fluxerDuration(left)) else if (_item.type == 'Episode') _item.name,
@@ -89,6 +115,7 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
     final radius = BorderRadius.circular((h * 0.066).clamp(8, 16));
     final name = _item.seriesName ?? _item.name;
     final line = _line(context);
+    final rating = widget.watching || !widget.showRating ? null : _rating;
     final image = _image;
     final logo = _logo;
     final played = _item.playedPercentage ?? 0;
@@ -100,12 +127,15 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
     );
     return Semantics(
       button: true,
-      label: [name, if (line.isNotEmpty) line].join(', '),
+      label: [name, if (line.isNotEmpty) line, ?rating].join(', '),
       excludeSemantics: true,
       onTap: widget.onTap,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
+        onEnter: (_) {
+          setState(() => _hovered = true);
+          widget.onHover?.call();
+        },
         onExit: (_) => setState(() => _hovered = false),
         child: GestureDetector(
           onTap: widget.onTap,
@@ -129,82 +159,101 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
                   borderRadius: radius,
                   border: widget.focused ? Border.all(color: widget.focusColor, width: 3) : null,
                 ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (image != null)
-                      BoundedNetworkImage(imageUrl: image, maxWidth: 960, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x00030815), Color(0x99030815), Color(0xF0030815)],
-                          stops: [0.25, 0.6, 1],
-                        ),
-                      ),
-                    ),
-                    if (widget.watching)
-                      Positioned(
-                        left: h * 0.075,
-                        top: h * 0.075,
-                        child: FluxerQualityText(
-                          key: ValueKey(_item.id),
-                          itemId: _item.id,
-                          itemType: _item.type,
-                          builder: Text.new,
-                          color: (quality, back, ink) => Container(
-                            padding: EdgeInsets.symmetric(horizontal: h * 0.05, vertical: h * 0.018),
-                            decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(h * 0.028)),
-                            child: Text(quality, style: TextStyle(fontSize: h * 0.085, height: 1.2, fontWeight: FontWeight.w900, color: ink)),
+                child: FluxerPreviewArea(
+                  preview: widget.preview,
+                  row: widget.row,
+                  item: _item,
+                  focused: widget.focused,
+                  builder: (context, video) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (image != null)
+                        BoundedNetworkImage(imageUrl: image, maxWidth: 960, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                      ?video,
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x00030815), Color(0x99030815), Color(0xF0030815)],
+                            stops: [0.25, 0.6, 1],
                           ),
                         ),
                       ),
-                    Positioned(
-                      left: h * 0.1,
-                      right: h * 0.1,
-                      bottom: h * 0.08,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (logo == null)
-                            title
-                          else
-                            ConstrainedBox(
-                              constraints: BoxConstraints(maxWidth: h * 0.95, maxHeight: h * 0.31),
-                              child: OfflineAwareImage(
-                                imageUrl: logo,
-                                fit: BoxFit.contain,
-                                alignment: Alignment.bottomLeft,
-                                errorWidget: (_, _, _) => title,
-                              ),
+                      if (widget.watching)
+                        Positioned(
+                          left: h * 0.075,
+                          top: h * 0.075,
+                          child: FluxerQualityText(
+                            key: ValueKey(_item.id),
+                            itemId: _item.id,
+                            itemType: _item.type,
+                            builder: Text.new,
+                            color: (quality, back, ink) => Container(
+                              padding: EdgeInsets.symmetric(horizontal: h * 0.05, vertical: h * 0.018),
+                              decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(h * 0.028)),
+                              child: Text(quality, style: TextStyle(fontSize: h * 0.085, height: 1.2, fontWeight: FontWeight.w900, color: ink)),
                             ),
-                          if (line.isNotEmpty) ...[
-                            SizedBox(height: h * 0.035),
-                            Text(
-                              line,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: math.max(11.5, h * 0.088), height: 1.25, fontWeight: FontWeight.w600, color: Colors.white),
-                            ),
-                          ],
-                          if (widget.watching && played > 0)
-                            Padding(
-                              padding: EdgeInsets.only(top: h * 0.045),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(3),
-                                child: LinearProgressIndicator(
-                                  value: (played / 100).clamp(0.0, 1.0),
-                                  minHeight: math.max(4, h * 0.028),
-                                  color: AppColorScheme.accent,
-                                  backgroundColor: Colors.white.withValues(alpha: 0.3),
+                          ),
+                        ),
+                      Positioned(
+                        left: h * 0.1,
+                        right: h * 0.1,
+                        bottom: h * 0.08,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (logo == null)
+                              title
+                            else
+                              ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: h * 0.95, maxHeight: h * 0.31),
+                                child: OfflineAwareImage(
+                                  imageUrl: logo,
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.bottomLeft,
+                                  errorWidget: (_, _, _) => title,
                                 ),
                               ),
-                            ),
-                        ],
+                            if (line.isNotEmpty) ...[
+                              SizedBox(height: h * 0.035),
+                              Text.rich(
+                                TextSpan(
+                                  text: line,
+                                  children: [
+                                    if (rating != null) ...[
+                                      const TextSpan(text: ' · '),
+                                      WidgetSpan(
+                                        alignment: PlaceholderAlignment.middle,
+                                        child: Icon(Icons.star_rounded, size: math.max(13, h * 0.1), color: fluxerHomeGold),
+                                      ),
+                                      TextSpan(text: ' $rating', style: const TextStyle(color: fluxerHomeGold)),
+                                    ],
+                                  ],
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: math.max(11.5, h * 0.088), height: 1.25, fontWeight: FontWeight.w600, color: Colors.white),
+                              ),
+                            ],
+                            if (widget.watching && played > 0 && _progress)
+                              Padding(
+                                padding: EdgeInsets.only(top: h * 0.045),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(3),
+                                  child: LinearProgressIndicator(
+                                    value: (played / 100).clamp(0.0, 1.0),
+                                    minHeight: math.max(4, h * 0.028),
+                                    color: AppColorScheme.accent,
+                                    backgroundColor: Colors.white.withValues(alpha: 0.3),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
