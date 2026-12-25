@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +19,7 @@ import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_session.dart';
 import 'package:moonfin/fluxer/hub/fluxer_hub_client.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/ui/widgets/offline_aware_image.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,6 +41,8 @@ class _Hub {
   int answered = 0, correct = 0;
   final sent = <Map<String, dynamic>>[];
   bool offline = false;
+
+  String? image;
 
   Map<String, dynamic> get game => {
         'id': 7, 'mode': 'free', 'total': 2, 'answered': answered, 'correct': correct, 'score': correct * 150,
@@ -89,7 +94,7 @@ class _Hub {
         'question': answered == 2
             ? null
             : {
-                'id': 100 + answered, 'number': answered + 1, 'total': 2, 'difficulty': 1, 'category': 'Cine', 'image_url': null,
+                'id': 100 + answered, 'number': answered + 1, 'total': 2, 'difficulty': 1, 'category': 'Cine', 'image_url': image,
                 'text': '¿En qué película protagonizada por Bruce Willis se dice «En ocasiones veo muertos»?',
                 'answers': ['El quinto elemento', 'Jungla de cristal', 'El sexto sentido', 'Armageddon'],
                 'seconds': 20, 'left_ms': 20000,
@@ -224,6 +229,35 @@ void main() {
       expect(find.byType(FluxerQuizPlayScreen), findsNothing);
       expect(find.text('Inicio'), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
+  for (final (name, width, height) in [('apaisada', 160, 90), ('cuadrada', 100, 100), ('de pie', 60, 90)]) {
+    for (final (layout, size) in [
+      (InterfaceLayout.tv, const Size(960, 540)),
+      (InterfaceLayout.desktop, const Size(1600, 900)),
+      (InterfaceLayout.phone, const Size(360, 740)),
+    ]) {
+      testWidgets('el recuadro de una imagen $name tiene su forma (${layout.name})', (tester) async {
+        final url = hub.image = 'https://x/$width.png';
+        const paths = MethodChannel('plugins.flutter.io/path_provider');
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(paths, (_) async => Directory.systemTemp.path);
+        addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(paths, null));
+        final image = await tester.runAsync(() async {
+          final recorder = ui.PictureRecorder();
+          Canvas(recorder).drawRect(Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()), Paint()..color = const Color(0xFF1565C0));
+          return recorder.endRecording().toImage(width, height);
+        });
+        imageCache.putIfAbsent(CachedNetworkImageProvider(url), () => OneFrameImageStreamCompleter(SynchronousFuture(ImageInfo(image: image!))));
+        addTearDown(imageCache.clear);
+        await open(tester, layout, size);
+        final box = tester.getSize(find.ancestor(of: find.byType(OfflineAwareImage), matching: find.byType(Container)).first);
+        expect(box.width / box.height, closeTo(width / height, 0.02));
+        expect(tester.takeException(), isNull);
+        await _shot(tester, 'forma_${width}_${layout.name}');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 30));
+      });
+    }
   }
 
   testWidgets('con la opción, soltar la cruceta ya elige', (tester) async {

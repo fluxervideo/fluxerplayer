@@ -211,6 +211,14 @@ IconData? quizKindIcon(QuizKind? kind) => switch (kind) {
       QuizKind.cast => Icons.theater_comedy_outlined,
     };
 
+/// El recuadro de una imagen según su forma ([shape], ancho entre alto; null si
+/// aún no se sabe): apaisado si es apaisada, de pie si es un póster.
+Size quizImageSize(double? shape, {required bool phone}) {
+  final a = (shape ?? 2 / 3).clamp(0.5, 2.4);
+  final (width, height) = phone ? (320.0, 220.0) : a > 1 ? (336.0, 280.0) : (240.0, 320.0);
+  return a > width / height ? Size(width, width / a) : Size(height * a, height);
+}
+
 /// Una portada que se va viendo mejor según pasa el tiempo: en cuadros cada vez
 /// más pequeños ([pixels]) o destapándose a trozos.
 class QuizHiddenCover extends StatelessWidget {

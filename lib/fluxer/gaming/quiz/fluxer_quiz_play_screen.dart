@@ -316,8 +316,34 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     if (q.imageUrl == null) return null;
     // La de una película, apaisada; los pósteres, de pie.
     if (q.kind case QuizKind.image || QuizKind.episode) return phone ? AspectRatio(aspectRatio: 16 / 9, child: _image(double.infinity, double.infinity)) : _image(336, 189);
-    if (phone) return _image(q.kind == null ? double.infinity : 147, q.kind == null ? 200 : 220);
-    return _image(q.kind == null ? 230 : 214, 320);
+    // Las del Hub pueden ser de cualquier forma: el recuadro, como la imagen.
+    if (q.kind == null) {
+      final size = quizImageSize(_shapeOf(q.imageUrl!), phone: phone);
+      return _image(size.width, size.height);
+    }
+    return phone ? _image(147, 220) : _image(214, 320);
+  }
+
+  /// Ancho entre alto de cada imagen del Hub ya cargada.
+  final _shapes = <String, double?>{};
+
+  /// Null hasta que carga; entonces se vuelve a dibujar.
+  double? _shapeOf(String url) {
+    if (_shapes.containsKey(url)) return _shapes[url];
+    _shapes[url] = null;
+    final stream = CachedNetworkImageProvider(url).resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (info, sync) {
+        _shapes[url] = info.image.width / info.image.height;
+        info.dispose();
+        stream.removeListener(listener);
+        if (!sync && mounted) setState(() {});
+      },
+      onError: (_, _) => stream.removeListener(listener),
+    );
+    stream.addListener(listener);
+    return _shapes[url];
   }
 
   /// El recuadro de la pregunta, con el icono de su categoría.
