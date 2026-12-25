@@ -119,11 +119,12 @@ void main() {
   late UserPreferences prefs;
 
   setUpAll(() async {
-    if (_shots == null) return;
+    // La letra de verdad: la de las pruebas es mucho más ancha.
     for (final (family, path) in [
       ('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
       ('MaterialIcons', '${Platform.environment['FLUTTER_ROOT'] ?? '/home/devilgaia/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
     ]) {
+      if (!File(path).existsSync()) continue;
       final bytes = File(path).readAsBytesSync();
       await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
     }
