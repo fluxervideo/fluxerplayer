@@ -786,6 +786,7 @@ class UserPreferences extends ChangeNotifier {
     'fluxer_theme_changes', // FLUXER: temas Fluxer
     'fluxer_page_transition', // FLUXER: transición entre pantallas
     'fluxer_rewards_quiet_in_video', // FLUXER: avisos de logros durante un vídeo
+    'fluxer_intro', // FLUXER: cortinilla antes de la película
     'fluxer_quiz_release_picks', // FLUXER: Fluxer Quiz
     'pref_home_rows_fullscreen',
     'pref_show_seerr_button',

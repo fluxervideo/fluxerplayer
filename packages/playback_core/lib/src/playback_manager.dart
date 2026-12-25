@@ -159,6 +159,47 @@ class PlaybackManager implements AudioOwnable {
     int? audioStreamIndex,
     int? subtitleStreamIndex,
   })? fluxerSwapItems;
+
+  // FLUXER: la cortinilla del principio. El vídeo se abre en pausa detrás y
+  // arranca cuando acaba. Null si no toca.
+  FluxerIntroHold? Function(dynamic item, Duration startPosition)? fluxerIntro;
+  FluxerIntroHold? _fluxerHold;
+  bool _fluxerHoldStarted = false;
+
+  /// Lo próximo que pida [nextInQueueAsFinished] salta solo, sin que nadie lo
+  /// elija: va sin cortinilla.
+  bool fluxerNextIsAutomatic = false;
+
+  void _fluxerBeginIntro(dynamic item, Duration startPosition, bool autoPlay) {
+    _fluxerHold?.cancel();
+    _fluxerHold = autoPlay && !_isPreroll(item)
+        ? fluxerIntro?.call(item, startPosition)
+        : null;
+    if (_fluxerHold != null) {
+      unawaited(_arbiter?.acquire(AudioProducer.mainPlayback));
+    }
+  }
+
+  /// Hasta que hay vídeo para empezar sin cortes, o ya no se espera por él.
+  Future<void> _fluxerWaitLoaded(int sessionToken, FluxerIntroHold hold) async {
+    for (var i = 0; i < 100; i++) {
+      await Future.any([
+        Future<void>.delayed(const Duration(milliseconds: 100)),
+        hold.done,
+      ]);
+      final backend = _backend;
+      if (hold.ended ||
+          sessionToken != _playbackSessionToken ||
+          backend == null) {
+        return;
+      }
+      if (i < 3) continue;
+      if (backend.buffer - backend.position >= const Duration(seconds: 3) ||
+          (backend.duration > Duration.zero && !backend.isBuffering)) {
+        return;
+      }
+    }
+  }
   PlayerService? _service;
   Future<void> Function(dynamic item)? _resolverConfigurator;
   bool Function(List<dynamic> items)? _externalPlaybackDecider;
@@ -3032,9 +3073,11 @@ class PlaybackManager implements AudioOwnable {
     }
     await _stopAndReportCurrent(skipQueueChange: true);
     _resetBackendSelectionLock();
+    // FLUXER: tras un tráiler viene la película, que sí lleva cortinilla.
+    final fluxerChained = !_isPreroll(queueService.currentItem);
     final hadNext = queueService.next();
     if (hadNext) {
-      await _playCurrentItem();
+      await _playCurrentItem(fluxerChained: fluxerChained);
       return;
     }
 
@@ -3073,7 +3116,7 @@ class PlaybackManager implements AudioOwnable {
 
     queueService.addItems(nextSeasonItems);
     if (!queueService.next()) return false;
-    await _playCurrentItem();
+    await _playCurrentItem(fluxerChained: true); // FLUXER:
     return true;
   }
 
@@ -3174,6 +3217,11 @@ class PlaybackManager implements AudioOwnable {
     }
 
     if (pendingItem != null) _replacementRequests++;
+    // FLUXER: desde ya, para que tape también lo que tarda en prepararse.
+    if (pendingItem != null) {
+      _fluxerBeginIntro(pendingItem, startPosition, autoPlay);
+      _fluxerHoldStarted = true;
+    }
     _setBringupState(
       PlaybackBringupState(
         phase: PlaybackBringupPhase.stoppingPrevious,
@@ -3237,6 +3285,8 @@ class PlaybackManager implements AudioOwnable {
 
     final externalDecider = _externalPlaybackDecider;
     if (forceExternal || (externalDecider != null && externalDecider(items))) {
+      _fluxerHold?.cancel(); // FLUXER:
+      _fluxerHoldStarted = false; // FLUXER:
       _deferredStartPosition = startPosition;
       _deferPlaybackToExternalPlayer = true;
       _setBringupState(const PlaybackBringupState.idle());
@@ -3326,6 +3376,8 @@ class PlaybackManager implements AudioOwnable {
     // made while a re-resolve is still running would otherwise read that
     // re-resolve's teardown as its own.
     bool reopening = false,
+    // FLUXER: ha saltado solo desde el anterior, así que va sin cortinilla.
+    bool fluxerChained = false,
   }) async {
     _deferredStartPosition = Duration.zero;
     _deferPlaybackToExternalPlayer = false;
@@ -3410,6 +3462,16 @@ class PlaybackManager implements AudioOwnable {
     _lastKnownPosition = startPosition;
     state.setPosition(startPosition);
     final sessionToken = ++_playbackSessionToken;
+    // FLUXER: la cortinilla, si no la ha empezado ya playItems. Al reabrir
+    // (otro intento de lo mismo) sigue la que hay.
+    if (!reopening) {
+      if (!_fluxerHoldStarted) {
+        _fluxerBeginIntro(item, startPosition, autoPlay && !fluxerChained);
+      }
+      _fluxerHoldStarted = false;
+    }
+    final fluxerHold = _fluxerHold;
+    var fluxerHeld = false;
     final itemId = _traceItemId(item);
     final changedItem = _lastItemId != null && _lastItemId != itemId;
     if (changedItem) {
@@ -4113,6 +4175,11 @@ class PlaybackManager implements AudioOwnable {
       // it returns, and a reset placed after would erase that first frame.
       _liveFrameSeenSinceOpen = false;
       _liveResumedInPlace = false;
+      // FLUXER: en pausa hasta que acabe la cortinilla.
+      if (fluxerHold != null && !fluxerHold.ended && autoPlay) {
+        fluxerHeld = true;
+        backendMediaPayload['autoPlay'] = false;
+      }
       await _backend!.play(
         backendMediaPayload,
         startPosition: useNativeStart
@@ -4278,6 +4345,22 @@ class PlaybackManager implements AudioOwnable {
         throw const _MediaNotReadyDuringRecoveryException();
       }
       return;
+    }
+
+    // FLUXER: listo; en cuanto acabe la cortinilla, empieza.
+    if (fluxerHeld && fluxerHold != null) {
+      await _fluxerWaitLoaded(sessionToken, fluxerHold);
+      fluxerHold.ready();
+      await fluxerHold.done;
+      if (sessionToken != _playbackSessionToken) {
+        _cleanupPreemptedSession(item, resolution, startPosition);
+        return;
+      }
+      if (autoPlay) await _backend!.resume();
+      if (sessionToken != _playbackSessionToken) {
+        _cleanupPreemptedSession(item, resolution, startPosition);
+        return;
+      }
     }
 
     if (useNativeStart && !_backend!.nativelyHandlesStartPosition) {
@@ -4862,11 +4945,16 @@ class PlaybackManager implements AudioOwnable {
   /// point. Dispatches [TransportAction.nextAsFinished] so coordinators that
   /// replace the queue via [playItems] know to pass `stopCurrentAsFinished`.
   Future<void> nextInQueueAsFinished() async {
+    final fluxerChained = fluxerNextIsAutomatic; // FLUXER:
+    fluxerNextIsAutomatic = false;
     if (await _maybeIntercept(TransportAction.nextAsFinished)) return;
-    await _advanceQueue(finished: true);
+    await _advanceQueue(finished: true, fluxerChained: fluxerChained);
   }
 
-  Future<void> _advanceQueue({bool finished = false}) async {
+  Future<void> _advanceQueue({
+    bool finished = false,
+    bool fluxerChained = false, // FLUXER:
+  }) async {
     // Nothing queued after this, so run it to the end and let the ordinary
     // finish handle watched state and whatever follows, rather than stopping
     // on a dead player.
@@ -4884,7 +4972,7 @@ class PlaybackManager implements AudioOwnable {
       _resetBackendSelectionLock();
       final hadNext = queueService.next();
       if (hadNext) {
-        await _playCurrentItem();
+        await _playCurrentItem(fluxerChained: fluxerChained);
       }
     } finally {
       _isManualNexting = false;
@@ -6425,6 +6513,27 @@ class PlaybackStartupRecoveryAbortedException implements Exception {
   @override
   String toString() =>
       'PlaybackStartupRecoveryAbortedException: startup fallback canceled by user';
+}
+
+// FLUXER: la cortinilla que se está viendo ([PlaybackManager.fluxerIntro]).
+class FluxerIntroHold {
+  final _done = Completer<void>();
+  final _ready = Completer<void>();
+
+  /// Ha acabado, se ha saltado o se ha cancelado.
+  Future<void> get done => _done.future;
+  bool get ended => _done.isCompleted;
+
+  /// El vídeo ya puede empezar.
+  bool get isReady => _ready.isCompleted;
+
+  void ready() {
+    if (!_ready.isCompleted) _ready.complete();
+  }
+
+  void cancel() {
+    if (!_done.isCompleted) _done.complete();
+  }
 }
 
 enum PlaybackBringupPhase {

@@ -13,6 +13,7 @@ import '../gaming/fluxer_gaming.dart';
 import '../home_new/fluxer_home_arrange.dart';
 import '../home_new/fluxer_new_home.dart';
 import '../home_new/fluxer_phone_menu.dart';
+import '../intro/fluxer_intro.dart';
 import '../theme/fluxer_date_tiles.dart';
 import '../theme/fluxer_page_transition.dart';
 import '../widgets/fluxer_tile.dart';
@@ -54,6 +55,12 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                   values: FluxerPhoneMenu.preference.values,
                   labelOf: (v) => v == NavbarPosition.left ? s.phoneMenuLeft : s.phoneMenuBottom,
                 ),
+              SwitchPreferenceTile(
+                preference: FluxerIntro.preference,
+                title: s.intro,
+                subtitle: s.introHint,
+                icon: Icons.movie_filter_outlined,
+              ),
               if (FluxerGaming.enabled)
                 SwitchPreferenceTile(
                   preference: FluxerGaming.quietInVideo,

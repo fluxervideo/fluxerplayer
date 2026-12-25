@@ -124,6 +124,7 @@ import 'trickplay_housing_inset.dart';
 import 'video_queue_panel.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_report_dialog.dart'; // FLUXER:
+import '../../../fluxer/intro/fluxer_intro_view.dart'; // FLUXER:
 
 class _SubtitleLoadingSpinner extends StatefulWidget {
   const _SubtitleLoadingSpinner();
@@ -2726,7 +2727,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _focusNextUpPlay();
   }
 
-  Future<void> _handleNextUpPlay() async {
+  Future<void> _handleNextUpPlay({bool fluxerChained = false}) async {
     if (_isNextUpAdvancing) return;
     if (!_hasDistinctQueueNextItem()) {
       _handleNextUpCancel();
@@ -2739,6 +2740,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       if (!await _checkStillWatching()) return;
       // The next item, not the next chapter, even when the card came up
       // during one.
+      _manager.fluxerNextIsAutomatic = fluxerChained; // FLUXER:
       await _manager.nextInQueueAsFinished();
     } finally {
       _isNextUpAdvancing = false;
@@ -4623,7 +4625,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                               : _handleNextUpDismiss,
                           onTimeout:
                               _prefs.get(UserPreferences.autoplayNextEpisode)
-                              ? _handleNextUpPlay
+                              ? () => _handleNextUpPlay(fluxerChained: true) // FLUXER: salta solo
                               : _handleNextUpCancel,
                           focusNode: _tvNextUpPlayFocus,
                           dismissFocusNode: _tvNextUpDismissFocus,
@@ -4644,6 +4646,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           focusNode: _tvNextUpPlayFocus,
                           dismissFocusNode: _tvNextUpDismissFocus,
                         ),
+                      if (!_castOwnsTransport)
+                        const FluxerIntroView(), // FLUXER: la cortinilla, encima de todo
                     ],
                   ),
                 ),
@@ -4899,6 +4903,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Widget _buildBringupOverlay(BuildContext context) {
     if (!_isBringupInProgress(_bringupState.phase)) {
       return const SizedBox.shrink();
+    }
+
+    // FLUXER: en negro un momento, por si ahora viene la cortinilla.
+    if (_bringupState.phase == PlaybackBringupPhase.preparing &&
+        FluxerIntroLateLoading.wanted) {
+      return const Positioned.fill(
+        child: IgnorePointer(
+          child: FluxerIntroLateLoading(
+            child: PlacedPlayerLoadingOverlay(label: streamLoadingLabel),
+          ),
+        ),
+      );
     }
 
     return _withDisplayMatchFps((fps) {
