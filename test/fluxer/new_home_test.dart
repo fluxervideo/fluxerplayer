@@ -603,6 +603,34 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('ordenar en el móvil: la vista previa, arriba; el botón la pone al lado y se recuerda', (tester) async {
+    await pump(tester, const Size(390, 844), InterfaceLayout.phone);
+    Future<void> open() async {
+      unawaited(tester.state<FluxerNewHomePageState>(find.byType(FluxerNewHomePage).first).arrange('mixed'));
+      await settle(tester);
+    }
+
+    Finder preview() => find.descendant(of: find.byType(FluxerHomeArrangeScreen), matching: find.byType(FluxerNewHomePage));
+    Rect list() => tester.getRect(find.byType(FluxerHomeOrderList));
+    await open();
+    expect(tester.getRect(preview()).bottom, lessThan(list().top));
+    expect(tester.getRect(preview()).width, greaterThan(370));
+    await save(tester, 'ordenar-movil-arriba');
+    await tester.tap(find.byTooltip('Vista previa al lado'));
+    await settle(tester);
+    expect(tester.getRect(preview()).left, greaterThan(list().right));
+    await save(tester, 'ordenar-movil-lado');
+    await tester.tap(find.byTooltip('Cancelar'));
+    await settle(tester);
+    await open();
+    expect(tester.getRect(preview()).left, greaterThan(list().right));
+    await tester.tap(find.byTooltip('Vista previa arriba'));
+    await settle(tester);
+    expect(tester.getRect(preview()).bottom, lessThan(list().top));
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
   testWidgets('ordenar con el mando: OK coge y suelta, a la derecha el ojo, y Atrás pregunta', (tester) async {
     await pump(tester, const Size(960, 540), InterfaceLayout.tv);
     unawaited(tester.state<FluxerNewHomePageState>(find.byType(FluxerNewHomePage)).arrange('play'));

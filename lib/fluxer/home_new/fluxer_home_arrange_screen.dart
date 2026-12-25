@@ -1,10 +1,11 @@
-// FluxerPlayer: «Ordenar Inicio»: la lista de filas y, al lado, el Inicio de
-// verdad en miniatura, que cambia al momento.
+// FluxerPlayer: «Ordenar Inicio»: la lista de filas y, al lado (en el móvil,
+// encima, y se puede cambiar), el Inicio de verdad, que cambia al momento.
 
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../util/focus/dpad_keys.dart';
@@ -59,6 +60,18 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
   final _scroll = ScrollController();
   bool _busy = false;
   String? _shown;
+
+  /// En el móvil, la vista previa al lado de la lista en vez de encima.
+  static final _besidePreference = Preference<bool>(key: 'fluxer_arrange_beside', defaultValue: false);
+  late bool _beside = widget.page.prefs.get(_besidePreference);
+
+  void _turn() {
+    setState(() => _beside = !_beside);
+    unawaited(widget.page.prefs.set(_besidePreference, _beside));
+    // Con otro tamaño, la fila que se estaba viendo está en otro sitio.
+    _shown = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _onDraft() : null);
+  }
 
   FluxerHomeDraft get _draft => widget.draft;
 
@@ -141,6 +154,7 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
     final s = FluxerStrings.of(context);
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 700;
+    final above = !wide && !_beside;
     final ink = AppColorScheme.onBackground;
     Widget action(IconData icon, String label, VoidCallback? onTap) => wide
         ? TextButton.icon(onPressed: onTap, icon: Icon(icon, size: 20), label: Text(label))
@@ -188,13 +202,25 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-          child: Text(
-            PlatformDetection.isTV
-                ? s.arrangeTv
-                : PlatformDetection.useMobileUi
-                    ? s.arrangeTouch
-                    : s.arrangeMouse,
-            style: TextStyle(fontSize: 12.5, height: 1.25, color: ink.withValues(alpha: 0.75)),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  PlatformDetection.isTV
+                      ? s.arrangeTv
+                      : PlatformDetection.useMobileUi
+                          ? s.arrangeTouch
+                          : s.arrangeMouse,
+                  style: TextStyle(fontSize: 12.5, height: 1.25, color: ink.withValues(alpha: 0.75)),
+                ),
+              ),
+              if (!wide)
+                IconButton(
+                  onPressed: _turn,
+                  icon: Icon(above ? Icons.vertical_split_outlined : Icons.horizontal_split_outlined),
+                  tooltip: above ? s.arrangeBeside : s.arrangeAbove,
+                ),
+            ],
           ),
         ),
         Expanded(child: FluxerHomeOrderList(key: _list, draft: _draft, focusNode: _listFocus, onUp: _saveFocus.requestFocus)),
@@ -216,13 +242,16 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
                   absorbing: _busy,
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(wide ? 24 : 8, 0, wide ? 24 : 8, 8),
-                    child: Row(
+                    child: Flex(
+                      direction: above ? Axis.vertical : Axis.horizontal,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: wide ? 24 : 8,
-                      children: [
-                        Expanded(flex: wide ? 40 : 60, child: list),
-                        Expanded(flex: wide ? 60 : 40, child: _preview(size)),
-                      ],
+                      children: above
+                          ? [Expanded(flex: 46, child: _preview(size, zoom: 0.75)), Expanded(flex: 54, child: list)]
+                          : [
+                              Expanded(flex: wide ? 40 : 60, child: list),
+                              Expanded(flex: wide ? 60 : 40, child: _preview(size)),
+                            ],
                     ),
                   ),
                 ),
@@ -234,8 +263,10 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
     );
   }
 
-  /// La página de verdad, a su tamaño, y encogida entera.
-  Widget _preview(Size screen) {
+  /// La página de verdad, a su tamaño, y encogida entera. Con [zoom], como en
+  /// una pantalla algo más ancha, para que quepan más filas.
+  Widget _preview(Size screen, {double zoom = 1}) {
+    final width = screen.width / zoom;
     final page = widget.page;
     void drag(double dy, double scale) {
       if (!_scroll.hasClients) return;
@@ -246,7 +277,7 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
     return ExcludeSemantics(
       child: LayoutBuilder(
         builder: (context, box) {
-          final scale = box.maxWidth / screen.width;
+          final scale = box.maxWidth / width;
           return Listener(
             onPointerSignal: (event) {
               if (event is PointerScrollEvent) drag(event.scrollDelta.dy, scale);
@@ -261,7 +292,7 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
                     child: FittedBox(
                       fit: BoxFit.fill,
                       child: SizedBox(
-                        width: screen.width,
+                        width: width,
                         height: box.maxHeight / scale,
                         child: MediaQuery(
                           data: MediaQuery.of(context).copyWith(padding: EdgeInsets.zero, viewPadding: EdgeInsets.zero),

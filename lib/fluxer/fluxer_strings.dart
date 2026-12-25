@@ -82,6 +82,8 @@ class FluxerStrings {
   String get arrangeHiddenRow => _t('Oculta', 'Hidden');
   String get arrangePosters => _t('Carátulas', 'Posters');
   String get arrangeImage => _t('Imagen', 'Image');
+  String get arrangeBeside => _t('Vista previa al lado', 'Preview on the side');
+  String get arrangeAbove => _t('Vista previa arriba', 'Preview on top');
   String get arrangeUndo => _t('Deshacer', 'Undo');
   String get arrangeRestore => _t('Restablecer', 'Reset');
   String get arrangeRestoreAsk => _t('¿Volver al orden de Fluxer? Se pierden tus cambios de Inicio.', 'Go back to the Fluxer order? Your Home changes will be lost.');
