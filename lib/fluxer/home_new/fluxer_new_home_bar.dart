@@ -22,6 +22,7 @@ import 'fluxer_home_menu.dart';
 import 'fluxer_new_home_metrics.dart';
 import 'fluxer_new_home_rows.dart';
 import 'fluxer_new_home_tiles.dart';
+import 'fluxer_phone_menu.dart';
 
 class FluxerHomeBar extends StatefulWidget {
   const FluxerHomeBar({
@@ -105,6 +106,7 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
     if (!event.isActionable) return KeyEventResult.ignored;
     final key = event.logicalKey;
     if (key.isLeftKey || key.isRightKey) {
+      if (key.isLeftKey && _index == 0) FluxerPhoneMenu.enterRail?.call();
       final next = (_index + (key.isRightKey ? 1 : -1)).clamp(0, _entries.length - 1);
       if (next != _index) {
         setState(() => _index = next);

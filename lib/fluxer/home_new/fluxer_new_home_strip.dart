@@ -11,6 +11,7 @@ import '../../ui/widgets/focus/locked_focus_row.dart';
 import '../../util/platform_detection.dart';
 import '../widgets/fluxer_row_title.dart';
 import 'fluxer_new_home_metrics.dart';
+import 'fluxer_phone_menu.dart';
 
 class FluxerHomeStrip<T> extends StatefulWidget {
   const FluxerHomeStrip({
@@ -112,6 +113,7 @@ class _FluxerHomeStripState<T> extends State<FluxerHomeStrip<T>> {
       clipBehavior: Clip.none,
       padding: EdgeInsets.only(left: m.left, right: m.right, top: around, bottom: around),
       onVerticalNavigation: widget.onVertical,
+      onLeftEdge: FluxerPhoneMenu.enterRail,
       onIndexChanged: (_, item) => widget.onSelected?.call(item),
       onTap: (_, item) => widget.onTap(item),
       onLongPress: widget.onLongPress == null ? null : (_, item) => widget.onLongPress!(item),

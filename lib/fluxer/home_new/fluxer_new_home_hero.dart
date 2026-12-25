@@ -21,6 +21,7 @@ import '../media_bar/fluxer_slider_view.dart';
 import '../posters/fluxer_poster_info.dart';
 import '../theme/fluxer_decoration.dart';
 import 'fluxer_new_home_metrics.dart';
+import 'fluxer_phone_menu.dart';
 
 const fluxerHomeGold = Color(0xFFE8B84A);
 
@@ -235,7 +236,12 @@ class _FluxerHeroState extends State<FluxerHero> {
     if (key.isRightKey) {
       hero.move(1);
     } else if (key.isLeftKey) {
-      hero.move(-1);
+      final menu = FluxerPhoneMenu.enterRail;
+      if (menu != null && hero.index == 0) {
+        menu();
+      } else {
+        hero.move(-1);
+      }
     } else if (key.isUpKey) {
       return widget.onUp() ? KeyEventResult.handled : KeyEventResult.ignored;
     } else if (key.isDownKey) {

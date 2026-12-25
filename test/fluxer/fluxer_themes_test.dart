@@ -200,7 +200,7 @@ void main() {
       addTearDown(tester.view.reset);
       FluxerThemes.restore();
       final version = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
-      await prefs.set(version, 9);
+      await prefs.set(version, 10);
       await receive('dos');
       expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
       final controller = AppThemeController.fromPreferences(prefs);
@@ -240,12 +240,12 @@ void main() {
         await tester.tap(find.text('Saltar y dejarlo por defecto'));
         await wait(1);
         expect(find.text('inicio'), findsOneWidget);
-        expect(prefs.get(version), 10);
+        expect(prefs.get(version), 11);
       } else {
         // Entra igual, y queda pendiente para la próxima vez.
         await wait(12);
         expect(find.text('inicio'), findsOneWidget);
-        expect(prefs.get(version), 9);
+        expect(prefs.get(version), 10);
         expect(fluxerSetupRedirect(Destinations.home), isNull);
         resetFluxerSetupForTest();
         expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);

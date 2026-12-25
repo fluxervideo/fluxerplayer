@@ -37,7 +37,8 @@ class FluxerHomeMetrics {
   /// [design] en grande y [phone] en el móvil.
   double pick(double design, double phone) => wide ? design * k : phone;
 
-  double get left => math.max(pick(72, 16), safe.left + 8);
+  /// En ordenador y tele, pasada la barra del menú.
+  double get left => FluxerPhoneMenu.rail ? LeftSidebar.railWidth + pick(28, 12) : math.max(pick(72, 16), safe.left + 8);
   double get right => math.max(pick(72, 16), safe.right + 8);
 
   double get heroHeight => wide ? _wideHero : (size.height * 0.72).clamp(500.0, 720.0);

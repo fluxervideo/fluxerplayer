@@ -95,6 +95,8 @@ class LeftSidebar extends StatefulWidget {
   /// point circle and the 8 around it.
   static const double mobileMenuExtent = 56;
 
+  static const double railWidth = _kCollapsedWidthTV; // FLUXER: cerrada, en ordenador y tele
+
   final String? activeRoute;
   final FocusNode? contentFocusNode;
   final bool showBackButton;

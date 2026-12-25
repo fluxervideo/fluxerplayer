@@ -51,9 +51,9 @@ const String fluxerSetupPath = '/fluxer-setup';
 /// Se sube solo cuando hay algo grande que preguntar: vuelve a salir a todos,
 /// una vez. 1-3: elegir tema. 4: modo Gaming y los demás pasos. 5: temas Fluxer.
 /// 6: diseño nuevo. 7: en el móvil, vista previa y botón para usarlo.
-/// 8: el cumpleaños. 9 y 10: ordenar Inicio. A quien ya tenía la 7 solo le sale
+/// 8: el cumpleaños. 9 a 11: ordenar Inicio. A quien ya tenía la 7 solo le sale
 /// lo nuevo, y el cumpleaños si no lo ha puesto.
-const _version = 10;
+const _version = 11;
 const _onlyNewFrom = 7;
 final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
 

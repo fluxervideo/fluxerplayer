@@ -113,7 +113,7 @@ void main() {
   });
 
   test('a quien ya hizo el anterior le vuelve a salir una vez', () async {
-    for (final (shown, home) in [(7, true), (8, true), (9, true), (10, false)]) {
+    for (final (shown, home) in [(7, true), (8, true), (9, true), (10, true), (11, false)]) {
       SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': shown});
       final store = PreferenceStore();
       await store.init();

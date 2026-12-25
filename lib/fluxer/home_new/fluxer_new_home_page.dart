@@ -1,4 +1,4 @@
-// FluxerPlayer: el inicio nuevo: una página propia, sin menú lateral. Arriba,
+// FluxerPlayer: el inicio nuevo: una página propia. Arriba,
 // un destacado a lo grande que va pasando y la barra con todo; debajo, lo que
 // se está viendo, lo recomendado, los botones y las filas del Hub.
 
@@ -61,6 +61,7 @@ import 'fluxer_new_home_cards.dart';
 import 'fluxer_new_home_expand.dart';
 import 'fluxer_new_home_hero.dart';
 import 'fluxer_new_home_metrics.dart';
+import 'fluxer_phone_menu.dart';
 import 'fluxer_new_home_rows.dart';
 import 'fluxer_new_home_strip.dart';
 import 'fluxer_new_home_tiles.dart';
@@ -565,7 +566,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
           ),
         ?_backdrop(),
         // Detrás de los botones, para que no los tape.
-        if (!widget.preview) FluxerDecorationLayer.home(atTop: widget.isScrolledToTop, sideMenu: false),
+        if (!widget.preview) FluxerDecorationLayer.home(atTop: widget.isScrolledToTop, sideMenu: FluxerPhoneMenu.rail),
         page,
       ],
     );
@@ -743,6 +744,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
               focusNode: node,
               onNavigateDown: down,
               onNavigateUp: up,
+              onNavigateLeft: FluxerPhoneMenu.enterRail,
               onOpen: (item) => context.push(MediaBar.destinationFor(item)),
               onPlay: (item) => context.push(MediaBar.destinationFor(item, autoPlay: true)),
             );
@@ -757,6 +759,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
               focusNode: node,
               onNavigateDown: down,
               onNavigateUp: up,
+              onNavigateLeft: FluxerPhoneMenu.enterRail,
             );
           }
           return MediaBar(
@@ -768,6 +771,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             focusNode: node,
             onNavigateDown: down,
             onNavigateUp: up,
+              onNavigateLeft: FluxerPhoneMenu.enterRail,
           );
         },
       ),
