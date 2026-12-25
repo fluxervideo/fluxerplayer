@@ -28,6 +28,7 @@ import '../../ui/widgets/navigation_layout.dart';
 import '../fluxer_build_info.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_servers.dart';
+import '../player/fluxer_season_logo.dart';
 import '../screensaver/fluxer_screensaver.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../seasonal/fluxer_sakura.dart';
@@ -67,6 +68,9 @@ class FluxerTheme {
         for (final scope in ['global', GetIt.instance<PluginSyncService>().currentDeviceProfile])
           if (_options[scope] case final Map block) ...block.cast<String, dynamic>(),
       };
+
+  /// El logo de carga del tema. Null: el normal.
+  FluxerSeasonLogo? get loadingLogo => FluxerSeasonLogo.named(_merged['loadingLogo']);
 
   late final FluxerDecoration? decoration = FluxerDecoration.parse(_merged);
 
@@ -127,7 +131,7 @@ class FluxerTheme {
     'detailScreenStyle', 'detailsScreenBlur', 'detailsBackdropEnabled', 'detailExpandedTabs',
     'libraryStyle', 'libraryPosterSize', 'favoritesViewStyle', 'musicLibraryStyle', 'bookLibraryStyle', 'calendarStyle',
     'seasonalSurprise', 'seasonalDensity', 'seasonalFollower', 'focusColor', 'use24HourClock', 'clockBehavior',
-    // La imagen de carga y su texto, no: sale siempre el logo con la luz.
+    // La imagen de carga y su texto, no: sale el logo con la luz ([loadingLogo]).
     'loadingAnimationSize', 'loadingAnimationPosition', 'loadingAnimationSpeed',
   };
 }
@@ -175,6 +179,8 @@ abstract final class FluxerThemes {
 
   /// El puesto ahora mismo, o null.
   static FluxerTheme? get active => _active;
+
+  static FluxerSeasonLogo? get loadingLogo => _active?.loadingLogo;
 
   static FluxerDecoration? get decoration => _active?.decoration;
 

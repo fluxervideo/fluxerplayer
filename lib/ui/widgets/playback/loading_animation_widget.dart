@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../fluxer/player/fluxer_logo_light.dart'; // FLUXER:
+import '../../../fluxer/theme/fluxer_themes.dart'; // FLUXER:
 import '../../../preference/preference_constants.dart';
 
 /// Extension helpers to map loading animation enums to layout properties.
@@ -217,6 +218,7 @@ class LoadingAnimationWidget extends StatelessWidget {
       LoadingAnimationImage.moonfinLogo => FluxerLogoLight(
           size: size,
           speed: speed.multiplier,
+          season: FluxerThemes.loadingLogo,
         ),
       LoadingAnimationImage.spinner => StockSpinnerAnimation(
           size: size,

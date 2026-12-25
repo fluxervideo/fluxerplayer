@@ -20,6 +20,7 @@ import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
 import 'package:moonfin/ui/navigation/destinations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin/fluxer/player/fluxer_logo_light.dart';
+import 'package:moonfin/fluxer/player/fluxer_season_logo.dart';
 import 'package:moonfin/fluxer/theme/fluxer_page_transition.dart';
 import 'package:moonfin/fluxer/theme/fluxer_theme_picker.dart';
 import 'package:moonfin/fluxer/theme/fluxer_themes.dart';
@@ -82,7 +83,7 @@ void main() {
               'navbarOpacity': 33,
               'opcionNueva': 'x',
             }),
-            _theme('dos', 'Dos', {'seasonalSurprise': 'christmas', 'loadingImage': 'https://hub.example/a.webp', 'loadingAnimationImage': 'runner', 'loadingAnimationSize': 'large', 'showLoadingAnimationText': true}, selectable: today == 'uno'),
+            _theme('dos', 'Dos', {'seasonalSurprise': 'christmas', 'loadingImage': 'https://hub.example/a.webp', 'loadingAnimationImage': 'runner', 'loadingLogo': 'christmas', 'loadingAnimationSize': 'large', 'showLoadingAnimationText': true}, selectable: today == 'uno'),
           ],
           'today': {'id': today, 'kind': 'default'},
           'birthday': birthday,
@@ -391,8 +392,10 @@ void main() {
     expect(prefs.get(UserPreferences.loadingAnimationSize), LoadingAnimationSize.large);
     expect(prefs.get(UserPreferences.showLoadingAnimationText), isFalse);
     await tester.pumpWidget(const MaterialApp(home: PlacedPlayerLoadingOverlay(label: streamLoadingLabel)));
-    expect(find.byType(FluxerLogoLight), findsOneWidget);
+    expect(tester.widget<FluxerLogoLight>(find.byType(FluxerLogoLight)).season, FluxerSeasonLogo.christmas);
     expect(find.byType(Text), findsNothing);
+    await FluxerThemes.choose('');
+    expect(FluxerThemes.loadingLogo, isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });

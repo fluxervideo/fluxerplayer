@@ -17,7 +17,7 @@ double _out(double x) => 1 - math.pow(1 - x, 4).toDouble();
 /// Un trazo escrito como en un SVG, solo con órdenes absolutas.
 Path _path(String d) {
   final path = Path();
-  final tokens = RegExp(r'[MLHVQAZ]|-?\d+(?:\.\d+)?').allMatches(d).map((m) => m[0]!).toList();
+  final tokens = RegExp(r'[MLHVQCAZ]|-?\d+(?:\.\d+)?').allMatches(d).map((m) => m[0]!).toList();
   var i = 0, x = 0.0, y = 0.0, op = '';
   double n() => double.parse(tokens[i++]);
   while (i < tokens.length) {
@@ -35,6 +35,9 @@ Path _path(String d) {
       case 'Q':
         final cx = n(), cy = n();
         path.quadraticBezierTo(cx, cy, x = n(), y = n());
+      case 'C':
+        final ax = n(), ay = n(), bx = n(), by = n();
+        path.cubicTo(ax, ay, bx, by, x = n(), y = n());
       case 'A':
         final radius = Radius.elliptical(n(), n());
         final rotation = n(), large = n() == 1, sweep = n() == 1;
@@ -234,8 +237,17 @@ class FluxerIntroArt {
     canvas.restore();
   }
 
+  static Path svgPath(String d) => _path(d);
+
   /// El contorno del logo, en su caja de 512×512.
   static Path get outline => _outline;
+
+  /// La silueta del logo, de un color: tapa lo que tenga detrás.
+  static void paintShadow(Canvas canvas, Color color) {
+    for (final band in _bands) {
+      canvas.drawPath(band.path, Paint()..color = color);
+    }
+  }
 
   /// El logo entero, en su caja de 512×512.
   static void paintLogo(Canvas canvas) {
