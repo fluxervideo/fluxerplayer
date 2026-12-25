@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.14 — Tu perfil, más claro
+
+- En el móvil, el menú de perfil ocupa toda la pantalla: ya no se corta arriba ni abajo.
+- Todo más junto: tu chapa al lado del nombre, tus logros al lado del título, y el plan, el saldo y el estado en una sola línea.
+- «Cerrar sesión» está junto a las cuentas, y «Ajustes» junto a la versión.
+- «Inicio de siempre» está siempre a mano, arriba a la derecha del menú.
+- Ya no aparece «renovación automática»: tu plan se renueva con el saldo que tengas, sin cobrarte nada más.
+
 ## 2.2.0-beta.13 — Tu perfil, en un solo sitio
 
 - Un solo menú de perfil: se abre igual desde tu foto de arriba y desde la de abajo, con las mismas opciones. Ahí mismo cambias de cuenta, recargas saldo o cambias de plan.
