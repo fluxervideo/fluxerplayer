@@ -10,6 +10,7 @@ import 'package:server_core/server_core.dart';
 
 import '../../fluxer/hub/fluxer_twins.dart'; // FLUXER:
 import '../../fluxer/intro/fluxer_intro.dart'; // FLUXER:
+import '../../fluxer/player/fluxer_now_watching.dart'; // FLUXER:
 import '../../data/models/aggregated_item.dart';
 import '../../data/repositories/offline_repository.dart';
 import '../../data/services/audiobook_bookmarks_service.dart';
@@ -701,6 +702,7 @@ void registerPlaybackModule() {
   manager.setResolverConfigurator(_ensureResolverForItem);
   FluxerTwins.install(manager); // FLUXER:
   FluxerIntro.install(manager); // FLUXER:
+  FluxerNowWatching.enabled = true; // FLUXER:
   final audioArbiter = PlaybackArbiter();
   _getIt.registerSingleton<PlaybackArbiter>(audioArbiter);
   manager.setAudioArbiter(audioArbiter);

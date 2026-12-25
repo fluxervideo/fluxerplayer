@@ -9,6 +9,7 @@ import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:moonfin/fluxer/player/fluxer_now_watching.dart'; // FLUXER:
 import 'package:moonfin/auth/models/user.dart';
 import 'package:moonfin/auth/repositories/user_repository.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
@@ -2426,6 +2427,108 @@ void main() {
       expect(find.byType(Slider), findsOneWidget);
       expect(find.text('Subtitles: Off'), findsNothing);
 
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  // FLUXER: el panel «Estás viendo» y los controles con él.
+  group('Estás viendo', () {
+    final panel = find.text("You're watching");
+
+    setUp(() => FluxerNowWatching.enabled = true);
+    tearDown(() => FluxerNowWatching.enabled = false);
+
+    Future<void> start(WidgetTester tester) async {
+      await GetIt.instance<UserPreferences>().set(
+        UserPreferences.controlsHideDelay,
+        3000,
+      );
+      manager.queueService.setQueue([
+        playlistEntry(
+          'Mucho tiempo',
+          type: 'Episode',
+          extra: {
+            'SeriesName': 'La serie',
+            'ParentIndexNumber': 1,
+            'IndexNumber': 3,
+          },
+        ),
+      ]);
+      manager.bringup = const PlaybackBringupState(
+        phase: PlaybackBringupPhase.ready,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: const [Locale('en')],
+          home: const VideoPlayerScreen(),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(Slider), findsNothing);
+      expect(panel, findsNothing);
+      manager.state.setPlaying(true);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+    }
+
+    Future<void> pass(WidgetTester tester, int ms) async {
+      await tester.pump(Duration(milliseconds: ms));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+
+    testWidgets('al empezar sale solo, 3 segundos', (tester) async {
+      await start(tester);
+      expect(panel, findsOneWidget);
+      expect(find.text('La serie'), findsOneWidget);
+      expect(find.text('S1 · E3 · Mucho tiempo'), findsOneWidget);
+      expect(find.byType(Slider), findsNothing);
+      await pass(tester, 1500);
+      expect(panel, findsOneWidget);
+      await pass(tester, 400);
+      expect(panel, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('en pausa: controles 3 segundos y el título uno más', (
+      tester,
+    ) async {
+      await start(tester);
+      await pass(tester, 2500);
+      expect(panel, findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      manager.state.setPlaying(false);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(Slider), findsOneWidget);
+      expect(find.text('La serie'), findsOneWidget, reason: 'no dos veces');
+      await tester.pump(const Duration(milliseconds: 2700));
+      expect(find.byType(Slider), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(Slider), findsNothing);
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(panel, findsOneWidget);
+      await pass(tester, 300);
+      expect(panel, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('en el modo infantil no sale', (tester) async {
+      await GetIt.instance<UserPreferences>().set(
+        UserPreferences.kidsModeEnabled,
+        true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: const [Locale('en')],
+          home: const VideoPlayerScreen(),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(panel, findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
   });

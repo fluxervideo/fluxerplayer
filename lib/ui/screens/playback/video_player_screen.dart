@@ -125,6 +125,7 @@ import 'video_queue_panel.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_report_dialog.dart'; // FLUXER:
 import '../../../fluxer/intro/fluxer_intro_view.dart'; // FLUXER:
+import '../../../fluxer/player/fluxer_now_watching.dart'; // FLUXER:
 
 class _SubtitleLoadingSpinner extends StatefulWidget {
   const _SubtitleLoadingSpinner();
@@ -980,6 +981,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _castChanges.addListener(_onCastChanged);
     _syncMediaQueuingPreference();
     _applySubtitleStyle();
+    if (_fluxerCleanStart) _controlsVisible = false; // FLUXER: al empezar, solo el vídeo
     _scheduleHide();
     _startEndsAtTicker();
     setImmersive(true);
@@ -1042,7 +1044,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _tvSeekbarFocus.addListener(_onSeekbarFocusChange);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _showControls(focusSeekbar: true);
+      if (!_fluxerCleanStart) _showControls(focusSeekbar: true); // FLUXER:
       if (PlatformDetection.useNativeVideoSurface) {
         _syncSubtitleActive();
       }
@@ -3106,12 +3108,61 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         _scheduleHide(delay: hideDelay);
         return;
       }
-      if (!_state.isPlaying && !_hasPausedDescriptionCard) return;
+      if (!_state.isPlaying &&
+          !_hasPausedDescriptionCard &&
+          !_fluxerHidesPaused) { // FLUXER:
+        return;
+      }
       setState(() => _controlsVisible = false);
     });
   }
 
   bool get _kidsMode => _prefs.get(UserPreferences.kidsModeEnabled);
+
+  // FLUXER: el panel «Estás viendo» sustituye al título de arriba, el vídeo
+  // empieza sin controles y en pausa también se van.
+  bool get _fluxerCleanStart =>
+      FluxerNowWatching.enabled &&
+      !_kidsMode &&
+      !_castOwnsTransport &&
+      !_partyHoldsStart;
+
+  bool get _fluxerHidesPaused =>
+      _fluxerCleanStart &&
+      !_isSeeking &&
+      !_isPausedScrubActive &&
+      _pendingScrubSeekTarget == null;
+
+  FluxerNowWatchingInfo? get _fluxerNowWatchingInfo =>
+      !FluxerNowWatching.enabled ||
+          _kidsMode ||
+          _castOwnsTransport ||
+          _isCurrentPreroll
+      ? null
+      : FluxerNowWatchingInfo.of(
+          _queue.currentItem,
+          FluxerStrings.of(context),
+          offline: _manager.currentOfflineMetadata,
+        );
+
+  Widget _fluxerNowWatching({bool shade = false}) {
+    final controlsUp = _controlsVisible && !_isOsdLocked && !_isCurrentPreroll;
+    return FluxerNowWatching(
+      shade: shade,
+      itemKey: _itemIdForQueueItem(_queue.currentItem) ?? _queue.currentItem,
+      info: _fluxerNowWatchingInfo,
+      playing:
+          _displayPlaying && _bringupState.phase == PlaybackBringupPhase.ready,
+      controlsUp: controlsUp,
+      controlsHeight: _bottomOverlayHeight ?? 130,
+      hidden:
+          _isSeeking ||
+          _hoverPosition != null ||
+          _showNextUp ||
+          _subtitleDelayOpen ||
+          (!controlsUp && !_displayPlaying && _hasPausedDescriptionCard),
+    );
+  }
 
   // The paused description covers the picture where the controls sit, so
   // with one to show the controls still hide while paused and it shows once
@@ -4468,6 +4519,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           child: ColoredBox(color: Colors.black),
                         ),
                       _buildPausedDescriptionOverlay(),
+                      _fluxerNowWatching(shade: true), // FLUXER:
                       if (_controlsVisible &&
                           !_isOsdLocked &&
                           !hideOsdForPreroll)
@@ -4519,6 +4571,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                             ),
                           ),
                         ),
+                      _dimForHdr(_fluxerNowWatching()), // FLUXER:
                       // Above the controls so the dim doesn't cover it.
                       ?_buildPlaybackStatsOverlay(
                         context,
@@ -5300,7 +5353,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                 ),
               ),
             const SizedBox(width: AppSpacing.spaceSm),
-            Expanded(child: _buildTitleInfo()),
+            // FLUXER: el título, abajo («Estás viendo»).
+            Expanded(
+              child: _fluxerNowWatchingInfo == null
+                  ? _buildTitleInfo()
+                  : const SizedBox.shrink(),
+            ),
             if (_canMinimize)
               IconButton(
                 onPressed: _minimizePlayer,

@@ -75,6 +75,8 @@ final Map<String, Object> _defaults = {
   // otro tema lo tiene guardado y se queda con el suyo.
   'pref_custom_theme_id': 'fluxer',
   'focus_color': AppTheme.themeDefault,
+  // Los controles del reproductor se van a los 3 segundos (Moonfin, 5).
+  'controlsHideDelay': 3000,
 };
 
 /// En el móvil, estos sustituyen o se suman a los de [_defaults].

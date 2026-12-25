@@ -372,6 +372,10 @@ flutter:
           weight: 500
         - asset: assets/fonts/Montserrat-ExtraBold.ttf
           weight: 800
+    # FLUXER: «Estás viendo» en el reproductor.
+    - family: Urbanist
+      fonts:
+        - asset: assets/fonts/Urbanist-Variable.ttf
 
 # The identity has to match Partner Center's Product identity page or the Store
 # rejects the upload.
