@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.19 — Todo a la vista
+
+- En la tele y el ordenador, el Quiz cabe entero en una pantalla, sin desplazarse: botones más pequeños y los de abajo, en una sola línea.
+- En el móvil, «Ordenar Inicio» enseña la vista previa arriba y mucho más grande. Un botón la pone al lado de la lista, como antes, y se queda como la dejes.
+
 ## 2.2.0-beta.18 — Todo se mueve
 
 - La app cobra vida: la carátula vuela hasta su ficha, el marco se desliza de una a otra, las filas entran en cascada y los botones responden al pulsarlos.
