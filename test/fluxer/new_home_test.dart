@@ -71,7 +71,7 @@ class _Client extends Mock implements MediaServerClient {}
 
 class _Session extends Mock implements SessionRepository {}
 
-class _Bar extends Mock implements MediaBarViewModel {}
+class _Bar extends Mock with ChangeNotifier implements MediaBarViewModel {}
 
 class _Base extends ChangeNotifier implements HomeRowSource {
   _Base(this.rows);
@@ -337,7 +337,9 @@ void main() {
   final selected = <AggregatedItem?>[];
   final backdrop = ValueNotifier<String?>(null);
 
-  Future<FluxerNewHomeModel> pump(WidgetTester tester, Size size, InterfaceLayout layout, {bool bar = true}) async {
+  late _Bar barModel;
+
+  Future<FluxerNewHomeModel> pump(WidgetTester tester, Size size, InterfaceLayout layout, {bool bar = true, bool loading = false}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -356,7 +358,7 @@ void main() {
     when(() => playback.state).thenReturn(state);
     final screensaver = _Screensaver();
     when(() => screensaver.visible).thenReturn(ValueNotifier(false));
-    final barModel = _Bar();
+    barModel = _Bar();
     when(() => barModel.ratingsFor(any())).thenReturn(const {});
     when(() => barModel.ensureGalleryDetail(any())).thenAnswer((_) async {});
     when(() => barModel.ensureRatings(any())).thenAnswer((_) async {});
@@ -365,8 +367,8 @@ void main() {
         for (var i = 0; i < 12; i++)
           MediaBarSlideItem(itemId: '$i', serverId: 's', title: 'Destacado $i', overview: 'Resumen. ' * 20, year: 2024, genres: const ['Drama']),
     ];
-    when(() => barModel.state).thenReturn(MediaBarReady(featured));
-    when(() => barModel.items).thenReturn(featured);
+    when(() => barModel.state).thenReturn(loading ? MediaBarLoading() : MediaBarReady(featured));
+    when(() => barModel.items).thenReturn(loading ? const [] : featured);
     final getIt = GetIt.instance;
     getIt.registerSingleton<PlaybackManager>(playback);
     getIt.registerSingleton<PlaybackArbiter>(PlaybackArbiter());
@@ -504,6 +506,38 @@ void main() {
     await save(tester, 'movil-series');
     await close(tester);
   });
+
+  testWidgets('el foco empieza en los destacados o, sin ellos, en la primera línea; nunca en la barra', (tester) async {
+    String focused() => FocusManager.instance.primaryFocus?.debugLabel ?? '';
+    await pump(tester, const Size(960, 540), InterfaceLayout.tv, bar: false);
+    expect(focused(), 'FluxerNewHome resume');
+    expect(page(tester).position.pixels, 0);
+    await close(tester);
+  });
+
+  for (final touched in [false, true]) {
+    testWidgets('los destacados llegan tarde: ${touched ? 'ya se ha tocado algo y no se mueve' : 'el foco va a ellos'}', (tester) async {
+      String focused() => FocusManager.instance.primaryFocus?.debugLabel ?? '';
+      await pump(tester, const Size(960, 540), InterfaceLayout.tv, loading: true);
+      Color barColor() => tester.widget<FluxerHomeBar>(find.byType(FluxerHomeBar)).focusColor;
+      expect(focused(), 'FluxerNewHome bar');
+      expect(barColor(), Colors.transparent);
+      if (touched) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        expect(barColor(), isNot(Colors.transparent));
+      }
+      final items = [const MediaBarSlideItem(itemId: '1', serverId: 's', title: 'Uno')];
+      when(() => barModel.state).thenReturn(MediaBarReady(items));
+      when(() => barModel.items).thenReturn(items);
+      barModel.notifyListeners();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(focused(), touched ? 'FluxerNewHome bar' : 'FluxerNewHome hero');
+      await close(tester);
+    });
+  }
 
   testWidgets('con el mando se baja por todo, se vuelve y se elige la pestaña', (tester) async {
     final model = await pump(tester, const Size(960, 540), InterfaceLayout.tv);

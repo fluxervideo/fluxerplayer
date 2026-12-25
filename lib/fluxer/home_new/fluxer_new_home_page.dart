@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -187,6 +188,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     _oldFocusContent = NavigationLayout.focusContentFromNavbarNotifier.value;
     NavigationLayout.focusContentFromNavbarNotifier.value = _focusContent;
     FluxerHomeArrange.asked.addListener(_onAsked);
+    HardwareKeyboard.instance.addHandler(_onKey);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _claimFocus();
       _onAsked();
@@ -222,7 +224,10 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   void dispose() {
     _prefs.removeListener(_onPrefs);
     _preview?.dispose();
-    if (!widget.preview) FluxerHomeArrange.asked.removeListener(_onAsked);
+    if (!widget.preview) {
+      FluxerHomeArrange.asked.removeListener(_onAsked);
+      HardwareKeyboard.instance.removeHandler(_onKey);
+    }
     if (NavigationLayout.focusContentFromNavbarNotifier.value == _focusContent) {
       NavigationLayout.focusContentFromNavbarNotifier.value = _oldFocusContent;
     }
@@ -237,13 +242,15 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     super.dispose();
   }
 
-  bool _hadHero = false;
+  /// Si había destacados, o estaban cargando, la última vez que se dibujó.
+  (bool, bool) _hadHero = (false, false);
+  (bool, bool) get _heroState => (_hasItems, _hero.items.isNotEmpty);
 
   void _onHero() {
     // Llegan los destacados: la página cambia de medidas.
-    if (_hasItems != _hadHero && mounted) {
+    if (_heroState != _hadHero && mounted) {
       setState(() {});
-      if (_last == _barId && !_moved) WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus(force: true));
+      if (_last == _barId && !_moved && !_touched) WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus(force: true));
     }
   }
 
@@ -289,6 +296,39 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   // ── Foco y desplazamiento ──────────────────────────────────────────────────
 
   bool _moved = false;
+
+  /// Ya se ha tocado algo aquí: el foco no se vuelve a colocar solo.
+  bool _touched = false;
+
+  bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent && !_touched && mounted && (_route?.isCurrent ?? true)) _touch();
+    return false;
+  }
+
+  void _touch() {
+    if (_touched) return;
+    // Si aún esperaba en la barra, que se vea dónde está.
+    setState(() => _touched = true);
+  }
+
+  /// Los destacados van a ser lo primero, pero aún no han llegado.
+  bool get _heroComing =>
+      _hero.items.isEmpty && widget.bar.state is MediaBarLoading && (_showcaseTop || _sections.firstOrNull?.kind == FluxerSectionKind.hero);
+
+  /// Dónde empieza el foco: los destacados o, sin ellos, la primera línea.
+  /// Null: aún no hay nada (o está por llegar).
+  String? get _start {
+    if (_heroComing) return null;
+    final order = _order;
+    return order.contains(_heroId) ? _heroId : order.where((id) => id != _barId).firstOrNull;
+  }
+
+  /// Hasta que se toque algo, lo que llega más tarde y va antes se queda el foco.
+  void _settle() {
+    if (!mounted || _touched || _moved || !_nodes.values.any((node) => node.hasFocus) || !canClaimInitialFocus(context)) return;
+    final start = _start;
+    if (start != null && !_node(start).hasFocus && _node(start).context != null) _node(start).requestFocus();
+  }
 
   List<String> get _order => [
         if (_m.wide && _showcaseTop && _hero.items.isNotEmpty) _heroId,
@@ -357,7 +397,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
 
   void _focusContent() => _claimFocus(force: true);
 
-  /// Con el mando, algo tiene que tener el foco: el destacado, o la barra.
+  /// Con el mando, algo tiene que tener el foco. La barra, solo si no hay nada más.
   void _claimFocus({bool force = false}) {
     if (!mounted || widget.preview || PlatformDetection.useMobileUi || !canClaimInitialFocus(context)) return;
     final primary = FocusManager.instance.primaryFocus;
@@ -365,7 +405,12 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     if (held && !force) return;
     if (!PlatformDetection.isTV && !force) return;
     final order = _order;
-    final id = _moved && order.contains(_last) && _node(_last).context != null ? _last : order.first;
+    final start = _start;
+    final id = _moved && order.contains(_last) && _node(_last).context != null
+        ? _last
+        : start != null && _node(start).context != null
+            ? start
+            : _barId;
     if (_node(id).context != null) _node(id).requestFocus();
   }
 
@@ -375,7 +420,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     final held = _nodes.values.any((node) => node.hasFocus);
     unawaited(_scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic));
     _moved = false;
-    if (held) _node(_order.first).requestFocus();
+    if (held) _node(_start ?? _barId).requestFocus();
   }
 
   /// Se abre otra pantalla encima.
@@ -483,8 +528,14 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             if (_arranging && _built != null) return _built!;
             _m = FluxerHomeMetrics.of(context, widget.screen ?? box.biggest, _prefs);
             _readSections();
-            _hadHero = _hasItems;
-            return _built = FluxerCascadeScope(controller: _cascade, child: _page(context));
+            _hadHero = _heroState;
+            if (!_touched && !widget.preview && !PlatformDetection.useMobileUi) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
+            }
+            return _built = Listener(
+              onPointerDown: (_) => _touched = true,
+              child: FluxerCascadeScope(controller: _cascade, child: _page(context)),
+            );
           },
         ),
       );
@@ -510,7 +561,8 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             model: _model,
             metrics: m,
             focusNode: _node(_barId),
-            focusColor: _focusColor,
+            // Mientras carga espera ahí, sin marcarse.
+            focusColor: _touched || PlatformDetection.useMobileUi || _start != null ? _focusColor : Colors.transparent,
             iconsShown: m.iconsHeight == 0 ? 1 : (1 - shrink / m.iconsHeight).clamp(0.0, 1.0),
             onUp: () => _move(_barId, true),
             onDown: () => _move(_barId, false),
