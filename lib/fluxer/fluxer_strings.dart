@@ -548,7 +548,6 @@ class FluxerStrings {
       );
   String get fluxerThemesNone => _t('Colores, menú, inicio, efectos y más, todo de una vez', 'Colors, menu, home, effects and more, all at once');
   String get otherThemes => _t('Otros temas', 'Other themes');
-  String get loadingImageOfTheme => _t('La del tema Fluxer', 'From the Fluxer theme');
   String get chooseFluxerTheme => _t('Elegir tema Fluxer', 'Choose a Fluxer theme');
   String get savedThemesShort => _t('Temas guardados', 'Saved themes');
   String? themeDescription(String id) => switch (id) {

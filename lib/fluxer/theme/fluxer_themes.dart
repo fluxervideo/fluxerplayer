@@ -68,12 +68,6 @@ class FluxerTheme {
           if (_options[scope] case final Map block) ...block.cast<String, dynamic>(),
       };
 
-  /// La imagen de carga del tema: sale en lugar del logo.
-  String? get loadingImage => switch (_merged['loadingImage']) {
-        final String url when url.startsWith('https://') => url,
-        _ => null,
-      };
-
   late final FluxerDecoration? decoration = FluxerDecoration.parse(_merged);
 
   /// Los ajustes conocidos de la app que pone en este aparato.
@@ -102,7 +96,6 @@ class FluxerTheme {
     if (named(PageTransitionSpeed.values, 'pageTransitionSpeed') case final t?) {
       values[UserPreferences.pageTransitionSpeed.key] = t;
     }
-    if (loadingImage != null) values[UserPreferences.loadingAnimationImage.key] = LoadingAnimationImage.moonfinLogo;
     if (options['screensaver'] case final String saver) _screensaver(values, saver);
     return values;
   }
@@ -134,7 +127,8 @@ class FluxerTheme {
     'detailScreenStyle', 'detailsScreenBlur', 'detailsBackdropEnabled', 'detailExpandedTabs',
     'libraryStyle', 'libraryPosterSize', 'favoritesViewStyle', 'musicLibraryStyle', 'bookLibraryStyle', 'calendarStyle',
     'seasonalSurprise', 'seasonalDensity', 'seasonalFollower', 'focusColor', 'use24HourClock', 'clockBehavior',
-    'loadingAnimationImage', 'loadingAnimationSize', 'loadingAnimationPosition', 'loadingAnimationSpeed', 'showLoadingAnimationText',
+    // La imagen de carga y su texto, no: sale siempre el logo con la luz.
+    'loadingAnimationSize', 'loadingAnimationPosition', 'loadingAnimationSpeed',
   };
 }
 
@@ -182,14 +176,12 @@ abstract final class FluxerThemes {
   /// El puesto ahora mismo, o null.
   static FluxerTheme? get active => _active;
 
-  static String? get loadingImage => _own ? null : _active?.loadingImage;
-
   static FluxerDecoration? get decoration => _active?.decoration;
 
   /// Las deja guardadas en el aparato, para que salgan al momento.
   static Future<void> _keepImages() async {
     if (kIsWeb) return;
-    for (final url in [?loadingImage, ...?decoration?.urls]) {
+    for (final url in [...?decoration?.urls]) {
       try {
         await DefaultCacheManager().getSingleFile(url);
       } catch (_) {}

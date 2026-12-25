@@ -19,6 +19,7 @@ import 'package:moonfin/fluxer/setup/fluxer_own_settings_screen.dart';
 import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
 import 'package:moonfin/ui/navigation/destinations.dart';
 import 'package:go_router/go_router.dart';
+import 'package:moonfin/fluxer/player/fluxer_logo_light.dart';
 import 'package:moonfin/fluxer/theme/fluxer_page_transition.dart';
 import 'package:moonfin/fluxer/theme/fluxer_theme_picker.dart';
 import 'package:moonfin/fluxer/theme/fluxer_themes.dart';
@@ -28,7 +29,6 @@ import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/screens/setup/setup_wizard_previews.dart';
 import 'package:moonfin/ui/theme/app_theme_controller.dart';
-import 'package:moonfin/ui/widgets/playback/loading_animation_widget.dart';
 import 'package:moonfin/ui/widgets/playback/player_loading_overlay.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -82,7 +82,7 @@ void main() {
               'navbarOpacity': 33,
               'opcionNueva': 'x',
             }),
-            _theme('dos', 'Dos', {'seasonalSurprise': 'christmas', 'loadingImage': 'https://hub.example/a.webp', 'loadingAnimationSize': 'large', 'showLoadingAnimationText': true}, selectable: today == 'uno'),
+            _theme('dos', 'Dos', {'seasonalSurprise': 'christmas', 'loadingImage': 'https://hub.example/a.webp', 'loadingAnimationImage': 'runner', 'loadingAnimationSize': 'large', 'showLoadingAnimationText': true}, selectable: today == 'uno'),
           ],
           'today': {'id': today, 'kind': 'default'},
           'birthday': birthday,
@@ -384,26 +384,15 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('la animación de carga es la del tema', (tester) async {
-    await prefs.set(UserPreferences.loadingAnimationImage, LoadingAnimationImage.spinner);
-    await prefs.set(UserPreferences.showLoadingAnimationText, false);
+  testWidgets('al cargar, el logo con la luz aunque el tema traiga otra imagen', (tester) async {
     FluxerThemes.restore();
     await receive('dos');
     await FluxerThemes.choose('dos');
     expect(prefs.get(UserPreferences.loadingAnimationSize), LoadingAnimationSize.large);
-    expect(prefs.get(UserPreferences.showLoadingAnimationText), isTrue);
-    Future<void> show() => tester.pumpWidget(const MaterialApp(home: PlacedPlayerLoadingOverlay(key: ValueKey(1), label: 'x')));
-    await show();
-    expect(tester.widget<MoonfinLogoAnimation>(find.byType(MoonfinLogoAnimation)).fluxerImageUrl, 'https://hub.example/a.webp');
-
-    // Elegir otra a mano manda; al quitar el tema, la del usuario.
-    await prefs.set(UserPreferences.loadingAnimationImage, LoadingAnimationImage.runner);
-    await tester.pumpWidget(const SizedBox());
-    await show();
-    expect(find.byType(RunnerAnimation), findsOneWidget);
-    await FluxerThemes.choose('');
-    expect(FluxerThemes.loadingImage, isNull);
-    expect(prefs.get(UserPreferences.loadingAnimationImage), LoadingAnimationImage.spinner);
+    expect(prefs.get(UserPreferences.showLoadingAnimationText), isFalse);
+    await tester.pumpWidget(const MaterialApp(home: PlacedPlayerLoadingOverlay(label: streamLoadingLabel)));
+    expect(find.byType(FluxerLogoLight), findsOneWidget);
+    expect(find.byType(Text), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });
