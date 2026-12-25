@@ -14,6 +14,7 @@ import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import '../sound/fluxer_sounds.dart';
 import 'fluxer_sagas.dart';
 import '../widgets/fluxer_first_screen.dart';
 
@@ -101,6 +102,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   void _select(int index, {bool scroll = true}) {
     if (index < 0 || index >= _count) return;
     if (index != _index || _onCover) {
+      FluxerMenuSounds.moved();
       if (_onCover) _listNode.requestFocus();
       setState(() {
         _index = index;

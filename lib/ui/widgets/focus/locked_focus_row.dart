@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../fluxer/sound/fluxer_sounds.dart'; // FLUXER:
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/focus/key_event_utils.dart';
 import '../../../util/focus/scroll_utils.dart';
@@ -288,6 +289,7 @@ class LockedFocusRowState<T> extends State<LockedFocusRow<T>>
   void _setFocusedIndex(int index) {
     if (widget.items.isEmpty) return;
     if (index == _focusedIndex) return;
+    if (_focusNode.hasFocus) FluxerMenuSounds.moved(); // FLUXER:
     _focusedIndex = index;
     HubFocusMemory.set(widget.hubKey, index);
     if (index >= 0 && index < widget.items.length) {

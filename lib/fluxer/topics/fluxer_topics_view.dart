@@ -18,6 +18,7 @@ import '../../ui/widgets/focus/request_initial_focus.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/key_event_utils.dart';
 import '../fluxer_strings.dart';
+import '../sound/fluxer_sounds.dart';
 import '../widgets/fluxer_poster_page.dart';
 import 'fluxer_topics.dart';
 
@@ -178,6 +179,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
   }
 
   void _pick({required bool wait}) {
+    FluxerMenuSounds.moved();
     _wait?.cancel();
     _request++;
     _cursor = 0;
@@ -255,6 +257,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
   // ── Mando ───────────────────────────────────────────────────────────────────
 
   void _goTo(_Zone zone) {
+    if (zone != _zone) FluxerMenuSounds.moved();
     setState(() => _zone = zone);
     _reveal();
   }
@@ -353,6 +356,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
       if (_cursor ~/ _columns == (count - 1) ~/ _columns) return;
       next = count - 1;
     }
+    if (next != _cursor) FluxerMenuSounds.moved();
     _cursor = next;
     _goTo(_Zone.grid);
     if (count - next <= _columns * 3) _loadMore();

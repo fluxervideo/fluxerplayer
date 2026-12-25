@@ -17,6 +17,7 @@ import '../../ui/widgets/focus/request_initial_focus.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/key_event_utils.dart';
 import '../fluxer_strings.dart';
+import '../sound/fluxer_sounds.dart';
 import '../widgets/fluxer_poster_page.dart';
 import 'fluxer_platform.dart';
 import 'fluxer_platform_dialogs.dart';
@@ -203,6 +204,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
   // ── Mando ───────────────────────────────────────────────────────────────────
 
   void _goTo(_Zone zone) {
+    if (zone != _zone) FluxerMenuSounds.moved();
     setState(() => _zone = zone);
     _reveal();
   }
@@ -273,22 +275,28 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
       case _Zone.bar:
         // La pestaña se elige con OK: si cambiara al pasar, no se podría llegar
         // a los filtros desde «Todo».
-        setState(() => _bar = (_bar + step).clamp(0, _tabs.length + _actions.length - 1));
+        final bar = (_bar + step).clamp(0, _tabs.length + _actions.length - 1);
+        if (bar != _bar) FluxerMenuSounds.moved();
+        setState(() => _bar = bar);
         if (up) _goTo(_Zone.favorite);
         if (down) _enterContent();
       case _Zone.rows:
         if (step != 0) {
-          setState(() => _rowCursor[_row] = (_rowCursor[_row] + step).clamp(0, _rows[_row].length - 1));
+          final next = (_rowCursor[_row] + step).clamp(0, _rows[_row].length - 1);
+          if (next != _rowCursor[_row]) FluxerMenuSounds.moved();
+          setState(() => _rowCursor[_row] = next);
         } else if (up) {
           if (_row == 0) {
             _goTo(_Zone.bar);
           } else {
             _row--;
+            FluxerMenuSounds.moved();
             _goTo(_Zone.rows);
           }
         } else if (down) {
           if (_row < _rows.length - 1) {
             _row++;
+            FluxerMenuSounds.moved();
             _goTo(_Zone.rows);
           } else if (_items.isNotEmpty) {
             _goTo(_Zone.grid);
@@ -328,6 +336,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
       if (_cursor ~/ _columns == (_items.length - 1) ~/ _columns) return;
       next = _items.length - 1;
     }
+    if (next != _cursor) FluxerMenuSounds.moved();
     _cursor = next;
     _goTo(_Zone.grid);
   }

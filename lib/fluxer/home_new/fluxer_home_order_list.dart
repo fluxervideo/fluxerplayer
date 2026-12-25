@@ -16,6 +16,7 @@ import '../../preference/preference_constants.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import '../sound/fluxer_sounds.dart';
 import 'fluxer_home_arrange.dart';
 
 const _red = Color(0xFFD9263D);
@@ -133,7 +134,11 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
       return KeyEventResult.handled;
     }
     if (key.isLeftKey || key.isRightKey) {
-      if (!_held) setState(() => _button = (_button + (key.isRightKey ? 1 : -1)).clamp(0, buttons.length));
+      final next = (_button + (key.isRightKey ? 1 : -1)).clamp(0, buttons.length);
+      if (!_held && next != _button) {
+        setState(() => _button = next);
+        FluxerMenuSounds.moved();
+      }
       return KeyEventResult.handled;
     }
     final delta = key.isUpKey ? -1 : 1;
@@ -153,6 +158,7 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
     });
     _draft.point(_at!);
     _showRow();
+    FluxerMenuSounds.moved();
     return KeyEventResult.handled;
   }
 

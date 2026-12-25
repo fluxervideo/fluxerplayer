@@ -20,6 +20,7 @@ import '../fluxer_strings.dart';
 import '../media_bar/fluxer_slider_view.dart';
 import '../motion/fluxer_motion.dart';
 import '../posters/fluxer_poster_info.dart';
+import '../sound/fluxer_sounds.dart';
 import '../theme/fluxer_decoration.dart';
 import 'fluxer_new_home_metrics.dart';
 import 'fluxer_phone_menu.dart';
@@ -112,6 +113,7 @@ class FluxerHeroController extends ChangeNotifier {
 
   void move(int delta) {
     _step(delta);
+    if (items.length > 1) FluxerMenuSounds.moved();
     _restart();
   }
 

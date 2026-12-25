@@ -13,6 +13,7 @@ import 'package:moonfin/fluxer/sound/fluxer_quiz_sounds.dart';
 import 'package:moonfin/fluxer/sound/fluxer_sounds.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/navigation/app_router.dart';
+import 'package:moonfin/ui/widgets/focus/locked_focus_row.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -159,6 +160,33 @@ void main() {
     Navigator.of(tester.element(find.text('ficha'))).pop();
     await tester.pumpAndSettle();
     expect(heard.take(), isEmpty);
+  });
+
+  testWidgets('en una fila de portadas suena hacia los lados, y no al llegar al final', (tester) async {
+    FluxerMenuSounds.instance.listen();
+    addTearDown(FluxerMenuSounds.instance.unlisten);
+    await tester.pumpWidget(MaterialApp(
+      home: LockedFocusRow<int>(
+        hubKey: 'fila',
+        items: const [0, 1],
+        autofocus: true,
+        height: 50,
+        itemExtent: 50,
+        itemBuilder: (_, item, _, _) => Text('$item'),
+      ),
+    ));
+    await tester.pump();
+    heard.take();
+    Future<List<String>> press(LogicalKeyboardKey key) async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 90)));
+      await tester.sendKeyEvent(key);
+      await tester.pump(const Duration(seconds: 1));
+      return heard.take();
+    }
+
+    expect(await press(LogicalKeyboardKey.arrowRight), hasLength(1));
+    expect(await press(LogicalKeyboardKey.arrowRight), isEmpty);
+    expect(await press(LogicalKeyboardKey.arrowLeft), hasLength(1));
   });
 
   test('una partida entera', () {

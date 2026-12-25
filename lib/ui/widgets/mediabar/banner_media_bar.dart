@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../fluxer/sound/fluxer_sounds.dart'; // FLUXER:
 import '../offline_aware_image.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
@@ -356,6 +357,7 @@ class _BannerMediaBarState extends State<BannerMediaBar> {
   void _setIndex(int next) {
     final items = widget.viewModel.items;
     if (items.isEmpty) return;
+    if (next % items.length != _index) FluxerMenuSounds.moved(); // FLUXER:
     setState(() => _index = next % items.length);
     _ensureRatingsForCurrent();
     _startAutoAdvance();

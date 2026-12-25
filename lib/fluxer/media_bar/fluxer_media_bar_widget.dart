@@ -21,6 +21,7 @@ import '../../ui/widgets/mediabar/mobile_chrome_insets.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/device_performance.dart';
 import '../../util/platform_detection.dart';
+import '../sound/fluxer_sounds.dart';
 import 'fluxer_media_bar_view.dart';
 import 'fluxer_slider_view.dart';
 
@@ -168,6 +169,7 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
 
   void _move(int delta) {
     _step(delta);
+    if (_items.length > 1) FluxerMenuSounds.moved();
     _startAdvance();
   }
 
@@ -178,6 +180,7 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
 
   void _setSpot(FluxerSliderSpot spot) {
     if (_spot == spot) return;
+    if (spot != _spot) FluxerMenuSounds.moved();
     setState(() => _spot = spot);
     _startAdvance();
   }

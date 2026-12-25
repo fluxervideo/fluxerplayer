@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../fluxer/sound/fluxer_sounds.dart'; // FLUXER:
 import '../../util/focus/dpad_keys.dart';
 import '../../util/idiom/glass_capability.dart';
 import '../../util/platform_detection.dart';
@@ -291,12 +292,14 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
       if (movesToNextIndex) {
         if (index < widget.labels.length - 1) {
           widget.onChanged(index + 1);
+          FluxerMenuSounds.moved(); // FLUXER:
         } else {
           (isRtl ? widget.onExitLeft : widget.onExitRight)?.call();
         }
       } else {
         if (index > 0) {
           widget.onChanged(index - 1);
+          FluxerMenuSounds.moved(); // FLUXER:
         } else {
           (isRtl ? widget.onExitRight : widget.onExitLeft)?.call();
         }

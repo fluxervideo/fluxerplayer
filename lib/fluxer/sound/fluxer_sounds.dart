@@ -173,9 +173,17 @@ class FluxerMenuSounds {
     final focus = FocusManager.instance.primaryFocus;
     if (identical(focus, _focus)) return;
     _focus = focus;
-    if (focus == null || focus is FocusScopeNode || _clock.elapsed - _arrow > _arrowCounts) return;
-    // Con la flecha apretada, no una por cada paso.
+    if (focus != null && focus is! FocusScopeNode) _moved();
+  }
+
+  /// Ha cambiado lo elegido dentro de algo que lleva su propia cuenta y no
+  /// mueve el foco (las filas de portadas, los destacados…).
+  static void moved() => instance._moved();
+
+  void _moved() {
     final now = _clock.elapsed;
+    if (now - _arrow > _arrowCounts) return;
+    // Con la flecha apretada, no una por cada paso.
     final sound = FluxerSound.steps[_step % FluxerSound.steps.length];
     if (now - _sounded < _between || !FluxerSounds.allowed(sound)) return;
     _sounded = now;

@@ -23,6 +23,7 @@ import 'package:playback_jellyfin/playback_jellyfin.dart';
 import 'package:playback_plex/playback_plex.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../fluxer/sound/fluxer_sounds.dart'; // FLUXER:
 import '../../data/models/media_bar_slide_item.dart';
 import '../../data/models/media_bar_state.dart';
 import '../../data/repositories/item_mutation_repository.dart';
@@ -847,6 +848,7 @@ class _MediaBarState extends State<MediaBar>
 
   void _goToPage(int index) {
     if (_currentIndex != index) {
+      FluxerMenuSounds.moved(); // FLUXER:
       _onPageChanged(index);
     }
   }
@@ -3022,11 +3024,13 @@ class _MediaBarState extends State<MediaBar>
       if (forward) {
         if (index < buttons.length - 1) {
           setState(() => _makdButton = index + 1);
+          FluxerMenuSounds.moved(); // FLUXER:
         } else {
           _goToPage((_currentIndex + 1) % items.length);
         }
       } else if (index > 0) {
         setState(() => _makdButton = index - 1);
+        FluxerMenuSounds.moved(); // FLUXER:
       } else if (key == LogicalKeyboardKey.arrowLeft &&
           widget.onNavigateLeft != null) {
         widget.onNavigateLeft!();

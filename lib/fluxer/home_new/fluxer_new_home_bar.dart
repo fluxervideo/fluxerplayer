@@ -17,6 +17,7 @@ import '../../util/focus/dpad_keys.dart';
 import '../../util/user_image_url.dart';
 import '../fluxer_strings.dart';
 import '../motion/fluxer_motion.dart';
+import '../sound/fluxer_sounds.dart';
 import '../theme/fluxer_decoration.dart';
 import '../widgets/fluxer_sidebar_user_tags.dart';
 import 'fluxer_home_menu.dart';
@@ -111,6 +112,7 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
       final next = (_index + (key.isRightKey ? 1 : -1)).clamp(0, _entries.length - 1);
       if (next != _index) {
         setState(() => _index = next);
+        FluxerMenuSounds.moved();
         _reveal();
       }
       return KeyEventResult.handled;
