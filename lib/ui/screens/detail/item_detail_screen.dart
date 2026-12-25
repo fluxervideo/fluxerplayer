@@ -10,6 +10,8 @@ import '../../widgets/offline_aware_image.dart';
 import '../../widgets/anime_marker_badge.dart';
 import '../../widgets/poster_badges.dart';
 import '../../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER:
+import '../../../fluxer/motion/fluxer_motion.dart'; // FLUXER:
+import '../../../fluxer/motion/fluxer_pops.dart'; // FLUXER:
 import '../../../data/repositories/anime_marker_repository.dart';
 import '../../widgets/identify_dialog.dart';
 import '../../widgets/media_badge.dart';

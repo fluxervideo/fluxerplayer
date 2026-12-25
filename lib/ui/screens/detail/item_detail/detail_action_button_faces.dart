@@ -203,11 +203,11 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AdaptiveIcon(
+              FluxerIconPop(icon: widget.icon, active: widget.isActive, child: AdaptiveIcon(
                 widget.icon ?? Icons.play_arrow,
                 color: ink,
                 size: 22,
-              ),
+              )) /* FLUXER */,
               const SizedBox(width: 8),
               // Capped rather than flexible, so the toolbar can measure it.
               ConstrainedBox(
@@ -253,11 +253,11 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
         child: Center(
           child: widget.iconBuilder != null
               ? widget.iconBuilder!(30, color)
-              : AdaptiveIcon(
+              : FluxerIconPop(icon: widget.icon, active: widget.isActive, child: AdaptiveIcon(
                   widget.icon!,
                   color: color,
                   size: compact ? 22 : 25,
-                ),
+                )) /* FLUXER */,
         ),
       ),
     );
@@ -467,11 +467,11 @@ class _DetailActionButtonState extends State<_DetailActionButton>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AdaptiveIcon(
+              FluxerIconPop(icon: widget.icon, active: widget.isActive, child: AdaptiveIcon(
                 widget.icon ?? Icons.play_arrow,
                 color: heartColor,
                 size: 24,
-              ),
+              )) /* FLUXER */,
               const SizedBox(width: 8),
               Text(
                 widget.label,
@@ -508,7 +508,7 @@ class _DetailActionButtonState extends State<_DetailActionButton>
               : AppColorScheme.onSurface.withValues(alpha: 0.35));
 
     final iconWidget = widget.isPrimary
-        ? AdaptiveIcon(
+        ? FluxerIconPop(icon: widget.icon, active: widget.isActive, child: AdaptiveIcon(
             widget.icon ?? Icons.play_arrow,
             color: (widget.icon == Icons.favorite && widget.isActive)
                 ? const Color(0xFFE50914)
@@ -516,16 +516,16 @@ class _DetailActionButtonState extends State<_DetailActionButton>
                       ? AppColorScheme.onAccent
                       : iconColor),
             size: 24 * scale,
-          )
+          )) /* FLUXER */
         : (widget.iconBuilder != null
               ? widget.iconBuilder!(36 * scale, iconColor)
-              : AdaptiveIcon(
+              : FluxerIconPop(icon: widget.icon, active: widget.isActive, child: AdaptiveIcon(
                   widget.icon!,
                   color: (widget.icon == Icons.favorite && widget.isActive)
                       ? const Color(0xFFE50914)
                       : iconColor,
                   size: 24 * scale,
-                ));
+                )) /* FLUXER */);
 
     if (isMobile) {
       // Vertical tile: circular icon with its label always shown underneath.
@@ -962,11 +962,11 @@ class _DetailActionButtonState extends State<_DetailActionButton>
                                 isMobile ? 22 : 27 * desktopScale,
                                 iconColor,
                               )
-                            : AdaptiveIcon(
+                            : FluxerIconPop(icon: widget.icon, active: widget.isActive, child: AdaptiveIcon(
                                 widget.icon!,
                                 color: iconColor,
                                 size: isMobile ? 22 : 27 * desktopScale,
-                              ),
+                              )) /* FLUXER */,
                       ),
                       SizedBox(height: isMobile ? 6 : 8 * desktopScale),
                       Text(

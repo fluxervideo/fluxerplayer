@@ -40,6 +40,7 @@ import '../hub/fluxer_account_screen.dart';
 import '../hub/fluxer_servers.dart';
 import '../hub/fluxer_speed_test_screen.dart';
 import '../libraries/fluxer_libraries_screen.dart';
+import '../motion/fluxer_focus_glide.dart';
 import '../platforms/fluxer_platforms_screen.dart';
 import '../sagas/fluxer_sagas_screen.dart';
 import '../topics/fluxer_topics.dart';
@@ -504,14 +505,13 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
           child: AnimatedScale(
             scale: lit ? 1.03 : 1,
             duration: const Duration(milliseconds: 140),
-            child: Container(
+            child: Stack(children: [Container(
               width: widget.width,
               height: _h,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(color: _tile.color, borderRadius: radius),
               foregroundDecoration: BoxDecoration(
                 borderRadius: radius,
-                border: widget.focused ? Border.all(color: widget.focusColor, width: 3) : null,
                 color: _hovered && !widget.focused ? Colors.white.withValues(alpha: 0.08) : null,
               ),
               // El tamaño de texto del aparato ya está en el alto.
@@ -525,6 +525,15 @@ class _FluxerHomeTileViewState extends State<FluxerHomeTileView> {
                 },
               ),
             ),
+              if (widget.focused)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: FluxerGlideRing(
+                      decoration: BoxDecoration(borderRadius: radius, border: Border.all(color: widget.focusColor, width: 3)),
+                    ),
+                  ),
+                ),
+            ]),
           ),
         ),
       ),

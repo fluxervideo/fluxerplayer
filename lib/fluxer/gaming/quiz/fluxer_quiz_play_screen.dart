@@ -2,9 +2,11 @@
 // fluxer_quiz_session.dart; aquí, cómo se ve y con qué se contesta.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderStack;
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -18,6 +20,8 @@ import '../../../util/platform_detection.dart';
 import '../../fluxer_strings.dart';
 import '../../widgets/fluxer_wizard_button.dart';
 import '../fluxer_achievement_image.dart';
+import '../../motion/fluxer_count.dart';
+import '../../motion/fluxer_motion.dart';
 import 'fluxer_quiz.dart';
 import 'fluxer_quiz_play_widgets.dart';
 import 'fluxer_quiz_session.dart';
@@ -40,6 +44,10 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
 
   /// El botón principal del resultado o del fallo.
   final _button = FocusNode(debugLabel: 'quizButton');
+
+  /// De dónde salen los puntos ganados y a dónde van.
+  final _scoreAt = GlobalKey();
+  final _answersAt = [for (var i = 0; i < 4; i++) GlobalKey()];
 
   /// La dirección que está apretada; al soltarla se elige, si lo tiene así.
   LogicalKeyboardKey? _held;
@@ -194,16 +202,33 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
             onKeyEvent: _onKey,
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: phone ? 16 : 48, vertical: phone ? 12 : 20),
-              child: switch (_session.phase) {
+              child: _withPoints(switch (_session.phase) {
                 QuizPhase.loading => const Center(child: CircularProgressIndicator()),
                 QuizPhase.failed => _failure(s),
                 QuizPhase.finished => _result(s),
                 _ => phone ? _phoneQuestion(s) : _crossQuestion(s),
-              },
+              }),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Al acertar, los puntos vuelan de la respuesta al marcador.
+  Widget _withPoints(Widget page) {
+    final result = _session.result;
+    final right = result?.rightChoice ?? -1;
+    final flies = _session.phase == QuizPhase.answered && result!.correct && result.points > 0 && right >= 0 && right < _answersAt.length;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        page,
+        if (flies && FluxerMotion.on(context))
+          IgnorePointer(
+            child: _PointsFlight(key: ValueKey('points-${_session.question!.number}'), from: _answersAt[right], to: _scoreAt, points: result.points),
+          ),
+      ],
     );
   }
 
@@ -226,7 +251,14 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     final q = _session.question!;
     final game = _session.game;
     final phone = PlatformDetection.useMobileUi;
-    final points = Text(s.quizPoints(game.score), style: quizText(18 * k, bold: true));
+    // Cuenta cuando llegan los puntos.
+    final points = FluxerCount(
+      key: _scoreAt,
+      value: game.score,
+      delay: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 600),
+      builder: (_, score) => Text(s.quizPoints(score), style: quizText(18 * k, bold: true)),
+    );
     final streak = game.streak > 1
         ? Row(
             mainAxisSize: MainAxisSize.min,
@@ -466,12 +498,14 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
               Flexible(child: name),
             ],
           );
-    return GestureDetector(
+    return KeyedSubtree(
+      key: _answersAt[i],
+      child: GestureDetector(
       onTap: () => unawaited(_session.answer(i)),
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 150),
         opacity: result != null && color == null ? 0.5 : 1,
-        child: Container(
+        child: _Beat(on: result != null && result.correct && i == result.rightChoice, child: Container(
           key: ValueKey('quiz-answer-$i'),
           constraints: BoxConstraints(minHeight: compact ? 56 : duel ? 96 : 62),
           alignment: Alignment.center,
@@ -490,9 +524,9 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
             1 => Row(spacing: 10, children: [arrow, Expanded(child: label)]),
             _ => Row(spacing: 10, children: [Expanded(child: label), arrow]),
           },
-        ),
+        )),
       ),
-    );
+    ));
   }
 
   /// Antes de contestar, cómo se hace.
@@ -731,6 +765,100 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
       ),
     );
   }
+}
+
+/// La respuesta acertada late dos veces.
+class _Beat extends StatefulWidget {
+  const _Beat({required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  State<_Beat> createState() => _BeatState();
+}
+
+class _BeatState extends State<_Beat> with SingleTickerProviderStateMixin {
+  late final _beat = AnimationController(vsync: this, duration: const Duration(milliseconds: 620));
+
+  @override
+  void didUpdateWidget(_Beat old) {
+    super.didUpdateWidget(old);
+    if (widget.on == old.on) return;
+    widget.on && FluxerMotion.on(context) ? _beat.forward(from: 0) : _beat.value = 0;
+  }
+
+  @override
+  void dispose() {
+    _beat.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _beat,
+        builder: (_, child) => Transform.scale(scale: 1 + 0.06 * math.sin(_beat.value * math.pi * 2).abs(), child: child),
+        child: widget.child,
+      );
+}
+
+/// «+120», de la respuesta al marcador.
+class _PointsFlight extends StatelessWidget {
+  const _PointsFlight({super.key, required this.from, required this.to, required this.points});
+
+  final GlobalKey from;
+  final GlobalKey to;
+  final int points;
+
+  static Offset? _center(GlobalKey key, RenderBox base) {
+    final box = key.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    return MatrixUtils.transformPoint(box.getTransformTo(base), box.size.center(Offset.zero));
+  }
+
+  @override
+  Widget build(BuildContext context) => FluxerOnce(
+        delay: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 720),
+        curve: Curves.linear,
+        builder: (context, animation, _) => AnimatedBuilder(
+          animation: animation,
+          builder: (context, _) {
+            final t = animation.value;
+            final base = context.findAncestorRenderObjectOfType<RenderStack>();
+            if (t <= 0 || t >= 1 || base == null || !base.hasSize) return const SizedBox.shrink();
+            final start = _center(from, base), end = _center(to, base);
+            if (start == null || end == null) return const SizedBox.shrink();
+            final go = Curves.easeInOutCubic.transform(t);
+            // En arco, no en línea recta.
+            final at = Offset.lerp(start, end, go)! - Offset(0, math.sin(go * math.pi) * 46);
+            return Align(
+              alignment: Alignment.topLeft,
+              child: Transform.translate(
+                offset: at,
+                child: FractionalTranslation(
+                  translation: const Offset(-0.5, -0.5),
+                  child: Opacity(
+                    opacity: t < 0.15 ? t / 0.15 : t > 0.85 ? (1 - t) / 0.15 : 1,
+                    child: Transform.scale(
+                      scale: 1.25 - 0.45 * go,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: QuizColors.right,
+                          borderRadius: AppRadius.circular(30),
+                          boxShadow: [BoxShadow(color: QuizColors.right.withValues(alpha: 0.6), blurRadius: 18)],
+                        ),
+                        child: Text('+$points', style: quizText(24, bold: true).copyWith(color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
 }
 
 /// Una flecha rellena hacia arriba.

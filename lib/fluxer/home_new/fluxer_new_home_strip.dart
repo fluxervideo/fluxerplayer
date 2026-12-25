@@ -9,6 +9,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../ui/widgets/focus/locked_focus_row.dart';
 import '../../util/platform_detection.dart';
+import '../motion/fluxer_cascade.dart';
 import '../widgets/fluxer_row_title.dart';
 import 'fluxer_new_home_metrics.dart';
 import 'fluxer_phone_menu.dart';
@@ -81,6 +82,16 @@ class _FluxerHomeStripState<T> extends State<FluxerHomeStrip<T>> {
     ));
   }
 
+  int _firstShown() {
+    if (!_scroll.hasClients) return 0;
+    var at = widget.metrics.left;
+    for (var i = 0; i < widget.items.length; i++) {
+      at += widget.widthOf(i) + _spacing;
+      if (at > _scroll.offset) return i;
+    }
+    return 0;
+  }
+
   void _built(int index) {
     if (widget.onNearEnd == null || index < widget.items.length - 6 || _asked == widget.items.length) return;
     _asked = widget.items.length;
@@ -100,7 +111,10 @@ class _FluxerHomeStripState<T> extends State<FluxerHomeStrip<T>> {
     }
     final arrows = PlatformDetection.useDesktopUi && total > m.size.width + 1;
     final title = widget.title;
-    final row = LockedFocusRow<T>(
+    final row = FluxerCascade(
+      id: widget.id,
+      firstShown: _firstShown,
+      builder: (context, wrap) => LockedFocusRow<T>(
       items: widget.items,
       itemKey: widget.itemKey,
       hubKey: 'fluxer-new-home:${widget.id}',
@@ -119,9 +133,9 @@ class _FluxerHomeStripState<T> extends State<FluxerHomeStrip<T>> {
       onLongPress: widget.onLongPress == null ? null : (_, item) => widget.onLongPress!(item),
       itemBuilder: (context, item, index, focused) {
         _built(index);
-        return widget.itemBuilder(context, item, index, focused);
+        return wrap(index, widget.itemBuilder(context, item, index, focused));
       },
-    );
+    ));
     final buttons = !arrows
         ? null
         : ExcludeFocus(

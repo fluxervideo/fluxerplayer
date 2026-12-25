@@ -7,6 +7,8 @@ import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../fluxer/theme/fluxer_page_transition.dart'; // FLUXER:
+import '../../fluxer/motion/fluxer_card_flight.dart'; // FLUXER:
+import '../../fluxer/motion/fluxer_motion.dart'; // FLUXER:
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/idiom/app_ui_idiom.dart';
@@ -267,7 +269,12 @@ class _FadeScalePageTransitionsBuilder extends PageTransitionsBuilder {
   ) {
     // FLUXER: deslizar, zoom o ninguna, además del fundido.
     final fluxerStyle = FluxerPageTransition.of(GetIt.I.isRegistered<UserPreferences>() ? GetIt.I<UserPreferences>() : null);
-    final speed = fluxerStyle == FluxerPageTransition.none // FLUXER:
+    // FLUXER: la carátula vuela a su ficha.
+    if (fluxerStyle == FluxerPageTransition.fade) {
+      final flight = FluxerCardFlight.transition(route, context, animation, child);
+      if (flight != null) return flight;
+    }
+    final speed = fluxerStyle == FluxerPageTransition.none || !FluxerMotion.on(context) // FLUXER:
         ? PageTransitionSpeed.off
         : GetIt.I.isRegistered<UserPreferences>()
         ? GetIt.I<UserPreferences>().get(UserPreferences.pageTransitionSpeed)

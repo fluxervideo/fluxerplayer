@@ -189,7 +189,7 @@ void main() {
     // count only the ones inside the shimmer.
     Finder shimmerFades() => find.descendant(
       of: find.byType(SkeletonShimmer).first,
-      matching: find.byType(FadeTransition),
+      matching: find.byType(ShaderMask), // FLUXER: una luz que cruza, no un parpadeo
     );
 
     testWidgets('a shimmer on its own breathes', (tester) async {

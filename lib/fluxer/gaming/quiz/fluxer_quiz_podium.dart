@@ -3,11 +3,13 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../ui/widgets/offline_aware_image.dart';
 import '../../fluxer_strings.dart';
+import '../../motion/fluxer_motion.dart';
 import '../fluxer_achievement_image.dart';
 import 'fluxer_quiz.dart';
 import 'fluxer_quiz_widgets.dart';
@@ -96,8 +98,26 @@ class QuizPodium extends StatelessWidget {
   static double heightFor(double width, double available) =>
       math.min(available, math.max(width < 600 ? 330 : 250, math.min(available, width * 0.95) * 0.6));
 
+  /// Suben de uno en uno: el tercero, el segundo y, al final, el primero.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FluxerOnce(
+        delay: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 2400),
+        curve: Curves.linear,
+        builder: (context, animation, _) => AnimatedBuilder(animation: animation, builder: (context, _) => _stage(context, animation.value)),
+      );
+
+  static double _part(double t, double from, double to) => ((t - from) / (to - from)).clamp(0.0, 1.0);
+
+  /// Cuánto ha subido cada puesto, por orden.
+  static List<double> _risen(double t) => [
+        Curves.easeOutBack.transform(_part(t, 0.5, 0.78)),
+        Curves.easeOutBack.transform(_part(t, 0.25, 0.5)),
+        Curves.easeOutBack.transform(_part(t, 0, 0.25)),
+      ];
+
+  Widget _stage(BuildContext context, double t) {
+    final risen = _risen(t);
     final total = math.min(width, height * 1.75);
     final middle = total * 0.36, side = total * 0.32;
     final steps = [height * 0.26, height * 0.18, height * 0.16];
@@ -111,7 +131,12 @@ class QuizPodium extends StatelessWidget {
       final column = position == 1 ? middle : side;
       final step = steps[position - 1];
       final row = rows.where((r) => r.position == position).firstOrNull;
-      return SizedBox(
+      final up = risen[position - 1];
+      return Opacity(
+        opacity: up.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (1 - up) * (step + 30)),
+          child: SizedBox(
         width: column,
         height: height,
         child: Column(
@@ -129,6 +154,7 @@ class QuizPodium extends StatelessWidget {
                         width: column,
                         avatar: avatar * const [1.0, 0.86, 0.8][position - 1],
                         k: k,
+                        crown: _part(t, 0.78, 1),
                       ),
                     ),
             ),
@@ -157,7 +183,7 @@ class QuizPodium extends StatelessWidget {
             ),
           ],
         ),
-      );
+      )));
     }
 
     return SizedBox(
@@ -168,7 +194,7 @@ class QuizPodium extends StatelessWidget {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: _StagePainter(accent: AppColorScheme.accent, background: AppColorScheme.background, side: side, middle: middle, steps: steps),
+              painter: _StagePainter(accent: AppColorScheme.accent, background: AppColorScheme.background, side: side, middle: middle, steps: [for (final (i, step) in steps.indexed) step * risen[i]]),
             ),
           ),
           Row(mainAxisSize: MainAxisSize.min, children: [place(2), place(1), place(3)]),
@@ -180,7 +206,10 @@ class QuizPodium extends StatelessWidget {
 
 /// Se puede enfocar para recorrerlo con el mando.
 class _Place extends StatelessWidget {
-  const _Place({required this.row, required this.position, required this.width, required this.avatar, required this.k});
+  const _Place({required this.row, required this.position, required this.width, required this.avatar, required this.k, required this.crown});
+
+  /// La corona cae la última: de 0 a 1.
+  final double crown;
 
   final QuizRank row;
   final int position;
@@ -207,7 +236,13 @@ class _Place extends StatelessWidget {
                   if (first)
                     Padding(
                       padding: EdgeInsets.only(bottom: avatar * 0.03),
-                      child: CustomPaint(size: Size(avatar * 0.34, avatar * 0.22), painter: const _CrownPainter()),
+                      child: Opacity(
+                        opacity: (crown * 3).clamp(0.0, 1.0),
+                        child: Transform.translate(
+                          offset: Offset(0, -avatar * 0.6 * (1 - Curves.bounceOut.transform(crown))),
+                          child: CustomPaint(size: Size(avatar * 0.34, avatar * 0.22), painter: const _CrownPainter()),
+                        ),
+                      ),
                     ),
                   QuizWornBadge(
                     row,
@@ -345,7 +380,7 @@ class _StagePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StagePainter old) =>
-      old.accent != accent || old.background != background || old.side != side || old.middle != middle || old.steps[0] != steps[0];
+      old.accent != accent || old.background != background || old.side != side || old.middle != middle || !listEquals(old.steps, steps);
 }
 
 /// Las dos ramas a los lados del número.

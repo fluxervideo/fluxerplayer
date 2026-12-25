@@ -9,6 +9,8 @@ import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../data/models/aggregated_item.dart';
+import '../../fluxer/motion/fluxer_motion.dart'; // FLUXER:
+import '../../fluxer/motion/fluxer_roulette.dart'; // FLUXER:
 import '../../data/models/aggregated_library.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../l10n/app_localizations.dart';
@@ -84,6 +86,7 @@ class _ShufflePickerState extends State<_ShufflePicker> {
   final _genres = <String, List<ShuffleGenre>>{};
   ShufflePicks? _picks;
   int _pos = 0;
+  List<String>? _reel; // FLUXER: las carátulas de la ruleta, mientras gira
 
   bool get _isMobile => PlatformDetection.useMobileUi;
   MediaServerClient get _client => GetIt.instance<MediaServerClient>();
@@ -256,8 +259,23 @@ class _ShufflePickerState extends State<_ShufflePicker> {
     });
     _load(() => fetchShufflePicks(_answers), (picks) {
       _picks = picks;
+      _reel = _reelOf(picks); // FLUXER:
+      if (_reel != null) return;
       _focusAfterBuild(_playNode);
     });
+  }
+
+  // FLUXER: la ruleta acaba en la elegida y salen sus datos.
+  List<String>? _reelOf(ShufflePicks picks) {
+    if (!FluxerMotion.on(context) || picks.matches.isEmpty || _posterUrl(picks.matches.first, 600) == null) return null;
+    final urls = [for (final item in picks.matches.take(12)) ?_posterUrl(item, 600)];
+    return urls.length < FluxerRoulette.least ? null : urls;
+  }
+
+  void _reelDone() {
+    if (_reel == null) return;
+    setState(() => _reel = null);
+    _focusAfterBuild(_playNode);
   }
 
   void _surprise() {
@@ -278,6 +296,7 @@ class _ShufflePickerState extends State<_ShufflePicker> {
 
   /// Drops whatever is still loading, so its result never lands.
   void _cancelLoad() {
+    _reel = null; // FLUXER:
     _request++;
     _busy = false;
   }
@@ -649,11 +668,17 @@ class _ShufflePickerState extends State<_ShufflePicker> {
         ? picks.matches[_pos]
         : null;
 
+    // FLUXER: la ruleta, antes de enseñar la elegida.
+    final reel = pick == null ? null : _reel;
+    final roulette = reel == null ? null : FluxerRoulette(posters: reel, onDone: _reelDone);
+
     final Widget content;
     if (_isMobile) {
       content = Container(
         color: _background,
-        child: pick != null
+        child: roulette != null
+            ? roulette // FLUXER:
+            : pick != null
             ? _phonePick(l10n, pick)
             : SafeArea(child: _phoneQuestion(l10n)),
       );
@@ -670,7 +695,7 @@ class _ShufflePickerState extends State<_ShufflePicker> {
                 color: AppColorScheme.onSurface.withValues(alpha: 0.16),
               ),
             ),
-            child: pick != null ? _tvPick(l10n, pick) : _tvQuestion(l10n),
+            child: roulette ?? (pick != null ? _tvPick(l10n, pick) : _tvQuestion(l10n)), // FLUXER: ruleta
           ),
         ),
       );

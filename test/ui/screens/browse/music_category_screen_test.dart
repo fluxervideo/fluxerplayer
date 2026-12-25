@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:moonfin/fluxer/motion/fluxer_focus_glide.dart'; // FLUXER:
 import 'package:moonfin/auth/models/user.dart';
 import 'package:moonfin/auth/repositories/session_repository.dart';
 import 'package:moonfin/auth/repositories/user_repository.dart';
@@ -730,12 +731,7 @@ void main() {
       final card = find.byType(MediaCard).first;
       final ring = find.descendant(
         of: card,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Container &&
-              widget.decoration is BoxDecoration &&
-              (widget.decoration as BoxDecoration).border != null,
-        ),
+        matching: find.byType(FluxerGlideRing), // FLUXER: el marco que resbala
       );
       final list = find.ancestor(of: card, matching: find.byType(ListView));
       expect(

@@ -195,6 +195,15 @@ class FluxerStrings {
         n == 1 ? 'You have earned a reward.' : 'You have earned $n rewards.',
       );
 
+  String get medalWon => _t('¡Logro conseguido!', 'Achievement earned!');
+  String medalMore(int n) => _t(n == 1 ? 'y otra recompensa más' : 'y otras $n recompensas más', n == 1 ? 'and one more reward' : 'and $n more rewards');
+
+  String get motion => _t('Animaciones y efectos', 'Animations and effects');
+  String get motionHint => _t(
+        'Apágalas si la app va a tirones en este aparato. También se quitan la nieve y los demás efectos de temporada, y las luces y adornos se quedan quietos.',
+        'Turn them off if the app stutters on this device. Snow and the other seasonal effects go too, and lights and decorations stay still.',
+      );
+
   String get intro => _t('Animación de FluxerPlayer al empezar', 'FluxerPlayer animation at the start');
   String get introHint => _t('Antes de una película o un episodio, solo si empieza desde el principio. No sale cuando el siguiente episodio salta solo. Se salta con OK o tocando la pantalla.', 'Before a movie or an episode, only when it starts from the beginning. Not when the next episode plays on its own. Skip it with OK or by tapping the screen.');
 

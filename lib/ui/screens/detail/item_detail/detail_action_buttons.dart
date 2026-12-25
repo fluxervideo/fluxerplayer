@@ -1658,8 +1658,14 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         ignoring: !settled,
         child: AnimatedOpacity(
           opacity: settled ? 1 : 0,
-          duration: const Duration(milliseconds: 100),
-          child: _buildActions(context),
+          duration: Duration(milliseconds: FluxerMotion.on(context) ? 360 : 100), // FLUXER:
+          // FLUXER: suben al entrar.
+          child: AnimatedSlide(
+            offset: settled || !FluxerMotion.on(context) ? Offset.zero : const Offset(0, 0.3),
+            duration: const Duration(milliseconds: 360),
+            curve: Curves.easeOutCubic,
+            child: _buildActions(context),
+          ),
         ),
       ),
     );

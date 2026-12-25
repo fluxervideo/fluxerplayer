@@ -92,6 +92,8 @@ import 'fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 import 'fluxer/remote/fluxer_remote.dart'; // FLUXER:
 import 'fluxer/app_login/fluxer_link_gate.dart'; // FLUXER:
 import 'fluxer/theme/fluxer_input_effects.dart'; // FLUXER:
+import 'fluxer/motion/fluxer_focus_glide.dart'; // FLUXER:
+import 'fluxer/motion/fluxer_motion.dart'; // FLUXER:
 
 class MoonfinApp extends StatefulWidget {
   const MoonfinApp({super.key});
@@ -439,7 +441,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
                                     scaffoldBackgroundColor:
                                         AppColorScheme.background,
                                   ),
-                                  child: FluxerInputEffects(child: content), // FLUXER: cursor y efecto al pulsar del tema
+                                  child: FluxerInputEffects(child: FluxerFocusGlide(child: content)), // FLUXER: cursor y efecto al pulsar del tema, y el marco de lo elegido
                                 ),
                               ),
                             ),
@@ -470,6 +472,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
                         textScaler: TextScaler.linear(
                           scale * systemScale * pixelScale,
                         ),
+                        disableAnimations: MediaQuery.disableAnimationsOf(context) || !FluxerMotion.wanted(_prefs), // FLUXER:
                       ),
                       child: RepaintBoundary( // FLUXER: captura desde el Hub
                         key: FluxerRemote.captureKey,

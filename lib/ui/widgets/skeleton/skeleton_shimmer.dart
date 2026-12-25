@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../../fluxer/motion/fluxer_motion.dart'; // FLUXER:
+
 class _ShimmerScope extends InheritedWidget {
   const _ShimmerScope({required super.child});
 
@@ -43,7 +45,6 @@ class _ShimmerAnimation extends StatefulWidget {
 class _ShimmerAnimationState extends State<_ShimmerAnimation>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _animation;
 
   @override
   void initState() {
@@ -51,13 +52,18 @@ class _ShimmerAnimationState extends State<_ShimmerAnimation>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1300),
-    )..repeat(reverse: true);
-    _animation = Tween<double>(begin: 0.45, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeInOut,
-      ),
     );
+  }
+
+  // FLUXER: con las animaciones apagadas, quieto.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!FluxerMotion.on(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override
@@ -68,8 +74,15 @@ class _ShimmerAnimationState extends State<_ShimmerAnimation>
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _animation,
+    // FLUXER: una luz cruza todos los huecos a la vez, en vez de parpadear.
+    if (!FluxerMotion.on(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, child) => ShaderMask(
+        blendMode: BlendMode.srcATop,
+        shaderCallback: (rect) => fluxerSweep(_controller.value, 0.22).createShader(rect),
+        child: child,
+      ),
       child: widget.child,
     );
   }

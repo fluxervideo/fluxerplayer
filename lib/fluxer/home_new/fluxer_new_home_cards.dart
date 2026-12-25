@@ -14,6 +14,10 @@ import '../../ui/screens/home/home_row_card_image.dart';
 import '../../ui/widgets/bounded_network_image.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../fluxer_strings.dart';
+import '../motion/fluxer_card_flight.dart';
+import '../motion/fluxer_focus_glide.dart';
+import '../motion/fluxer_motion.dart';
+import '../motion/fluxer_progress.dart';
 import 'fluxer_home_preview.dart';
 import 'fluxer_new_home_hero.dart';
 
@@ -91,7 +95,8 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
 
   bool get _progress => !widget.prefs.get(UserPreferences.hideHomeWatchProgress);
 
-  String _line(BuildContext context) {
+  /// [part]: lo visto, mientras la barra crece hasta donde se ha dejado.
+  String _line(BuildContext context, [double? part]) {
     final s = FluxerStrings.of(context);
     if (!widget.watching) {
       return [
@@ -102,7 +107,8 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
     }
     final total = _item.runtime;
     final seen = _item.playbackPosition;
-    final left = _progress && total != null && seen != null && seen > Duration.zero && total > seen ? total - seen : null;
+    var left = _progress && total != null && seen != null && seen > Duration.zero && total > seen ? total - seen : null;
+    if (left != null && part != null) left = total! * (1 - part);
     return [
       ?_item.seasonEpisodeLabel(AppLocalizations.of(context)),
       if (left != null) s.newHomeLeft(fluxerDuration(left)) else if (_item.type == 'Episode') _item.name,
@@ -114,9 +120,17 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
     final h = widget.height;
     final radius = BorderRadius.circular((h * 0.066).clamp(8, 16));
     final name = _item.seriesName ?? _item.name;
-    final line = _line(context);
+    final label = _line(context);
     final rating = widget.watching || !widget.showRating ? null : _rating;
     final image = _image;
+    final picture = image == null
+        ? null
+        : BoundedNetworkImage(
+            imageUrl: image,
+            maxWidth: 960,
+            fadeInDuration: FluxerMotion.imageFade(context),
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          );
     final logo = _logo;
     final played = _item.playedPercentage ?? 0;
     final title = Text(
@@ -127,7 +141,7 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
     );
     return Semantics(
       button: true,
-      label: [name, if (line.isNotEmpty) line, ?rating].join(', '),
+      label: [name, if (label.isNotEmpty) label, ?rating].join(', '),
       excludeSemantics: true,
       onTap: widget.onTap,
       child: MouseRegion(
@@ -142,11 +156,16 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
           onLongPress: widget.onLongPress,
           onSecondaryTap: widget.onLongPress,
           child: AnimatedScale(
-            scale: widget.focused || _hovered ? 1.025 : 1,
-            duration: const Duration(milliseconds: 140),
+            scale: !widget.focused && !_hovered ? 1 : FluxerMotion.on(context) ? 1.05 : 1.025,
+            duration: Duration(milliseconds: FluxerMotion.on(context) ? 220 : 140),
+            curve: Curves.easeOutCubic,
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.15,
-              child: Container(
+              child: Stack(children: [FluxerFlightSource(
+                image: picture,
+                aspect: widget.width / h,
+                focused: widget.focused,
+                child: Container(
                 width: widget.width,
                 height: h,
                 clipBehavior: Clip.antiAlias,
@@ -154,10 +173,6 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
                   color: AppColorScheme.surface,
                   borderRadius: radius,
                   boxShadow: [if (widget.focused) BoxShadow(color: widget.focusColor.withValues(alpha: 0.4), blurRadius: 16, spreadRadius: 2)],
-                ),
-                foregroundDecoration: BoxDecoration(
-                  borderRadius: radius,
-                  border: widget.focused ? Border.all(color: widget.focusColor, width: 3) : null,
                 ),
                 child: FluxerPreviewArea(
                   preview: widget.preview,
@@ -167,8 +182,7 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
                   builder: (context, video) => Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (image != null)
-                        BoundedNetworkImage(imageUrl: image, maxWidth: 960, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                      ?picture,
                       ?video,
                       const DecoratedBox(
                         decoration: BoxDecoration(
@@ -200,7 +214,12 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
                         left: h * 0.1,
                         right: h * 0.1,
                         bottom: h * 0.08,
-                        child: Column(
+                        child: FluxerProgress(
+                          id: widget.watching && _progress ? '${_item.serverId}|${_item.id}' : null,
+                          value: (played / 100).clamp(0.0, 1.0),
+                          builder: (context, part, moving) {
+                            final line = _line(context, moving ? part : null);
+                            return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (logo == null)
@@ -242,7 +261,7 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(3),
                                   child: LinearProgressIndicator(
-                                    value: (played / 100).clamp(0.0, 1.0),
+                                    value: part,
                                     minHeight: math.max(4, h * 0.028),
                                     color: AppColorScheme.accent,
                                     backgroundColor: Colors.white.withValues(alpha: 0.3),
@@ -250,12 +269,23 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
                                 ),
                               ),
                           ],
+                        );
+                          },
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
+              )),
+                if (widget.focused)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: FluxerGlideRing(
+                        decoration: BoxDecoration(borderRadius: radius, border: Border.all(color: widget.focusColor, width: 3)),
+                      ),
+                    ),
+                  ),
+              ]),
             ),
           ),
         ),

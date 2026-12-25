@@ -2,6 +2,11 @@ import 'dart:math' as math;
 
 import '../../fluxer/posters/fluxer_poster_info.dart'; // FLUXER
 import '../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
+import '../../fluxer/motion/fluxer_card_flight.dart'; // FLUXER:
+import '../../fluxer/motion/fluxer_focus_glide.dart'; // FLUXER:
+import '../../fluxer/motion/fluxer_motion.dart'; // FLUXER:
+import '../../fluxer/motion/fluxer_pops.dart'; // FLUXER:
+import '../../fluxer/motion/fluxer_progress.dart'; // FLUXER:
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tvos/flutter_tvos.dart'
@@ -352,9 +357,14 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
     _addFocusListener();
   }
 
+  bool _popFavorite = false, _popPlayed = false; // FLUXER:
+
   @override
   void didUpdateWidget(covariant MediaCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // FLUXER: recién marcada, su pegatina entra animada.
+    if (oldWidget.isFavorite != widget.isFavorite) _popFavorite = widget.isFavorite;
+    if (oldWidget.isPlayed != widget.isPlayed) _popPlayed = widget.isPlayed;
     if (oldWidget.focusNode != widget.focusNode) {
       _removeFocusListener(oldWidget.focusNode);
       _addFocusListener();
@@ -543,6 +553,9 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       fitImage: widget.fitImage,
                       fluxerInfoItemId: widget.fluxerInfoItemId, // FLUXER
                       fluxerPiece: widget.fluxerPiece, // FLUXER
+                      popFavorite: _popFavorite, // FLUXER
+                      popPlayed: _popPlayed, // FLUXER
+                      keyFocused: keyFocused, // FLUXER
                     ),
                   ),
                 ),
@@ -833,6 +846,9 @@ class _CardImage extends StatelessWidget {
   final String? recordingItemId;
   final String? fluxerInfoItemId; // FLUXER: banda al pie del póster
   final int? fluxerPiece; // FLUXER: decoración del tema
+  final bool popFavorite; // FLUXER: recién marcada
+  final bool popPlayed; // FLUXER
+  final bool keyFocused; // FLUXER: con el mando, no el ratón
 
   const _CardImage({
     this.imageUrl,
@@ -863,6 +879,9 @@ class _CardImage extends StatelessWidget {
     this.recordingItemId,
     this.fluxerInfoItemId, // FLUXER
     this.fluxerPiece, // FLUXER
+    this.popFavorite = false, // FLUXER
+    this.popPlayed = false, // FLUXER
+    this.keyFocused = false, // FLUXER
   });
 
   /// How far the focus ring sits outside the artwork. The ring is 3px thick
@@ -896,9 +915,12 @@ class _CardImage extends StatelessWidget {
     // agranda apaisada (se estira a lo ancho con el mismo alto).
     final fluxerBandId = !isCircular ? fluxerInfoItemId : null;
 
+    // FLUXER: la imagen, aparte: es la que vuela al abrir su ficha.
+    final flying = imageUrl == null || art != null || isCircular ? null : _image(context);
+
     // FLUXER: la banda va debajo del póster, que se ve entero: la tarjeta
     // crece lo que mide la banda (las filas reservan ese alto).
-    return LayoutBuilder(builder: (context, box) {
+    return FluxerFlightSource(image: flying, aspect: aspectRatio, focused: keyFocused, child: LayoutBuilder(builder: (context, box) {
       final bandH = fluxerBandId != null && box.maxWidth.isFinite
           ? FluxerPosterBand.heightForImage(box.maxWidth / aspectRatio)
           : 0.0;
@@ -956,24 +978,7 @@ class _CardImage extends StatelessWidget {
                       ? Stack(
                           fit: StackFit.expand,
                           children: [
-                            BoundedNetworkImage(
-                              imageUrl: imageUrl!,
-                              fit:
-                                  fitImage ||
-                                      itemType == 'Network' ||
-                                      itemType == 'Studio'
-                                  ? BoxFit.contain
-                                  : BoxFit.cover,
-                              fadeInDuration: Duration.zero,
-                              maxWidth: MediaCard.decodeMaxWidthFor(
-                                imageSourceAspectRatio ?? aspectRatio,
-                              ),
-                              sourceAspectRatio: imageSourceAspectRatio,
-                              errorBuilder: (_, _, _) => _PlaceholderIcon(
-                                itemType: itemType,
-                                title: title,
-                              ),
-                            ),
+                            flying ?? _image(context), // FLUXER:
                             ...imageUnderlays,
                             if (isGenreFallback) ...[
                               Container(
@@ -1067,7 +1072,7 @@ class _CardImage extends StatelessWidget {
                                 : EdgeInsets.zero,
                           ),
                         if (isFavorite)
-                          const MediaFavoriteBadge(size: 22),
+                          FluxerBadgePop(play: popFavorite, heart: true, child: const MediaFavoriteBadge(size: 22)), // FLUXER:
                       ],
                     ),
                   ),
@@ -1109,14 +1114,18 @@ class _CardImage extends StatelessWidget {
                     bottom: 6 + bandH,
                     child: ClipRRect(
                       borderRadius: AppRadius.circular(3),
-                      child: LinearProgressIndicator(
+                      child: FluxerProgress( // FLUXER: crece hasta donde se ha dejado
+                        id: posterBadgeItemId,
                         value: playedPercentage! / 100,
-                        minHeight: 6,
-                        backgroundColor: AppColorScheme.scrim.withValues(
-                          alpha: 0.54,
-                        ),
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColorScheme.accent,
+                        builder: (_, value, _) => LinearProgressIndicator(
+                          value: value,
+                          minHeight: 6,
+                          backgroundColor: AppColorScheme.scrim.withValues(
+                            alpha: 0.54,
+                          ),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColorScheme.accent,
+                          ),
                         ),
                       ),
                     ),
@@ -1154,7 +1163,8 @@ class _CardImage extends StatelessWidget {
               left: -_focusRingInset,
               right: -_focusRingInset,
               child: IgnorePointer(
-                child: Container(
+                child: FluxerGlideRing( // FLUXER: resbala de una a otra
+                  focused: keyFocused,
                   decoration: BoxDecoration(
                     borderRadius: isCircular
                         ? AppRadius.circular(radius + _focusRingInset)
@@ -1177,8 +1187,20 @@ class _CardImage extends StatelessWidget {
         ],
       ),
       );
-    });
+    }));
   }
+
+  // FLUXER: aparece fundiéndose, si no estaba ya cargada.
+  Widget _image(BuildContext context) => BoundedNetworkImage(
+    imageUrl: imageUrl!,
+    fit: fitImage || itemType == 'Network' || itemType == 'Studio'
+        ? BoxFit.contain
+        : BoxFit.cover,
+    fadeInDuration: FluxerMotion.imageFade(context),
+    maxWidth: MediaCard.decodeMaxWidthFor(imageSourceAspectRatio ?? aspectRatio),
+    sourceAspectRatio: imageSourceAspectRatio,
+    errorBuilder: (_, _, _) => _PlaceholderIcon(itemType: itemType, title: title),
+  );
 
   bool get _showWatchedIndicator => showsWatchedIndicator(
     behavior: watchedBehavior,
@@ -1194,7 +1216,7 @@ class _CardImage extends StatelessWidget {
 
   Widget _buildWatchedIndicator() {
     if (isPlayed) {
-      return MediaWatchedBadge(size: 22);
+      return FluxerBadgePop(play: popPlayed, heart: false, child: MediaWatchedBadge(size: 22)); // FLUXER:
     }
     if (unplayedCount != null && unplayedCount! > 0) {
       return MediaUnplayedBadge(count: unplayedCount!);

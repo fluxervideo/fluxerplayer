@@ -38,6 +38,7 @@ import '../../ui/widgets/media_card.dart';
 import '../../ui/widgets/mediabar/banner_media_bar.dart';
 import '../../ui/widgets/merged_copy_picker.dart';
 import '../../ui/widgets/navigation_layout.dart';
+import '../../ui/widgets/skeleton/skeleton_shimmer.dart';
 import '../../ui/widgets/watch_party/watch_party_home_card.dart';
 import '../../util/artwork_request_size.dart';
 import '../../util/game_library.dart';
@@ -49,6 +50,9 @@ import '../home/fluxer_detail_style.dart';
 import '../hub/fluxer_hub_rows.dart';
 import '../hub/fluxer_servers.dart';
 import '../media_bar/fluxer_media_bar_widget.dart';
+import '../motion/fluxer_cascade.dart';
+import '../motion/fluxer_motion.dart';
+import '../motion/fluxer_saga_fan.dart';
 import '../posters/fluxer_poster_info.dart';
 import '../sagas/fluxer_saga_list.dart';
 import '../sagas/fluxer_sagas.dart';
@@ -223,6 +227,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
       NavigationLayout.focusContentFromNavbarNotifier.value = _oldFocusContent;
     }
     _hero.dispose();
+    _cascade.dispose();
     if (widget.model == null) _model.dispose();
     widget.scroll == null ? _scroll.dispose() : _scroll.removeListener(_onScroll);
     _solid.dispose();
@@ -267,6 +272,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     if (!widget.preview && widget.isScrolledToTop.value != top) widget.isScrolledToTop.value = top;
     _solid.value = offset > _solidAt;
     _hero.pause(this, offset > _m.heroHeight * 0.6);
+    _hero.away.value = _hasHero && offset > _m.heroHeight * 0.8;
   }
 
   double get _solidAt => !_hasHero ? 8 : _m.wide ? _m.heroHeight - _barExtent - 4 : 60;
@@ -370,15 +376,26 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   /// De vuelta de otra pantalla.
   void onReturn() {
     _preview?.register();
+    // La fila de la que se salió se queda: a ella vuelve la carátula.
+    _cascade.replay(except: _opened);
+    _opened = null;
     _model.onReturn();
     WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus());
   }
+
+  // ── Animaciones ────────────────────────────────────────────────────────────
+
+  final _cascade = FluxerCascadeController();
+
+  /// La fila de lo último que se ha abierto.
+  String? _opened;
 
   // ── Abrir ──────────────────────────────────────────────────────────────────
 
   static bool _watching(HomeRow row) => row.rowType == HomeRowType.resume || row.rowType == HomeRowType.nextUp;
 
   void _open(HomeRow row, AggregatedItem item) {
+    _opened = _sections.where((section) => section.rows.contains(row)).firstOrNull?.id;
     if (identical(item, _seeAll)) {
       unawaited(HomeRowListState.fluxerSeeAllRoute(row).then((route) {
         if (route != null && mounted) unawaited(context.push(route));
@@ -459,7 +476,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             _m = FluxerHomeMetrics.of(context, widget.screen ?? box.biggest, _prefs);
             _readSections();
             _hadHero = _hasItems;
-            return _built = _page(context);
+            return _built = FluxerCascadeScope(controller: _cascade, child: _page(context));
           },
         ),
       );
@@ -530,7 +547,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             return Padding(
               key: ValueKey(section.id),
               padding: EdgeInsets.only(bottom: m.sectionGap),
-              child: _held(section, RepaintBoundary(child: _section(context, section))),
+              child: _TabEnter(tab: _model.tab, child: _held(section, RepaintBoundary(child: _section(context, section)))),
             );
           },
         ),
@@ -838,7 +855,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         SizedBox(height: m.pick(18, 10)),
         SizedBox(
           height: height,
-          child: ListView.separated(
+          child: SkeletonShimmer(child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.only(left: m.left),
@@ -851,7 +868,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
                 borderRadius: BorderRadius.circular(m.pick(12, 8)),
               ),
             ),
-          ),
+          )),
         ),
       ],
     );
@@ -1025,7 +1042,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     }
     final episode = item.type == 'Episode';
     final code = episode ? item.seasonEpisodeLabel(AppLocalizations.of(context)) : null;
-    return FluxerPreviewArea(
+    final card = FluxerPreviewArea(
       preview: _preview,
       row: row.id,
       item: item,
@@ -1065,6 +1082,15 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         onTap: onTap,
         onLongPress: () => _menu(row, item),
       ),
+    );
+    if (!FluxerMotion.on(context)) return card;
+    return AnimatedScale(
+      scale: focused ? 1.07 : 1,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      child: !FluxerSagaFan.applies(item)
+          ? card
+          : FluxerSagaFan(item: item, focused: focused, width: height * aspect, height: height, child: card),
     );
   }
 
@@ -1267,6 +1293,76 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Al cambiar de pestaña, las filas entran desde el lado de la nueva.
+class _TabEnter extends StatefulWidget {
+  const _TabEnter({required this.tab, required this.child});
+
+  final FluxerHomeTab tab;
+  final Widget child;
+
+  @override
+  State<_TabEnter> createState() => _TabEnterState();
+}
+
+class _TabEnterState extends State<_TabEnter> with SingleTickerProviderStateMixin {
+  /// La de la última fila dibujada y cuándo cambió, para las que nacen con ella.
+  static FluxerHomeTab? _last;
+  static DateTime _changed = DateTime(0);
+  static double _side = 0;
+
+  late final _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), value: 1);
+  bool _asked = false;
+
+  void _note() {
+    final last = _last;
+    if (last == widget.tab) return;
+    _last = widget.tab;
+    if (last == null) return;
+    _side = widget.tab.index > last.index ? 1 : -1;
+    _changed = DateTime.now();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_asked) return;
+    _asked = true;
+    _note();
+    if (DateTime.now().difference(_changed) < const Duration(milliseconds: 120)) _play();
+  }
+
+  @override
+  void didUpdateWidget(_TabEnter old) {
+    super.didUpdateWidget(old);
+    if (old.tab == widget.tab) return;
+    _note();
+    _play();
+  }
+
+  void _play() {
+    if (FluxerMotion.on(context)) _enter.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final far = MediaQuery.sizeOf(context).width * 0.16;
+    return AnimatedBuilder(
+      animation: _enter,
+      builder: (_, child) {
+        final t = Curves.easeOutCubic.transform(_enter.value);
+        return Opacity(opacity: t, child: Transform.translate(offset: Offset(far * _side * (1 - t), 0), child: child));
+      },
+      child: widget.child,
     );
   }
 }

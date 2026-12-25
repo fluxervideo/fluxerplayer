@@ -18,6 +18,7 @@ import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../fluxer_strings.dart';
 import '../media_bar/fluxer_slider_view.dart';
+import '../motion/fluxer_motion.dart';
 import '../posters/fluxer_poster_info.dart';
 import '../theme/fluxer_decoration.dart';
 import 'fluxer_new_home_metrics.dart';
@@ -44,6 +45,9 @@ class FluxerHeroController extends ChangeNotifier {
   (bool, int)? _auto;
   final _pauses = <Object>{};
 
+  /// La página ha bajado y ya no se ve.
+  final away = ValueNotifier(false);
+
   /// La imagen de fondo: pasando rápido no se carga la de cada uno.
   String backdrop = '';
 
@@ -57,6 +61,7 @@ class FluxerHeroController extends ChangeNotifier {
     _wait?.cancel();
     bar.removeListener(_onItems);
     prefs.removeListener(_onPrefs);
+    away.dispose();
     super.dispose();
   }
 
@@ -154,15 +159,17 @@ class FluxerHeroBackdrop extends StatelessWidget {
                 layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
                 child: hero.backdrop.isEmpty
                     ? ColoredBox(key: const ValueKey(''), color: bg)
-                    : BoundedNetworkImage(
+                    : _SlowZoom(
                         key: ValueKey(hero.backdrop),
+                        hero: hero,
+                        child: BoundedNetworkImage(
                         imageUrl: hero.backdrop,
                         alignment: const Alignment(0, -0.5),
                         minWidth: 640,
                         maxWidth: 1920,
                         fadeInDuration: const Duration(milliseconds: 300),
                         errorBuilder: (_, _, _) => ColoredBox(color: bg),
-                      ),
+                      )),
               ),
               if (metrics.wide) ...[
                 fade(Alignment.centerLeft, Alignment.centerRight, const [(0, 0.92), (0.32, 0.55), (0.62, 0)]),
@@ -175,6 +182,59 @@ class FluxerHeroBackdrop extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Se acerca muy despacio mientras se ve.
+class _SlowZoom extends StatefulWidget {
+  const _SlowZoom({super.key, required this.hero, required this.child});
+
+  final FluxerHeroController hero;
+  final Widget child;
+
+  @override
+  State<_SlowZoom> createState() => _SlowZoomState();
+}
+
+class _SlowZoomState extends State<_SlowZoom> with SingleTickerProviderStateMixin {
+  late final _zoom = AnimationController(vsync: this, duration: const Duration(seconds: 14));
+
+  @override
+  void initState() {
+    super.initState();
+    widget.hero.away.addListener(_sync);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    widget.hero.away.removeListener(_sync);
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  void _sync() {
+    if (!FluxerMotion.on(context)) {
+      _zoom.value = 0;
+    } else if (widget.hero.away.value) {
+      _zoom.stop();
+    } else if (!_zoom.isCompleted) {
+      _zoom.forward();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+        child: ScaleTransition(
+          scale: _zoom.drive(Tween(begin: 1, end: 1.13)),
+          alignment: const Alignment(0.3, -0.4),
+          child: RepaintBoundary(child: widget.child),
+        ),
+      );
 }
 
 /// Lo que se lee encima de la imagen, y las carátulas.
@@ -362,6 +422,14 @@ class _HeroInfo extends StatelessWidget {
       style: TextStyle(fontSize: m.pick(64, 32), height: 1.05, fontWeight: FontWeight.w900, color: on, shadows: shadows),
     );
     final logo = item.logoUrl ?? '';
+    // Al pasar a otro, los datos entran uno tras otro.
+    Widget enter(int order, Widget child) => FluxerOnce(
+          key: ValueKey('$order|${item.itemId}'),
+          delay: Duration(milliseconds: 130 * order),
+          duration: const Duration(milliseconds: 420),
+          builder: (_, animation, child) => FluxerReveal(animation: animation, offset: const Offset(0, 16), child: child!),
+          child: child,
+        );
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.end,
@@ -384,18 +452,20 @@ class _HeroInfo extends StatelessWidget {
                       key: ValueKey(logo),
                       label: item.title,
                       image: true,
-                      child: OfflineAwareImage(
-                        imageUrl: logo,
-                        fit: BoxFit.contain,
-                        alignment: wide ? Alignment.bottomLeft : Alignment.bottomCenter,
-                        errorWidget: (_, _, _) => title,
+                      child: FluxerShine(
+                        child: OfflineAwareImage(
+                          imageUrl: logo,
+                          fit: BoxFit.contain,
+                          alignment: wide ? Alignment.bottomLeft : Alignment.bottomCenter,
+                          errorWidget: (_, _, _) => title,
+                        ),
                       ),
                     ),
             ),
           ),
         ),
         SizedBox(height: m.pick(20, 12)),
-        Wrap(
+        enter(1, Wrap(
           alignment: wide ? WrapAlignment.start : WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: m.pick(22, 14),
@@ -423,16 +493,16 @@ class _HeroInfo extends StatelessWidget {
                 builder: (quality) => Text(quality, style: meta),
               ),
           ],
-        ),
+        )),
         if (overview.isNotEmpty) ...[
           SizedBox(height: m.pick(14, 9)),
-          Text(
+          enter(2, Text(
             overview,
             maxLines: wide ? 3 : 2,
             overflow: TextOverflow.ellipsis,
             textAlign: wide ? TextAlign.start : TextAlign.center,
             style: TextStyle(fontSize: math.max(12, m.pick(21, 14)), height: 1.42, color: on.withValues(alpha: 0.88), shadows: shadows),
-          ),
+          )),
         ],
       ],
     );

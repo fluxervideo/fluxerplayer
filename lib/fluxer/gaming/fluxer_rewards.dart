@@ -15,11 +15,13 @@ class FluxerRewardState {
   FluxerRewardState(Map<String, dynamic> json)
       : owned = json['owned'] == true,
         isNew = json['new'] == true,
+        wonAt = DateTime.tryParse('${json['earned_at']}')?.toLocal(),
         current = ((json['progress'] as Map?)?['current'] as num?)?.toInt(),
         target = ((json['progress'] as Map?)?['target'] as num?)?.toInt();
 
   final bool owned;
   final bool isNew;
+  final DateTime? wonAt;
   final int? current;
   final int? target;
 

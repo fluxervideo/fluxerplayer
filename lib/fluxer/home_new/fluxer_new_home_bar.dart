@@ -16,6 +16,7 @@ import '../../ui/widgets/user_menu_dialog.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/user_image_url.dart';
 import '../fluxer_strings.dart';
+import '../motion/fluxer_motion.dart';
 import '../theme/fluxer_decoration.dart';
 import '../widgets/fluxer_sidebar_user_tags.dart';
 import 'fluxer_home_menu.dart';
@@ -162,7 +163,7 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
                     color: _pill,
                     shape: StadiumBorder(side: BorderSide(color: _line, width: math.max(1, 2 * k))),
                   ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: tabs),
+                  child: _slider(Row(mainAxisSize: MainAxisSize.min, children: tabs)),
                 ),
               ),
             ),
@@ -208,12 +209,20 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.only(left: m.left, right: m.right),
-            child: Row(spacing: 8, children: tabs),
+            child: _slider(Row(spacing: 8, children: tabs)),
           ),
         ),
       ],
     );
   }
+
+  /// Lo rojo es uno solo, que resbala hasta la pestaña elegida.
+  Widget _slider(Widget tabs) => FluxerTabMarker(
+        target: _keyOf(widget.model.tab.name),
+        color: AppColorScheme.accent,
+        inset: widget.metrics.wide ? 0 : 1,
+        child: tabs,
+      );
 
   Widget _tab(_Entry entry, bool focused) {
     final m = widget.metrics;
@@ -226,13 +235,13 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
       selected: entry.selected,
       onTap: () => entry.tile.open(context),
       builder: (hovered) => AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: Duration(milliseconds: FluxerMotion.on(context) ? 300 : 160),
         padding: m.wide
             ? EdgeInsets.symmetric(horizontal: 26 * k, vertical: math.max(7, 12 * k))
             : const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
         decoration: ShapeDecoration(
           color: entry.selected
-              ? accent
+              ? accent.withValues(alpha: 0)
               : m.wide
                   ? AppColorScheme.onBackground.withValues(alpha: hovered ? 0.12 : 0)
                   : _pill,
@@ -241,7 +250,7 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
                 ? BorderSide(color: widget.focusColor, width: math.max(2, 3 * k))
                 : m.wide
                     ? BorderSide(color: Colors.transparent, width: math.max(2, 3 * k))
-                    : BorderSide(color: entry.selected ? accent : _line, width: 2),
+                    : BorderSide(color: entry.selected ? accent.withValues(alpha: 0) : _line, width: 2),
           ),
         ),
         child: Text(
@@ -311,6 +320,80 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
       ),
     );
   }
+}
+
+/// Detrás de [child], una píldora donde está [target]; al cambiar, va hasta la
+/// nueva en vez de saltar.
+class FluxerTabMarker extends StatefulWidget {
+  const FluxerTabMarker({super.key, required this.target, required this.color, required this.child, this.inset = 0});
+
+  final GlobalKey target;
+  final Color color;
+  final double inset;
+  final Widget child;
+
+  @override
+  State<FluxerTabMarker> createState() => _FluxerTabMarkerState();
+}
+
+class _FluxerTabMarkerState extends State<FluxerTabMarker> with SingleTickerProviderStateMixin {
+  late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 340), value: 1);
+  Rect? _from;
+  Rect? _painted;
+
+  @override
+  void didUpdateWidget(FluxerTabMarker old) {
+    super.didUpdateWidget(old);
+    if (identical(old.target, widget.target)) return;
+    _from = _painted;
+    if (_from != null && FluxerMotion.on(context)) _move.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _move.dispose();
+    super.dispose();
+  }
+
+  Rect? _now(RenderObject? base) {
+    final box = widget.target.currentContext?.findRenderObject();
+    if (base == null || box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final to = MatrixUtils.transformRect(box.getTransformTo(base), Offset.zero & box.size).deflate(widget.inset);
+    final from = _from;
+    if (from == null || !_move.isAnimating) return to;
+    final t = _move.value;
+    // El borde de delante sale antes: se estira por el camino.
+    final head = Curves.easeOutCubic.transform(t), tail = Curves.easeInOutCubic.transform(t);
+    final right = to.left > from.left;
+    double part(double a, double b, double k) => a + (b - a) * k;
+    return Rect.fromLTRB(
+      part(from.left, to.left, right ? tail : head),
+      part(from.top, to.top, t),
+      part(from.right, to.right, right ? head : tail),
+      part(from.bottom, to.bottom, t),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: _TabMarkerPainter(this, widget.color), child: widget.child);
+}
+
+class _TabMarkerPainter extends CustomPainter {
+  _TabMarkerPainter(this.state, this.color) : super(repaint: state._move);
+
+  final _FluxerTabMarkerState state;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = state._painted = state.mounted ? state._now(state.context.findRenderObject()) : null;
+    if (rect == null) return;
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)), Paint()..color = color);
+  }
+
+  // La barra se rehace al cambiar algo suyo: puede haberse movido.
+  @override
+  bool shouldRepaint(_TabMarkerPainter old) => true;
 }
 
 class _Tap extends StatefulWidget {

@@ -14,6 +14,7 @@ import '../home_new/fluxer_home_arrange.dart';
 import '../home_new/fluxer_new_home.dart';
 import '../home_new/fluxer_phone_menu.dart';
 import '../intro/fluxer_intro.dart';
+import '../motion/fluxer_motion.dart';
 import '../theme/fluxer_date_tiles.dart';
 import '../theme/fluxer_page_transition.dart';
 import '../widgets/fluxer_tile.dart';
@@ -67,6 +68,12 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                 subtitle: s.bannersHint,
                 icon: Icons.campaign_outlined,
                 onChanged: homeRefreshBus.requestNowOrAfterNavigation,
+              ),
+              SwitchPreferenceTile(
+                preference: FluxerMotion.preference,
+                title: s.motion,
+                subtitle: s.motionHint,
+                icon: Icons.auto_awesome_motion_outlined,
               ),
               EnumPreferenceTile<FluxerPageTransition>(
                 preference: FluxerPageTransition.preference,

@@ -13,6 +13,8 @@ import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
 import '../gaming/fluxer_rewards.dart';
 import '../kids/fluxer_kids.dart';
+import '../motion/fluxer_medal_drop.dart';
+import '../motion/fluxer_motion.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../server_message/fluxer_server_message.dart';
 import '../theme/fluxer_themes.dart';
@@ -187,7 +189,14 @@ class FluxerHubWatcher {
     final context = appRouter.routerDelegate.navigatorKey.currentContext;
     if (context == null || !context.mounted) return;
     final s = FluxerStrings.of(context);
-    showFluxerServerMessage(header: s.rewardsNewTitle, text: s.rewardsNewText(count));
+    void plain() => showFluxerServerMessage(header: s.rewardsNewTitle, text: s.rewardsNewText(count));
+    // Encima de un vídeo, el aviso pequeño de siempre.
+    if (!FluxerMotion.on(context) || fluxerPlayerOnScreen()) return plain();
+    unawaited(FluxerRewards.load().then((data) {
+      final news = data == null ? null : fluxerMedalNews(data, count);
+      final overlay = appRouter.routerDelegate.navigatorKey.currentState?.overlay;
+      if (news == null || overlay == null || fluxerPlayerOnScreen() || !showFluxerMedal(overlay, news)) plain();
+    }, onError: (Object _) => plain()));
   }
 
   /// Recompensas nuevas (modo Gaming): una vez por cada tanda.
