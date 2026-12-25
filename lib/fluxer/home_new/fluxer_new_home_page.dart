@@ -253,6 +253,14 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   bool get _hasHero => _showcaseTop && _hasItems;
   bool _showcaseTop = false;
 
+  /// Los estilos de Destacados a pantalla completa, si son lo primero: empiezan
+  /// arriba del todo, por detrás de la barra, y llegan hasta abajo.
+  bool get _fullHero =>
+      !PlatformDetection.useMobileUi &&
+      !_showcaseTop &&
+      _sections.firstOrNull?.kind == FluxerSectionKind.hero &&
+      const {'fluxer', 'moonfin', 'makd', 'bookshelf', 'gallery'}.contains(FluxerHomeArrange.heroMode);
+
   static bool _isParties(FluxerHomeSection section) => section.kind == FluxerSectionKind.parties;
 
   /// Lo que se dibuja debajo de la barra.
@@ -275,7 +283,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     _hero.away.value = _hasHero && offset > _m.heroHeight * 0.8;
   }
 
-  double get _solidAt => !_hasHero ? 8 : _m.wide ? _m.heroHeight - _barExtent - 4 : 60;
+  double get _solidAt => _fullHero ? 60 : !_hasHero ? 8 : _m.wide ? _m.heroHeight - _barExtent - 4 : 60;
   double get _barExtent => _m.barHeight + _m.safe.top;
 
   // ── Foco y desplazamiento ──────────────────────────────────────────────────
@@ -583,11 +591,13 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
           ),
         ?_backdrop(),
         // Detrás de los botones, para que no los tape.
-        if (!widget.preview) FluxerDecorationLayer.home(atTop: widget.isScrolledToTop, sideMenu: FluxerPhoneMenu.rail),
+        if (!widget.preview && !_fullHero) _adornments(),
         page,
       ],
     );
   }
+
+  Widget _adornments() => FluxerDecorationLayer.home(atTop: widget.isScrolledToTop, sideMenu: FluxerPhoneMenu.rail);
 
   /// El fondo del título elegido, detrás de las filas. Con los destacados
   /// arriba, sale cuando se dejan atrás.
@@ -705,6 +715,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   /// Lo que ocupa cada estilo, como en el inicio de siempre.
   double _barModeHeight(String mode) {
     final size = _m.size;
+    if (_fullHero) return size.height;
     final mobile = PlatformDetection.useMobileUi;
     final upright = size.width <= size.height;
     final height = switch (mode) {
@@ -745,7 +756,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     final height = _barModeHeight(mode);
     Future<void> up() async => _move(section.id, true);
     Future<void> down() async => _move(section.id, false);
-    return SizedBox(
+    final bar = SizedBox(
       key: ValueKey('hero-$mode'),
       height: height,
       child: ListenableBuilder(
@@ -791,6 +802,18 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
               onNavigateLeft: FluxerPhoneMenu.enterRail,
           );
         },
+      ),
+    );
+    if (!_fullHero || section.id != _sections.first.id) return bar;
+    // Lo de arriba asoma por detrás de la barra, que se dibuja encima.
+    return SizedBox(
+      height: height - _barExtent - m.iconsHeight,
+      child: OverflowBox(
+        alignment: Alignment.bottomCenter,
+        minHeight: height,
+        maxHeight: height,
+        // Los adornos del tema, sobre la imagen y debajo de los botones.
+        child: Stack(fit: StackFit.expand, children: [bar, if (!widget.preview) _adornments()]),
       ),
     );
   }

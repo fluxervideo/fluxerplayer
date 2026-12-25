@@ -33,6 +33,7 @@ import 'package:moonfin/fluxer/home_new/fluxer_new_home_page.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_rows.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_tiles.dart';
 import 'package:moonfin/fluxer/media_bar/fluxer_slider_view.dart';
+import 'package:moonfin/fluxer/theme/fluxer_decoration.dart';
 import 'package:moonfin/fluxer/topics/fluxer_topics.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
@@ -701,6 +702,14 @@ void main() {
           await settle(tester);
           expect(tester.takeException(), isNull, reason: '$mode $first');
           expect(find.byType(FluxerHero), mode == 'showcase' ? findsOneWidget : findsNothing);
+          if (first && layout != InterfaceLayout.phone && const {'fluxer', 'moonfin', 'makd', 'bookshelf', 'gallery'}.contains(mode)) {
+            expect(tester.getRect(find.byKey(ValueKey('hero-$mode'))), rectMoreOrLessEquals(Offset.zero & size, epsilon: 0.5), reason: mode);
+            // Los adornos, sobre la imagen; la barra, por delante de todo.
+            final adornments = find.byType(FluxerDecorationLayer);
+            expect(adornments, findsOneWidget);
+            expect((tester.widget(find.ancestor(of: adornments, matching: find.byType(Stack)).first) as Stack).children.first.key, ValueKey('hero-$mode'));
+            expect(find.text('Películas').hitTestable(), findsOneWidget);
+          }
           if (first) await save(tester, 'destacados-$mode-$name');
         }
       }
