@@ -24,6 +24,21 @@ abstract final class SystemUi {
   // gestos no se toca nada: habría que hacer dos veces el de volver.
   static bool _fluxerButtons = false;
 
+  // Con la barra de arriba a la vista, Android no los vuelve a esconder solo:
+  // se quedan tras deslizar.
+  static const _fluxerButtonsFor = Duration(seconds: 3);
+  static Timer? _fluxerHideTimer;
+
+  static void _fluxerHideLater() {
+    _fluxerHideTimer?.cancel();
+    _fluxerHideTimer = null;
+    if (!_fluxerButtons || immersive) return;
+    final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+    // Con el teclado salen también, y se van con él.
+    if (view == null || view.viewInsets.bottom > 0 || view.viewPadding.bottom <= 0) return;
+    _fluxerHideTimer = Timer(_fluxerButtonsFor, () => unawaited(_sync()));
+  }
+
   static Future<void> _fluxerApply(SystemUiMode mode) =>
       _fluxerButtons && mode == SystemUiMode.edgeToEdge
       ? SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: [SystemUiOverlay.top])
@@ -37,9 +52,11 @@ abstract final class SystemUi {
     final bar = view.viewPadding.bottom / view.devicePixelRatio;
     // Escondidos ya no ocupan: solo dejan de contar si se pasa a gestos.
     final buttons = !gestures && (_fluxerButtons || bar >= 40);
-    if (buttons == _fluxerButtons) return;
-    _fluxerButtons = buttons;
-    unawaited(_sync());
+    if (buttons != _fluxerButtons) {
+      _fluxerButtons = buttons;
+      unawaited(_sync());
+    }
+    _fluxerHideLater();
   }
 
   static bool get immersive => _claims.isNotEmpty;
@@ -81,6 +98,7 @@ abstract final class SystemUi {
     _observer = null;
     _claims.clear();
     _fluxerButtons = false; // FLUXER:
+    _fluxerHideTimer?.cancel(); // FLUXER:
     apply = _fluxerApply; // FLUXER:
   }
 }

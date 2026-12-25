@@ -1,4 +1,4 @@
-// FluxerPlayer: en «Mi cuenta Fluxer», elegir entre los títulos conseguidos.
+// FluxerPlayer: en «Mi cuenta Fluxer» y en el menú del perfil, elegir entre los títulos conseguidos.
 
 import 'dart:async';
 
@@ -19,7 +19,10 @@ const _gold = Color(0xFFFFC83C);
 
 /// Del usuario activo. Sin modo Gaming o sin ningún título, lo que lleva puesto.
 class FluxerTitlePicker extends StatefulWidget {
-  const FluxerTitlePicker({super.key});
+  const FluxerTitlePicker({super.key, this.compact = false});
+
+  /// Centrado y sin recuadro, y solo si tiene otro que ponerse.
+  final bool compact;
 
   @override
   State<FluxerTitlePicker> createState() => _FluxerTitlePickerState();
@@ -82,10 +85,15 @@ class _FluxerTitlePickerState extends State<FluxerTitlePicker> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([GetIt.instance<UserPreferences>(), FluxerRewards.equipped]),
     builder: (context, _) {
-      if (!FluxerGaming.enabled || _titles.isEmpty || _owner != FluxerHubClient.activeOwner) {
-        return const FluxerAchievementLabel(fontSize: 14, bottomGap: 10);
+      final worn = FluxerRewards.equipped.value[_owner];
+      final none = !FluxerGaming.enabled || _titles.isEmpty || _owner != FluxerHubClient.activeOwner;
+      if (widget.compact) {
+        return none || _titles.every((a) => a.id == worn?.titleId)
+            ? const FluxerAchievementLabel(fontSize: 13, bottomGap: 8)
+            : _compact(worn?.title);
       }
-      final title = FluxerRewards.equipped.value[_owner]?.title;
+      if (none) return const FluxerAchievementLabel(fontSize: 14, bottomGap: 10);
+      final title = worn?.title;
       return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(
@@ -122,5 +130,48 @@ class _FluxerTitlePickerState extends State<FluxerTitlePicker> {
         ),
       );
     },
+  );
+
+  Widget _compact(String? title) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Material(
+            color: _gold.withValues(alpha: 0.1),
+            shape: StadiumBorder(side: BorderSide(color: _gold.withValues(alpha: 0.35))),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => unawaited(_choose()),
+              focusColor: _gold.withValues(alpha: 0.4),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 5,
+                  children: [
+                    const Icon(Symbols.crown_rounded, size: 17, fill: 1, color: _gold),
+                    Flexible(
+                      child: FluxerScrollingText(
+                        title ?? FluxerStrings.of(context).titlePick,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _gold),
+                      ),
+                    ),
+                    SizedBox.square(
+                      dimension: 18,
+                      child: _busy
+                          ? const Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
+                          : const Icon(Icons.expand_more_rounded, size: 18, color: _gold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const FluxerWornBadge(size: 34, startGap: 6),
+      ],
+    ),
   );
 }

@@ -20,6 +20,7 @@ import 'bottom_nav_tab.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
 import '../../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
+import '../../../fluxer/gaming/quiz/fluxer_quiz_screen.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_to_top.dart'; // FLUXER:
 import '../../../fluxer/theme/fluxer_decoration.dart'; // FLUXER:
 
@@ -36,6 +37,7 @@ String bottomNavTabLabel(AppLocalizations l10n, BottomNavTab tab) =>
       BottomNavTab.calendar => l10n.calendar,
       BottomNavTab.fluxerPlatforms => FluxerStrings.forLanguage(l10n.localeName).platforms, // FLUXER:
       BottomNavTab.fluxerTopics => FluxerStrings.forLanguage(l10n.localeName).topics, // FLUXER:
+      BottomNavTab.fluxerQuiz => 'Quiz', // FLUXER: el nombre entero no cabe
     };
 
 /// [silo]: the active server is Silo, which calls approving another
@@ -114,6 +116,8 @@ Widget bottomNavTabIconWidget(
       adaptive(Icons.subscriptions_rounded, Icons.subscriptions_outlined),
     BottomNavTab.fluxerTopics => // FLUXER:
       adaptive(Icons.category_rounded, Icons.category_outlined),
+    BottomNavTab.fluxerQuiz => // FLUXER:
+      adaptive(Icons.sports_esports_rounded, Icons.sports_esports_outlined),
   };
 }
 
@@ -170,6 +174,7 @@ void openBottomNavTab(BuildContext context, BottomNavTab tab) {
     BottomNavTab.calendar => Destinations.calendar,
     BottomNavTab.fluxerPlatforms => FluxerPlatformsScreen.route, // FLUXER:
     BottomNavTab.fluxerTopics => FluxerTopicsScreen.route, // FLUXER:
+    BottomNavTab.fluxerQuiz => FluxerQuizScreen.route, // FLUXER:
     BottomNavTab.libraries => null,
   };
   if (route == null) return;

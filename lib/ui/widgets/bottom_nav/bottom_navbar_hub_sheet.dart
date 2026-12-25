@@ -19,6 +19,7 @@ import 'bottom_nav_sheet.dart';
 import 'bottom_nav_tab.dart';
 import 'bottom_nav_theme.dart';
 import 'libraries_sheet.dart';
+import '../../../fluxer/home_new/fluxer_home_menu.dart'; // FLUXER:
 import '../../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
 
@@ -34,6 +35,7 @@ Future<void> showBottomNavbarHub({
   unawaited(fluxerCheckForUpdate()); // FLUXER: buscar versión nueva
   controller.hubOpen = true;
   try {
+    if (FluxerHomeMenu.offered) return await showUserMenu(context); // FLUXER: el mismo menú que arriba
     await showBottomNavSheet(
       context: context,
       theme: theme,

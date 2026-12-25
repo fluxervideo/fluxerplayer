@@ -19,6 +19,7 @@ import 'package:playback_core/playback_core.dart';
 import '../navigation/destinations.dart';
 import '../navigation/route_lifecycle_observer.dart';
 import '../../fluxer/fluxer_locks.dart'; // FLUXER:
+import '../../fluxer/home_new/fluxer_phone_menu.dart'; // FLUXER:
 
 class NavigationLayout extends StatefulWidget {
   final String? activeRoute;
@@ -143,7 +144,7 @@ class NavigationLayout extends StatefulWidget {
   });
 
   /// FLUXER: sin menú ni barra de arriba: la pantalla lleva los suyos. En el
-  /// móvil, con los botones de abajo.
+  /// móvil, con los botones de abajo o el menú desplegable, según se elija.
   final bool fluxerBare;
 
   @override
@@ -313,7 +314,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
 
   @override
   Widget build(BuildContext context) {
-    final layout = widget.fluxerBare ? (NavigationLayout.allowBottomNavbar ? _buildBottomBar() : _fluxerBare()) : switch (_position) { // FLUXER:
+    final layout = widget.fluxerBare ? (!NavigationLayout.allowBottomNavbar ? _fluxerBare() : FluxerPhoneMenu.left ? _buildSidebar() : _buildBottomBar()) : switch (_position) { // FLUXER:
       NavbarPosition.left => _buildSidebar(),
       NavbarPosition.top => _buildToolbar(),
       NavbarPosition.bottom =>

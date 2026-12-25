@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -11,6 +12,8 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/auth/repositories/session_repository.dart';
 import 'package:moonfin/data/models/media_bar_slide_item.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_home_order_list.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home.dart';
 import 'package:moonfin/fluxer/hub/fluxer_servers.dart';
 import 'package:moonfin/fluxer/setup/fluxer_own_settings_screen.dart';
@@ -116,17 +119,19 @@ void main() {
     await FluxerThemes.choose('');
     await GetIt.instance.reset();
     FluxerThemes.resetForTest();
+    FluxerHomeArrange.debugData = null;
+    resetFluxerSetupForTest();
   });
 
   test('a quien ya hizo el asistente solo se le pregunta el cumpleaños, si falta', () async {
     FluxerThemes.restore();
     await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 7);
     await receive('dos');
+    // Con el inicio nuevo sale siempre, aunque aún no hayan llegado sus filas.
+    expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
+    await prefs.set(FluxerNewHome.preference, false);
     expect(fluxerSetupRedirect(Destinations.home), isNull);
     await receive('dos', birthday: null);
-    // El inicio nuevo espera a sus filas para preguntarlo todo de una vez.
-    expect(fluxerSetupRedirect(Destinations.home), isNull);
-    await prefs.set(FluxerNewHome.preference, false);
     expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
   });
 
@@ -161,6 +166,11 @@ void main() {
         ),
       ));
       await tester.pump(const Duration(seconds: 5));
+      // Primero espera a las filas del Inicio, que aquí no llegan.
+      expect(find.text('¿Cuándo es tu cumpleaños?'), findsNothing);
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
       expect(find.text('¿Cuándo es tu cumpleaños?'), findsOneWidget);
       await _shot(tester, 'cumple_${layout.name}');
       if (layout == InterfaceLayout.phone) {
@@ -181,6 +191,89 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     }, variant: TargetPlatformVariant.only(platform));
   }
+
+  for (final arrive in [true, false]) {
+    testWidgets('recién actualizada, el asistente espera a las filas del Inicio (${arrive ? 'llegan' : 'no llegan'})', (tester) async {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      FluxerThemes.restore();
+      final version = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
+      await prefs.set(version, 9);
+      await receive('dos');
+      expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
+      final controller = AppThemeController.fromPreferences(prefs);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(AppThemeScope(
+        controller: controller,
+        child: MaterialApp.router(
+          locale: const Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: GoRouter(
+            initialLocation: Destinations.home,
+            redirect: (_, state) => fluxerSetupRedirect(state.uri.path),
+            routes: [fluxerSetupRoute, GoRoute(path: Destinations.home, builder: (_, _) => const Text('inicio'))],
+          ),
+        ),
+      ));
+      Future<void> wait(int seconds) async {
+        for (var i = 0; i < seconds * 5; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+      }
+
+      await wait(2);
+      expect(find.byType(FluxerSetupScreen), findsOneWidget);
+      expect(find.byType(FluxerHomeOrderList), findsNothing);
+      if (arrive) {
+        FluxerHomeArrange.debugData = {
+          'rows': [
+            {'key': 'resume', 'kind': 'moonfin', 'moonfin_type': 'resume', 'name': 'Seguir viendo', 'style': <String, dynamic>{}, 'locks': <String, dynamic>{}},
+          ],
+          'catalog': const [],
+          'all_style': const {'type': 'carousel'},
+        };
+        await wait(5);
+        expect(find.byType(FluxerHomeOrderList), findsOneWidget);
+        await tester.tap(find.text('Saltar y dejarlo por defecto'));
+        await wait(1);
+        expect(find.text('inicio'), findsOneWidget);
+        expect(prefs.get(version), 10);
+      } else {
+        // Entra igual, y queda pendiente para la próxima vez.
+        await wait(12);
+        expect(find.text('inicio'), findsOneWidget);
+        expect(prefs.get(version), 9);
+        expect(fluxerSetupRedirect(Destinations.home), isNull);
+        resetFluxerSetupForTest();
+        expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
+  testWidgets('la pantalla de carga espera a las filas del Inicio, y si no llegan sigue', (tester) async {
+    expect(FluxerHomeArrange.missing, isTrue);
+    var done = false;
+    unawaited(FluxerHomeArrange.waitForRows().then((_) => done = true));
+    await tester.pump(const Duration(seconds: 1));
+    expect(done, isFalse);
+    FluxerHomeArrange.debugData = const {'rows': <dynamic>[]};
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(done, isTrue);
+
+    FluxerHomeArrange.debugData = null;
+    done = false;
+    unawaited(FluxerHomeArrange.waitForRows().then((_) => done = true));
+    for (var i = 0; i < 52; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(done, isTrue);
+  });
 
   testWidgets('repetir el asistente con el cumpleaños puesto lo recorre entero', (tester) async {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);

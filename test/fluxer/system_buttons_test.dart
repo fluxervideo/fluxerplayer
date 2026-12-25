@@ -39,6 +39,26 @@ void main() {
     SystemUi.release(player);
     expect(calls.last.arguments, ['SystemUiOverlay.top']);
 
+    // Al deslizar salen, y a los pocos segundos se vuelven a esconder.
+    calls.clear();
+    tester.view.viewPadding = const FakeViewPadding(bottom: 96);
+    await tester.pump(const Duration(seconds: 2));
+    expect(calls, isEmpty);
+    await tester.pump(const Duration(seconds: 2));
+    expect(calls.single.arguments, ['SystemUiOverlay.top']);
+    tester.view.viewPadding = const FakeViewPadding();
+
+    // Con el teclado abierto no se tocan; al cerrarlo, sí.
+    calls.clear();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 96);
+    await tester.pump(const Duration(seconds: 5));
+    expect(calls, isEmpty);
+    tester.view.viewInsets = const FakeViewPadding();
+    await tester.pump(const Duration(seconds: 4));
+    expect(calls.single.arguments, ['SystemUiOverlay.top']);
+    tester.view.viewPadding = const FakeViewPadding();
+
     tester.view.systemGestureInsets = const FakeViewPadding(left: 40, right: 40);
     expect(calls.last.arguments, 'SystemUiMode.edgeToEdge');
   });

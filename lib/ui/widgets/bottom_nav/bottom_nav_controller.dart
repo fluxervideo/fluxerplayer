@@ -5,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../../fluxer/topics/fluxer_topics.dart'; // FLUXER:
+import '../../../fluxer/gaming/quiz/fluxer_quiz.dart'; // FLUXER:
 import '../../../auth/repositories/server_repository.dart';
 import '../../../auth/repositories/session_repository.dart';
 import '../../../auth/repositories/user_repository.dart';
@@ -33,6 +34,7 @@ import 'bottom_nav_model.dart';
 class BottomNavController extends ChangeNotifier {
   BottomNavController() {
     _prefs.addListener(_onPrefsChanged);
+    FluxerQuiz.available.addListener(_onPrefsChanged); // FLUXER:
     _viewsRepo.addListener(_scheduleLibrariesReload);
     _pluginSync?.addListener(_onPrefsChanged);
     _messages?.addListener(notifyListeners);
@@ -207,6 +209,7 @@ class BottomNavController extends ChangeNotifier {
         _pluginSync?.seerrEntryAvailable ?? false,
         _pluginSync?.calendarAvailable ?? false,
         FluxerTopics.available, // FLUXER:
+        gates.fluxerQuiz, // FLUXER:
       ].join('|');
 
   void _onPrefsChanged() {
@@ -292,6 +295,7 @@ class BottomNavController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _prefs.removeListener(_onPrefsChanged);
+    FluxerQuiz.available.removeListener(_onPrefsChanged); // FLUXER:
     try {
       _viewsRepo.removeListener(_scheduleLibrariesReload);
       _pluginSync?.removeListener(_onPrefsChanged);

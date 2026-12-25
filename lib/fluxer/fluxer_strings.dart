@@ -42,6 +42,7 @@ class FluxerStrings {
   String get serverConnecting => _t('conectando…', 'connecting…');
   String get serverReady => _t('listo', 'ready');
   String get serverUnavailable => _t('no disponible', 'unavailable');
+  String get startupHubRows => _t('Recibiendo tu Inicio…', 'Getting your Home…');
   String get startupHomeRows => _t('Preparando las filas…', 'Preparing rows…');
   String get startupHome => _t('Cargando Inicio…', 'Loading Home…');
   String startupRowReady(String title) => _t('$title: lista', '$title: ready');
@@ -79,6 +80,7 @@ class FluxerStrings {
   String get newHomeNoHub => _t('No se ha podido cargar tu Inicio.', 'Your Home could not be loaded.');
 
   // Ordenar Inicio.
+  String signOutAsk(String name) => _t('¿Cerrar la sesión de $name en este aparato?', 'Sign $name out on this device?');
   String get arrangeHome => _t('Ordenar Inicio', 'Arrange Home');
   String get arrangeHomeHint => _t('Mueve, oculta y cambia el estilo de tus filas.', 'Move, hide and restyle your rows.');
   String get arrangeFeatured => _t('Destacados', 'Featured');
@@ -113,6 +115,13 @@ class FluxerStrings {
   String get arrangeBanner => _t('Pancarta', 'Banner');
   String get heroShowcase => _t('Escaparate', 'Showcase');
   String get setupStepHome => _t('Inicio', 'Home');
+  String get setupStepMenu => _t('Menú', 'Menu');
+  String get setupMenu => _t('Elige tu menú', 'Choose your menu');
+  String get phoneMenu => _t('Menú en el móvil', 'Menu on your phone');
+  String get phoneMenuBottom => _t('Abajo', 'Bottom');
+  String get phoneMenuLeft => _t('A la izquierda', 'Left');
+  String get phoneMenuBottomHint => _t('Los botones, siempre a mano en la parte de abajo.', 'The buttons, always at hand at the bottom.');
+  String get phoneMenuLeftHint => _t('Se despliega desde el botón de arriba a la izquierda.', 'It opens from the button at the top left.');
   String get setupHome => _t('Ordena tu Inicio', 'Arrange your Home');
   String get setupHomeHint => _t(
         'Ahora puedes mover y ocultar las filas. Después, siempre que quieras:',

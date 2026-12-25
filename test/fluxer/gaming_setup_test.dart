@@ -12,6 +12,7 @@ import 'package:moonfin/data/models/media_bar_slide_item.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_order_list.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_phone_menu.dart';
 import 'package:moonfin/fluxer/setup/fluxer_setup_screen.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/preference_constants.dart';
@@ -104,6 +105,7 @@ void main() {
   });
 
   test('avatar y logros están siempre, con el menú a la izquierda', () async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
     await prefs.set(UserPreferences.navbarPosition, NavbarPosition.top);
     expect(FluxerGaming.enabled, isTrue);
     expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.left);
@@ -111,7 +113,7 @@ void main() {
   });
 
   test('a quien ya hizo el anterior le vuelve a salir una vez', () async {
-    for (final (shown, home) in [(7, true), (8, true), (9, false)]) {
+    for (final (shown, home) in [(7, true), (8, true), (9, true), (10, false)]) {
       SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': shown});
       final store = PreferenceStore();
       await store.init();
@@ -120,7 +122,7 @@ void main() {
         ..registerSingleton<UserPreferences>(UserPreferences(store));
       expect(fluxerSetupRedirect(Destinations.home), home ? fluxerSetupPath : isNull, reason: '$shown');
     }
-    // Sin las filas del Hub espera a tenerlas.
+    // En un servidor que no es de Fluxer no hay nada que ordenar.
     SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': 8});
     final store = PreferenceStore();
     await store.init();
@@ -154,7 +156,7 @@ void main() {
     expect(find.text('inicio'), findsOneWidget);
     expect(fluxerSetupRedirect(Destinations.home), isNull);
     expect(FluxerGaming.enabled, isTrue);
-    expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.left);
+    expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.bottom);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
   });
@@ -262,6 +264,15 @@ void main() {
       await tap('Guardar');
       expect([for (final row in sent!['rows'] as List) row['key']].take(2), ['resume', 'media-bar']);
       expect(find.byType(FluxerHomeOrderList), findsNothing);
+      // El menú, solo en el móvil.
+      expect(find.text('Elige tu menú'), phone ? findsOneWidget : findsNothing);
+      if (phone) {
+        await _shot(tester, 'phone_menu_abajo');
+        await tap('A la izquierda');
+        await _shot(tester, 'phone_menu_izquierda');
+        await tap('Usar «A la izquierda»');
+        expect(FluxerPhoneMenu.position, NavbarPosition.left);
+      }
       for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
         await shot();
         if (layout == InterfaceLayout.desktop && i == 0) await hover(find.text('Saltar y dejarlo por defecto'));

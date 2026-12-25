@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.13 — Tu perfil, en un solo sitio
+
+- Un solo menú de perfil: se abre igual desde tu foto de arriba y desde la de abajo, con las mismas opciones. Ahí mismo cambias de cuenta, recargas saldo o cambias de plan.
+- Toca tu título para elegir otro de los que has conseguido.
+- El botón de actualizar está siempre abajo del menú, en el sitio de la versión.
+- En el móvil, Quiz ocupa el sitio de Bibliotecas en los botones de abajo. Las bibliotecas siguen arriba, en Inicio.
+- En el móvil eliges el menú: abajo, con sus botones, o a la izquierda, desplegable. Lo pregunta el asistente y se cambia en Ajustes → FluxerPlayer.
+- El asistente para ordenar tu Inicio sale ahora a todos al actualizar.
+- En Android, los botones de atrás, inicio y recientes vuelven a esconderse solos a los pocos segundos.
+
 ## 2.2.0-beta.12 — El inicio nuevo cobra vida
 
 - Vista previa en las filas del inicio nuevo: al quedarte un momento en una carátula, en la tele o el ordenador, se ve un trozo del vídeo o su tráiler. Se enciende en Ajustes → Apariencia → Pantalla de Inicio, «Vista previa de medios».

@@ -3,6 +3,7 @@
 // opcional, nada cambia si no se toca, y todo está después en Ajustes.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -12,6 +13,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../preference/media_bar_style.dart';
+import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
 import '../../ui/navigation/destinations.dart';
@@ -27,7 +29,7 @@ import '../home_new/fluxer_home_arrange.dart';
 import '../home_new/fluxer_home_demo.dart';
 import '../home_new/fluxer_home_order_list.dart';
 import '../home_new/fluxer_new_home.dart';
-import '../hub/fluxer_hub_home.dart';
+import '../home_new/fluxer_phone_menu.dart';
 import '../hub/fluxer_servers.dart';
 import '../kids/fluxer_kids.dart';
 import '../screensaver/fluxer_screensaver.dart';
@@ -49,9 +51,9 @@ const String fluxerSetupPath = '/fluxer-setup';
 /// Se sube solo cuando hay algo grande que preguntar: vuelve a salir a todos,
 /// una vez. 1-3: elegir tema. 4: modo Gaming y los demás pasos. 5: temas Fluxer.
 /// 6: diseño nuevo. 7: en el móvil, vista previa y botón para usarlo.
-/// 8: el cumpleaños. 9: ordenar Inicio. A quien ya tenía la 7 solo le sale lo
-/// nuevo, y el cumpleaños si no lo ha puesto.
-const _version = 9;
+/// 8: el cumpleaños. 9 y 10: ordenar Inicio. A quien ya tenía la 7 solo le sale
+/// lo nuevo, y el cumpleaños si no lo ha puesto.
+const _version = 10;
 const _onlyNewFrom = 7;
 final _shownPref = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
 
@@ -69,16 +71,17 @@ String? fluxerSetupRedirect(String path) {
   try {
     final shown = GetIt.instance<UserPreferences>().get(_shownPref);
     if (shown >= _version) return null;
-    // Con el inicio nuevo espera a tener las filas: recién actualizada, llegan
-    // un poco después.
-    if (shown >= _onlyNewFrom && !_canArrange && (FluxerNewHome.enabled || !_birthdayMissing)) return null;
+    // Sin las filas sale igual, y las espera él: recién actualizada, llegan un
+    // poco después.
+    if (_rowsNeverCame) return null;
+    if (shown >= _onlyNewFrom && !_canArrange && !_expectsRows && !_birthdayMissing) return null;
   } catch (_) {
     return null;
   }
   return fluxerSetupPath;
 }
 
-enum _Step { intro, theme, birthday, home, highlights, effects, screensaver, updates }
+enum _Step { intro, theme, birthday, home, menu, highlights, effects, screensaver, updates }
 
 /// Sin fecha de nacimiento, en una cuenta que no es infantil y con el Hub.
 bool get _birthdayMissing =>
@@ -86,6 +89,15 @@ bool get _birthdayMissing =>
 
 /// Con el inicio nuevo y sus filas ya recibidas del Hub.
 bool get _canArrange => FluxerNewHome.enabled && FluxerHomeArrange.available;
+
+/// Las tiene que mandar el Hub, hayan llegado o no.
+bool get _expectsRows => FluxerNewHome.enabled && FluxerServers.activeIsFluxer;
+
+/// Se han esperado y no han llegado: se vuelve a probar al abrir la app otra vez.
+bool _rowsNeverCame = false;
+
+@visibleForTesting
+void resetFluxerSetupForTest() => _rowsNeverCame = false;
 
 /// Los salvapantallas que se ofrecen aquí; en Ajustes están todos. Un vídeo
 /// que ya no esté en el Hub no sale.
@@ -149,7 +161,11 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   static const _maxWait = Duration(seconds: 4);
   bool _ready = false;
 
+  /// Sale solo por lo nuevo.
+  late final bool _onlyNew;
+
   late String _mediaBar = UserPreferences.normalizeMediaBarMode(_prefs.get(UserPreferences.mediaBarMode));
+  late NavbarPosition _menu = _prefs.get(FluxerPhoneMenu.preference);
   late String _effect = UserPreferences.normalizeSeasonalSurprise(_prefs.get(UserPreferences.seasonalSurprise));
   late _Saver? _saver = _currentSaver();
   late bool _autoInstall = FluxerAutoInstall.enabled;
@@ -168,13 +184,15 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     bool free(Preference<dynamic> pref) => !fluxerIsLocked(pref.key);
     final shown = _prefs.get(_shownPref);
     // Solo lo nuevo cuando sale por eso; al repetirlo desde Ajustes, entero.
-    final onlyNew = shown >= _onlyNewFrom && shown < _version && (_birthdayMissing || _canArrange);
+    _onlyNew = shown >= _onlyNewFrom && shown < _version && (_birthdayMissing || _canArrange || _expectsRows);
     if (_canArrange) _order = _makeOrder();
-    _allSteps = onlyNew ? const [_Step.home, _Step.birthday] : [
+    // La bienvenida, solo mientras llegan las filas.
+    _allSteps = _onlyNew ? [if (!_canArrange && _expectsRows) _Step.intro, _Step.home, if (FluxerPhoneMenu.offered) _Step.menu, _Step.birthday] : [
       _Step.intro,
       _Step.theme,
       _Step.birthday,
       _Step.home,
+      if (FluxerPhoneMenu.offered) _Step.menu,
       // Con el inicio nuevo, el estilo de los destacados se elige al ordenar.
       if (!FluxerNewHome.enabled && free(UserPreferences.mediaBarMode)) _Step.highlights,
       if (free(UserPreferences.seasonalSurprise)) _Step.effects,
@@ -189,23 +207,24 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     if (!mounted) return;
     final loads = [
       SetupPreviewData.ensureLoaded(),
-      if (!_canArrange) FluxerHubHome.refresh(),
       // Los vídeos del salvapantallas, por si aún no han llegado del Hub.
       if (GetIt.instance.isRegistered<SessionRepository>()) FluxerScreensaverVideos.refresh().then((_) => FluxerThemes.refresh()),
     ];
     try {
-      await Future.wait(loads).timeout(_maxWait);
+      await Future.wait([Future.wait(loads).timeout(_maxWait).catchError((_) => const <void>[]), FluxerHomeArrange.waitForRows(wanted: () => mounted)]);
     } catch (_) {
       // Lo que no llegue a tiempo sale luego, en su paso.
     }
     if (!mounted) return;
     setState(() {
       _ready = true;
-      if (_steps.indexOf(_Step.theme) >= _index) {
+      if (_index == 0 || _steps.indexOf(_Step.theme) >= _index) {
         _askBirthday = _birthdayMissing;
         if (_canArrange) _order ??= _makeOrder();
       }
     });
+    // Solo por lo nuevo, la bienvenida era para esperar.
+    if (_onlyNew && _step == _Step.intro) await _next();
   }
 
   @override
@@ -247,6 +266,8 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
     switch (_step) {
       case _Step.intro || _Step.theme || _Step.birthday || _Step.home:
         break;
+      case _Step.menu:
+        await put(FluxerPhoneMenu.preference, _menu);
       case _Step.highlights:
         await put(UserPreferences.mediaBarMode, _mediaBar);
       case _Step.effects:
@@ -354,7 +375,11 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   }
 
   Future<void> _leave() async {
-    await _prefs.set(_shownPref, _version);
+    // Sin haber podido enseñar lo de ordenar Inicio, queda pendiente.
+    final shown = _prefs.get(_shownPref);
+    final pending = shown < _version && _order == null && _expectsRows;
+    _rowsNeverCame = pending;
+    await _prefs.set(_shownPref, pending ? math.max(shown, _version - 1) : _version);
     if (mounted) context.go(Destinations.home);
   }
 
@@ -389,6 +414,22 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
               onBack: _busy ? null : _back,
             ),
           _Step.home => _homePage(s),
+          // Solo sale en el móvil.
+          _Step.menu => _phoneStep(
+              s,
+              title: s.setupMenu,
+              preview: _framed(SetupPreview(child: navbarPreview(_menu))),
+              name: _menu == NavbarPosition.left ? s.phoneMenuLeft : s.phoneMenuBottom,
+              description: _menu == NavbarPosition.left ? s.phoneMenuLeftHint : s.phoneMenuBottomHint,
+              picker: FluxerSetupSegments<NavbarPosition>(
+                value: _menu,
+                items: [
+                  (NavbarPosition.bottom, s.phoneMenuBottom, const Icon(Icons.call_to_action_outlined)),
+                  (NavbarPosition.left, s.phoneMenuLeft, const Icon(Icons.menu_rounded)),
+                ],
+                onChanged: (v) => setState(() => _menu = v),
+              ),
+            ),
           _Step.highlights when _phone => _phoneList(s, s.setupHighlights, s.setupHighlightsHint, _highlightOptions(l10n), _mediaBar, (v) => _mediaBar = v, mediaBarPreview),
           _Step.effects when _phone => _phoneList(s, l10n.seasonalEffects, s.setupEffectsHint, _effectOptions(l10n), _effect, (v) => _effect = v, _effectPreview),
           _Step.screensaver when _phone => _phoneSaver(s),
@@ -436,6 +477,7 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
             switch (step) {
               _Step.birthday => s.setupStepBirthday,
               _Step.home => s.setupStepHome,
+              _Step.menu => s.setupStepMenu,
               _Step.theme || _Step.intro => s.setupStepTheme,
               _Step.highlights => s.setupStepHighlights,
               _Step.effects => s.setupStepEffects,

@@ -43,6 +43,8 @@ import 'focus/menu_action_row.dart';
 import 'focus/focus_theme.dart';
 import '../../fluxer/gaming/fluxer_avatars_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_gaming.dart'; // FLUXER:
+import '../../fluxer/home_new/fluxer_home_menu.dart'; // FLUXER:
+import '../../fluxer/home_new/fluxer_new_home_tiles.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_hub_client.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_subscription_card.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
@@ -59,12 +61,17 @@ enum _AccountDialogAction { quickConnect }
 
 enum _PictureAction { change, avatar, remove }
 
-void showUserMenu(BuildContext context) {
+Future<void> showUserMenu(BuildContext context) async { // FLUXER: Future
   // FLUXER: en una cuenta Fluxer Kids, cerrar sesión o cambiar de cuenta pide el PIN de adulto.
   if (FluxerKids.isKidsAccount) {
-    unawaited(FluxerKids.confirmAdult(context).then((ok) {
-      if (ok && context.mounted) _showUserMenu(context);
-    }));
+    if (await FluxerKids.confirmAdult(context) && context.mounted) _showUserMenu(context);
+    return;
+  }
+  // FLUXER: con el inicio nuevo, el menú del perfil es uno solo en todas partes.
+  if (FluxerHomeMenu.offered) {
+    unawaited(fluxerCheckForUpdate());
+    final picked = await FluxerHomeMenu.show<FluxerHomeTile>(context, (_) => const _AccountDialog(fluxerMenu: true));
+    if (picked != null && context.mounted) picked.open(context);
     return;
   }
   _showUserMenu(context);
@@ -105,7 +112,10 @@ class _StoredAccount {
 }
 
 class _AccountDialog extends StatefulWidget {
-  const _AccountDialog();
+  const _AccountDialog({this.fluxerMenu = false});
+
+  /// FLUXER: el menú del perfil del inicio nuevo.
+  final bool fluxerMenu;
 
   @override
   State<_AccountDialog> createState() => _AccountDialogState();
@@ -631,8 +641,53 @@ class _AccountDialogState extends State<_AccountDialog> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      PlatformDetection.useMobileUi ? _buildSheet(context) : _buildWide(context);
+  Widget build(BuildContext context) => widget.fluxerMenu
+      ? _buildFluxerMenu(context) // FLUXER:
+      : PlatformDetection.useMobileUi ? _buildSheet(context) : _buildWide(context);
+
+  // FLUXER: el menú del perfil del inicio nuevo (fluxer_home_menu.dart).
+  Widget _buildFluxerMenu(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final active = _accounts.indexWhere(_isActive);
+    final account = active < 0 ? null : _accounts[active];
+    final waiting = _busy || _pictureBusy;
+    return FluxerHomeMenu(
+      hero: account == null
+          ? const SizedBox(height: 190)
+          : ProfileHero(
+              entry: _entryFor(account),
+              subtitle: _buildAccountSubtitle(account, withActive: false),
+              onEditPicture: _openPictureMenu,
+              editPictureLabel: l10n.profilePictureEditHint,
+            ),
+      card: FluxerSubscriptionCard(compact: true, pickTitle: true, accountLabel: l10n.accountActive),
+      accounts: [
+        for (final a in _accounts)
+          ProfileEntry(
+            id: '${a.server.id}:${a.user.id}',
+            name: a.user.name,
+            avatarUrl: _avatarUrl(a),
+            badge: a.user.siloHasPin ? ProfileBadge.pin : ProfileBadge.none,
+          ),
+      ],
+      active: active,
+      tiles: FluxerHomeLinks.menu(context),
+      footer: FluxerHomeLinks.menuFooter(context),
+      busy: waiting,
+      onAccount: (i) => _switchAccount(_accounts[i]),
+      onAdd: _addUser,
+      onSignOut: () async {
+        final all = await confirmFluxerSignOut(
+          context,
+          name: account?.user.name ?? '',
+          several: _accounts.length > 1 + _sessionRepo.activeSiloSiblingCount,
+        );
+        if (all == null || !mounted) return;
+        await (all ? _signOutAll() : _signOutCurrent());
+      },
+      onTile: (tile) => Navigator.of(context).pop(tile),
+    );
+  }
 
   Widget _buildWide(BuildContext context) {
     final l10n = AppLocalizations.of(context);

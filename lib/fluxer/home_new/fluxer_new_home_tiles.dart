@@ -21,10 +21,13 @@ import '../../ui/screens/downloads/downloads_panel.dart';
 import '../../ui/widgets/bounded_network_image.dart';
 import '../../ui/widgets/downloads_nav_slot.dart';
 import '../../ui/widgets/friends_nav_slot.dart';
+import '../../ui/widgets/remote_control_dialog.dart';
 import '../../ui/widgets/server_messages_dialog.dart';
 import '../../ui/widgets/settings/settings_panel.dart';
 import '../../ui/widgets/shuffle_overlay.dart';
 import '../../ui/widgets/user_menu_dialog.dart';
+import '../../util/platform_detection.dart';
+import '../../util/signed_in_server_features.dart';
 import '../fluxer_strings.dart';
 import '../gaming/fluxer_avatars_screen.dart';
 import '../gaming/fluxer_collection_screen.dart';
@@ -235,13 +238,13 @@ abstract final class FluxerHomeLinks {
   }
 
   /// Lo que solo tienen algunos: TV en directo, calendario, descargas…
-  static List<FluxerHomeTile> extras(BuildContext context, FluxerNewHomeModel model) {
+  static List<FluxerHomeTile> extras(BuildContext context, {required bool liveTv}) {
     final l10n = AppLocalizations.of(context);
     final getIt = GetIt.instance;
     final sync = getIt.isRegistered<PluginSyncService>() ? getIt<PluginSyncService>() : null;
     const color = Color(0xFF22506B);
     return [
-      if (model.hasLiveTv && _prefs.get(UserPreferences.showLiveTvButton))
+      if (liveTv && _prefs.get(UserPreferences.showLiveTvButton))
         FluxerHomeTile(id: 'livetv', label: l10n.liveTv, icon: Icons.live_tv_rounded, color: color, open: _go(Destinations.liveTvGuide)),
       if (_prefs.get(UserPreferences.syncPlayEnabled) && _prefs.get(UserPreferences.showSyncPlayButton))
         FluxerHomeTile(
@@ -280,7 +283,7 @@ abstract final class FluxerHomeLinks {
         genres(context),
         ?topics(context),
         ?favorites(context),
-        ...extras(context, model),
+        ...extras(context, liveTv: model.hasLiveTv),
         FluxerHomeTile(
           id: 'account',
           label: FluxerStrings.of(context).myAccount,
@@ -300,7 +303,53 @@ abstract final class FluxerHomeLinks {
         open: (_) => unawaited(FluxerNewHome.toggle()),
       );
 
-  /// El menú del avatar.
+  /// Lo del menú del perfil (fluxer_home_menu.dart): lo de la cuenta y el
+  /// aparato. Lo que es para ver ya está en Inicio.
+  static List<FluxerHomeTile> menu(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    final l10n = AppLocalizations.of(context);
+    final getIt = GetIt.instance;
+    final messages = getIt.isRegistered<ServerMessagesService>() ? getIt<ServerMessagesService>() : null;
+    return [
+      if (FluxerGaming.enabled)
+        FluxerHomeTile(id: 'avatars', label: s.myAvatars, icon: Icons.face_rounded, open: _go(FluxerAvatarsScreen.route)),
+      if (!PlatformDetection.isTV && activeServerSupports((f) => f.supportsRemoteControl))
+        FluxerHomeTile(id: 'remote', label: l10n.remoteControl, icon: Icons.settings_remote_outlined, open: showRemoteControlDialog),
+      if (FriendsNavSlot.isOffered() && FriendsNavSlot.isAvailable())
+        FluxerHomeTile(id: 'friends', label: l10n.friends, icon: Icons.people_alt_outlined, open: (context) => unawaited(FriendsNavSlot.open(context))),
+      if (_prefs.get(UserPreferences.showServerMessagesButton) && (messages?.hasAnything ?? false))
+        FluxerHomeTile(id: 'messages', label: l10n.serverMessages, icon: Icons.info_outline_rounded, open: (context) => unawaited(showServerMessagesDialog(context))),
+      FluxerHomeTile(id: 'speed', label: s.speedTest, icon: Icons.speed_rounded, open: (context) => _panel(context, const FluxerSpeedTestScreen())),
+      if (FluxerHomeArrange.available)
+        FluxerHomeTile(id: 'arrange', label: s.arrangeHome, icon: Icons.swap_vert_rounded, open: FluxerHomeArrange.openFrom),
+      FluxerHomeTile(id: 'refresh', label: s.newHomeRefresh, icon: Icons.refresh_rounded, open: _refresh),
+      ...extras(context, liveTv: FluxerNewHomeModel.liveTv),
+    ];
+  }
+
+  static bool _atHome(BuildContext context) => GoRouter.of(context).state.uri.path == Destinations.home;
+
+  static void _refresh(BuildContext context) {
+    if (_atHome(context)) return homeRefreshBus.request(newMediaBar: true);
+    homeRefreshBus.requestAfterNavigation();
+    context.go(Destinations.home);
+  }
+
+  /// Abajo del menú del perfil.
+  static List<FluxerHomeTile> menuFooter(BuildContext context) => [
+        settings(context),
+        FluxerHomeTile(
+          id: 'usual',
+          label: FluxerStrings.of(context).usualHome,
+          icon: Icons.swap_horiz_rounded,
+          open: (context) {
+            unawaited(FluxerNewHome.toggle());
+            if (!_atHome(context)) context.go(Destinations.home);
+          },
+        ),
+      ];
+
+  /// El menú del avatar en un servidor que no es de Fluxer.
   static List<FluxerHomeTile> account(BuildContext context, FluxerNewHomeModel model) {
     final s = FluxerStrings.of(context);
     final l10n = AppLocalizations.of(context);
@@ -330,7 +379,7 @@ abstract final class FluxerHomeLinks {
           icon: Icons.info_outline_rounded,
           open: (context) => unawaited(showServerMessagesDialog(context)),
         ),
-      ...extras(context, model),
+      ...extras(context, liveTv: model.hasLiveTv),
       FluxerHomeTile(
         id: 'speed',
         label: s.speedTest,

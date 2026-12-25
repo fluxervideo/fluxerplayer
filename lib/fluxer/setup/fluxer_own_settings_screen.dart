@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../preference/preference_constants.dart';
 import '../../ui/navigation/home_refresh_bus.dart';
 import '../../ui/screens/settings/settings_app_bar.dart';
 import '../../ui/widgets/adaptive/adaptive_list_section.dart';
@@ -11,6 +12,7 @@ import '../fluxer_strings.dart';
 import '../gaming/fluxer_gaming.dart';
 import '../home_new/fluxer_home_arrange.dart';
 import '../home_new/fluxer_new_home.dart';
+import '../home_new/fluxer_phone_menu.dart';
 import '../theme/fluxer_date_tiles.dart';
 import '../theme/fluxer_page_transition.dart';
 import '../widgets/fluxer_tile.dart';
@@ -43,6 +45,14 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                   title: Text(s.arrangeHome),
                   subtitle: Text(s.arrangeHomeHint),
                   onTap: () => FluxerHomeArrange.openFrom(context),
+                ),
+              if (FluxerPhoneMenu.offered)
+                EnumPreferenceTile<NavbarPosition>(
+                  preference: FluxerPhoneMenu.preference,
+                  title: s.phoneMenu,
+                  icon: Icons.view_sidebar_outlined,
+                  values: FluxerPhoneMenu.preference.values,
+                  labelOf: (v) => v == NavbarPosition.left ? s.phoneMenuLeft : s.phoneMenuBottom,
                 ),
               if (FluxerGaming.enabled)
                 SwitchPreferenceTile(

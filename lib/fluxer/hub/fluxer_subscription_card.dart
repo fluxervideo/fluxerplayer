@@ -31,7 +31,12 @@ class FluxerSubscriptionCard extends StatefulWidget {
     this.userId,
     this.onTap,
     this.accountLabel,
+    this.pickTitle = false,
   });
+
+  /// Para las pruebas: los datos, sin red.
+  @visibleForTesting
+  static Map<String, dynamic>? debugMe;
 
   /// Móvil: líneas bajo el nombre, sin caja ni botones grandes.
   final bool compact;
@@ -55,6 +60,9 @@ class FluxerSubscriptionCard extends StatefulWidget {
 
   /// Móvil: etiqueta verde de la cuenta («Activo») junto a la del grupo.
   final String? accountLabel;
+
+  /// Móvil: el título se despliega para cambiarlo.
+  final bool pickTitle;
 
   @override
   State<FluxerSubscriptionCard> createState() => _FluxerSubscriptionCardState();
@@ -111,6 +119,10 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
 
   void _fetch() {
     final load = ++_load;
+    if (FluxerSubscriptionCard.debugMe case final me?) {
+      _me = me;
+      return;
+    }
     FluxerHubClient.instance.me(serverId: widget.serverId, userId: widget.userId).then((me) {
       if (mounted && load == _load && me != null) setState(() => _me = me);
     });
@@ -563,7 +575,10 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          FluxerAchievementLabel(owner: _labelOwner, fontSize: 13, bottomGap: 8),
+          if (widget.pickTitle && _labelOwner == null)
+            const FluxerTitlePicker(compact: true)
+          else
+            FluxerAchievementLabel(owner: _labelOwner, fontSize: 13, bottomGap: 8),
           if (chips.isNotEmpty) ...[
             Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: chips),
             const SizedBox(height: 12),
@@ -584,14 +599,14 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Center(
-                          child: info(Icons.workspace_premium_outlined, plan?['name'] as String? ?? s.noPlan, iconColor: accent, strong: true),
+                        child: _fit(
+                          info(Icons.workspace_premium_outlined, plan?['name'] as String? ?? s.noPlan, iconColor: accent, strong: true),
                         ),
                       ),
                       VerticalDivider(width: 12, thickness: 1, color: onSurface.withValues(alpha: 0.18)),
                       Expanded(
-                        child: Center(
-                          child: info(Icons.autorenew, autoRenew ? s.autoRenewYes : s.autoRenewNo, iconColor: accent),
+                        child: _fit(
+                          info(Icons.autorenew, autoRenew ? s.autoRenewYes : s.autoRenewNo, iconColor: accent),
                         ),
                       ),
                     ],
@@ -632,11 +647,13 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
                   height: 46,
                   child: FilledButton.icon(
                     style: _rechargeStyle().copyWith(
+                      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+                      side: _focusSide(null),
                       shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                     ),
                     onPressed: () => openFluxerRecharge(context, serverId: widget.serverId, userId: widget.userId),
                     icon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
-                    label: Text(s.recharge, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    label: _fit(Text(s.recharge, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
                   ),
                 ),
               ),
@@ -646,19 +663,18 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
                   height: 46,
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       foregroundColor: onSurface,
                       backgroundColor: Colors.white.withValues(alpha: 0.04),
-                      side: BorderSide(color: onSurface.withValues(alpha: 0.25)),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
+                    ).copyWith(side: _focusSide(BorderSide(color: onSurface.withValues(alpha: 0.25)))),
                     onPressed: () => _openPlans(notice != null ? s.choosePlan : s.changePlan),
                     icon: Icon(notice != null ? Icons.playlist_add_check : Icons.swap_horiz, size: 20),
-                    label: Text(
+                    label: _fit(Text(
                       notice != null ? s.choosePlan : s.changePlan,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                    ),
+                    )),
                   ),
                 ),
               ),
@@ -668,6 +684,14 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
       ),
     );
   }
+
+  /// Con el mando se tiene que ver cuál está elegido.
+  static WidgetStateProperty<BorderSide?> _focusSide(BorderSide? rest) => WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.focused) ? const BorderSide(color: Colors.white, width: 2.5) : rest,
+      );
+
+  /// En el móvil, antes un poco más pequeño que cortado.
+  static Widget _fit(Widget child) => FittedBox(fit: BoxFit.scaleDown, child: child);
 
   Widget _filledChip(String text, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

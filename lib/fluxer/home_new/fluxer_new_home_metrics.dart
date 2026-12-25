@@ -9,6 +9,8 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/widgets/bottom_nav/bottom_navbar.dart';
 import '../../util/platform_detection.dart';
+import '../../ui/widgets/left_sidebar.dart';
+import 'fluxer_phone_menu.dart';
 
 class FluxerHomeMetrics {
   FluxerHomeMetrics._(this.size, this.safe, this.wide, this.k, this.posters, this.bottomBar);
@@ -55,6 +57,9 @@ class FluxerHomeMetrics {
 
   /// Los iconos de arriba del móvil, que se van al bajar.
   double get iconsHeight => wide ? 0 : 48;
+
+  /// Lo que ocupa arriba a la izquierda el botón del menú desplegable del móvil.
+  double get menuButton => FluxerPhoneMenu.left ? LeftSidebar.mobileMenuExtent : 0;
 
   double get wideCard => pick(372, 250);
   double get wideCardHeight => pick(210, 141);

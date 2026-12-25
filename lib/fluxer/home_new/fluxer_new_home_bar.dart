@@ -12,11 +12,13 @@ import 'package:server_core/server_core.dart' hide ImageType;
 import '../../auth/repositories/user_repository.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../ui/widgets/user_avatar_image.dart';
+import '../../ui/widgets/user_menu_dialog.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/user_image_url.dart';
 import '../fluxer_strings.dart';
 import '../theme/fluxer_decoration.dart';
 import '../widgets/fluxer_sidebar_user_tags.dart';
+import 'fluxer_home_menu.dart';
 import 'fluxer_new_home_metrics.dart';
 import 'fluxer_new_home_rows.dart';
 import 'fluxer_new_home_tiles.dart';
@@ -144,7 +146,7 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
     // Lo que miden los iconos: con sitio, la barra queda centrada en la página.
     final iconsWidth = 320 * k;
     return Padding(
-      padding: EdgeInsets.only(left: m.left, right: m.right),
+      padding: EdgeInsets.only(left: math.max(m.left, m.safe.left + m.menuButton), right: m.right),
       child: Row(
         children: [
           if (m.size.width >= 1200) SizedBox(width: iconsWidth),
@@ -198,6 +200,8 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
             ),
           ),
         ),
+        // Sin los iconos, a la altura del botón del menú.
+        SizedBox(width: math.max(0, m.safe.left + m.menuButton - m.left) * (1 - shown)),
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -281,6 +285,17 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
                   clipBehavior: Clip.none,
                   children: [
                     FluxerHomeAvatar(size: box * 0.76),
+                    // Con su menú abierto, marcada.
+                    Positioned.fill(
+                      child: ValueListenableBuilder(
+                        valueListenable: FluxerHomeMenu.open,
+                        builder: (context, open, _) => open
+                            ? DecoratedBox(
+                                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColorScheme.accent, width: 3)),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
                     Positioned(right: -box * 0.1, bottom: -box * 0.1, child: FluxerWornBadge(size: box * 0.4)),
                   ],
                 )
@@ -379,6 +394,7 @@ class FluxerHomeAvatar extends StatelessWidget {
 
 /// Lo del menú lateral que no está ya en la barra.
 Future<void> showFluxerHomeMenu(BuildContext context, FluxerNewHomeModel model) async {
+  if (FluxerHomeMenu.offered) return showUserMenu(context);
   final tiles = FluxerHomeLinks.account(context, model);
   final getIt = GetIt.instance;
   final name = getIt.isRegistered<UserRepository>() ? getIt<UserRepository>().currentUser?.name ?? '' : '';

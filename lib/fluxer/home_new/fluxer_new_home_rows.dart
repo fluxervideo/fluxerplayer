@@ -121,6 +121,9 @@ class FluxerNewHomeModel extends ChangeNotifier {
   List<FluxerTopic> topics = const [];
   bool hasLiveTv = false;
 
+  /// Lo mismo, para el menú del perfil, que se abre desde cualquier pantalla.
+  static bool liveTv = false;
+
   /// Logros conseguidos y cuántos hay; null si no se sabe.
   ({int owned, int total})? achievements;
 
@@ -295,7 +298,7 @@ class FluxerNewHomeModel extends ChangeNotifier {
     });
     _get(FluxerMenuLists.genres, (list) => genres = list);
     if (FluxerTopics.available) _get(FluxerTopics.load, (list) => topics = list ?? topics);
-    _get(_loadLiveTv, (value) => hasLiveTv = value);
+    _get(_loadLiveTv, (value) => liveTv = hasLiveTv = value);
     _onRewards();
     _loadQuiz();
   }

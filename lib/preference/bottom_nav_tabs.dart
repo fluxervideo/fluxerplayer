@@ -1,4 +1,6 @@
 import 'user_preferences.dart';
+import '../fluxer/gaming/quiz/fluxer_quiz.dart'; // FLUXER:
+import '../fluxer/home_new/fluxer_new_home.dart'; // FLUXER:
 import '../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../fluxer/topics/fluxer_topics.dart'; // FLUXER:
 
@@ -15,6 +17,7 @@ enum BottomNavTab {
   calendar,
   fluxerPlatforms, // FLUXER: «Plataformas», solo en cuentas de Fluxer
   fluxerTopics, // FLUXER: «Temáticas», si el Hub tiene
+  fluxerQuiz, // FLUXER: «Fluxer Quiz», con el inicio nuevo
 }
 
 const int kMaxPinnedBottomNavTabs = 4; // FLUXER: 4 en vez de 3
@@ -23,6 +26,7 @@ const int kMaxPinnedBottomNavTabs = 4; // FLUXER: 4 en vez de 3
 const List<BottomNavTab> _autoOrder = [
   BottomNavTab.search,
   BottomNavTab.fluxerPlatforms, // FLUXER:
+  BottomNavTab.fluxerQuiz, // FLUXER: en el sitio de Bibliotecas
   BottomNavTab.libraries,
   BottomNavTab.favorites,
   BottomNavTab.fluxerTopics, // FLUXER:
@@ -73,6 +77,7 @@ class BottomNavTabGates {
   final bool calendarAvailable;
   final bool fluxerPlatforms; // FLUXER:
   final bool fluxerTopics; // FLUXER:
+  final bool fluxerQuiz; // FLUXER:
 
   const BottomNavTabGates({
     this.kidsMode = false,
@@ -86,6 +91,7 @@ class BottomNavTabGates {
     this.calendarAvailable = false,
     this.fluxerPlatforms = false, // FLUXER:
     this.fluxerTopics = false, // FLUXER:
+    this.fluxerQuiz = false, // FLUXER:
   });
 
   factory BottomNavTabGates.fromPreferences(
@@ -105,6 +111,7 @@ class BottomNavTabGates {
       calendarAvailable: calendarAvailable,
       fluxerPlatforms: FluxerServers.activeIsFluxer, // FLUXER:
       fluxerTopics: FluxerTopics.available, // FLUXER:
+      fluxerQuiz: FluxerNewHome.enabled && FluxerQuiz.offered, // FLUXER:
     );
   }
 
@@ -120,6 +127,7 @@ class BottomNavTabGates {
         BottomNavTab.calendar => !kidsMode && showCalendar && calendarAvailable,
         BottomNavTab.fluxerPlatforms => fluxerPlatforms, // FLUXER:
         BottomNavTab.fluxerTopics => fluxerTopics, // FLUXER:
+        BottomNavTab.fluxerQuiz => !kidsMode && fluxerQuiz, // FLUXER:
       };
 
   /// The tabs the bar shows between Home and You. Automatic pins follow the
@@ -129,6 +137,9 @@ class BottomNavTabGates {
   List<BottomNavTab> resolvePins(String raw) {
     final explicit = parsePinnedBottomNavTabs(raw);
     if (explicit.isNotEmpty) return explicit.where(offers).toList();
-    return _autoOrder.where(offers).take(kMaxPinnedBottomNavTabs).toList();
+    return _autoOrder
+        .where(offers)
+        .where((t) => t != BottomNavTab.libraries || !offers(BottomNavTab.fluxerQuiz)) // FLUXER: ya están en el inicio
+        .take(kMaxPinnedBottomNavTabs).toList();
   }
 }

@@ -13,6 +13,7 @@ import '../../ui/navigation/destinations.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_hub_home.dart';
 import '../hub/fluxer_hub_rows.dart';
+import '../hub/fluxer_servers.dart';
 import 'fluxer_new_home.dart';
 
 /// Una fila del Hub. «Lo último en…» es una, aunque dibuje varias.
@@ -84,6 +85,21 @@ abstract final class FluxerHomeArrange {
   /// Solo con lo que se ha pedido con esta versión: a lo guardado por una
   /// anterior le faltan filas.
   static bool get available => data != null && (debugData != null || FluxerHubHome.complete);
+
+  /// Las tiene que mandar el Hub y aún no han llegado: la primera vez que se
+  /// abre una versión que las pide de otra forma.
+  static bool get missing => !available && FluxerNewHome.enabled && FluxerServers.activeIsFluxer;
+
+  static const _maxWait = Duration(seconds: 10);
+
+  /// Espera a que lleguen, todas de una vez; si el Hub no contesta, sigue.
+  static Future<void> waitForRows({bool Function()? wanted}) async {
+    const step = Duration(milliseconds: 200);
+    for (var waited = Duration.zero; missing && (wanted?.call() ?? true) && waited < _maxWait; waited += step) {
+      if (waited.inMilliseconds % 2000 == 0) unawaited(FluxerHubHome.refresh());
+      await Future<void>.delayed(step);
+    }
+  }
 
   /// Lo que se está cambiando ahora, para verlo antes de guardarlo.
   static FluxerHomeDraft? draft;

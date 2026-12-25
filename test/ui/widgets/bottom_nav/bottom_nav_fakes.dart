@@ -51,6 +51,9 @@ class _FakePluginSyncService extends ChangeNotifier
   bool get calendarAvailable => false;
 
   @override
+  bool get avatarsSupported => false;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

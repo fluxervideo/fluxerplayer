@@ -69,6 +69,18 @@ void main() {
       ]);
     });
 
+    test('Quiz takes the place of Libraries, unless pinned by hand', () {
+      const gates = BottomNavTabGates(fluxerQuiz: true, fluxerPlatforms: true);
+      expect(gates.resolvePins(''), [
+        BottomNavTab.search,
+        BottomNavTab.fluxerPlatforms,
+        BottomNavTab.fluxerQuiz,
+        BottomNavTab.favorites,
+      ]);
+      expect(gates.resolvePins('search,libraries'), [BottomNavTab.search, BottomNavTab.libraries]);
+      expect(const BottomNavTabGates(fluxerQuiz: true, kidsMode: true).resolvePins(''), isNot(contains(BottomNavTab.fluxerQuiz)));
+    });
+
     test('a turned off button is skipped for the next offered tab', () {
       const gates = BottomNavTabGates(showFavorites: false, showLiveTv: true);
       expect(gates.resolvePins(''), [

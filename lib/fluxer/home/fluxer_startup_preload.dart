@@ -12,6 +12,7 @@ import '../../data/viewmodels/media_bar_view_model.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/screens/home/home_view_model.dart';
 import '../fluxer_strings.dart';
+import '../home_new/fluxer_home_arrange.dart';
 import '../hub/fluxer_server_health.dart';
 import '../theme/fluxer_themes.dart';
 import 'fluxer_home_layout.dart';
@@ -141,6 +142,12 @@ abstract final class FluxerStartupPreload {
     final theme = _themeReady!;
     _layout = _themeReady = null;
     _running = true;
+    // Recién actualizada, las filas del Hub se esperan aquí: el asistente y el
+    // Inicio se abren ya con ellas.
+    if (FluxerHomeArrange.missing) {
+      FluxerStartupLog.add((s) => s.startupHubRows);
+      await FluxerHomeArrange.waitForRows();
+    }
     countdown.value = (part: 0, since: DateTime.now(), done: false);
     FluxerStartupLog.stage.value = FluxerStartupStage.loading;
     HomeViewModel? home;
