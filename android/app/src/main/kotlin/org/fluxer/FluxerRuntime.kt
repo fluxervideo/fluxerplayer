@@ -3,7 +3,8 @@
 // librerías, permisos), no hace falta el instalador de Android: se guarda su
 // libapp.so en files/fluxer_runtime/ y al arrancar Flutter carga ese en vez del
 // del APK instalado; sus archivos (imágenes, fuentes, textos) salen del APK
-// descargado. Lo de Android sigue siendo el del APK instalado.
+// descargado, del que solo se guarda eso (FluxerSlimApk.kt). Lo de Android
+// sigue siendo el del APK instalado.
 //
 // Cuándo vale: las dos versiones tienen la misma «base» (meta-data
 // org.fluxer.runtime_base, la calcula fluxer/runtime_base.sh al compilar), la
@@ -42,6 +43,7 @@ object FluxerRuntime {
 
     /** La versión descargada en uso en este proceso (null: la del APK instalado). */
     class Current(val dir: File, val versionCode: Long, val versionName: String) {
+        /** Solo los archivos de la app, sin librerías ni clases. */
         val apk get() = File(dir, "app.apk")
         val lib get() = File(dir, "libapp.so")
     }
@@ -199,8 +201,11 @@ object FluxerRuntime {
     fun effectiveVersionCode(context: Context): Long =
         current(context)?.versionCode ?: versionCode(installedInfo(context))
 
-    /** El APK de la versión en uso: la base para bajar solo las diferencias. */
-    fun baseApk(context: Context): File = current(context)?.apk ?: File(context.applicationInfo.sourceDir)
+    /**
+     * El APK instalado: la base para bajar solo las diferencias. También con una
+     * versión descargada, que no guarda su APK entero.
+     */
+    fun baseApk(context: Context): File = File(context.applicationInfo.sourceDir)
 
     /**
      * ¿Se puede usar [apk] sin reinstalar? Misma firma y base que el instalado,
@@ -241,7 +246,7 @@ object FluxerRuntime {
     }
 
     /**
-     * Deja [apk] lista para el próximo arranque (se lleva el archivo). False:
+     * Deja [apk] lista para el próximo arranque (y borra el archivo). False:
      * no vale, hay que instalarlo como siempre.
      */
     @Synchronized
@@ -258,13 +263,10 @@ object FluxerRuntime {
                 zip.getInputStream(entry).use { input -> lib.outputStream().use { input.copyTo(it) } }
                 if (lib.length() != entry.size) return false
                 lib.setWritable(false, false)
+                val target = File(tmp, "app.apk")
+                FluxerSlimApk.write(zip, target)
+                target.setWritable(false, false)
             }
-            val target = File(tmp, "app.apk")
-            if (!apk.renameTo(target)) {
-                apk.copyTo(target, overwrite = true)
-                apk.delete()
-            }
-            target.setWritable(false, false)
             val info = Properties()
             info.setProperty("versionCode", versionCode(checked.info).toString())
             info.setProperty("versionName", checked.info.versionName.orEmpty())
@@ -273,6 +275,7 @@ object FluxerRuntime {
             val next = File(root, "next")
             next.deleteRecursively()
             if (!tmp.renameTo(next)) return false
+            apk.delete()
             Log.i(TAG, "Lista la versión ${checked.info.versionName} para el próximo arranque")
             true
         } catch (e: Exception) {
