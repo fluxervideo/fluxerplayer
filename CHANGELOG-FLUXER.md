@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.20 — Destacados a lo grande
+
+- En la tele y el ordenador, los Destacados llenan toda la pantalla, desde arriba del todo, con la barra y los adornos por encima. Vale para los estilos Fluxer, Moonfin, MakD, Estantería y Galería.
+
 ## 2.2.0-beta.19 — Todo a la vista
 
 - En la tele y el ordenador, el Quiz cabe entero en una pantalla, sin desplazarse: botones más pequeños y los de abajo, en una sola línea.
