@@ -1,6 +1,7 @@
-// FluxerPlayer: Mensajes del servidor (arriba a la derecha) y avisos centrados.
+// FluxerPlayer: Mensajes del servidor y avisos del Hub (arriba a la derecha) y tarjeta centrada, si hay que elegir.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ OverlayEntry? _current;
 VoidCallback? _closeCurrent;
 
 OverlayEntry? _toast;
+void Function(bool seen)? _toastDone;
 
 /// Sin TimeoutMs, el aviso se va solo a los 10 s: no coge el foco, así que en
 /// la tele no habría cómo cerrarlo.
@@ -29,23 +31,45 @@ bool showFluxerServerMessage({
   String? header,
   String? timeoutMs,
   FluxerSound sound = FluxerSound.notice,
+}) => _showToast(
+  text: text,
+  header: header,
+  duration: switch (int.tryParse(timeoutMs?.trim() ?? '') ?? 0) {
+    final ms when ms > 0 => Duration(milliseconds: ms),
+    _ => _toastDefault,
+  },
+  sound: sound,
+);
+
+bool _showToast({
+  required String text,
+  String? header,
+  required Duration duration,
+  required FluxerSound sound,
+  bool long = false,
+  void Function(bool seen)? onDone,
 }) {
   final context = appRouter.routerDelegate.navigatorKey.currentContext;
   if (context == null || !context.mounted) return false;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return false;
 
-  final ms = int.tryParse(timeoutMs?.trim() ?? '') ?? 0;
   if (_toast?.mounted == true) _toast!.remove();
+  _toastDone?.call(false);
+  _toastDone = onDone;
   late OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => _FluxerToast(
       header: header?.trim() ?? '',
       text: text.trim(),
-      duration: ms > 0 ? Duration(milliseconds: ms) : _toastDefault,
+      duration: duration,
+      long: long,
       onDismissed: () {
         if (entry.mounted) entry.remove();
-        if (identical(_toast, entry)) _toast = null;
+        if (!identical(_toast, entry)) return;
+        _toast = null;
+        _toastDone = null;
+        onDone?.call(true);
       },
     ),
   );
@@ -53,6 +77,27 @@ bool showFluxerServerMessage({
   overlay.insert(entry);
   FluxerSounds.play(sound);
   return true;
+}
+
+/// Lo que está en pantalla un aviso del Hub: según lo que se tarda en leerlo.
+@visibleForTesting
+Duration fluxerNoticeDuration(String text) => Duration(seconds: (5 + text.length * 0.06).round().clamp(10, 30));
+
+/// Aviso informativo del Hub: arriba a la derecha, entero, sin coger el foco,
+/// y se va solo. Espera a que no haya reproductor. True cuando se cierra o se
+/// acaba su tiempo; false si no se pudo enseñar u otro aviso ocupó su sitio.
+Future<bool> showFluxerNotice({required String title, required String text}) async {
+  if (fluxerPlayerOnScreen()) await fluxerWaitForNoPlayer();
+  final done = Completer<bool>();
+  final shown = _showToast(
+    header: title,
+    text: text,
+    duration: fluxerNoticeDuration(text),
+    sound: FluxerSound.notice,
+    long: true,
+    onDone: done.complete,
+  );
+  return shown ? done.future : false;
 }
 
 /// Hay un reproductor en pantalla (vídeo, tele en directo, tráiler, juego…).
@@ -160,6 +205,8 @@ class _FluxerCardState extends State<_FluxerCard> with TickerProviderStateMixin 
   );
   AnimationController? _countdown;
   final _primaryFocus = FocusNode();
+  // Ámbito propio: las flechas no salen de la tarjeta.
+  final _scope = FocusScopeNode(debugLabel: 'FluxerCard');
   FocusNode? _previousFocus;
   bool _closing = false;
 
@@ -178,15 +225,29 @@ class _FluxerCardState extends State<_FluxerCard> with TickerProviderStateMixin 
         ..forward();
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _primaryFocus.requestFocus();
+      if (!mounted) return;
+      _primaryFocus.requestFocus();
+      FocusManager.instance.addListener(_keepFocus);
     });
+  }
+
+  /// La pantalla de detrás puede pedir el foco (al recargarse, por ejemplo):
+  /// mientras la tarjeta esté encima, vuelve a ella.
+  void _keepFocus() {
+    if (!mounted || _closing || _scope.hasFocus) return;
+    final focus = FocusManager.instance.primaryFocus;
+    // Sin foco en ningún sitio: la app está en segundo plano.
+    if (focus == null || focus == FocusManager.instance.rootScope) return;
+    _primaryFocus.requestFocus();
   }
 
   @override
   void dispose() {
     _appear.dispose();
     _countdown?.dispose();
+    FocusManager.instance.removeListener(_keepFocus);
     _primaryFocus.dispose();
+    _scope.dispose();
     super.dispose();
   }
 
@@ -237,7 +298,8 @@ class _FluxerCardState extends State<_FluxerCard> with TickerProviderStateMixin 
       opacity: CurvedAnimation(parent: _appear, curve: Curves.easeOut),
       child: Material(
         color: Colors.black.withValues(alpha: 0.55),
-        child: Focus(
+        child: FocusScope(
+          node: _scope,
           onKeyEvent: _onKey,
           child: Center(
             child: ScaleTransition(
@@ -345,11 +407,14 @@ class _FluxerCardState extends State<_FluxerCard> with TickerProviderStateMixin 
 }
 
 class _FluxerToast extends StatefulWidget {
-  const _FluxerToast({required this.header, required this.text, required this.duration, required this.onDismissed});
+  const _FluxerToast({required this.header, required this.text, required this.duration, required this.long, required this.onDismissed});
 
   final String header;
   final String text;
   final Duration duration;
+
+  /// Con todo su texto (lo que quepa en la pantalla), no solo seis líneas.
+  final bool long;
   final VoidCallback onDismissed;
 
   @override
@@ -397,6 +462,9 @@ class _FluxerToastState extends State<_FluxerToast> with TickerProviderStateMixi
     final title = generic ? s.serverMessageTitle : widget.header;
     final width = big ? 440.0 : size.width - 24;
     final curve = CurvedAnimation(parent: _appear, curve: Curves.easeOutCubic);
+    final fontSize = big ? 15.0 : 14.0;
+    final line = MediaQuery.textScalerOf(context).scale(fontSize) * 1.35;
+    final maxLines = widget.long ? math.max(6, (size.height * 0.6 / line).floor()) : 6;
 
     return Positioned(
       top: padding.top + (big ? 24 : 12),
@@ -441,11 +509,11 @@ class _FluxerToastState extends State<_FluxerToast> with TickerProviderStateMixi
                             const SizedBox(height: 3),
                             Text(
                               widget.text,
-                              maxLines: 6,
+                              maxLines: maxLines,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.85),
-                                fontSize: big ? 15 : 14,
+                                fontSize: fontSize,
                                 height: 1.35,
                               ),
                             ),

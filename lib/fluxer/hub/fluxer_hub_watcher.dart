@@ -98,10 +98,9 @@ class FluxerHubWatcher {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - last < _incidentEvery.inMilliseconds) return;
     await prefs.setInt(_incidentWarnedKey, now);
-    await showFluxerCard(
+    await showFluxerNotice(
       title: s.serverIncidentTitle,
       text: s.serverIncident(server['name'] as String? ?? 'tu servidor'),
-      icon: Icons.warning_amber_rounded,
     );
   }
 
@@ -226,14 +225,15 @@ class FluxerHubWatcher {
         if (seen.contains(key)) continue;
         seen.add(key);
         await prefs.setStringList(_seenMaintenancesKey, seen.length > 50 ? seen.sublist(seen.length - 50) : seen);
-        await showFluxerCard(title: title, text: body.isEmpty ? title : body, icon: Icons.build_outlined);
+        await showFluxerNotice(title: title, text: body.isEmpty ? title : body);
         continue;
       }
 
-      // Aviso global: solo los de ventana que aún no ha cerrado.
+      // Aviso global: solo los que aún no ha visto.
       if (notice['modal'] != true || notice['acknowledged'] == true || id is! int) continue;
-      await showFluxerCard(title: title, text: body.isEmpty ? title : body);
-      await FluxerHubClient.instance.acknowledgeNotice(id);
+      if (await showFluxerNotice(title: title, text: body.isEmpty ? title : body)) {
+        await FluxerHubClient.instance.acknowledgeNotice(id);
+      }
     }
   }
 }
