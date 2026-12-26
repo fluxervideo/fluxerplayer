@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.1 — Avisos que no molestan
+
+- Los avisos salen arriba y se van solos. Si quieres leerlos enteros, pulsa OK.
+- En la tele, las ventanas de aviso ya se pueden cerrar siempre con el mando.
+- El salvapantallas llega también al ordenador.
+- El botón de reproducir ya no se encoge en las series, y otros arreglos en el móvil.
+
 ## 2.2.0 — Tu Inicio, a tu manera
 
 - Inicio nuevo, con los Destacados a lo grande. Ordena tus filas, oculta las que no quieras y elige la forma de cada una.
