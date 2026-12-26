@@ -1094,7 +1094,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         keywords: ['chat', 'messages', 'achievements'],
       ),
 
-    if (PlatformDetection.isTV) ...[
+    if (ScreensaverController.supported) ...[ // FLUXER:
       screensaver.screen(keywords: ['idle', 'dim', 'burn in']),
       screensaver.leaf(
         'pref_screensaver_enabled',

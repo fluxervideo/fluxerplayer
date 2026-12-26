@@ -400,7 +400,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
                             const TimesUpGate(),
                             // Above the Time's up screen too, which can stay up
                             // for hours on a TV that is kept awake.
-                            if (PlatformDetection.isTV) const ScreensaverHost(),
+                            if (ScreensaverController.supported) const ScreensaverHost(), // FLUXER:
                           ],
                         );
                         if (GlassSettings.usePackageRenderer) {
@@ -577,7 +577,7 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     globalShortcutFocusNode = _focusNode;
     _hardwareKeyHandler = _onHardwareKeyEvent;
     HardwareKeyboard.instance.addHandler(_hardwareKeyHandler);
-    if (PlatformDetection.isTV) { // FLUXER:
+    if (ScreensaverController.supported) { // FLUXER:
       FocusManager.instance.addEarlyKeyEventHandler(_screensaverController.fluxerEarlyKeyEvent);
     }
     _screensaverController.visible.addListener(_onScreensaverVisibleChanged);
@@ -755,9 +755,8 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
   }
 
   void _onPointerDown(PointerDownEvent event) {
-    if (PlatformDetection.isTV) {
-      _screensaverController.notifyInteraction();
-    }
+    if (_screensaverController.pointerDismissed(event)) return; // FLUXER:
+    _screensaverController.notifyInteraction(); // FLUXER: también en el ordenador
     if (!_trackMouseThumbHistory) {
       return;
     }
@@ -959,7 +958,7 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     if (event is KeyDownEvent && event.logicalKey.isBackKey) {
       DialogBackSuppressor.newBackPress();
     }
-    if (PlatformDetection.isTV &&
+    if (ScreensaverController.supported && // FLUXER:
         _screensaverController.handleKeyEvent(event)) {
       // FLUXER: Android manda después un «atrás» aparte, que no cuenta.
       if (event is KeyDownEvent && PlatformDetection.isAndroid && event.logicalKey == LogicalKeyboardKey.goBack) {
@@ -1044,6 +1043,7 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _screensaverController.activityPaused =
         ScreensaverController.pausesActivity(state);
+    _screensaverController.windowFocused = state == AppLifecycleState.resumed; // FLUXER:
     _maybePausePlaybackForBackground(state);
     if (_restoresWindowFocus) _carryFocusAcrossWindowSwitch(state);
   }
@@ -1127,7 +1127,7 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     WidgetsBinding.instance.removeObserver(this);
     FocusManager.instance.removeListener(_rememberFocus);
     HardwareKeyboard.instance.removeHandler(_hardwareKeyHandler);
-    if (PlatformDetection.isTV) { // FLUXER:
+    if (ScreensaverController.supported) { // FLUXER:
       FocusManager.instance.removeEarlyKeyEventHandler(_screensaverController.fluxerEarlyKeyEvent);
     }
     _screensaverController.visible.removeListener(_onScreensaverVisibleChanged);
@@ -1255,6 +1255,11 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: _onPointerDown,
+      // FLUXER: el ratón, para el salvapantallas del ordenador.
+      onPointerHover: _screensaverController.mouseMoved,
+      onPointerMove: _screensaverController.mouseMoved,
+      onPointerSignal: (_) => _screensaverController.mouseScrolled(),
+      onPointerPanZoomStart: (_) => _screensaverController.mouseScrolled(),
       child: Focus(
         autofocus: !kIsWeb,
         focusNode: _focusNode,

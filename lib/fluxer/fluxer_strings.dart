@@ -560,9 +560,9 @@ class FluxerStrings {
   String get pickThemeTitle => _t('Elige tu tema', 'Choose your theme');
   String get fluxerThemes => _t('Temas Fluxer', 'Fluxer themes');
   String get fluxerThemesHint => _t(
-        'Un tema Fluxer lo pone todo de una vez: colores, menú, destacados, filas, ficha, efectos, transiciones y, en la tele, salvapantallas. '
+        'Un tema Fluxer lo pone todo de una vez: colores, menú, destacados, filas, ficha, efectos, transiciones y, en la tele y el ordenador, salvapantallas. '
             'Tus ajustes se guardan y vuelven al quitarlo. Lo que cambies con el tema puesto vale hasta que elijas otro.',
-        'A Fluxer theme sets everything at once: colors, menu, highlights, rows, details, effects, transitions and, on TV, the screensaver. '
+        'A Fluxer theme sets everything at once: colors, menu, highlights, rows, details, effects, transitions and, on TV and computers, the screensaver. '
             'Your settings are kept and come back when you remove it. Anything you change with the theme on lasts until you pick another.',
       );
   String get fluxerThemesNone => _t('Colores, menú, inicio, efectos y más, todo de una vez', 'Colors, menu, home, effects and more, all at once');
@@ -956,7 +956,9 @@ class FluxerStrings {
   // Salvapantallas.
   String get screensaverStyle => _t('Elegir salvapantallas', 'Choose screensaver');
   String get screensaverTry => _t('Probar salvapantallas', 'Try screensaver');
-  String get screensaverTrySubtitle => _t('Pulsa cualquier botón para salir', 'Press any button to exit');
+  String screensaverTrySubtitle({required bool tv}) => tv
+      ? _t('Pulsa cualquier botón para salir', 'Press any button to exit')
+      : _t('Mueve el ratón o pulsa una tecla para salir', 'Move the mouse or press a key to exit');
   String get screensaverDigitalClock => _t('Reloj digital', 'Digital clock');
   String get screensaverVideos => _t('Vídeos', 'Videos');
   String get screensaverCategory => _t('Categoría', 'Category');

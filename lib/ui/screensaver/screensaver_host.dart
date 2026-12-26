@@ -23,8 +23,11 @@ class ScreensaverHost extends StatelessWidget {
         final fluxer = FluxerScreensaver.current(prefs.get);
         return Listener(
           behavior: HitTestBehavior.opaque,
-          onPointerDown: (_) => controller.dismiss(),
-          child: fluxer ?? const ScreensaverView(),
+          onPointerDown: controller.dismissWithPointer, // FLUXER:
+          child: MouseRegion( // FLUXER: sin la flecha del ratón
+            cursor: SystemMouseCursors.none,
+            child: fluxer ?? const ScreensaverView(),
+          ),
         );
       },
     );

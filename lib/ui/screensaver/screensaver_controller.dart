@@ -15,7 +15,7 @@ import '../../util/platform_detection.dart';
 
 class ScreensaverController {
   ScreensaverController(this._prefs, this._playbackManager) {
-    if (PlatformDetection.isTV) {
+    if (supported) { // FLUXER:
       _enabledCache = _prefs.get(UserPreferences.screensaverEnabled);
       _timeoutCache = _prefs.get(UserPreferences.screensaverTimeout);
       _sleepAfterCache = _prefs.get(UserPreferences.sleepAfterIdle);
@@ -27,8 +27,24 @@ class ScreensaverController {
       _restartIdleTimer();
       _restartSleepTimer();
     }
+    visible.addListener(_onVisibleChanged); // FLUXER:
     visible.addListener(refreshWakeLock);
     _refreshWakeLock();
+  }
+
+  // FLUXER: también en el ordenador.
+  static bool get supported => PlatformDetection.isTV || PlatformDetection.isDesktop;
+
+  static bool get _onComputer => PlatformDetection.isDesktop && !PlatformDetection.isTV;
+
+  /// FLUXER: en el ordenador solo sale con la ventana en uso: quien trabaja en
+  /// otra no quiere un vídeo sonando detrás.
+  bool _windowFocused = true;
+
+  set windowFocused(bool value) {
+    if (!_onComputer || _windowFocused == value) return;
+    _windowFocused = value;
+    _onStateChanged();
   }
 
   final UserPreferences _prefs;
@@ -123,7 +139,8 @@ class ScreensaverController {
   }
 
   bool get _armed =>
-      PlatformDetection.isTV &&
+      supported && // FLUXER:
+      _windowFocused && // FLUXER:
       _enabledCache &&
       !_activityPaused &&
       !_playbackActive &&
@@ -138,7 +155,7 @@ class ScreensaverController {
   }
 
   void notifyInteraction() {
-    if (!PlatformDetection.isTV || visible.value) return;
+    if (!supported || visible.value) return; // FLUXER:
     _restartSleepTimer();
     if (_armed) {
       _restartIdleTimer();
@@ -149,7 +166,7 @@ class ScreensaverController {
 
   // FLUXER: «Probar salvapantallas», sin esperar.
   void showNow() {
-    if (!PlatformDetection.isTV) return;
+    if (!supported) return;
     _idleTimer?.cancel();
     visible.value = true;
   }
@@ -167,6 +184,45 @@ class ScreensaverController {
     dismiss();
     return true;
   }
+
+  // FLUXER: el ratón, en el ordenador. Un roce no lo cierra, y al principio
+  // tampoco: la mano sigue en el ratón al darle a «Probar salvapantallas».
+  static const _mouseGrace = Duration(milliseconds: 700);
+  static const _mouseSlack = 12.0;
+  final _shownFor = Stopwatch();
+  Offset? _mouseFrom;
+  int? _dismissPointer;
+
+  void _onVisibleChanged() {
+    _mouseFrom = null;
+    _shownFor.reset();
+    visible.value ? _shownFor.start() : _shownFor.stop();
+  }
+
+  void mouseMoved(PointerEvent event) {
+    if (!_onComputer) return;
+    if (!visible.value) return notifyInteraction();
+    final from = _mouseFrom;
+    if (from == null || _shownFor.elapsed < _mouseGrace) {
+      _mouseFrom = event.position;
+    } else if ((event.position - from).distance > _mouseSlack) {
+      dismiss();
+    }
+  }
+
+  /// La rueda del ratón o el panel táctil.
+  void mouseScrolled() {
+    if (!_onComputer) return;
+    if (!dismissIfVisible()) notifyInteraction();
+  }
+
+  void dismissWithPointer(PointerEvent event) {
+    _dismissPointer = event.pointer;
+    dismiss();
+  }
+
+  /// Si esa pulsación es la que lo ha cerrado: no hace nada más.
+  bool pointerDismissed(PointerEvent event) => event.pointer == _dismissPointer;
 
   // FLUXER: la pulsación que cierra el salvapantallas es solo para cerrarlo:
   // ni al repetirse ni al soltarla llega a la app.
@@ -237,7 +293,7 @@ class ScreensaverController {
   }
 
   void _onStateChanged() {
-    if (!PlatformDetection.isTV) return;
+    if (!supported) return; // FLUXER:
     _restartSleepTimer();
     if (!_armed) {
       _idleTimer?.cancel();
@@ -360,7 +416,8 @@ class ScreensaverController {
           playbackActive: _playbackActive,
           streamPlaying: _streamPlaying,
           trailerActive: _trailerActive || _homePreviewActive,
-          screensaverVisible: visible.value,
+          // FLUXER: el ordenador apaga la pantalla cuando le toque.
+          screensaverVisible: visible.value && !_onComputer,
           isTv: PlatformDetection.isTV,
           screensaverEnabled: _enabledCache,
           nativePlayerPresented: _nativePlayerPresented,
@@ -371,6 +428,7 @@ class ScreensaverController {
   void refreshWakeLock() => _refreshWakeLock();
 
   void dispose() {
+    visible.removeListener(_onVisibleChanged); // FLUXER:
     visible.removeListener(refreshWakeLock);
     _playingSub?.cancel();
     _idleTimer?.cancel();

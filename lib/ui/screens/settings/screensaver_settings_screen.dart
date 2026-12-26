@@ -228,11 +228,11 @@ class _ScreensaverSettingsScreenState extends State<ScreensaverSettingsScreen> {
                     labelOf: (value) => value.label(FluxerStrings.of(context)),
                     onChanged: () => setState(() {}),
                   ),
-                  if (PlatformDetection.isTV) // FLUXER:
+                  if (ScreensaverController.supported) // FLUXER:
                     FluxerTile(
                       leading: const Icon(Icons.play_arrow),
                       title: Text(FluxerStrings.of(context).screensaverTry),
-                      subtitle: Text(FluxerStrings.of(context).screensaverTrySubtitle),
+                      subtitle: Text(FluxerStrings.of(context).screensaverTrySubtitle(tv: PlatformDetection.isTV)),
                       onTap: () => GetIt.instance<ScreensaverController>().showNow(),
                     ),
                   EnumPreferenceTile<ScreensaverTimeout>(

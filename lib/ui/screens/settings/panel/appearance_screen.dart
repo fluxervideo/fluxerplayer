@@ -338,7 +338,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                       const _LoadingAnimationScreen(),
                     ),
                   ),
-                  if (PlatformDetection.isTV)
+                  if (ScreensaverController.supported) // FLUXER:
                     _TvSettingsListTile(
                       leading: const Icon(Icons.wallpaper),
                       title: Text(l10n.screensaver),
