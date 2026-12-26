@@ -944,6 +944,8 @@ class FluxerStrings {
       );
   String get serverMessageTitle => _t('Mensaje de Fluxer', 'Message from Fluxer');
   String get gotIt => _t('Entendido', 'Got it');
+  String get noticeOpen => _t('Leer entero', 'Read it all');
+  String get noticeOpenTv => _t('Pulsa OK para leerlo entero', 'Press OK to read it all');
   String serverUnreachable(String name) => _t(
         'Acceso aceptado, pero no se ha podido conectar con $name. Inténtalo de nuevo.',
         'Access granted, but $name could not be reached. Please try again.',

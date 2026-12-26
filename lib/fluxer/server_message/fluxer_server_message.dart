@@ -1,7 +1,6 @@
 // FluxerPlayer: Mensajes del servidor y avisos del Hub (arriba a la derecha) y tarjeta centrada, si hay que elegir.
 
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +8,8 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../ui/navigation/app_router.dart';
 import '../../ui/navigation/destinations.dart';
+import '../../util/focus/dpad_keys.dart';
+import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../sound/fluxer_sounds.dart';
 
@@ -46,7 +47,7 @@ bool _showToast({
   String? header,
   required Duration duration,
   required FluxerSound sound,
-  bool long = false,
+  VoidCallback? onOpen,
   void Function(bool seen)? onDone,
 }) {
   final context = appRouter.routerDelegate.navigatorKey.currentContext;
@@ -63,7 +64,7 @@ bool _showToast({
       header: header?.trim() ?? '',
       text: text.trim(),
       duration: duration,
-      long: long,
+      onOpen: onOpen,
       onDismissed: () {
         if (entry.mounted) entry.remove();
         if (!identical(_toast, entry)) return;
@@ -79,25 +80,26 @@ bool _showToast({
   return true;
 }
 
-/// Lo que está en pantalla un aviso del Hub: según lo que se tarda en leerlo.
-@visibleForTesting
-Duration fluxerNoticeDuration(String text) => Duration(seconds: (5 + text.length * 0.06).round().clamp(10, 30));
-
-/// Aviso informativo del Hub: arriba a la derecha, entero, sin coger el foco,
-/// y se va solo. Espera a que no haya reproductor. True cuando se cierra o se
-/// acaba su tiempo; false si no se pudo enseñar u otro aviso ocupó su sitio.
+/// Aviso informativo del Hub: arriba, más grande que un mensaje normal, y se
+/// va solo. Con OK (o al tocarlo) se abre entero en la tarjeta. En la tele el
+/// mando empieza en su botón: cualquier flecha vuelve a la pantalla de detrás.
+/// Espera a que no haya reproductor. True cuando se cierra, se lee o se acaba
+/// su tiempo; false si no se pudo enseñar u otro aviso ocupó su sitio.
 Future<bool> showFluxerNotice({required String title, required String text}) async {
   if (fluxerPlayerOnScreen()) await fluxerWaitForNoPlayer();
+  var open = false;
   final done = Completer<bool>();
   final shown = _showToast(
     header: title,
     text: text,
-    duration: fluxerNoticeDuration(text),
+    duration: _toastDefault,
     sound: FluxerSound.notice,
-    long: true,
+    onOpen: () => open = true,
     onDone: done.complete,
   );
-  return shown ? done.future : false;
+  if (!shown || !await done.future) return false;
+  if (open) await showFluxerCard(title: title, text: text);
+  return true;
 }
 
 /// Hay un reproductor en pantalla (vídeo, tele en directo, tráiler, juego…).
@@ -407,14 +409,14 @@ class _FluxerCardState extends State<_FluxerCard> with TickerProviderStateMixin 
 }
 
 class _FluxerToast extends StatefulWidget {
-  const _FluxerToast({required this.header, required this.text, required this.duration, required this.long, required this.onDismissed});
+  const _FluxerToast({required this.header, required this.text, required this.duration, this.onOpen, required this.onDismissed});
 
   final String header;
   final String text;
   final Duration duration;
 
-  /// Con todo su texto (lo que quepa en la pantalla), no solo seis líneas.
-  final bool long;
+  /// Aviso del Hub: más grande y con botón para abrirlo entero.
+  final VoidCallback? onOpen;
   final VoidCallback onDismissed;
 
   @override
@@ -433,13 +435,59 @@ class _FluxerToastState extends State<_FluxerToast> with TickerProviderStateMixi
     ..forward();
   // La X, con ratón o dedo: no coge el foco del mando.
   final _closeFocus = FocusNode(skipTraversal: true, canRequestFocus: false);
+  late final _openFocus = FocusNode(
+    debugLabel: 'FluxerNotice',
+    skipTraversal: true,
+    canRequestFocus: widget.onOpen != null && PlatformDetection.isTV,
+  );
+  FocusNode? _previousFocus;
   bool _closing = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (!_openFocus.canRequestFocus) return;
+    final focus = FocusManager.instance.primaryFocus;
+    // Escribiendo no se le quita: se cerraría el teclado.
+    if (focus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) return;
+    _previousFocus = focus;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_closing) _openFocus.requestFocus();
+    });
+  }
+
+  void _releaseFocus() {
+    final previous = _previousFocus;
+    if (_openFocus.hasFocus && previous?.context != null && previous!.canRequestFocus) previous.requestFocus();
+  }
+
+  void _open() {
+    if (_closing) return;
+    widget.onOpen!();
+    _close();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key.isUpKey || key.isDownKey || key.isLeftKey || key.isRightKey) {
+      _releaseFocus();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack || key == LogicalKeyboardKey.browserBack) {
+      _close();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
   void dispose() {
+    _releaseFocus();
     _appear.dispose();
     _countdown.dispose();
     _closeFocus.dispose();
+    _openFocus.dispose();
     super.dispose();
   }
 
@@ -447,6 +495,7 @@ class _FluxerToastState extends State<_FluxerToast> with TickerProviderStateMixi
     if (_closing) return;
     _closing = true;
     _countdown.stop();
+    _releaseFocus();
     if (mounted) await _appear.reverse();
     widget.onDismissed();
   }
@@ -460,11 +509,10 @@ class _FluxerToastState extends State<_FluxerToast> with TickerProviderStateMixi
     // «Mensaje» a secas (lo que pone Emby por defecto) → «Mensaje de Fluxer».
     final generic = const {'', 'mensaje', 'message'}.contains(widget.header.toLowerCase());
     final title = generic ? s.serverMessageTitle : widget.header;
-    final width = big ? 440.0 : size.width - 24;
+    final notice = widget.onOpen != null;
+    final width = big ? (notice ? 600.0 : 440.0) : size.width - 24;
     final curve = CurvedAnimation(parent: _appear, curve: Curves.easeOutCubic);
-    final fontSize = big ? 15.0 : 14.0;
-    final line = MediaQuery.textScalerOf(context).scale(fontSize) * 1.35;
-    final maxLines = widget.long ? math.max(6, (size.height * 0.6 / line).floor()) : 6;
+    final fontSize = (big ? 15.0 : 14.0) + (notice ? 3 : 0);
 
     return Positioned(
       top: padding.top + (big ? 24 : 12),
@@ -504,12 +552,12 @@ class _FluxerToastState extends State<_FluxerToast> with TickerProviderStateMixi
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: Colors.white, fontSize: big ? 17 : 15, fontWeight: FontWeight.w700),
+                              style: TextStyle(color: Colors.white, fontSize: (big ? 17 : 15) + (notice ? 3 : 0), fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               widget.text,
-                              maxLines: maxLines,
+                              maxLines: notice ? 4 : 6,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.85),
@@ -528,6 +576,30 @@ class _FluxerToastState extends State<_FluxerToast> with TickerProviderStateMixi
                       ),
                     ],
                   ),
+                  if (notice)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 10, right: 8),
+                        child: Focus(
+                          canRequestFocus: false,
+                          skipTraversal: true,
+                          onKeyEvent: _onKey,
+                          child: FilledButton(
+                            focusNode: _openFocus,
+                            onPressed: _open,
+                            style: ButtonStyle(
+                              side: WidgetStateProperty.resolveWith(
+                                (states) => states.contains(WidgetState.focused)
+                                    ? const BorderSide(color: Colors.white, width: 3)
+                                    : BorderSide.none,
+                              ),
+                            ),
+                            child: Text(PlatformDetection.isTV ? s.noticeOpenTv : s.noticeOpen),
+                          ),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.only(right: 8),

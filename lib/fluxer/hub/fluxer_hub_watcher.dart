@@ -81,7 +81,7 @@ class FluxerHubWatcher {
 
       await _incident(s, prefs, (me['server'] as Map?)?.cast<String, dynamic>());
       await _plan(s, prefs, (me['plan'] as Map?)?.cast<String, dynamic>(), urls['plans'] as String?);
-      await _notices(s, prefs, (me['notices'] as List?) ?? const []);
+      await _notices(s, prefs, (me['app_notices'] as List?) ?? const []);
       await _rewards(prefs);
     } catch (_) {
       // Un fallo del Hub nunca debe molestar al cliente: se reintenta luego.
@@ -93,7 +93,7 @@ class FluxerHubWatcher {
   /// Incidencia en su servidor (FluxerHub la marca al fallar la conexión):
   /// una vez cada [_incidentEvery] mientras dure.
   static Future<void> _incident(FluxerStrings s, SharedPreferences prefs, Map<String, dynamic>? server) async {
-    if (server == null || server['status'] != 'incident') return;
+    if (server == null || server['incident'] != true) return;
     final last = prefs.getInt(_incidentWarnedKey) ?? 0;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - last < _incidentEvery.inMilliseconds) return;
@@ -211,29 +211,26 @@ class FluxerHubWatcher {
     _tellRewards(unseen - told);
   }
 
+  /// Avisos globales y mantenimientos. Vienen en `app_notices`: el campo de
+  /// antes (`notices`) lo abrían en ventana las versiones viejas y ya va vacío.
   static Future<void> _notices(FluxerStrings s, SharedPreferences prefs, List<dynamic> notices) async {
     final seen = prefs.getStringList(_seenMaintenancesKey) ?? <String>[];
     for (final raw in notices) {
       if (raw is! Map) continue;
-      final notice = raw.cast<String, dynamic>();
-      final id = notice['id'];
-      final title = notice['title'] as String? ?? '';
-      final body = (notice['body'] as String? ?? '').trim();
+      final key = '${raw['key']}';
+      if (seen.contains(key)) continue;
+      final title = raw['title'] as String? ?? '';
+      final body = (raw['body'] as String? ?? '').trim();
+      if (!await showFluxerNotice(title: title, text: body.isEmpty ? title : body)) continue;
 
-      if (notice['kind'] == 'maintenance') {
-        final key = '$id';
-        if (seen.contains(key)) continue;
-        seen.add(key);
-        await prefs.setStringList(_seenMaintenancesKey, seen.length > 50 ? seen.sublist(seen.length - 50) : seen);
-        await showFluxerNotice(title: title, text: body.isEmpty ? title : body);
+      // El global lo apunta el Hub (vale para todos sus aparatos); el mantenimiento, aquí.
+      final id = raw['global_id'];
+      if (id is int) {
+        await FluxerHubClient.instance.acknowledgeNotice(id);
         continue;
       }
-
-      // Aviso global: solo los que aún no ha visto.
-      if (notice['modal'] != true || notice['acknowledged'] == true || id is! int) continue;
-      if (await showFluxerNotice(title: title, text: body.isEmpty ? title : body)) {
-        await FluxerHubClient.instance.acknowledgeNotice(id);
-      }
+      seen.add(key);
+      await prefs.setStringList(_seenMaintenancesKey, seen.length > 50 ? seen.sublist(seen.length - 50) : seen);
     }
   }
 }

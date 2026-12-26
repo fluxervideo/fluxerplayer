@@ -7,6 +7,7 @@ import 'package:moonfin/fluxer/server_message/fluxer_server_message.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/navigation/app_router.dart';
+import 'package:moonfin/util/platform_detection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -48,28 +49,92 @@ void main() {
   const tv = Size(1150, 647);
   final long = 'Vamos a reiniciar el servidor para instalar mejoras. ' * 7;
 
+  Future<bool?> Function() show(String text) {
+    bool? seen;
+    showFluxerNotice(title: 'Reinicio', text: text).then((v) => seen = v);
+    return () async => seen;
+  }
+
   for (final size in [tv, const Size(390, 844), const Size(844, 390)]) {
-    testWidgets('el aviso sale arriba, no quita el foco y se va solo ($size)', (tester) async {
+    testWidgets('sin tocar nada sale arriba y se va solo a los 10 s ($size)', (tester) async {
       await open(tester, size);
-      bool? seen;
-      showFluxerNotice(title: 'Reinicio', text: long).then((v) => seen = v);
+      final seen = show(long);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-
       expect(tester.takeException(), isNull);
       expect(tester.getTopLeft(find.text('Reinicio')).dy, lessThan(60));
+      expect(behind.first.hasPrimaryFocus, isTrue);
+      expect(await seen(), isNull);
+
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Reinicio'), findsNothing);
+      expect(await seen(), isTrue);
+    });
+  }
+
+  testWidgets('al tocarlo se abre entero', (tester) async {
+    await open(tester, const Size(390, 844));
+    final seen = show(long);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Entendido'), findsOneWidget);
+    expect(await seen(), isNull);
+    await tester.tap(find.text('Entendido'));
+    await tester.pumpAndSettle();
+    expect(await seen(), isTrue);
+  });
+
+  group('en la tele', () {
+    setUp(() => PlatformDetection.setTvMode(true));
+    tearDown(() => PlatformDetection.setTvMode(false));
+
+    testWidgets('OK lo abre entero, OK lo cierra y el mando vuelve a su sitio', (tester) async {
+      await open(tester, tv);
+      final seen = show(long);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(behind.first.hasFocus, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(find.text('Entendido'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(find.text('Reinicio'), findsNothing);
+      expect(await seen(), isTrue);
+      expect(behind.first.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('una flecha devuelve el mando a la pantalla de detrás', (tester) async {
+      await open(tester, tv);
+      show(long);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
       expect(behind.first.hasPrimaryFocus, isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pump();
       expect(behind.last.hasPrimaryFocus, isTrue);
-      expect(seen, isNull);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(behind.last.hasPrimaryFocus, isTrue);
+    });
 
-      await tester.pump(fluxerNoticeDuration(long));
+    testWidgets('si se va solo, el mando vuelve a su sitio', (tester) async {
+      await open(tester, tv);
+      show(long);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 10));
       await tester.pumpAndSettle();
       expect(find.text('Reinicio'), findsNothing);
-      expect(seen, isTrue);
+      expect(behind.first.hasPrimaryFocus, isTrue);
     });
-  }
+  });
 
   testWidgets('si otro aviso ocupa su sitio, no cuenta como visto', (tester) async {
     await open(tester, tv);
