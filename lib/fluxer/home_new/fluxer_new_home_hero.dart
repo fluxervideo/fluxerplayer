@@ -12,7 +12,6 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../data/models/media_bar_slide_item.dart';
 import '../../data/viewmodels/media_bar_view_model.dart';
 import '../../preference/user_preferences.dart';
-import '../../ui/widgets/bounded_network_image.dart';
 import '../../ui/widgets/media_bar.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/focus/dpad_keys.dart';
@@ -164,14 +163,8 @@ class FluxerHeroBackdrop extends StatelessWidget {
                     : _SlowZoom(
                         key: ValueKey(hero.backdrop),
                         hero: hero,
-                        child: BoundedNetworkImage(
-                        imageUrl: hero.backdrop,
-                        alignment: const Alignment(0, -0.5),
-                        minWidth: 640,
-                        maxWidth: 1920,
-                        fadeInDuration: const Duration(milliseconds: 300),
-                        errorBuilder: (_, _, _) => ColoredBox(color: bg),
-                      )),
+                        url: hero.backdrop,
+                      ),
               ),
               if (metrics.wide) ...[
                 fade(Alignment.centerLeft, Alignment.centerRight, const [(0, 0.92), (0.32, 0.55), (0.62, 0)]),
@@ -188,10 +181,10 @@ class FluxerHeroBackdrop extends StatelessWidget {
 
 /// Se acerca muy despacio mientras se ve.
 class _SlowZoom extends StatefulWidget {
-  const _SlowZoom({super.key, required this.hero, required this.child});
+  const _SlowZoom({super.key, required this.hero, required this.url});
 
   final FluxerHeroController hero;
-  final Widget child;
+  final String url;
 
   @override
   State<_SlowZoom> createState() => _SlowZoomState();
@@ -199,6 +192,7 @@ class _SlowZoom extends StatefulWidget {
 
 class _SlowZoomState extends State<_SlowZoom> with SingleTickerProviderStateMixin {
   late final _zoom = AnimationController(vsync: this, duration: const Duration(seconds: 14));
+  late final _scale = _zoom.drive(Tween<double>(begin: 1, end: 1.13));
 
   @override
   void initState() {
@@ -231,10 +225,24 @@ class _SlowZoomState extends State<_SlowZoom> with SingleTickerProviderStateMixi
 
   @override
   Widget build(BuildContext context) => ClipRect(
-        child: ScaleTransition(
-          scale: _zoom.drive(Tween(begin: 1, end: 1.13)),
-          alignment: const Alignment(0.3, -0.4),
-          child: RepaintBoundary(child: widget.child),
+        child: OfflineAwareImage(
+          imageUrl: widget.url,
+          minDecodeWidth: 640,
+          maxDecodeWidth: 1920,
+          fadeInDuration: const Duration(milliseconds: 300),
+          errorWidget: (_, _, _) => ColoredBox(color: AppColorScheme.background),
+          // El zoom, dentro de la imagen y sin capas debajo: las capas se mueven
+          // por píxeles enteros y, tan despacio, tiembla.
+          imageBuilder: (_, image) => ScaleTransition(
+            scale: _scale,
+            alignment: const Alignment(0.3, -0.4),
+            child: Image(
+              image: image,
+              fit: BoxFit.cover,
+              alignment: const Alignment(0, -0.5),
+              filterQuality: FilterQuality.low,
+            ),
+          ),
         ),
       );
 }
