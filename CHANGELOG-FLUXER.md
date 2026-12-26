@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0-beta.25 — Más suave
+
+- La imagen grande de los Destacados se acerca suave, sin temblar.
+- El sonido al moverte por los menús es más flojo.
+- La búsqueda encuentra mejor las películas y series con palabras muy comunes.
+- Mejoras en los subtítulos, en el buscador de las bibliotecas y en los ajustes con el mando.
+- En Android, esta vez te pedirá permiso para instalar la actualización.
+
 ## 2.2.0-beta.24 — 1.000 puntos, un Fire TV Stick 4K Max
 
 - El test de rendimiento se entiende mejor: un Fire TV Stick 4K Max ronda los 1.000 puntos. Si sacas más, tu aparato es más rápido.
