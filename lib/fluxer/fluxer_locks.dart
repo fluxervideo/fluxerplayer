@@ -170,13 +170,15 @@ void _forgetSyncedMoonfinTheme(PreferenceStore store) {
   store.setBool(_themeResetDoneKey, true);
 }
 
-/// Los del reproductor: valen también cuando el Hub ha mandado sus ajustes, si
+/// Los del reproductor y la tele: valen también cuando el Hub ha mandado sus ajustes, si
 /// entre ellos no viene la opción.
 const _playerDefaults = <String, Object>{
   // Los controles se van a los 3 segundos (Moonfin, 5).
   'controlsHideDelay': 3000,
   // Mientras carga el vídeo, el logo solo, sin texto.
   'show_loading_animation_text': false,
+  // En la tele, la app no se cierra sola (Moonfin, a los 60 minutos sin usarla).
+  'pref_sleep_after_idle': 0,
 };
 
 /// El valor por defecto de Fluxer para [key] (si el usuario no ha guardado

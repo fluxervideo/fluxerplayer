@@ -2134,7 +2134,11 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           isActive: item.isPlayed,
           activeColor: AppColorScheme.accent,
         ),
-      if (shows(DetailButton.favorite))
+      if (shows(DetailButton.favorite) &&
+          itemServerSupports(
+            item.serverId,
+            (f) => f.supportsFavoriteFor(item.type),
+          ))
         DetailButton.favorite: _DetailActionButton(
           label: item.isFavorite ? l10n.favorited : l10n.favorite,
           icon: Icons.favorite,
@@ -3984,6 +3988,18 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       GetIt.instance<MediaServerClientFactory>()
           .clientForServerOrActive(item.serverId);
 
+  /// An artist's songs, or an author's audiobooks.
+  Future<List<AggregatedItem>> _loadArtistTracks(AggregatedItem artist) async {
+    final data = await _clientForItem(artist).itemsApi.getItems(
+      artistIds: [artist.id],
+      includeItemTypes: const ['Audio', 'AudioBook'],
+      sortBy: 'Album,ParentIndexNumber,IndexNumber,SortName',
+      recursive: true,
+      fields: 'PrimaryImageAspectRatio,BasicSyncInfo',
+    );
+    return _mapRawItemsForServer(data['Items'], artist.serverId);
+  }
+
   Future<AggregatedItem> _ensureHydrated(AggregatedItem target) async {
     if (target.mediaSources.isNotEmpty) {
       return target;
@@ -4210,15 +4226,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         if (viewModel.tracks.isNotEmpty) {
           return viewModel.tracks;
         }
-        final client = _clientForItem(item);
-        final data = await client.itemsApi.getItems(
-          artistIds: [item.id],
-          includeItemTypes: const ['Audio'],
-          sortBy: 'Album,ParentIndexNumber,IndexNumber,SortName',
-          recursive: true,
-          fields: 'PrimaryImageAspectRatio,BasicSyncInfo',
-        );
-        return _mapRawItemsForServer(data['Items'], item.serverId);
+        return _loadArtistTracks(item);
       case 'MusicAlbum':
         if (viewModel.tracks.isNotEmpty) {
           return viewModel.tracks;
@@ -5216,15 +5224,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             break;
 
           case 'MusicArtist':
-            final client = _clientForItem(item);
-            final data = await client.itemsApi.getItems(
-              artistIds: [item.id],
-              includeItemTypes: const ['Audio'],
-              sortBy: 'Album,ParentIndexNumber,IndexNumber,SortName',
-              recursive: true,
-              fields: 'PrimaryImageAspectRatio,BasicSyncInfo',
-            );
-            final tracks = _mapRawItemsForServer(data['Items'], item.serverId);
+            final tracks = await _loadArtistTracks(item);
             if (tracks.isEmpty) {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(

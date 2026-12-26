@@ -21,6 +21,8 @@ final _getIt = GetIt.instance;
 void registerAuthModule() {
   _getIt.registerLazySingleton(() => createCredentialStore());
   _getIt.registerLazySingleton(() => createClientCertificateStore());
+  // FLUXER: la sesión, donde siempre. Con el almacén seguro, si un aparato lo
+  // pierde hay que volver a entrar, y ya movida no hay vuelta atrás.
   _getIt.registerLazySingleton(() => AuthenticationStore());
   _getIt.registerLazySingleton(() => AuthenticationPreferences(_getIt()));
   _getIt.registerLazySingleton(() => EmbyConnectService(deviceInfo: _getIt()));

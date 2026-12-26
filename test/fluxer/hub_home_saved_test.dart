@@ -62,6 +62,7 @@ void main() {
     expect(FluxerHubHome.covers(UserPreferences.controlsHideDelay.key), isTrue);
     expect(prefs.get(UserPreferences.controlsHideDelay), 3000);
     expect(prefs.get(UserPreferences.showLoadingAnimationText), isFalse);
+    expect(prefs.get(UserPreferences.sleepAfterIdle), 0);
 
     // Lo que mande el Hub gana, y lo que elija cada uno, más.
     when(() => GetIt.instance<PluginSyncService>().fluxerReadWire(any()))

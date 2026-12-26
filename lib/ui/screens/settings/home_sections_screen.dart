@@ -2977,9 +2977,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     final source = section.isPluginDynamic
         ? _pluginSubtitle(section)
         : _isAudioSectionType(section.type)
-        ? 'Audio row'
+        ? l10n.homeRowKindAudio
         : _isSeerrSectionType(section.type)
-        ? 'Seerr Discovery Rows'
+        ? l10n.seerrDiscoveryRows
         : _isImdbSectionType(section.type)
         ? 'IMDb List'
         : _isTmdbSectionType(section.type) ||
@@ -3110,11 +3110,13 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       HomeSectionPluginSource.collections => switch (_otherServerName(
         section,
       )) {
-        final server? => 'Collections row from $server',
-        null => 'Collections row',
+        final server? => AppLocalizations.of(
+          context,
+        ).homeRowKindCollectionsFrom(server),
+        null => AppLocalizations.of(context).homeRowKindCollections,
       },
-      HomeSectionPluginSource.genres => 'Genres row',
-      HomeSectionPluginSource.playlists => 'Playlists row',
+      HomeSectionPluginSource.genres => AppLocalizations.of(context).homeRowKindGenres,
+      HomeSectionPluginSource.playlists => AppLocalizations.of(context).homeRowKindPlaylists,
       HomeSectionPluginSource.seerr =>
         AppLocalizations.of(context).seerrDiscoveryRows,
       HomeSectionPluginSource.server =>
@@ -3612,7 +3614,7 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
       HomeSectionType.sinceYouWatched3 => l10n.sinceYouWatchedRowNumber(3),
       HomeSectionType.sinceYouWatched4 => l10n.sinceYouWatchedRowNumber(4),
       HomeSectionType.sinceYouWatched5 => l10n.sinceYouWatchedRowNumber(5),
-      HomeSectionType.rewatch => 'Rewatch',
+      HomeSectionType.rewatch => l10n.rewatchRowTitle,
       HomeSectionType.seasonal => l10n.seasonalRow,
       HomeSectionType.none => l10n.none,
     };

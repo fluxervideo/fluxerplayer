@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../l10n/app_localizations.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import 'loading_animation_widget.dart';
 
+/// FLUXER: «cargando», sin idioma: se enseña el texto de Fluxer.
 const streamLoadingLabel = 'Loading Stream...';
 
 /// The loading animation where the viewer's settings put it on the screen.
@@ -51,8 +53,10 @@ class NativePlayerLoadingOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([awaitingPicture]),
-    builder: (_, _) => preparing || awaitingPicture?.value == true
-        ? const PlacedPlayerLoadingOverlay(label: streamLoadingLabel)
+    builder: (context, _) => preparing || awaitingPicture?.value == true
+        ? PlacedPlayerLoadingOverlay(
+            label: AppLocalizations.of(context).playerLoadingStream,
+          )
         : const SizedBox.expand(),
   );
 }
@@ -143,7 +147,8 @@ class _PlayerLoadingOverlayState extends State<PlayerLoadingOverlay>
 
     // FLUXER: lo que no es «cargando» (reconectando…) sale siempre, y cargando,
     // en su idioma.
-    final streaming = widget.label == streamLoadingLabel;
+    final streaming = widget.label == streamLoadingLabel ||
+        (widget.label != null && widget.label == Localizations.of<AppLocalizations>(context, AppLocalizations)?.playerLoadingStream);
     final label = streaming
         ? FluxerStrings.of(context).loadingVideo
         : widget.label?.trim();
