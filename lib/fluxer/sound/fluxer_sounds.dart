@@ -204,6 +204,9 @@ class _MpvSounds implements FluxerSoundOutput {
   static const _keep = Duration(seconds: 20);
   static const _fadeStep = Duration(milliseconds: 25);
 
+  /// El de los menús suena a cada paso: más o menos a la mitad que los demás.
+  static const _menuVolume = 70.0;
+
   final _voices = <FluxerSound, _Voice>{};
   Timer? _fade;
   double _musicVolume = 0;
@@ -227,6 +230,8 @@ class _MpvSounds implements FluxerSoundOutput {
     if (sound == FluxerSound.quizMusic) {
       await player.setPlaylistMode(PlaylistMode.single);
       await player.setVolume(0);
+    } else if (sound.ofMenu) {
+      await player.setVolume(_menuVolume);
     }
     await player.open(Media(await fluxerSoundUri('assets/fluxer/sounds/${sound.file}.mp3')), play: false);
   }
