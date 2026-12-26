@@ -51,6 +51,9 @@ void main() {
       addTearDown(tester.view.reset);
       final font = FontLoader('Urbanist')..addFont(rootBundle.load('assets/fonts/Urbanist-Variable.ttf'));
       await font.load();
+      // Que llegue ya el aviso de letra nueva, y no con la prueba acabada.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
       const data = FluxerNowWatchingInfo('Una película con un título larguísimo que no cabe en una línea ni de lejos', '2026 · 2 h 25 min');
       final key = GlobalKey();
       Widget part(bool shade) => FluxerNowWatching(

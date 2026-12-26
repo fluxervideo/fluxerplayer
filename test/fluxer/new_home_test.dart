@@ -605,9 +605,12 @@ void main() {
     Map<String, dynamic>? sent;
     FluxerHomeArrange.debugSave = (body) async => sent = body;
     await pump(tester, const Size(390, 844), InterfaceLayout.phone);
-    await tester.scrollUntilVisible(find.text('Géneros').last, 200, scrollable: find.byWidget(page(tester).widget));
+    // El título de la fila, no la pestaña de la barra.
+    final rows = find.byWidget(page(tester).widget);
+    final title = find.byWidgetPredicate((w) => w is Text && w.data == 'Géneros' && (w.style?.fontSize ?? 0) > 16);
+    await tester.scrollUntilVisible(title, 200, scrollable: rows);
     await settle(tester);
-    await tester.longPress(find.text('Géneros').last);
+    await tester.longPress(title);
     await settle(tester);
     expect(find.byType(FluxerHomeArrangeScreen), findsOneWidget);
     final before = listed(tester);
