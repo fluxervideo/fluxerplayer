@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:moonfin/fluxer/hub/fluxer_hub_watcher.dart';
 import 'package:moonfin/fluxer/server_message/fluxer_server_message.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
@@ -49,8 +50,8 @@ void main() {
   const tv = Size(1150, 647);
   final long = 'Vamos a reiniciar el servidor para instalar mejoras. ' * 7;
 
-  Future<bool?> Function() show(String text) {
-    bool? seen;
+  Future<FluxerNoticeResult?> Function() show(String text) {
+    FluxerNoticeResult? seen;
     showFluxerNotice(title: 'Reinicio', text: text).then((v) => seen = v);
     return () async => seen;
   }
@@ -69,7 +70,7 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
       await tester.pumpAndSettle();
       expect(find.text('Reinicio'), findsNothing);
-      expect(await seen(), isTrue);
+      expect(await seen(), FluxerNoticeResult.expired);
     });
   }
 
@@ -84,7 +85,7 @@ void main() {
     expect(await seen(), isNull);
     await tester.tap(find.text('Entendido'));
     await tester.pumpAndSettle();
-    expect(await seen(), isTrue);
+    expect(await seen(), FluxerNoticeResult.read);
   });
 
   group('en la tele', () {
@@ -104,7 +105,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       expect(find.text('Reinicio'), findsNothing);
-      expect(await seen(), isTrue);
+      expect(await seen(), FluxerNoticeResult.read);
       expect(behind.first.hasPrimaryFocus, isTrue);
     });
 
@@ -138,17 +139,58 @@ void main() {
 
   testWidgets('si otro aviso ocupa su sitio, no cuenta como visto', (tester) async {
     await open(tester, tv);
-    bool? seen;
+    FluxerNoticeResult? seen;
     showFluxerNotice(title: 'Reinicio', text: long).then((v) => seen = v);
     await tester.pump();
     showFluxerServerMessage(header: 'Otro', text: 'otro');
     await tester.pump(const Duration(milliseconds: 300));
-    expect(seen, isFalse);
+    expect(seen, FluxerNoticeResult.notShown);
     expect(find.text('Reinicio'), findsNothing);
     await tester.pump(const Duration(seconds: 11));
     await tester.pumpAndSettle();
     expect(find.text('Otro'), findsNothing);
   });
+
+  for (final globalId in [null, 7]) {
+    final notice = {'key': 'aviso-1', 'global_id': globalId, 'title': 'Reinicio', 'body': 'texto'};
+
+    testWidgets('si se va solo sale 3 veces y ya no más (global: $globalId)', (tester) async {
+      await open(tester, tv);
+      final prefs = await SharedPreferences.getInstance();
+      final told = <int>[];
+      // El Hub deja de mandar el global cuando se le dice que ya está visto.
+      Future<void> check() => FluxerHubWatcher.showNotices(prefs, [if (told.isEmpty) notice], (id) async => told.add(id));
+      for (var i = 1; i <= 3; i++) {
+        expect(told, isEmpty);
+        check();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Reinicio'), findsOneWidget, reason: 'vez $i');
+        await tester.pump(const Duration(seconds: 10));
+        await tester.pumpAndSettle();
+      }
+      expect(told, globalId == null ? isEmpty : [7]);
+      check();
+      await tester.pumpAndSettle();
+      expect(find.text('Reinicio'), findsNothing);
+    });
+
+    testWidgets('si lo cierra no vuelve a salir (global: $globalId)', (tester) async {
+      await open(tester, tv);
+      final prefs = await SharedPreferences.getInstance();
+      final told = <int>[];
+      Future<void> check() => FluxerHubWatcher.showNotices(prefs, [if (told.isEmpty) notice], (id) async => told.add(id));
+      check();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      expect(told, globalId == null ? isEmpty : [7]);
+      check();
+      await tester.pumpAndSettle();
+      expect(find.text('Reinicio'), findsNothing);
+    });
+  }
 
   testWidgets('en la tarjeta, las flechas no salen a la pantalla de detrás', (tester) async {
     await open(tester, tv);

@@ -32,6 +32,10 @@ class FluxerHubWatcher {
   static const _warnDays = 5;
   static const _planWarnedKey = 'fluxer_plan_warned_day';
   static const _seenMaintenancesKey = 'fluxer_seen_maintenances';
+  static const _noticeTimesKey = 'fluxer_notice_times';
+
+  /// Veces que sale un aviso que se va solo, sin que lo lea ni lo cierre.
+  static const noticeTimes = 3;
   static const _incidentWarnedKey = 'fluxer_incident_warned_at';
   static const _rewardsToldKey = 'fluxer_rewards_told_';
   static const _incidentEvery = Duration(hours: 6);
@@ -81,7 +85,7 @@ class FluxerHubWatcher {
 
       await _incident(s, prefs, (me['server'] as Map?)?.cast<String, dynamic>());
       await _plan(s, prefs, (me['plan'] as Map?)?.cast<String, dynamic>(), urls['plans'] as String?);
-      await _notices(s, prefs, (me['app_notices'] as List?) ?? const []);
+      await showNotices(prefs, (me['app_notices'] as List?) ?? const [], FluxerHubClient.instance.acknowledgeNotice);
       await _rewards(prefs);
     } catch (_) {
       // Un fallo del Hub nunca debe molestar al cliente: se reintenta luego.
@@ -213,24 +217,36 @@ class FluxerHubWatcher {
 
   /// Avisos globales y mantenimientos. Vienen en `app_notices`: el campo de
   /// antes (`notices`) lo abrían en ventana las versiones viejas y ya va vacío.
-  static Future<void> _notices(FluxerStrings s, SharedPreferences prefs, List<dynamic> notices) async {
-    final seen = prefs.getStringList(_seenMaintenancesKey) ?? <String>[];
+  /// El que lee o cierra no vuelve a salir; el que se va solo, a la próxima
+  /// consulta (al abrir la app o a los 30 min), hasta [noticeTimes] veces.
+  @visibleForTesting
+  static Future<void> showNotices(SharedPreferences prefs, List<dynamic> notices, Future<void> Function(int id) acknowledge) async {
+    List<String> last50(List<String> list) => list.length > 50 ? list.sublist(list.length - 50) : list;
     for (final raw in notices) {
       if (raw is! Map) continue;
       final key = '${raw['key']}';
+      final seen = prefs.getStringList(_seenMaintenancesKey) ?? const <String>[];
       if (seen.contains(key)) continue;
       final title = raw['title'] as String? ?? '';
       final body = (raw['body'] as String? ?? '').trim();
-      if (!await showFluxerNotice(title: title, text: body.isEmpty ? title : body)) continue;
+      final result = await showFluxerNotice(title: title, text: body.isEmpty ? title : body);
+      if (result == FluxerNoticeResult.notShown) continue;
+
+      // Cada clave, tantas veces como se ha ido sola.
+      final times = [...?prefs.getStringList(_noticeTimesKey), key];
+      if (result == FluxerNoticeResult.expired && times.where((k) => k == key).length < noticeTimes) {
+        await prefs.setStringList(_noticeTimesKey, last50(times));
+        continue;
+      }
+      await prefs.setStringList(_noticeTimesKey, times.where((k) => k != key).toList());
 
       // El global lo apunta el Hub (vale para todos sus aparatos); el mantenimiento, aquí.
       final id = raw['global_id'];
       if (id is int) {
-        await FluxerHubClient.instance.acknowledgeNotice(id);
-        continue;
+        await acknowledge(id);
+      } else {
+        await prefs.setStringList(_seenMaintenancesKey, last50([...seen, key]));
       }
-      seen.add(key);
-      await prefs.setStringList(_seenMaintenancesKey, seen.length > 50 ? seen.sublist(seen.length - 50) : seen);
     }
   }
 }

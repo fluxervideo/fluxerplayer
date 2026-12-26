@@ -17,7 +17,11 @@ OverlayEntry? _current;
 VoidCallback? _closeCurrent;
 
 OverlayEntry? _toast;
-void Function(bool seen)? _toastDone;
+void Function(FluxerNoticeResult result)? _toastDone;
+
+/// Cómo acabó un aviso: lo leyó o lo cerró, se fue solo, o no llegó a salir
+/// entero (sin pantalla, u otro aviso ocupó su sitio).
+enum FluxerNoticeResult { read, expired, notShown }
 
 /// Sin TimeoutMs, el aviso se va solo a los 10 s: no coge el foco, así que en
 /// la tele no habría cómo cerrarlo.
@@ -48,7 +52,7 @@ bool _showToast({
   required Duration duration,
   required FluxerSound sound,
   VoidCallback? onOpen,
-  void Function(bool seen)? onDone,
+  void Function(FluxerNoticeResult result)? onDone,
 }) {
   final context = appRouter.routerDelegate.navigatorKey.currentContext;
   if (context == null || !context.mounted) return false;
@@ -56,7 +60,7 @@ bool _showToast({
   if (overlay == null) return false;
 
   if (_toast?.mounted == true) _toast!.remove();
-  _toastDone?.call(false);
+  _toastDone?.call(FluxerNoticeResult.notShown);
   _toastDone = onDone;
   late OverlayEntry entry;
   entry = OverlayEntry(
@@ -65,12 +69,12 @@ bool _showToast({
       text: text.trim(),
       duration: duration,
       onOpen: onOpen,
-      onDismissed: () {
+      onDismissed: (byUser) {
         if (entry.mounted) entry.remove();
         if (!identical(_toast, entry)) return;
         _toast = null;
         _toastDone = null;
-        onDone?.call(true);
+        onDone?.call(byUser ? FluxerNoticeResult.read : FluxerNoticeResult.expired);
       },
     ),
   );
@@ -83,12 +87,11 @@ bool _showToast({
 /// Aviso informativo del Hub: arriba, más grande que un mensaje normal, y se
 /// va solo. Con OK (o al tocarlo) se abre entero en la tarjeta. En la tele el
 /// mando empieza en su botón: cualquier flecha vuelve a la pantalla de detrás.
-/// Espera a que no haya reproductor. True cuando se cierra, se lee o se acaba
-/// su tiempo; false si no se pudo enseñar u otro aviso ocupó su sitio.
-Future<bool> showFluxerNotice({required String title, required String text}) async {
+/// Espera a que no haya reproductor.
+Future<FluxerNoticeResult> showFluxerNotice({required String title, required String text}) async {
   if (fluxerPlayerOnScreen()) await fluxerWaitForNoPlayer();
   var open = false;
-  final done = Completer<bool>();
+  final done = Completer<FluxerNoticeResult>();
   final shown = _showToast(
     header: title,
     text: text,
@@ -97,9 +100,10 @@ Future<bool> showFluxerNotice({required String title, required String text}) asy
     onOpen: () => open = true,
     onDone: done.complete,
   );
-  if (!shown || !await done.future) return false;
+  if (!shown) return FluxerNoticeResult.notShown;
+  final result = await done.future;
   if (open) await showFluxerCard(title: title, text: text);
-  return true;
+  return result;
 }
 
 /// Hay un reproductor en pantalla (vídeo, tele en directo, tráiler, juego…).
@@ -417,7 +421,7 @@ class _FluxerToast extends StatefulWidget {
 
   /// Aviso del Hub: más grande y con botón para abrirlo entero.
   final VoidCallback? onOpen;
-  final VoidCallback onDismissed;
+  final void Function(bool byUser) onDismissed;
 
   @override
   State<_FluxerToast> createState() => _FluxerToastState();
@@ -430,7 +434,7 @@ class _FluxerToastState extends State<_FluxerToast> with TickerProviderStateMixi
   )..forward();
   late final AnimationController _countdown = AnimationController(vsync: this, duration: widget.duration)
     ..addStatusListener((status) {
-      if (status == AnimationStatus.completed) _close();
+      if (status == AnimationStatus.completed) _close(byUser: false);
     })
     ..forward();
   // La X, con ratón o dedo: no coge el foco del mando.
@@ -491,13 +495,13 @@ class _FluxerToastState extends State<_FluxerToast> with TickerProviderStateMixi
     super.dispose();
   }
 
-  Future<void> _close() async {
+  Future<void> _close({bool byUser = true}) async {
     if (_closing) return;
     _closing = true;
     _countdown.stop();
     _releaseFocus();
     if (mounted) await _appear.reverse();
-    widget.onDismissed();
+    widget.onDismissed(byUser);
   }
 
   @override
