@@ -1,5 +1,16 @@
 # Novedades de FluxerPlayer
 
+## 2.2.0 — Tu Inicio, a tu manera
+
+- Inicio nuevo, con los Destacados a lo grande. Ordena tus filas, oculta las que no quieras y elige la forma de cada una.
+- Un solo menú de perfil, con tus cuentas, tu plan, tu saldo y tus logros.
+- La app se abre antes, con una pantalla de carga nueva.
+- Animación antes de cada película o episodio, y el vídeo empieza limpio, sin controles por delante.
+- Animaciones en toda la app y sonidos en los menús y en el Quiz. Todo se puede quitar en Ajustes → FluxerPlayer.
+- Test de rendimiento, para saber cómo va tu aparato.
+- Mejor búsqueda, mejor sonido con altavoces externos y muchos arreglos.
+- En Android, esta vez te pedirá permiso para instalar la actualización.
+
 ## 2.2.0-beta.25 — Más suave
 
 - La imagen grande de los Destacados se acerca suave, sin temblar.
