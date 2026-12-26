@@ -1832,7 +1832,7 @@
     "@external": {
         "description": "Subtitle type label for external subtitles"
     },
-    "embedded": "Incrustado",
+    "embedded": "Integrado",
     "@embedded": {
         "description": "Subtitle type label for embedded subtitles"
     },
@@ -3062,7 +3062,7 @@
     "@pathToMpvConf": {
         "description": "Hint text for mpv.conf path input"
     },
-    "subtitleStyleDescription": "Los ajustes de estilo (tamaño, color, desplazamiento) se aplican a subtítulos de texto (SRT, VTT, TTML). Los subtítulos ASS/SSA usan su propio estilo incrustado a menos que se desactive “Reproducción directa de ASS/SSA”. Los subtítulos de mapa de bits (PGS, DVB, VobSub) no se pueden reestilizar.",
+    "subtitleStyleDescription": "Los ajustes de estilo (tamaño, color, desplazamiento) se aplican a subtítulos de texto (SRT, VTT, TTML). Los subtítulos ASS/SSA usan su propio estilo integrado a menos que se desactive “Reproducción directa de ASS/SSA”. Los subtítulos de mapa de bits (PGS, DVB, VobSub) no se pueden reestilizar.",
     "@subtitleStyleDescription": {
         "description": "Info text about subtitle styling"
     },
@@ -6274,7 +6274,7 @@
     "@enableDtsPassthrough": {
         "description": "Description for DTS passthrough"
     },
-    "unpauseRewind": "Reanudar la pausa Rebobinar",
+    "unpauseRewind": "Rebobinar al Reanudar",
     "@unpauseRewind": {
         "description": "Setting for rewinding a little when resuming from pause"
     },
@@ -6941,19 +6941,19 @@
     "@mapDolbyVisionP7Subtitle": {
         "description": "Setting subtitle for DV P7 to HEVC mapping"
     },
-    "subtitlesUseEmbeddedStyles": "Utilice estilos de subtítulos incrustados",
+    "subtitlesUseEmbeddedStyles": "Usar Estilos de Subtítulos Integrados",
     "@subtitlesUseEmbeddedStyles": {
         "description": "Setting title: apply colours/positioning from the subtitle track"
     },
-    "subtitlesUseEmbeddedStylesSubtitle": "Aplique colores, fuentes y posiciones incrustadas en la pista de subtítulos. Desactívelo para utilizar sus preferencias de estilo de subtítulos.",
+    "subtitlesUseEmbeddedStylesSubtitle": "Aplique colores, fuentes y posiciones integradas en la pista de subtítulos. Desactívelo para usar sus preferencias de estilo de subtítulos.",
     "@subtitlesUseEmbeddedStylesSubtitle": {
         "description": "Setting subtitle for embedded styles toggle"
     },
-    "subtitlesUseEmbeddedFontSizes": "Utilice tamaños de fuente de subtítulos incrustados",
+    "subtitlesUseEmbeddedFontSizes": "Usar Tamaños de Fuente de Subtítulos Integrados",
     "@subtitlesUseEmbeddedFontSizes": {
         "description": "Setting title: apply font sizes from the subtitle track"
     },
-    "subtitlesUseEmbeddedFontSizesSubtitle": "Aplique sugerencias de tamaño de fuente incrustadas en la pista de subtítulos. Desactive el uso del tamaño de los subtítulos en sus preferencias de estilo.",
+    "subtitlesUseEmbeddedFontSizesSubtitle": "Aplique sugerencias de tamaño de fuente integradas en la pista de subtítulos. Desactive el uso del tamaño de los subtítulos en sus preferencias de estilo.",
     "@subtitlesUseEmbeddedFontSizesSubtitle": {
         "description": "Setting subtitle for embedded font sizes toggle"
     },
@@ -8212,7 +8212,7 @@
     "adminLibNoDownloaders": "Este servidor no ofrece descargadores para este tipo de biblioteca.",
     "adminLibrarySectionGeneral": "General",
     "adminLibrarySectionMetadata": "Metadatos",
-    "adminLibrarySectionEmbedded": "Información incrustada",
+    "adminLibrarySectionEmbedded": "Información Integrada",
     "adminLibrarySectionSubtitles": "Subtítulos",
     "adminLibrarySectionImages": "Imágenes",
     "adminLibrarySectionSeries": "Series",
@@ -8258,15 +8258,15 @@
             }
         }
     },
-    "adminLibEmbeddedTitles": "Usar los títulos incrustados",
-    "adminLibEmbeddedExtrasTitles": "Usar los títulos incrustados para los extras",
-    "adminLibEmbeddedEpisodeInfos": "Usar la información de episodio incrustada",
-    "adminLibAllowEmbeddedSubtitles": "Permitir subtítulos incrustados",
+    "adminLibEmbeddedTitles": "Usar los títulos integrados",
+    "adminLibEmbeddedExtrasTitles": "Usar los títulos integrados para los extras",
+    "adminLibEmbeddedEpisodeInfos": "Usar la información integrada del episodio",
+    "adminLibAllowEmbeddedSubtitles": "Permitir subtítulos integrados",
     "adminLibEmbeddedAllowAll": "Permitir todos",
     "adminLibEmbeddedAllowText": "Solo texto",
     "adminLibEmbeddedAllowImage": "Solo imagen",
     "adminLibEmbeddedAllowNone": "Ninguno",
-    "adminLibSkipIfEmbeddedSubs": "Omitir la descarga si hay subtítulos incrustados",
+    "adminLibSkipIfEmbeddedSubs": "Omitir la descarga si hay subtítulos integrados",
     "adminLibSkipIfAudioMatches": "Omitir la descarga si la pista de audio coincide con el idioma de descarga",
     "adminLibRequirePerfectMatch": "Exigir una coincidencia exacta de los subtítulos",
     "adminLibSaveSubtitlesWithMedia": "Guardar los subtítulos en las carpetas multimedia",
@@ -15446,5 +15446,22 @@
     "stillWatchingPromptDescription": "Mensaje para continuar viendo después de X episodios consecutivos.",
     "@stillWatchingPromptDescription": {
         "description": "Settings: description of the Still Watching Prompt"
+    },
+    "preferExternalSubtitlesSubtitle": "Priorice los archivos de subtítulos externos sobre las pistas integradas.",
+    "playbackStatsNetworkActivity": "Actividad de la Red",
+    "@playbackStatsNetworkActivity": {
+        "description": "Row in the playback stats over the video: how much data arrived in the last second, like 12.4 Mbps"
+    },
+    "playbackStatsBufferHealth": "Salud del Búfer",
+    "@playbackStatsBufferHealth": {
+        "description": "Row in the playback stats over the video: seconds of video loaded ahead of the play position, like 95.3 / 120 s"
+    },
+    "playbackStatsBufferMemory": "Memoria del Buffer",
+    "@playbackStatsBufferMemory": {
+        "description": "Row in the playback stats over the video: memory the loaded video uses out of the most it may use, like 210 / 384 MB"
+    },
+    "playbackStatsRebuffers": "Rebuffers",
+    "@playbackStatsRebuffers": {
+        "description": "Row in the playback stats over the video: how many times playback stopped to load more, not counting seeks"
     }
 }
