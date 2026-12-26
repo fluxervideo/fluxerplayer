@@ -264,7 +264,8 @@ void main() {
       await tap(find.text('Guardar'));
       await tap(find.text('Usar «A la izquierda»'));
       await tap(find.text('Usar «Sakura»'));
-      await tap(find.text(saverOn ? 'Usar «Reloj digital»' : 'Usar «Sin salvapantallas»'));
+      // En el móvil no se pregunta por el salvapantallas.
+      expect(find.text('Salvapantallas'), findsNothing);
       await tap(find.text('Terminar'));
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('inicio'), findsOneWidget);
@@ -394,11 +395,15 @@ void main() {
         await tap('Usar «A la izquierda»');
         expect(FluxerPhoneMenu.position, NavbarPosition.left);
       }
+      var asksSaver = false;
       for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
         await shot();
+        asksSaver |= find.text('Salvapantallas').evaluate().isNotEmpty;
         if (layout == InterfaceLayout.desktop && i == 0) await hover(find.text('Saltar y dejarlo por defecto'));
         await tap('Saltar y dejarlo por defecto');
       }
+      // El salvapantallas, en la tele y el ordenador.
+      expect(asksSaver, !phone);
       await shot();
       await tap('Terminar');
       await tester.pump(const Duration(seconds: 1));

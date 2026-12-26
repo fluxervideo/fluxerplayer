@@ -17,6 +17,7 @@ import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
 import '../../ui/navigation/destinations.dart';
 import '../../ui/screens/setup/setup_wizard_previews.dart';
+import '../../ui/screensaver/screensaver_controller.dart';
 import '../../ui/widgets/seasonal/seasonal_effects.dart';
 import '../../util/app_distribution.dart';
 import '../../util/device_performance.dart';
@@ -202,7 +203,8 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
       _Step.home,
       if (FluxerPhoneMenu.offered) _Step.menu,
       if (free(UserPreferences.seasonalSurprise)) _Step.effects,
-      if (free(FluxerScreensaver.preference)) _Step.screensaver,
+      // En el móvil no hay salvapantallas.
+      if (ScreensaverController.supported && free(FluxerScreensaver.preference)) _Step.screensaver,
       _Step.updates,
     ];
     // Después de pintarse, para que cargar no retrase que aparezca.

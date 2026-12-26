@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../preference/preference_constants.dart';
 import '../../ui/navigation/home_refresh_bus.dart';
 import '../../ui/screens/settings/settings_app_bar.dart';
+import '../../ui/screensaver/screensaver_controller.dart';
 import '../../ui/widgets/adaptive/adaptive_list_section.dart';
 import '../../ui/widgets/settings/preference_tiles.dart';
 import '../../ui/widgets/settings/settings_panel.dart';
@@ -104,7 +105,7 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
               FluxerTile(
                 leading: const Icon(Icons.auto_awesome),
                 title: Text(s.setupAgain),
-                subtitle: Text(s.setupAgainSubtitle),
+                subtitle: Text(s.setupAgainSubtitle(screensaver: ScreensaverController.supported)),
                 onTap: () => openFluxerSetup(context),
               ),
             ],

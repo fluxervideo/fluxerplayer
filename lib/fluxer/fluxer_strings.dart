@@ -358,7 +358,9 @@ class FluxerStrings {
   String get setupScreensaverHint => _t('Cuando no usas la app. En Ajustes hay más.', 'When you are not using the app. There are more in Settings.');
   String get setupUpdates => _t('Actualizaciones y avisos', 'Updates and notices');
   String get setupAgain => _t('Repetir el asistente inicial', 'Run the setup assistant again');
-  String get setupAgainSubtitle => _t('Tema, Inicio, efectos y salvapantallas', 'Theme, Home, effects and screensaver');
+  String setupAgainSubtitle({required bool screensaver}) => screensaver
+      ? _t('Tema, Inicio, efectos y salvapantallas', 'Theme, Home, effects and screensaver')
+      : _t('Tema, Inicio y efectos', 'Theme, Home and effects');
   String get banners => _t('Mostrar banners de Fluxer', 'Show Fluxer banners');
   String get bannersHint => _t(
         'Avisos, novedades y promociones debajo de los destacados en Inicio.',
