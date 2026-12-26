@@ -137,7 +137,34 @@ void main() {
     ]);
   });
 
-  for (final type in [ServerType.emby, ServerType.plex, ServerType.silo]) {
+  // FLUXER: Emby busca aparte lo que se quedó corto, sin carpetas.
+  test('emby searches movies and series again when the page is full', () async {
+    when(() => client.serverType).thenReturn(ServerType.emby);
+    when(() => searchFor(null)).thenAnswer(
+      (_) async => {
+        'Items': [...items('Episode', 239), ...items('Movie', 1)],
+      },
+    );
+    when(() => searchFor(['Movie']))
+        .thenAnswer((_) async => {'Items': items('Movie', 3)});
+    when(() => searchFor(['Series']))
+        .thenAnswer((_) async => {'Items': items('Series', 1)});
+
+    expect(await searchGroups(), {'Episode': 239, 'Movie': 3, 'Series': 1});
+    verifyNever(() => searchFor(['Episode']));
+    verifyNever(() => searchFor(['Folder', 'CollectionFolder', 'UserView']));
+  });
+
+  test('emby keeps its one search when the page is not full', () async {
+    when(() => client.serverType).thenReturn(ServerType.emby);
+    when(() => searchFor(null))
+        .thenAnswer((_) async => {'Items': items('Episode', 200)});
+
+    expect(await searchGroups(), {'Episode': 200});
+    verifyNever(() => searchFor(['Movie']));
+  });
+
+  for (final type in [ServerType.plex, ServerType.silo]) {
     test(
       '${type.name} keeps its one search even when the page is full',
       () async {

@@ -138,6 +138,16 @@ class SearchRepository {
     'TvChannel',
   ];
 
+  // FLUXER: lo que en Emby se vuelve a buscar por separado. El resto no: pedidas
+  // por tipo, Emby devuelve carpetas y temporadas que su búsqueda no enseña.
+  static const _embyRefillTypes = {
+    'Movie',
+    'Series',
+    'Episode',
+    'BoxSet',
+    'Playlist',
+  };
+
   /// One search across every library for the types in [groups].
   ///
   /// Jellyfin fills the page with whatever matched first, so lots of episodes
@@ -153,18 +163,22 @@ class SearchRepository {
     required int perGroup,
     required int limit,
   }) async {
-    if (_client.serverType != ServerType.jellyfin) {
+    // FLUXER: Emby también, que con palabras comunes los episodios y las
+    // personas llenaban la página y dejaban fuera películas y series.
+    final isEmby = _client.serverType == ServerType.emby;
+    if (!isEmby && _client.serverType != ServerType.jellyfin) {
       return search(query, limit: limit);
     }
     final page = await _search(
       query,
-      excludeItemTypes: _ungroupedTypes,
+      excludeItemTypes: isEmby ? null : _ungroupedTypes,
       limit: limit,
     );
     if (page.length < limit) return _shown(page);
     final refills = await Future.wait([
       for (final group in groups)
         if (!group.contains('Program') &&
+            (!isEmby || group.every(_embyRefillTypes.contains)) &&
             page.where((item) => group.contains(item.type)).length < perGroup)
           _search(
             query,
