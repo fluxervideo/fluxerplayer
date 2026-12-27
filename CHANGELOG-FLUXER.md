@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.3 — Campanitas de Navidad
+
+- Con el tema de Navidad, al moverte por los menús suena «Jingle Bells»: una nota por cada flecha. Si no te gusta, se quita en Ajustes → FluxerPlayer → Sonidos.
+
 ## 2.3.0-beta.2 — Vídeo y sonido más finos
 
 - En el ordenador, arreglado un fallo por el que algunas películas y series no arrancaban. El botón de zoom vuelve a funcionar.
