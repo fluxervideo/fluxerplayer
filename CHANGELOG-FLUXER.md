@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.2 — Vídeo y sonido más finos
+
+- En el ordenador, arreglado un fallo por el que algunas películas y series no arrancaban. El botón de zoom vuelve a funcionar.
+- Con el audio en «Auto» suena el idioma por defecto de cada película o serie, no el inglés.
+- En Android se ven más vídeos antiguos.
+- Al enviar a otra pantalla se respetan el audio y los subtítulos que elijas, y sigue por donde ibas.
+- Si un aviso se va solo sin que lo leas, vuelve a salir más tarde.
+
 ## 2.3.0-beta.1 — Avisos que no molestan
 
 - Los avisos salen arriba y se van solos. Si quieres leerlos enteros, pulsa OK.
