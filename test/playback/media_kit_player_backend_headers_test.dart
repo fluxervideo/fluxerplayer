@@ -30,4 +30,16 @@ void main() {
       isNull,
     );
   });
+
+  test('the previous file\'s headers are emptied before the next one', () async {
+    final native = _FakeNative();
+    await MediaKitPlayerBackend.clearHttpHeaders(native);
+    expect(native.set, {'http-header-fields': ''});
+  });
+}
+
+class _FakeNative {
+  final set = <String, String>{};
+
+  Future<void> setProperty(String key, String value) async => set[key] = value;
 }
