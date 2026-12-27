@@ -1048,8 +1048,8 @@ class MediaKitPlayerBackend extends PlayerBackend
   /// The [Media] to open for [url]: with the stream's headers from
   /// [payload] (`headers`, the resolution's request headers), which mpv then
   /// sends on every request for this file, HLS playlists and segments
-  /// included. media_kit sets them when the file loads and clears them when
-  /// it unloads, so they never reach another file.
+  /// included. media_kit sets them when the file loads but fails to clear them
+  /// when it unloads, so [clearHttpHeaders] has to run before the next open.
   @visibleForTesting
   static Media mediaForPayload(String url, Map<dynamic, dynamic> payload) {
     final raw = payload['headers'];
@@ -1060,6 +1060,13 @@ class MediaKitPlayerBackend extends PlayerBackend
     };
     return headers.isEmpty ? Media(url) : Media(url, httpHeaders: headers);
   }
+
+  /// FLUXER: drops the previous file's request headers. media_kit clears them
+  /// with a call mpv rejects, so without this one server's token would go out
+  /// with the next server's file, which then answers 401.
+  @visibleForTesting
+  static Future<void> clearHttpHeaders(Object native) =>
+      _nativeSetProperty(native, 'http-header-fields', '');
 
   @override
   Future<void> play(
@@ -1205,6 +1212,10 @@ class MediaKitPlayerBackend extends PlayerBackend
     await _prepareNativeWindowForOpen(payload);
     if (!_ownsPlayback(generation)) return;
     await applyMpvClientCertificate(_player, media.uri);
+    if (_player.platform is NativePlayer) {
+      await clearHttpHeaders(_player.platform as NativePlayer);
+      if (!_ownsPlayback(generation)) return;
+    }
     try {
       await _player.open(media, play: !openPaused);
     } catch (_) {

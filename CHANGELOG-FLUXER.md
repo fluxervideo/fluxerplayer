@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.2.1 — Arreglos
+
+- En el ordenador, arreglado un fallo por el que algunas películas y series no arrancaban.
+
 ## 2.2.0 — Tu Inicio, a tu manera
 
 - Inicio nuevo, con los Destacados a lo grande. Ordena tus filas, oculta las que no quieras y elige la forma de cada una.
