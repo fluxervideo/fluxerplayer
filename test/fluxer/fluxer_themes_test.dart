@@ -23,6 +23,7 @@ import 'package:moonfin/fluxer/player/fluxer_logo_light.dart';
 import 'package:moonfin/fluxer/player/fluxer_season_logo.dart';
 import 'package:moonfin/fluxer/theme/fluxer_page_transition.dart';
 import 'package:moonfin/fluxer/theme/fluxer_theme_picker.dart';
+import 'package:moonfin/fluxer/sound/fluxer_sounds.dart';
 import 'package:moonfin/fluxer/theme/fluxer_themes.dart';
 import 'package:moonfin/fluxer/theme/fluxer_themes_section.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
@@ -82,8 +83,9 @@ void main() {
               'pageTransition': 'slide',
               'navbarOpacity': 33,
               'opcionNueva': 'x',
+              'menuSound': 'aun_no_existe',
             }),
-            _theme('dos', 'Dos', {'seasonalSurprise': 'christmas', 'loadingImage': 'https://hub.example/a.webp', 'loadingAnimationImage': 'runner', 'loadingLogo': 'christmas', 'loadingAnimationSize': 'large', 'showLoadingAnimationText': true}, selectable: today == 'uno'),
+            _theme('dos', 'Dos', {'seasonalSurprise': 'christmas', 'loadingImage': 'https://hub.example/a.webp', 'loadingAnimationImage': 'runner', 'loadingLogo': 'christmas', 'menuSound': 'christmas', 'loadingAnimationSize': 'large', 'showLoadingAnimationText': true}, selectable: today == 'uno'),
           ],
           'today': {'id': today, 'kind': 'default'},
           'birthday': birthday,
@@ -383,6 +385,16 @@ void main() {
     expect(controller.pickedThemeId, ThemeRegistry.glassId);
     expect(own, isNot(ThemeRegistry.glassId));
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  test('el sonido de los menús es el del tema; si no lo conoce o se quita, el normal', () async {
+    FluxerThemes.restore();
+    await receive('dos');
+    expect(FluxerThemes.menuSound, FluxerMenuSound.normal);
+    await FluxerThemes.choose(FluxerThemes.dynamicId);
+    expect(FluxerThemes.menuSound, FluxerMenuSound.christmas);
+    await receive('uno');
+    expect(FluxerThemes.menuSound, FluxerMenuSound.normal);
   });
 
   testWidgets('al cargar, el logo con la luz aunque el tema traiga otra imagen', (tester) async {

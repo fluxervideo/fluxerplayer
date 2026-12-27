@@ -18,6 +18,7 @@ import '../../util/device_performance.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import '../theme/fluxer_themes.dart';
 import 'fluxer_sound_file.dart';
 
 enum FluxerSoundMode {
@@ -38,6 +39,11 @@ enum FluxerSound {
   step2('step2'),
   step3('step3'),
   step4('step4'),
+  bell0('bell0'),
+  bell1('bell1'),
+  bell2('bell2'),
+  bell3('bell3'),
+  bell4('bell4'),
   achievement('achievement'),
   roulette('roulette'),
   notice('notice'),
@@ -54,10 +60,30 @@ enum FluxerSound {
   const FluxerSound(this.file);
   final String file;
 
-  static const steps = [step0, step1, step2, step3, step4];
-
   bool get ofQuiz => index >= quizMusic.index;
-  bool get ofMenu => index <= step4.index;
+  bool get ofMenu => index <= bell4.index;
+}
+
+/// Lo que suena al moverse por los menús. El tema manda solo el nombre
+/// (`menuSound`); si esta versión no lo conoce, el normal.
+enum FluxerMenuSound {
+  normal([FluxerSound.step0, FluxerSound.step1, FluxerSound.step2, FluxerSound.step3, FluxerSound.step4], [0, 1, 2, 3, 4]),
+
+  /// Cada paso, la siguiente nota del estribillo de «Jingle Bells» (do, re, mi, fa, sol).
+  christmas([FluxerSound.bell0, FluxerSound.bell1, FluxerSound.bell2, FluxerSound.bell3, FluxerSound.bell4], [
+    2, 2, 2, 2, 2, 2, 2, 4, 0, 1, 2, //
+    3, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 2, 1, 4,
+    2, 2, 2, 2, 2, 2, 2, 4, 0, 1, 2,
+    3, 3, 3, 3, 3, 2, 2, 2, 4, 4, 3, 1, 0,
+  ]);
+
+  const FluxerMenuSound(this.sounds, this._order);
+  final List<FluxerSound> sounds;
+  final List<int> _order;
+
+  static FluxerMenuSound named(Object? name) => values.asNameMap()[name] ?? normal;
+
+  FluxerSound at(int step) => sounds[_order[step % _order.length]];
 }
 
 /// Lo que de verdad suena; en las pruebas, otra.
@@ -146,6 +172,7 @@ class FluxerMenuSounds {
   Duration _sounded = const Duration(days: -1);
   FocusNode? _focus;
   int _step = 0;
+  FluxerMenuSound _sound = FluxerMenuSound.normal;
   bool _listening = false;
 
   void listen() {
@@ -184,8 +211,16 @@ class FluxerMenuSounds {
     final now = _clock.elapsed;
     if (now - _arrow > _arrowCounts) return;
     // Con la flecha apretada, no una por cada paso.
-    final sound = FluxerSound.steps[_step % FluxerSound.steps.length];
-    if (now - _sounded < _between || !FluxerSounds.allowed(sound)) return;
+    if (now - _sounded < _between) return;
+    final chosen = FluxerThemes.menuSound;
+    if (chosen != _sound) {
+      // Otro tema: se sueltan los del anterior y se empieza por el principio.
+      FluxerSounds.stop(_sound.sounds);
+      _sound = chosen;
+      _step = 0;
+    }
+    final sound = chosen.at(_step);
+    if (!FluxerSounds.allowed(sound)) return;
     _sounded = now;
     _step++;
     FluxerSounds.play(sound);

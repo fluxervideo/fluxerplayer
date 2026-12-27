@@ -117,6 +117,16 @@ void main() {
     expect(FluxerSound.values.where(on), isEmpty);
   });
 
+  test('el de Navidad toca «Jingle Bells», y al acabar vuelve a empezar', () {
+    expect([for (var i = 0; i < 11; i++) FluxerMenuSound.christmas.at(i).name.substring(4)].join(), '22222224012');
+    expect(FluxerMenuSound.christmas.at(49), FluxerSound.bell2);
+    expect(FluxerMenuSound.christmas.at(48), FluxerSound.bell0);
+    for (final menu in FluxerMenuSound.values) {
+      expect(menu.sounds.every((s) => s.ofMenu && !s.ofQuiz), isTrue);
+    }
+    expect(FluxerSound.values.where((s) => s.ofMenu), [for (final menu in FluxerMenuSound.values) ...menu.sounds]);
+  });
+
   testWidgets('suena al moverse, y no al abrir ni al volver', (tester) async {
     FluxerMenuSounds.instance.listen();
     addTearDown(FluxerMenuSounds.instance.unlisten);

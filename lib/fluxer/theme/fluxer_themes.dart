@@ -33,6 +33,7 @@ import '../screensaver/fluxer_screensaver.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../seasonal/fluxer_sakura.dart';
 import '../server_message/fluxer_server_message.dart';
+import '../sound/fluxer_sounds.dart';
 import 'fluxer_decoration.dart';
 import 'fluxer_page_transition.dart';
 
@@ -71,6 +72,9 @@ class FluxerTheme {
 
   /// El logo de carga del tema. Null: el normal.
   FluxerSeasonLogo? get loadingLogo => FluxerSeasonLogo.named(_merged['loadingLogo']);
+
+  /// Lo que suena al moverse por los menús.
+  late final FluxerMenuSound menuSound = FluxerMenuSound.named(_merged['menuSound']);
 
   late final FluxerDecoration? decoration = FluxerDecoration.parse(_merged);
 
@@ -181,6 +185,8 @@ abstract final class FluxerThemes {
   static FluxerTheme? get active => _active;
 
   static FluxerSeasonLogo? get loadingLogo => _active?.loadingLogo;
+
+  static FluxerMenuSound get menuSound => _active?.menuSound ?? FluxerMenuSound.normal;
 
   static FluxerDecoration? get decoration => _active?.decoration;
 
