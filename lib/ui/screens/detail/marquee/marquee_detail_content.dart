@@ -35,6 +35,7 @@ import '../../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../widgets/focus/can_claim_initial_focus.dart';
 import '../../../widgets/focus/hub_focus_memory.dart';
 import '../../../widgets/navigation_layout.dart';
+import '../../../widgets/quick_return_wrapper.dart';
 import '../../../widgets/seerr/seerr_item_status.dart';
 import '../../../widgets/seerr/seerr_request_dialog.dart';
 import '../../../../util/seerr_credits.dart';
@@ -83,6 +84,7 @@ class MarqueeDetailContent extends StatefulWidget {
   final bool autoPlay;
   final bool actionsExpanded;
   final ValueChanged<bool> onActionsExpandedChanged;
+  final ValueChanged<bool>? onToggleNavbar;
 
   /// Plays the item from a chapter's start.
   final ValueChanged<Duration>? onPlayFromChapter;
@@ -98,6 +100,7 @@ class MarqueeDetailContent extends StatefulWidget {
     this.autoPlay = false,
     required this.actionsExpanded,
     required this.onActionsExpandedChanged,
+    this.onToggleNavbar,
     this.onPlayFromChapter,
   });
 
@@ -1276,7 +1279,7 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
       );
     }
 
-    return Stack(
+    final body = Stack(
       fit: StackFit.expand,
       children: [
         if (phone)
@@ -1286,6 +1289,14 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
         page,
         if (phone) ?_offstageStrip(m),
       ],
+    );
+
+    return QuickReturnWrapper(
+      scrollController: pageScroll,
+      topFocusNode: widget.initialFocusNode,
+      hideNavbar: true,
+      onToggleNavbar: widget.onToggleNavbar,
+      child: body,
     );
   }
 
