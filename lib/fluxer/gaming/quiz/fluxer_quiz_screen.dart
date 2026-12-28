@@ -22,6 +22,7 @@ import '../fluxer_gaming_links.dart';
 import '../fluxer_gaming_page.dart';
 import 'fluxer_library_quiz.dart';
 import 'fluxer_quiz.dart';
+import 'fluxer_quiz_chart.dart';
 import 'fluxer_quiz_play_screen.dart';
 import 'fluxer_quiz_podium.dart';
 import 'fluxer_quiz_widgets.dart';
@@ -813,6 +814,7 @@ class _FluxerQuizStatsScreenState extends State<FluxerQuizStatsScreen> {
         }),
         builder: (d) => ListView(
           children: [
+            if (d.recent case final recent?) QuizChart(recent),
             line(s.quizGames, '${d.games}'),
             line(s.quizDailies, '${d.daily}'),
             line(s.quizPerfect, '${d.perfect}'),

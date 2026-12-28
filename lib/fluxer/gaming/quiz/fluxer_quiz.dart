@@ -243,6 +243,30 @@ class QuizRanking {
   final QuizRank? me;
 }
 
+/// Un día del gráfico de «Mis estadísticas». Sin [played], no jugó el reto.
+typedef QuizDay = ({DateTime date, bool played, int score, int correct, int total});
+
+/// El reto diario de los últimos días, hasta hoy (el del Hub), con los que no jugó.
+class QuizRecent {
+  const QuizRecent(this.days);
+
+  static QuizRecent? parse(Object? json) {
+    final j = _map(json);
+    final today = DateTime.tryParse('${j['today']}');
+    final scores = {for (final d in _list(j['scores'])) '${d['date']}': d};
+    // Un Hub de antes no lo manda; sin haber jugado, no hay nada que enseñar.
+    if (today == null || scores.isEmpty) return null;
+    return QuizRecent([
+      for (var i = _int(j['days']) - 1; i >= 0; i--)
+        if (DateTime.utc(today.year, today.month, today.day - i) case final date)
+          if (scores[date.toIso8601String().substring(0, 10)] case final d)
+            (date: date, played: d != null, score: _int(d?['score']), correct: _int(d?['correct']), total: _int(d?['total'])),
+    ]);
+  }
+
+  final List<QuizDay> days;
+}
+
 class QuizStats {
   QuizStats(QuizJson j)
       : games = _int(j['games']),
@@ -253,11 +277,15 @@ class QuizStats {
         correct = _int(j['correct']),
         bestStreak = _int(j['best_streak']),
         average = Duration(milliseconds: _int(j['avg_ms'])),
-        categories = [for (final c in _list(j['categories'])) (name: '${c['name']}', answered: _int(c['answered']), correct: _int(c['correct']))];
+        categories = [for (final c in _list(j['categories'])) (name: '${c['name']}', answered: _int(c['answered']), correct: _int(c['correct']))],
+        recent = QuizRecent.parse(j['recent']);
 
   final int games, daily, perfect, bestScore, answered, correct, bestStreak;
   final Duration average;
   final List<({String name, int answered, int correct})> categories;
+
+  /// Null: sin gráfico.
+  final QuizRecent? recent;
 }
 
 typedef QuizNext = ({QuizGame game, QuizQuestion? question, List<QuizReward> rewards});

@@ -13,6 +13,7 @@ import 'package:moonfin/auth/models/user.dart';
 import 'package:moonfin/auth/repositories/user_repository.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz.dart';
+import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_chart.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_play_screen.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_screen.dart';
 import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz_session.dart';
@@ -43,6 +44,14 @@ class _Hub {
   bool offline = false;
 
   String? image, name;
+
+  Map<String, dynamic>? recent = {
+    'today': '2026-12-28', 'days': 30,
+    'scores': [
+      for (final (day, score, correct) in [(16, 2341, 11), (17, 2747, 13), (18, 1840, 9), (19, 5978, 25), (20, 6936, 29), (24, 0, 0), (27, 2543, 15), (28, 3886, 19)])
+        {'date': '2026-12-$day', 'score': score, 'correct': correct, 'total': 30},
+    ],
+  };
 
   Map<String, dynamic> get game => {
         'id': 7, 'mode': 'free', 'total': 2, 'answered': answered, 'correct': correct, 'score': correct * 150,
@@ -80,6 +89,7 @@ class _Hub {
       return {
         'games': 3, 'daily': 1, 'perfect': 0, 'best_score': 1500, 'answered': 50, 'correct': 31, 'best_streak': 8, 'avg_ms': 4200,
         'categories': [{'name': 'Cine', 'answered': 50, 'correct': 31}],
+        'recent': ?recent,
       };
     }
     if (path.startsWith('/ranking')) {
@@ -352,7 +362,8 @@ void main() {
       await _shot(tester, '${layout.name}_ranking');
       await tap(find.byIcon(Icons.arrow_back));
       await tap(find.text('Mis estadísticas'));
-      expect(find.text('31 / 50 (62 %)'), findsNWidgets(2));
+      // En la tele, la última línea queda más abajo.
+      expect(find.text('31 / 50 (62 %)', skipOffstage: false), findsNWidgets(2));
       await _shot(tester, '${layout.name}_stats');
       await tap(find.byIcon(Icons.arrow_back));
 
@@ -448,6 +459,59 @@ void main() {
     }
     expect(text(), anyOf('Elegir al soltar la cruceta', startsWith('Sin nombre público')));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('el gráfico se recorre con el mando, saltando los días sin jugar', (tester) async {
+    await open(tester, InterfaceLayout.tv, const Size(960, 540), home: const FluxerQuizStatsScreen());
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    bool focused() => Focus.of(tester.element(find.text('Reto diario · Últimos 30 días'))).hasFocus;
+    for (var i = 0; i < 3 && !focused(); i++) {
+      await press(LogicalKeyboardKey.arrowDown);
+    }
+    expect(focused(), isTrue);
+    expect(find.text('Hoy: 3886 puntos · 19 de 30 aciertos'), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(focused(), isTrue);
+    await press(LogicalKeyboardKey.arrowLeft);
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(find.text('24 dic: 0 puntos · 0 de 30 aciertos'), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(find.text('20 dic: 6936 puntos · 29 de 30 aciertos'), findsOneWidget);
+    await _shot(tester, 'grafico_tv');
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(focused(), isFalse);
+    await press(LogicalKeyboardKey.arrowUp);
+    expect(focused(), isTrue);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('el gráfico se toca en el móvil', (tester) async {
+    await open(tester, InterfaceLayout.automatic, const Size(390, 844), home: const FluxerQuizStatsScreen());
+    await _shot(tester, 'grafico_movil');
+    final chart = tester.getRect(find.descendant(of: find.byType(QuizChart), matching: find.byType(CustomPaint)).last);
+    await tester.tapAt(chart.centerRight - const Offset(18, 0));
+    await tester.pump();
+    expect(find.text('27 dic: 2543 puntos · 15 de 30 aciertos'), findsOneWidget);
+    await tester.tapAt(chart.centerLeft);
+    await tester.pump();
+    expect(find.text('29 nov: sin jugar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('sin retos jugados, o con un Hub de antes, no hay gráfico', (tester) async {
+    for (final recent in [null, {'today': '2026-12-28', 'days': 30, 'scores': <Object>[]}]) {
+      hub.recent = recent;
+      await open(tester, InterfaceLayout.automatic, const Size(390, 844), home: FluxerQuizStatsScreen(key: UniqueKey()));
+      expect(find.text('Partidas'), findsOneWidget);
+      expect(find.byType(QuizChart), findsNothing);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  test('las líneas del gráfico van en números redondos', () {
+    expect([0, 40, 900, 6936, 7400].map(quizChartStep), [10, 20, 500, 2000, 5000]);
+  });
 
   test('sin conexión al contestar, reintentar sigue donde iba', () async {
     final session = FluxerQuizSession(QuizHubSource(QuizGame(hub.game)));

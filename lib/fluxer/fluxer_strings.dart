@@ -334,6 +334,11 @@ class FluxerStrings {
   String quizNameShort(String name) => _t('Nombre público: $name', 'Public name: $name');
   String get quizNameNoneShort => _t('Sin nombre público', 'No public name');
   String quizNameIs(String name) => _t('Nombre público en la clasificación: $name. Pulsa para cambiarlo', 'Public name in the ranking: $name. Press to change it');
+  String quizRecent(int days) => _t('Reto diario · Últimos $days días', 'Daily challenge · Last $days days');
+  String get quizToday => _t('Hoy', 'Today');
+  String get quizNotPlayed => _t('sin jugar', 'not played');
+  String quizDay(DateTime d) =>
+      '${d.day} ${_t('ene feb mar abr may jun jul ago sep oct nov dic', 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split(' ')[d.month - 1]}';
   String get quizGames => _t('Partidas', 'Games');
   String get quizDailies => _t('Retos diarios', 'Daily challenges');
   String get quizPerfect => _t('Sin fallos', 'Perfect');
