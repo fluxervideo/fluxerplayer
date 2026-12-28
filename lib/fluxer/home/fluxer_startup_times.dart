@@ -138,7 +138,7 @@ abstract final class FluxerStartupTimes {
         ...await FluxerEvents.deviceInfo(),
         'at': at,
         'ui': FluxerRemote.instance.uiProfile,
-        'connection': ?await _connection(),
+        'connection': ?await connection(),
         if (memory is num && memory > 0) 'ram_mb': memory ~/ (1024 * 1024),
         'used_mb': ?_usedMb(),
       };
@@ -158,7 +158,8 @@ abstract final class FluxerStartupTimes {
     }
   }
 
-  static Future<String?> _connection() async {
+  /// Por dónde está conectado el aparato.
+  static Future<String?> connection() async {
     try {
       final results = await Connectivity().checkConnectivity();
       if (results.contains(ConnectivityResult.ethernet)) return 'ethernet';

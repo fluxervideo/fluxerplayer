@@ -124,6 +124,7 @@ import 'playback_ended_by_server.dart';
 import 'trickplay_housing_inset.dart';
 import 'video_queue_panel.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../fluxer/hub/fluxer_playback_log.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_report_dialog.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_report_playback.dart'; // FLUXER:
 import '../../../fluxer/intro/fluxer_intro_view.dart'; // FLUXER:
@@ -255,6 +256,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     },
     item: () => _queue.currentItem,
   );
+
+  // FLUXER: cómo va cada reproducción, para el Hub.
+  late final _fluxerLog = FluxerPlaybackLog(manager: _manager, item: _fluxerNet.item, net: _fluxerNet.read);
 
   MediaKitPlayerBackend? get _activeMediaKitBackend {
     final backend = _activeBackend;
@@ -909,6 +913,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   void initState() {
     super.initState();
     _fluxerNet.start(); // FLUXER:
+    _fluxerLog.start(); // FLUXER:
     _cinemaSkip = CinemaSkipController(onSkip: _manager.nextInQueue);
     _configureCinemaSkip();
     _syncCinemaSkip();
@@ -1206,6 +1211,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   @override
   void dispose() {
     _fluxerNet.stop(); // FLUXER:
+    _fluxerLog.stop(); // FLUXER:
     if (kIsWeb) unawaited(BrowserContextMenu.enableContextMenu());
     _closeQueuePanel();
     _cancelPopAfterBackKeyUp?.call();

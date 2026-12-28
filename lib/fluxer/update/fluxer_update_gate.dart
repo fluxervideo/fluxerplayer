@@ -18,6 +18,7 @@ import '../../ui/widgets/app_update_dialog.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_events.dart';
+import '../hub/fluxer_playback_log.dart';
 import '../hub/fluxer_install.dart';
 import 'fluxer_android_update.dart';
 import 'fluxer_auto_install.dart';
@@ -137,6 +138,7 @@ class _FluxerUpdateGateState extends State<FluxerUpdateGate> {
       if (!GetIt.instance.isRegistered<AppUpdateService>()) return;
       await FluxerBackgroundUpdate.cleanOld();
       unawaited(FluxerEvents.start());
+      unawaited(FluxerPlaybackOutbox.start());
       final update = await _checkNow();
       if (!mounted || update == null) return;
       // Android: si ya estaba descargada, se instala ahora, antes de que se use

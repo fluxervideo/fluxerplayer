@@ -272,6 +272,23 @@ class FluxerHubClient {
     }
   }
 
+  /// Cómo ha ido una reproducción (FluxerPlaybackLog). False si no ha llegado
+  /// y vale la pena repetirlo.
+  Future<bool> playback(Map<String, dynamic> body, {required String owner}) async {
+    try {
+      await _request(
+        (options) => _dio.post<dynamic>('playbacks', options: options, data: body),
+        owner: owner,
+        rethrowErrors: true,
+      );
+      return true;
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      // 404: el Hub aún no lo recibe.
+      return code != null && code >= 400 && code < 500 && code != 429 && code != 404;
+    }
+  }
+
   /// El resultado del test de rendimiento, para la ficha del cliente.
   Future<void> performance(Map<String, dynamic> body, {required String owner}) => _request(
         (options) => _dio.post<dynamic>('performance-tests', options: options, data: body),
