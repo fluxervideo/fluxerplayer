@@ -70,6 +70,7 @@ Future<void> _shot(WidgetTester tester, String name) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late UserPreferences prefs;
 
   final uno = _theme('uno', 'Uno', {
@@ -132,6 +133,11 @@ void main() {
   });
 
   setUp(() async {
+    // Donde se guardan las imágenes del tema.
+    final folder = Directory.systemTemp.createTempSync('temas');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (_) async => folder.path);
     SharedPreferences.setMockInitialValues({'pref_last_server_id': 's', 'pref_last_user_id': 'u'});
     final store = PreferenceStore();
     await store.init();
