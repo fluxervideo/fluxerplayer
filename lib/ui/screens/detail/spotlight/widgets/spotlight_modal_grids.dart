@@ -22,6 +22,7 @@ import '../../item_detail_screen.dart' show filmographyLabels;
 import '../../modern/modern_detail_content.dart'
     show StudioLogoIndex, studioLogoUrlFor;
 import '../spotlight_images.dart';
+import '../../../../../fluxer/posters/fluxer_catalan_corner.dart'; // FLUXER:
 
 /// Column count and cell size for a responsive modal grid.
 typedef SpotlightGridMetrics = ({
@@ -260,6 +261,16 @@ class SpotlightMediaGridSection extends StatelessWidget {
                             child: SeerrStatusDot(
                               status: seasonSeerrStatus,
                               size: 18,
+                            ),
+                          ),
+                        // FLUXER: los episodios no, ya lo dice la ficha.
+                        if (entry.type != 'Episode')
+                          Positioned(
+                            left: 6,
+                            bottom: 10,
+                            child: FluxerCatalanMark(
+                              itemId: isSeerrItem ? null : entry.id,
+                              itemType: entry.type,
                             ),
                           ),
                         if (entry.id == currentItemId)

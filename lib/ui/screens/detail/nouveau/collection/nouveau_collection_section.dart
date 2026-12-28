@@ -1246,6 +1246,8 @@ class NouveauCollectionSectionState
                             isPlayed: isSeerrItem ? false : item.isPlayed,
                             progress: isSeerrItem ? 0 : _progressFor(item),
                             placeholderIcon: _placeholderIconFor(item),
+                            catalanItemId: isSeerrItem ? null : item.id, // FLUXER:
+                            catalanItemType: item.type, // FLUXER:
                             topRightOverlay: isSeerrItem
                                 ? const SeerrBadge(size: 18)
                                 : null,

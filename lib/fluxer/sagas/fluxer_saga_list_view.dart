@@ -17,6 +17,7 @@ import '../fluxer_strings.dart';
 import '../sound/fluxer_sounds.dart';
 import 'fluxer_sagas.dart';
 import '../widgets/fluxer_first_screen.dart';
+import '../posters/fluxer_catalan_corner.dart';
 
 class FluxerSagaListView extends StatefulWidget {
   const FluxerSagaListView({
@@ -597,7 +598,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
         SizedBox(width: 10 * s),
         Padding(
           padding: EdgeInsets.symmetric(vertical: 8 * s),
-          child: _poster(part.poster, s, dim: !part.available, progress: part.progress),
+          child: _poster(part.poster, s, dim: !part.available, progress: part.progress, itemId: part.item?.id),
         ),
         SizedBox(width: 16 * s),
         Expanded(
@@ -678,7 +679,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
     );
   }
 
-  Widget _poster(String? url, double s, {bool dim = false, double progress = 0}) {
+  Widget _poster(String? url, double s, {bool dim = false, double progress = 0, String? itemId}) {
     final empty = ColoredBox(color: _ink(0.08));
     Widget image = url == null ? empty : OfflineAwareImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => empty);
     // Las que no puede ver, en blanco y negro.
@@ -705,6 +706,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
           fit: StackFit.expand,
           children: [
             image,
+            Positioned(left: 4 * s, bottom: 8 * s, child: FluxerCatalanMark(itemId: itemId, itemType: 'Movie', height: 14 * s)),
             if (progress > 0)
               Align(
                 alignment: Alignment.bottomCenter,

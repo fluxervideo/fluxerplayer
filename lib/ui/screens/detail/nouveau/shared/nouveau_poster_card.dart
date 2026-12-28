@@ -8,6 +8,7 @@ import '../../../../../util/platform_detection.dart';
 import '../../../../widgets/media_badge.dart';
 import '../../../../widgets/offline_aware_image.dart';
 import 'nouveau_overflow_text.dart';
+import '../../../../../fluxer/posters/fluxer_catalan_corner.dart'; // FLUXER:
 
 class NouveauPosterCard extends StatefulWidget {
   final String? imageUrl;
@@ -28,6 +29,10 @@ class NouveauPosterCard extends StatefulWidget {
 
   final Widget? topRightOverlay;
 
+  /// FLUXER: para la etiqueta «CAT».
+  final String? catalanItemId;
+  final String? catalanItemType;
+
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
@@ -44,6 +49,8 @@ class NouveauPosterCard extends StatefulWidget {
     this.progress = 0,
     this.placeholderIcon = Icons.movie_outlined,
     this.topRightOverlay,
+    this.catalanItemId,
+    this.catalanItemType,
     required this.onTap,
     this.onLongPress,
   });
@@ -345,6 +352,16 @@ class _NouveauPosterCardState extends State<NouveauPosterCard> {
                             width: 26,
                             height: 26,
                           ),
+                  ),
+                ),
+
+                // FLUXER:
+                Positioned(
+                  top: 12,
+                  left: widget.isFavorite ? 42 : 10,
+                  child: FluxerCatalanMark(
+                    itemId: widget.catalanItemId,
+                    itemType: widget.catalanItemType,
                   ),
                 ),
 

@@ -14,6 +14,7 @@ import '../../ui/widgets/scroll_edge_arrows.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_sagas.dart';
+import '../posters/fluxer_catalan_corner.dart';
 
 class FluxerSagaGrid extends StatefulWidget {
   const FluxerSagaGrid({
@@ -362,7 +363,7 @@ class FluxerSagaPartCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: AspectRatio(
                   aspectRatio: 2 / 3,
-                  child: DecoratedBox(
+                  child: Stack(fit: StackFit.expand, children: [DecoratedBox(
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.06),
                       border: part.current ? Border.all(color: theme.colorScheme.primary, width: 2) : null,
@@ -379,6 +380,8 @@ class FluxerSagaPartCard extends StatelessWidget {
                             ),
                           ),
                   ),
+                    Positioned(left: 6, bottom: 6, child: FluxerCatalanMark(itemId: part.item?.id, itemType: 'Movie')),
+                  ]),
                 ),
               ),
             ),

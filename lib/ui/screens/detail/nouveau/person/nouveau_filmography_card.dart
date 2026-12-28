@@ -115,6 +115,8 @@ class NouveauFilmographyCard extends StatelessWidget {
       isFavorite: item.isFavorite,
       isPlayed: _showPlayedIndicator(),
       progress: _progress,
+      catalanItemId: item.serverId == 'seerr' ? null : item.id, // FLUXER:
+      catalanItemType: item.type, // FLUXER:
       placeholderIcon: item.type == 'Episode'
           ? Icons.tv_rounded
           : Icons.movie_outlined,

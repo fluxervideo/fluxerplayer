@@ -29,6 +29,7 @@ import '../../widgets/logo_view.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/offline_aware_image.dart';
 import '../../../fluxer/home/fluxer_startup_times.dart'; // FLUXER:
+import '../../../fluxer/posters/fluxer_catalan_corner.dart'; // FLUXER:
 
 typedef _KidsHome = ({
   AggregatedItem? keep,
@@ -584,6 +585,16 @@ class _KidsHomeScreenState extends State<KidsHomeScreen> with RouteAware {
                   size: 64 * k,
                   color: KidsColors.muted,
                 ),
+              // FLUXER:
+              PositionedDirectional(
+                start: 14 * k,
+                bottom: 14 * k,
+                child: FluxerCatalanMark(
+                  itemId: movie.id,
+                  itemType: movie.type,
+                  height: 24 * k,
+                ),
+              ),
               PositionedDirectional(
                 start: 14 * k,
                 top: 14 * k,

@@ -20,6 +20,7 @@ import '../../../widgets/seerr_icons.dart';
 import '../detail_layout_metrics.dart';
 import 'marquee_layout.dart';
 import 'marquee_theme.dart';
+import '../../../../fluxer/posters/fluxer_catalan_corner.dart'; // FLUXER:
 
 /// One card in a Marquee row.
 class MarqueeCard {
@@ -526,6 +527,16 @@ class _MarqueeCardRowState extends State<MarqueeCardRow> {
                                 top: 4,
                                 right: 4,
                                 child: SeerrBadge(size: 18),
+                              ),
+                            // FLUXER: los episodios no, ya lo dice la ficha.
+                            if (card.itemType != 'Episode')
+                              Positioned(
+                                left: 6,
+                                bottom: 10,
+                                child: FluxerCatalanMark(
+                                  itemId: card.seerr ? null : card.badgeItemId,
+                                  itemType: card.itemType,
+                                ),
                               ),
                             if (card.action case final action?)
                               Positioned(

@@ -141,6 +141,8 @@ class NouveauDiscoveryCard extends StatelessWidget {
       progress: _progress,
       placeholderIcon: Icons.movie_outlined,
       topRightOverlay: _buildSeerrBadge(context),
+      catalanItemId: _isSeerr ? null : item.id, // FLUXER:
+      catalanItemType: item.type, // FLUXER:
       onTap: () {
         openItem(context, item);
       },

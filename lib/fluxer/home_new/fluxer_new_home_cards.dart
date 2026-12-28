@@ -18,6 +18,7 @@ import '../motion/fluxer_card_flight.dart';
 import '../motion/fluxer_focus_glide.dart';
 import '../motion/fluxer_motion.dart';
 import '../motion/fluxer_progress.dart';
+import '../posters/fluxer_poster_info.dart';
 import 'fluxer_home_preview.dart';
 import 'fluxer_new_home_hero.dart';
 
@@ -45,7 +46,7 @@ class FluxerWideCard extends StatefulWidget {
   final double width;
   final double height;
 
-  /// A medias o el siguiente capítulo: con lo que queda y la calidad.
+  /// A medias o el siguiente capítulo: con lo que queda.
   final bool watching;
   final bool focused;
   final Color focusColor;
@@ -92,6 +93,11 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
   }
 
   bool get _showsRating => widget.prefs.get(UserPreferences.homeRowsEnabledRatings).split(',').any((source) => source.trim() == 'stars');
+
+  /// Como la banda de las carátulas: ni las sagas ni lo que aún no está.
+  bool get _showsQuality =>
+      widget.watching ||
+      (_item.rawData['FluxerSaga'] != true && FluxerPosterInfo.showsFor(id: _item.id, serverId: _item.serverId, type: _item.type));
 
   bool get _progress => !widget.prefs.get(UserPreferences.hideHomeWatchProgress);
 
@@ -194,7 +200,7 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
                           ),
                         ),
                       ),
-                      if (widget.watching)
+                      if (_showsQuality)
                         Positioned(
                           left: h * 0.075,
                           top: h * 0.075,

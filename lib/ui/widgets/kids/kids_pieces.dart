@@ -10,6 +10,7 @@ import '../../navigation/destinations.dart';
 import '../focus/focusable_wrapper.dart';
 import '../offline_aware_image.dart';
 import '../top_toolbar.dart';
+import '../../../fluxer/posters/fluxer_catalan_corner.dart'; // FLUXER:
 
 /// The room a Kids Mode screen leaves for the nav. A phone's top bar or
 /// sidebar button sits above the content, and a TV or desktop sidebar beside it.
@@ -112,13 +113,24 @@ class _KidsFaceState extends State<KidsFace> {
               focusColor: Colors.white,
               autoScroll: true,
               semanticLabel: show.name,
-              child: kidsFacePicture(
-                show,
-                widget.imageApi,
-                size,
-                _focused ? Colors.white : widget.ring,
-                _focused ? 7 : 5,
-                widget.placeholder,
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  kidsFacePicture(
+                    show,
+                    widget.imageApi,
+                    size,
+                    _focused ? Colors.white : widget.ring,
+                    _focused ? 7 : 5,
+                    widget.placeholder,
+                  ),
+                  // FLUXER:
+                  FluxerCatalanMark(
+                    itemId: show.id,
+                    itemType: show.type,
+                    height: size * 0.18,
+                  ),
+                ],
               ),
             ),
           ),
