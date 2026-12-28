@@ -48,25 +48,11 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
           builder: (context, _) => ListView(
             padding: EdgeInsets.only(bottom: bottomPad),
             children: [
-              if (fluxerAppearanceOnlySync) ...[ // FLUXER: temas Fluxer, lo primero
-                _SectionHeader(FluxerStrings.of(context).fluxerThemes),
-                adaptiveListSection(
-                  children: [
-                    _TvSettingsListTile(
-                      autofocus: true,
-                      leading: const Icon(Icons.style_outlined),
-                      title: Text(FluxerStrings.of(context).chooseFluxerTheme),
-                      subtitle: Text(FluxerThemesScreen.current(FluxerStrings.of(context))),
-                      onTap: () => context.pushSettingsScreen(const FluxerThemesScreen()),
-                    ),
-                  ],
-                ),
-              ],
               _SectionHeader(l10n.navigation),
               adaptiveListSection(
                 children: [
                   _TvSettingsListTile(
-                    autofocus: !fluxerAppearanceOnlySync, // FLUXER:
+                    autofocus: true,
                     leading: const Icon(Icons.view_sidebar),
                     title: Text(l10n.navigationBar),
                     subtitle: Text(l10n.navbarStyleToolbarAppearance),
@@ -127,6 +113,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                     },
                   ),
                   if (AppIconService.isAvailable) const _AppIconPickerTile(),
+                  if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                   _TvSettingsListTile(
                     leading: const Icon(Icons.palette_outlined),
                     title: Text(l10n.settingsAppearanceTheme),
@@ -148,6 +135,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                         GlassQualityMode.reduced => l10n.glassQualityReduced,
                       },
                     ),
+                  if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                   EnumPreferenceTile<AppTheme>(
                     preference: UserPreferences.focusColor,
                     title: l10n.focusBorderColor,
@@ -156,12 +144,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                         ? l10n.focusColorThemeDefault
                         : _formatCamelCaseLabel(v.name),
                   ),
-                  _TvSettingsListTile( // FLUXER: elegir tema y personalizar
-                    leading: const Icon(Icons.auto_awesome),
-                    title: Text(FluxerStrings.of(context).pickThemeAgain),
-                    subtitle: Text(FluxerStrings.of(context).pickThemeAgainSubtitle),
-                    onTap: () => context.navigateTopLevel(fluxerThemePickerPath),
-                  ),
+                  if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                   _TvSettingsListTile(
                     leading: const Icon(Icons.storefront_outlined),
                     title: Text(l10n.themeStore),
@@ -169,6 +152,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                     onTap: () =>
                         context.pushSettingsScreen(const ThemeStoreScreen()),
                   ),
+                  if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                   _TvSettingsListTile(
                     leading: const Icon(Icons.download_outlined),
                     title: Text(l10n.savedThemesTitle),
@@ -186,7 +170,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                 ],
               ),
               _SectionHeader(l10n.display),
-              if (!PlatformDetection.useMobileUi)
+              if (!PlatformDetection.useMobileUi && !FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                 adaptiveListSection(
                   children: [
                     SwitchPreferenceTile(
@@ -238,6 +222,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                     },
                     onChanged: _pushPersonalizationSync,
                   ),
+                  if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                   EnumPreferenceTile<OledMode>(
                     preference: UserPreferences.oledMode,
                     title: l10n.oledMode,
@@ -250,6 +235,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                     },
                     onChanged: _pushPersonalizationSync,
                   ),
+                  if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                   SliderPreferenceTile(
                     preference: UserPreferences.browsingBackgroundBlurAmount,
                     title: l10n.browsingBackgroundBlur,
@@ -288,6 +274,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                 _SectionHeader(l10n.settingsMotionSection),
                 adaptiveListSection(
                   children: [
+                    if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                     EnumPreferenceTile<PageTransitionSpeed>(
                       preference: UserPreferences.pageTransitionSpeed,
                       title: l10n.pageTransitions,
@@ -322,6 +309,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
               _SectionHeader(l10n.extras),
               adaptiveListSection(
                 children: [
+                  if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                   _TvSettingsListTile(
                     leading: const Icon(Icons.auto_awesome),
                     title: Text(l10n.seasonalEffects),
@@ -338,7 +326,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                       const _LoadingAnimationScreen(),
                     ),
                   ),
-                  if (ScreensaverController.supported) // FLUXER:
+                  if (ScreensaverController.supported && !FluxerThemes.inUse) // FLUXER:
                     _TvSettingsListTile(
                       leading: const Icon(Icons.wallpaper),
                       title: Text(l10n.screensaver),

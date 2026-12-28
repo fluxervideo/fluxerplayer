@@ -232,10 +232,13 @@ abstract final class FluxerStartupPreload {
     _running = false;
   }
 
-  /// Pregunta al Hub qué tema toca (máx. 3 s; si no contesta, el guardado).
+  /// Pregunta al Hub qué tema toca (máx. 3 s; si no contesta, el guardado) y
+  /// se baja lo que lleva (otros 3 s).
   static Future<void> _theme() async {
     try {
       await FluxerThemes.refresh().timeout(const Duration(seconds: 3));
+      // Sus imágenes, para que salgan ya con el inicio.
+      await FluxerThemes.filesReady.timeout(const Duration(seconds: 3));
     } catch (_) {}
     final name = FluxerThemes.active?.name;
     if (name != null && name.isNotEmpty) FluxerStartupLog.add((s) => s.startupThemeReady(name));

@@ -4,8 +4,10 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:media_kit/media_kit.dart';
@@ -44,6 +46,9 @@ enum FluxerSound {
   bell2('bell2'),
   bell3('bell3'),
   bell4('bell4'),
+
+  /// El subido desde el Hub para el tema puesto.
+  own(''),
   achievement('achievement'),
   roulette('roulette'),
   notice('notice'),
@@ -61,7 +66,7 @@ enum FluxerSound {
   final String file;
 
   bool get ofQuiz => index >= quizMusic.index;
-  bool get ofMenu => index <= bell4.index;
+  bool get ofMenu => index <= own.index;
 }
 
 /// Lo que suena al moverse por los menús. El tema manda solo el nombre
@@ -75,7 +80,11 @@ enum FluxerMenuSound {
     3, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 2, 1, 4,
     2, 2, 2, 2, 2, 2, 2, 4, 0, 1, 2,
     3, 3, 3, 3, 3, 2, 2, 2, 4, 4, 3, 1, 0,
-  ]);
+  ]),
+
+  /// El que trae el tema en su propio archivo.
+  own([FluxerSound.own], [0]),
+  none([], []);
 
   const FluxerMenuSound(this.sounds, this._order);
   final List<FluxerSound> sounds;
@@ -173,6 +182,7 @@ class FluxerMenuSounds {
   FocusNode? _focus;
   int _step = 0;
   FluxerMenuSound _sound = FluxerMenuSound.normal;
+  String? _file;
   bool _listening = false;
 
   void listen() {
@@ -212,13 +222,16 @@ class FluxerMenuSounds {
     if (now - _arrow > _arrowCounts) return;
     // Con la flecha apretada, no una por cada paso.
     if (now - _sounded < _between) return;
-    final chosen = FluxerThemes.menuSound;
-    if (chosen != _sound) {
+    final file = FluxerThemes.menuSoundFile;
+    final chosen = file == null ? FluxerThemes.menuSound : FluxerMenuSound.own;
+    if (chosen != _sound || file != _file) {
       // Otro tema: se sueltan los del anterior y se empieza por el principio.
       FluxerSounds.stop(_sound.sounds);
       _sound = chosen;
+      _file = file;
       _step = 0;
     }
+    if (chosen == FluxerMenuSound.none) return;
     final sound = chosen.at(_step);
     if (!FluxerSounds.allowed(sound)) return;
     _sounded = now;
@@ -268,7 +281,9 @@ class _MpvSounds implements FluxerSoundOutput {
     } else if (sound.ofMenu) {
       await player.setVolume(_menuVolume);
     }
-    await player.open(Media(await fluxerSoundUri('assets/fluxer/sounds/${sound.file}.mp3')), play: false);
+    final own = sound == FluxerSound.own ? FluxerThemes.menuSoundFile : null;
+    final uri = own == null ? await fluxerSoundUri('assets/fluxer/sounds/${sound.file}.mp3') : (kIsWeb ? own : (await DefaultCacheManager().getSingleFile(own)).path);
+    await player.open(Media(uri), play: false);
   }
 
   void _keepAWhile(FluxerSound sound, _Voice voice) {

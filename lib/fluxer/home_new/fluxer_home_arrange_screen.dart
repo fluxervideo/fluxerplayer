@@ -3,7 +3,6 @@
 
 import 'dart:async';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -13,6 +12,7 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_home_arrange.dart';
 import 'fluxer_home_order_list.dart';
+import 'fluxer_home_small.dart';
 import 'fluxer_new_home_page.dart';
 import 'fluxer_new_home_rows.dart';
 import '../sound/fluxer_sounds.dart';
@@ -57,10 +57,7 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
   final _list = GlobalKey<FluxerHomeOrderListState>();
   final _listFocus = FocusNode(debugLabel: 'FluxerHomeOrder');
   final _saveFocus = FocusNode(debugLabel: 'FluxerHomeOrder guardar');
-  final _page = GlobalKey<FluxerNewHomePageState>();
-  final _scroll = ScrollController();
   bool _busy = false;
-  String? _shown;
 
   /// En el móvil, la vista previa al lado de la lista en vez de encima.
   static final _besidePreference = Preference<bool>(key: 'fluxer_arrange_beside', defaultValue: false);
@@ -69,9 +66,6 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
   void _turn() {
     setState(() => _beside = !_beside);
     unawaited(widget.page.prefs.set(_besidePreference, _beside));
-    // Con otro tamaño, la fila que se estaba viendo está en otro sitio.
-    _shown = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _onDraft() : null);
   }
 
   FluxerHomeDraft get _draft => widget.draft;
@@ -79,32 +73,18 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
   @override
   void initState() {
     super.initState();
-    _draft.addListener(_onDraft);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (!PlatformDetection.useMobileUi) _listFocus.requestFocus();
-      _onDraft();
+      if (mounted && !PlatformDetection.useMobileUi) _listFocus.requestFocus();
     });
   }
 
   @override
   void dispose() {
-    _draft.removeListener(_onDraft);
     _listFocus.dispose();
     _saveFocus.dispose();
-    _scroll.dispose();
     // Aquí y no al cerrar: mientras se va, aún se ve.
     _draft.dispose();
     super.dispose();
-  }
-
-  /// La miniatura sigue a lo último que se ha tocado.
-  void _onDraft() {
-    final key = _draft.touched;
-    final now = '$key ${_draft.shown.indexWhere((unit) => unit.key == key)}';
-    if (key == null || now == _shown) return;
-    _shown = now;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _page.currentState?.showSection(key));
   }
 
   Future<void> _save() async {
@@ -134,7 +114,7 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
   }
 
   Future<void> _leave() async {
-    if (_busy || (_list.currentState?.cancelHeld() ?? false)) return;
+    if (_busy || (_list.currentState?.back() ?? false)) return;
     if (!_draft.changed) return Navigator.of(context).pop();
     final s = FluxerStrings.of(context);
     final save = await _ask(s.arrangeLeaveAsk, [(s.arrangeDiscard, false), (s.arrangeDone, true)]);
@@ -251,10 +231,10 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: wide ? 24 : 8,
                       children: above
-                          ? [Expanded(flex: 46, child: _preview(size, zoom: 0.75)), Expanded(flex: 54, child: list)]
+                          ? [Expanded(flex: 46, child: _preview(zoom: 0.75)), Expanded(flex: 54, child: list)]
                           : [
                               Expanded(flex: wide ? 40 : 60, child: list),
-                              Expanded(flex: wide ? 60 : 40, child: _preview(size)),
+                              Expanded(flex: wide ? 60 : 40, child: _preview()),
                             ],
                     ),
                   ),
@@ -267,60 +247,6 @@ class _FluxerHomeArrangeScreenState extends State<FluxerHomeArrangeScreen> {
     );
   }
 
-  /// La página de verdad, a su tamaño, y encogida entera. Con [zoom], como en
-  /// una pantalla algo más ancha, para que quepan más filas.
-  Widget _preview(Size screen, {double zoom = 1}) {
-    final width = screen.width / zoom;
-    final page = widget.page;
-    void drag(double dy, double scale) {
-      if (!_scroll.hasClients) return;
-      final position = _scroll.position;
-      position.jumpTo((position.pixels + dy / scale).clamp(0.0, position.maxScrollExtent));
-    }
-
-    return ExcludeSemantics(
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final scale = box.maxWidth / width;
-          return Listener(
-            onPointerSignal: (event) {
-              if (event is PointerScrollEvent) drag(event.scrollDelta.dy, scale);
-            },
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragUpdate: (d) => drag(-d.delta.dy, scale),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: ExcludeFocus(
-                  child: IgnorePointer(
-                    child: FittedBox(
-                      fit: BoxFit.fill,
-                      child: SizedBox(
-                        width: width,
-                        height: box.maxHeight / scale,
-                        child: MediaQuery(
-                          data: MediaQuery.of(context).copyWith(padding: EdgeInsets.zero, viewPadding: EdgeInsets.zero),
-                          child: FluxerNewHomePage(
-                            key: _page,
-                            source: page.source,
-                            bar: page.bar,
-                            prefs: page.prefs,
-                            onItemSelected: (_) {},
-                            isScrolledToTop: page.isScrolledToTop,
-                            model: widget.model,
-                            screen: screen,
-                            scroll: _scroll,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  Widget _preview({double zoom = 1}) =>
+      FluxerHomeSmall(draft: _draft, model: widget.model, bar: widget.page.bar, prefs: widget.page.prefs, zoom: zoom);
 }

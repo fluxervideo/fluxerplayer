@@ -107,7 +107,6 @@ import 'route_lifecycle_observer.dart';
 import '../screens/watch_party/watch_together_route.dart';
 import '../../fluxer/fluxer_routes.dart'; // FLUXER:
 import '../../fluxer/documents/fluxer_documents.dart'; // FLUXER:
-import '../../fluxer/theme/fluxer_theme_picker.dart'; // FLUXER: elegir tema
 import '../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../fluxer/home/fluxer_detail_style.dart'; // FLUXER:
 
@@ -321,7 +320,6 @@ final appRouter = GoRouter(
       builder: (context, state) => const SetupWizardScreen(),
     ),
     fluxerLoginRoute, // FLUXER:
-    fluxerThemePickerRoute, // FLUXER: elegir tema
     fluxerSetupRoute, // FLUXER: el asistente del principio
     fluxerDocumentRoute, // FLUXER: un PDF de los extras
     GoRoute(

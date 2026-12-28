@@ -1,8 +1,5 @@
 import 'dart:async';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER: tema Fluxer
-import '../../../fluxer/theme/fluxer_my_theme.dart'; // FLUXER: «Mi tema»
-import '../../../fluxer/fluxer_sync.dart'; // FLUXER: temas guardados
-import '../../../fluxer/theme/fluxer_saved_themes.dart'; // FLUXER: temas guardados
 import '../../../fluxer/theme/fluxer_themes.dart'; // FLUXER: temas Fluxer
 
 import 'package:flutter/material.dart';
@@ -88,25 +85,6 @@ class _AppearanceThemeScreenState extends State<AppearanceThemeScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  if (FluxerMyTheme.read() case final mine? when mine.themeId != selectedThemeId) ...[ // FLUXER: «Mi tema»
-                    FluxerMyThemeTile(
-                      mine: mine,
-                      themeName: switch (ThemeRegistry.availableThemes[mine.themeId]) {
-                        final spec? => _titleForTheme(l10n, spec),
-                        null => mine.themeId,
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (fluxerAppearanceOnlySync) ...[ // FLUXER: hasta 5 temas guardados en el Hub
-                    FluxerSavedThemes(
-                      themeName: (id) => switch (ThemeRegistry.availableThemes[id]) {
-                        final spec? => _titleForTheme(l10n, spec),
-                        null => id,
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
                   if (sync.hasThemeLayoutSnapshot) ...[
                     _restoreLayoutTile(l10n, sync),
                     const SizedBox(height: 16),

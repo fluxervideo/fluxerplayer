@@ -3069,11 +3069,7 @@ class PluginSyncService extends ChangeNotifier {
   }
 
   // FLUXER: lo que se sube son los ajustes del usuario, no lo que pone el tema Fluxer.
-  Map<String, dynamic> _buildProfileFromLocal() => {
-    ...FluxerThemes.own(_buildShownProfile),
-    if (_prefs.containsPreference(FluxerThemes.choicePreference))
-      'fluxerTheme': _prefs.get(FluxerThemes.choicePreference),
-  };
+  Map<String, dynamic> _buildProfileFromLocal() => FluxerThemes.own(_buildShownProfile);
 
   Map<String, dynamic> _buildShownProfile() {
     final mediaBarMode = UserPreferences.normalizeMediaBarMode(

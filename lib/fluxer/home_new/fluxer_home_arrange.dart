@@ -334,6 +334,13 @@ class FluxerHomeDraft extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Todo como estaba al empezar.
+  void revert() {
+    while (canUndo) {
+      undo();
+    }
+  }
+
   /// Lo que se manda al Hub.
   Map<String, dynamic> body() => {
         'rows': [

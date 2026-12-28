@@ -6,7 +6,6 @@ import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../data/services/plugin_sync_service.dart';
-import '../../../fluxer/theme/fluxer_my_theme.dart'; // FLUXER: «Mi tema»
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/user_preferences.dart';
 import '../../layout_tree/screen_layout.dart';
@@ -21,8 +20,6 @@ import '../../widgets/overlay_sheet.dart';
 Future<void> pickTheme(BuildContext context, String themeId) async {
   if (!context.mounted) return;
   final l10n = AppLocalizations.of(context);
-  await FluxerMyTheme.rememberBefore(context, themeId); // FLUXER: «Mi tema»
-  if (!context.mounted) return; // FLUXER:
   final prefs = GetIt.instance<UserPreferences>();
   // Read before applying, since Keep runs while the preview still draws the
   // proposed theme.

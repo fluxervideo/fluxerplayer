@@ -97,7 +97,7 @@ void main() {
 
   test('están todos los archivos, y ninguno de más', () {
     final files = Directory('assets/fluxer/sounds').listSync().map((f) => f.uri.pathSegments.last).toSet();
-    expect(files, {for (final sound in FluxerSound.values) '${sound.file}.mp3'});
+    expect(files, {for (final sound in FluxerSound.values) if (sound != FluxerSound.own) '${sound.file}.mp3'});
   });
 
   test('el ajuste manda, y con un vídeo o un tráiler se callan', () async {

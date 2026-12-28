@@ -154,7 +154,9 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
                         ],
                       ),
               ),
+              if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
               _NavbarColorPickerTile(onChanged: _pushPersonalizationSync),
+              if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
               SliderPreferenceTile(
                 preference: UserPreferences.navbarOpacity,
                 title: l10n.navbarOpacity,

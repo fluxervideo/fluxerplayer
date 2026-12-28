@@ -219,6 +219,7 @@ class LoadingAnimationWidget extends StatelessWidget {
           size: size,
           speed: speed.multiplier,
           season: FluxerThemes.loadingLogo,
+          image: FluxerThemes.loadingLogoImage,
         ),
       LoadingAnimationImage.spinner => StockSpinnerAnimation(
           size: size,

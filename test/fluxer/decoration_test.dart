@@ -20,7 +20,6 @@ import 'package:moonfin/fluxer/hub/fluxer_subscription_card.dart';
 import 'package:moonfin/fluxer/media_bar/fluxer_media_bar_view.dart';
 import 'package:moonfin/fluxer/theme/fluxer_decoration.dart';
 import 'package:moonfin/fluxer/theme/fluxer_themes.dart';
-import 'package:moonfin/fluxer/theme/fluxer_themes_section.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
@@ -153,14 +152,7 @@ void main() {
     await show(const FluxerDecorationLayer.settings());
     expect(images, findsNWidgets(4));
 
-    await tester.pumpWidget(const MaterialApp(
-      locale: Locale('es'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: FluxerThemesScreen(),
-    ));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byKey(const ValueKey('fluxer_theme_decoration')));
+    await FluxerThemes.setOption('decoration', false);
     await tester.pump(const Duration(milliseconds: 300));
     expect(FluxerDecoration.active, isNull);
     await show(const FluxerDecorationLayer.settings());
@@ -277,6 +269,7 @@ void main() {
       expect(find.byType(FluxerSubscriptionCard), findsOneWidget);
       if (layout != InterfaceLayout.phone) expect(find.byType(FluxerSettingsPane), findsOneWidget);
       expect(images, findsNWidgets(5));
+      expect(find.text('Tema'), findsOneWidget);
       if (_shots != null) {
         await tester.runAsync(() async {
           for (final element in images.evaluate().toList()) {

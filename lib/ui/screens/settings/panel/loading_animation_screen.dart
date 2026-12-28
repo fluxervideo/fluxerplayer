@@ -50,6 +50,7 @@ class _LoadingAnimationScreenState extends State<_LoadingAnimationScreen> {
           if (!isNone)
             adaptiveListSection(
               children: [
+                if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                 EnumPreferenceTile<LoadingAnimationSize>(
                   preference: UserPreferences.loadingAnimationSize,
                   title: l10n.loadingAnimationSize,
@@ -63,6 +64,7 @@ class _LoadingAnimationScreenState extends State<_LoadingAnimationScreen> {
                     LoadingAnimationSize.large => l10n.loadingAnimationSizeLarge,
                   },
                 ),
+                if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                 EnumPreferenceTile<LoadingAnimationPosition>(
                   preference: UserPreferences.loadingAnimationPosition,
                   title: l10n.loadingAnimationPosition,
@@ -90,6 +92,7 @@ class _LoadingAnimationScreenState extends State<_LoadingAnimationScreen> {
                       l10n.loadingAnimationPositionBouncing,
                   },
                 ),
+                if (!FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                 EnumPreferenceTile<LoadingAnimationSpeed>(
                   preference: UserPreferences.loadingAnimationSpeed,
                   title: l10n.loadingAnimationSpeed,

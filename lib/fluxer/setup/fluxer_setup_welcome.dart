@@ -448,7 +448,7 @@ class FluxerSetupDetail extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Siempre el mismo alto, para que la vista previa no salte.
-        SizedBox(height: (note == null ? 72 : 110) * scale, child: text),
+        SizedBox(height: (note == null ? 82 : 110) * scale, child: text),
         SizedBox(height: 8 * scale),
         Expanded(
           child: Align(alignment: Alignment.topLeft, child: preview),

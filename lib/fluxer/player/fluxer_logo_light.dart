@@ -5,18 +5,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../ui/widgets/offline_aware_image.dart';
 import '../intro/fluxer_intro_painter.dart';
 import '../motion/fluxer_motion.dart';
 import 'fluxer_season_logo.dart';
 
 class FluxerLogoLight extends StatefulWidget {
-  const FluxerLogoLight({super.key, required this.size, this.speed = 1, this.season});
+  const FluxerLogoLight({super.key, required this.size, this.speed = 1, this.season, this.image});
 
   final double size;
   final double speed;
 
   /// El detalle del tema. Null: el logo normal.
   final FluxerSeasonLogo? season;
+
+  /// Un logo subido desde el Hub, en lugar del nuestro.
+  final String? image;
 
   @override
   State<FluxerLogoLight> createState() => _FluxerLogoLightState();
@@ -72,6 +76,15 @@ class _FluxerLogoLightState extends State<FluxerLogoLight> with TickerProviderSt
   @override
   Widget build(BuildContext context) {
     final season = widget.season;
+    if (widget.image case final image?) {
+      return SizedBox.square(
+        dimension: widget.size,
+        child: FadeTransition(
+          opacity: _breath,
+          child: Image(image: offlineAwareImageProvider(image), fit: BoxFit.contain, errorBuilder: (_, _, _) => const CustomPaint(painter: _Logo())),
+        ),
+      );
+    }
     final logo = FadeTransition(
       opacity: _breath,
       child: const RepaintBoundary(child: CustomPaint(painter: _Logo())),

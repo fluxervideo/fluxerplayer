@@ -19,6 +19,7 @@ import '../../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/screensaver/fluxer_screensaver.dart'; // FLUXER:
 import '../../../fluxer/screensaver/fluxer_video_settings.dart'; // FLUXER:
+import '../../../fluxer/theme/fluxer_themes.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_tile.dart'; // FLUXER:
 
 class ScreensaverSettingsScreen extends StatefulWidget {
@@ -212,6 +213,7 @@ class _ScreensaverSettingsScreenState extends State<ScreensaverSettingsScreen> {
             SettingsSectionHeader(l10n.screensaverGeneralSettings),
             adaptiveListSection(
               children: [
+                if (!FluxerThemes.inUse) // FLUXER: cuál es, en Ajustes › Tema
                 SwitchPreferenceTile(
                   preference: UserPreferences.screensaverEnabled,
                   title: l10n.inAppScreensaver,
@@ -220,6 +222,7 @@ class _ScreensaverSettingsScreenState extends State<ScreensaverSettingsScreen> {
                   onChanged: () => setState(() {}),
                 ),
                 if (enabled) ...[
+                  if (!FluxerThemes.inUse) // FLUXER:
                   EnumPreferenceTile<FluxerScreensaver>( // FLUXER:
                     preference: FluxerScreensaver.preference,
                     values: FluxerScreensaver.available,
@@ -276,7 +279,7 @@ class _ScreensaverSettingsScreenState extends State<ScreensaverSettingsScreen> {
             ),
 
             // FLUXER: lo propio de los vídeos.
-            if (enabled && fluxerStyle == FluxerScreensaver.videos) const FluxerVideoSettings(),
+            if (enabled && fluxerStyle == FluxerScreensaver.videos && !FluxerThemes.inUse) const FluxerVideoSettings(),
 
             // 2. Visual Components
             if (enabled && moonfin) ...[ // FLUXER:

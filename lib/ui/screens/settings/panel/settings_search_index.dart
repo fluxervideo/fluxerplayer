@@ -203,6 +203,20 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     icon: Icons.bookmark,
     open: () => push(const SavedThemesScreen()),
   );
+  final themed = FluxerThemes.inUse; // FLUXER: el aspecto está en Ajustes › Tema
+  final fluxer = FluxerStrings.forLanguage(l10n.localeName);
+  final fluxerTheme = _SearchSection(
+    slug: 'fluxer-theme',
+    path: [fluxer.themeTitle],
+    icon: Icons.style,
+    open: () => push(const FluxerThemeSettingsScreen()),
+  );
+  final fluxerCustomize = _SearchSection(
+    slug: 'fluxer-customize',
+    path: [fluxer.themeTitle, fluxer.themeCustomize],
+    icon: Icons.tune,
+    open: () => push(const FluxerThemeCustomizeScreen()),
+  );
   final navigation = _SearchSection(
     slug: 'navigation',
     path: [l10n.appearance, l10n.navigationBar],
@@ -217,7 +231,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
   );
   final screensaver = _SearchSection(
     slug: 'screensaver',
-    path: [l10n.appearance, l10n.screensaver],
+    path: FluxerThemes.inUse ? [FluxerStrings.forLanguage(l10n.localeName).themeTitle, l10n.screensaver] : [l10n.appearance, l10n.screensaver], // FLUXER:
     icon: Icons.wallpaper,
     open: () => push(const ScreensaverSettingsScreen()),
   );
@@ -631,6 +645,11 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         'slow',
       ]),
 
+    if (themed) ...[
+      fluxerTheme.screen(keywords: ['theme', 'temas', 'dynamic', 'dinámico', 'colors', 'colores', 'aspecto']),
+      fluxerCustomize.screen(keywords: ['colors', 'colores', 'candado', 'lock']),
+      for (final option in FluxerThemeCatalog.all) fluxerCustomize.leaf('fluxer_theme_${option.id}', option.name((s: fluxer, l10n: l10n))),
+    ],
     style.screen(keywords: ['appearance', 'look']),
     if (GamepadNavigationScope.isConfigurable)
       style.leaf(
@@ -654,6 +673,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         'home screen',
         'logo',
       ]),
+    if (!themed)
     themes.screen(keywords: ['theme', 'color scheme', 'glass', 'neon']),
     if (AppColorScheme.isGlass ||
         AppColorScheme.navSurface == ThemeNavSurface.glass)
@@ -661,13 +681,16 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         'blur',
         'performance',
       ]),
+    if (!themed)
     themeStore.screen(keywords: ['download themes', 'community']),
+    if (!themed)
     savedThemes.screen(keywords: ['custom themes', 'manage']),
+    if (!themed)
     style.leaf('focus_color', l10n.focusBorderColor, keywords: [
       'highlight',
       'accent',
     ]),
-    if (!PlatformDetection.useMobileUi)
+    if (!PlatformDetection.useMobileUi && !themed)
       style.leaf(
         'pref_card_focus_expansion',
         l10n.focusExpansionAnimation,
@@ -679,6 +702,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       'zoom',
       'scaling',
     ]),
+    if (!themed)
     style.leaf(
       'pref_oled_mode',
       l10n.oledMode,
@@ -693,6 +717,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         'contrast',
       ],
     ),
+    if (!themed)
     style.leaf(
       'browsingBackgroundBlurAmount',
       l10n.browsingBackgroundBlur,
@@ -711,6 +736,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         keywords: ['badge', 'tag', 'quality', '4k', 'hdr'],
       ),
     if (!PlatformDetection.useMobileUi) ...[
+      if (!themed)
       style.leaf(
         'pref_page_transition_speed',
         l10n.pageTransitions,
@@ -788,7 +814,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         l10n.detailsBackdropSize,
         keywords: ['fit', 'zoom', 'crop'],
       ),
-    if (_blurSliderBlurs(detailStyle) case final blurs?)
+    if (_blurSliderBlurs(detailStyle) case final blurs? when !themed)
       details.leaf(
         'detailsBackgroundBlurAmount',
         blurs ? l10n.detailsBackgroundBlur : l10n.detailsBackgroundOpacity,
@@ -1019,7 +1045,9 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         'reorder',
       ]),
     ],
+    if (!themed)
     navigation.leaf('navbarColor', l10n.navbarColor),
+    if (!themed)
     navigation.leaf('navbarOpacity', l10n.navbarOpacity, keywords: [
       'transparency',
     ]),
@@ -1096,11 +1124,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
 
     if (ScreensaverController.supported) ...[ // FLUXER:
       screensaver.screen(keywords: ['idle', 'dim', 'burn in']),
+      if (!themed)
       screensaver.leaf(
         'pref_screensaver_enabled',
         l10n.inAppScreensaver,
         subtitle: l10n.enableBuiltInScreensaver,
       ),
+      if (!themed)
       screensaver.leaf( // FLUXER:
         'pref_screensaver_fluxer_style',
         FluxerStrings.forLanguage(l10n.localeName).screensaverStyle,
@@ -1682,6 +1712,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     ),
 
 
+    if (!themed) ...[
     seasonal.screen(
       keywords: [
         'snow',
@@ -1712,19 +1743,23 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
             : l10n.seasonalFollowerPointerDescription,
         keywords: ['planchette', 'cursor', 'pointer', 'mouse'],
       ),
+    ],
     loadingAnimation.screen(keywords: ['spinner', 'runner', 'moon', 'logo', 'loading']),
     loadingAnimation.leaf(
       'loadingAnimationImage',
       l10n.loadingAnimationImage,
     ),
+    if (!themed)
     loadingAnimation.leaf(
       'loadingAnimationSize',
       l10n.loadingAnimationSize,
     ),
+    if (!themed)
     loadingAnimation.leaf(
       'loadingAnimationPosition',
       l10n.loadingAnimationPosition,
     ),
+    if (!themed)
     loadingAnimation.leaf(
       'loadingAnimationSpeed',
       l10n.loadingAnimationSpeed,

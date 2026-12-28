@@ -74,13 +74,13 @@ Map<String, dynamic> _hub() => {
 void main() {
   late UserPreferences prefs;
 
+  // La letra de verdad: con la de las pruebas, cada una es un cuadrado.
   setUpAll(() async {
-    if (_shots == null) return;
     for (final (family, path) in [
       ('Montserrat', 'assets/fonts/Montserrat-Medium.ttf'),
       ('Montserrat', 'assets/fonts/Montserrat-ExtraBold.ttf'),
       ('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
-      ('MaterialIcons', '${Platform.environment['FLUTTER_ROOT'] ?? '/home/devilgaia/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+      if (_shots != null) ('MaterialIcons', '${Platform.environment['FLUTTER_ROOT'] ?? '/home/devilgaia/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
     ]) {
       final bytes = File(path).readAsBytesSync();
       await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
@@ -210,15 +210,30 @@ void main() {
 
       await tap('Empezar');
       for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
-        await tap('Saltar y dejarlo por defecto');
+        await tap(find.text('Dejarlo así').evaluate().isEmpty ? 'Saltar y dejarlo por defecto' : 'Dejarlo así');
       }
-      final options = ['Siempre actualizado (recomendado)', 'Actualizar yo', 'Recibir versiones beta', 'Mostrar banners de Fluxer'];
+      final options = ['Automáticas', 'A mano', 'Versiones beta', 'Banners de Fluxer'];
       final end = tester.getTopLeft(find.text('Terminar')).dy;
       for (final option in options) {
         expect(find.text(option), findsOneWidget);
         expect(tester.getBottomLeft(find.text(option)).dy, lessThan(end));
-        expect(find.ancestor(of: find.text(option), matching: find.byType(Scrollable)), findsNothing);
       }
+      final scroll = tester.state<ScrollableState>(find.ancestor(of: find.text('A mano'), matching: find.byType(Scrollable)).first).position;
+      expect(scroll.maxScrollExtent, 0);
+      // De una a otra de lado; los demás, un interruptor.
+      final auto = find.byKey(const ValueKey('auto_install'));
+      expect(tester.widget<FluxerSetupLine>(auto).selected, 0);
+      await tap('A mano');
+      expect(tester.widget<FluxerSetupLine>(auto).selected, 1);
+      if (layout == InterfaceLayout.tv) {
+        Focus.of(tester.element(find.text('A mano'))).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.pump();
+        expect(tester.widget<FluxerSetupLine>(auto).selected, 0);
+      }
+      await tap('Versiones beta');
+      expect(tester.widget<FluxerSetupLine>(find.byKey(const ValueKey('beta'))).selected, 1);
       expect(tester.takeException(), isNull);
       await _shot(tester, 'avisos_${layout.name}_${size.width.toInt()}x${size.height.toInt()}');
       await tester.pumpWidget(const SizedBox());
@@ -260,12 +275,8 @@ void main() {
 
       await tap(find.text('Empezar'));
       final theme = controller.pickedThemeId;
-      await tap(find.textContaining('Usar «'));
-      await tap(find.text('Guardar'));
+      await tap(find.text('Dejarlo así'));
       await tap(find.text('Usar «A la izquierda»'));
-      await tap(find.text('Usar «Sakura»'));
-      // En el móvil no se pregunta por el salvapantallas.
-      expect(find.text('Salvapantallas'), findsNothing);
       await tap(find.text('Terminar'));
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('inicio'), findsOneWidget);
@@ -340,52 +351,73 @@ void main() {
       await shot();
       await tap('Empezar');
       final phone = layout == InterfaceLayout.phone;
-      // El tema que ya tiene: lo acepta y sigue.
-      if (phone) {
-        await _shot(tester, 'phone_tema');
-        await tester.tap(find.textContaining('Usar «'));
-      } else {
-        await tester.ensureVisible(find.byKey(const ValueKey('fluxer')));
-        await tester.tap(find.byKey(const ValueKey('fluxer')));
-        await tester.pump(const Duration(milliseconds: 1100));
-      }
-      await tester.pump(const Duration(milliseconds: 600));
-      await tester.pump(const Duration(milliseconds: 600));
 
-      // Ordenar Inicio: con la animación, y se guarda al seguir.
+      // Inicio: primero cómo está, y ordenarlo es aparte.
+      expect(find.text('Así es tu Inicio'), findsOneWidget);
+      expect(find.byType(FluxerHomeOrderList), findsNothing);
+      await _shot(tester, '${layout.name}_inicio');
+      await tap('Personalizar filas de Inicio');
       expect(find.byType(FluxerHomeOrderList), findsOneWidget);
-      for (var i = 0; i < 6; i++) {
-        await _shot(tester, '${layout.name}_inicio_$i');
-        await tester.pump(const Duration(seconds: 2));
-      }
+      await _shot(tester, '${layout.name}_inicio_ordenar');
       expect(tester.takeException(), isNull);
+      final list = tester.widget<FluxerHomeOrderList>(find.byType(FluxerHomeOrderList));
+      if (layout == InterfaceLayout.tv) {
+        String? focus() => FocusManager.instance.primaryFocus?.debugLabel;
+        Future<void> press(LogicalKeyboardKey key) async {
+          await tester.sendKeyEvent(key);
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+
+        // Se empieza en la lista, y se sale por la derecha sin recorrerla.
+        expect(focus(), 'fluxer_setup_order');
+        await press(LogicalKeyboardKey.arrowRight);
+        await press(LogicalKeyboardKey.arrowRight);
+        await press(LogicalKeyboardKey.arrowRight);
+        expect(focus(), 'fluxer_setup_order_done');
+        list.focusNode.requestFocus();
+        await tester.pump();
+        await press(LogicalKeyboardKey.arrowLeft);
+        await press(LogicalKeyboardKey.arrowLeft);
+        await press(LogicalKeyboardKey.select);
+        await press(LogicalKeyboardKey.arrowDown);
+        await press(LogicalKeyboardKey.select);
+        // El estilo ocupa el sitio de la lista: se ve al pasar y, si no se elige, vuelve.
+        await press(LogicalKeyboardKey.arrowRight);
+        await press(LogicalKeyboardKey.select);
+        await _shot(tester, 'tv_inicio_estilo');
+        final before = list.draft.unit('media-bar')!.style;
+        await press(LogicalKeyboardKey.arrowDown);
+        expect(list.draft.unit('media-bar')!.style, isNot(before));
+        await press(LogicalKeyboardKey.arrowLeft);
+        expect(list.draft.unit('media-bar')!.style, before);
+        expect(focus(), 'fluxer_setup_order');
+      } else {
+        list.draft.move('media-bar', 1);
+        await tester.pump(const Duration(milliseconds: 300));
+        // El estilo se elige en el sitio de la lista.
+        await tester.tap(find.descendant(of: find.byKey(const ValueKey('resume')), matching: find.byIcon(Icons.palette_outlined)));
+        await tester.pump(const Duration(milliseconds: 500));
+        await _shot(tester, '${layout.name}_inicio_estilo');
+        await tap('Carrusel');
+        expect(list.draft.unit('resume')!.style, {'type': 'carousel'});
+        await tester.tap(find.byIcon(Icons.arrow_back_rounded).last);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(list.draft.unit('resume')!.style, {'type': 'carousel'});
+        expect(find.byKey(const ValueKey('media-bar')), findsOneWidget);
+      }
+      await tap('Listo');
+      expect(find.byType(FluxerHomeOrderList), findsNothing);
       Map<String, dynamic>? sent;
       FluxerHomeArrange.debugSave = (body) async => null;
-      if (layout == InterfaceLayout.tv) {
-        // Con el mando se empieza en dejarlo como está, y hacia arriba está la lista.
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'fluxer_setup_order_skip');
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-        await tester.pump();
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'fluxer_setup_order');
-        await tester.sendKeyEvent(LogicalKeyboardKey.select);
-        await tester.pump();
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        await tester.pump();
-        await tester.sendKeyEvent(LogicalKeyboardKey.select);
-        await tester.pump(const Duration(milliseconds: 300));
-      } else {
-        tester.widget<FluxerHomeOrderList>(find.byType(FluxerHomeOrderList)).draft.move('media-bar', 1);
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-      await tap('Guardar');
+      await tap('Guardar y seguir');
       // Si falla, no pasa de paso.
-      expect(find.byType(FluxerHomeOrderList), findsOneWidget);
+      expect(find.text('Guardar y seguir'), findsOneWidget);
       FluxerHomeArrange.debugSave = (body) async => sent = body;
       await tester.pump(const Duration(seconds: 6));
       await tester.pump(const Duration(seconds: 1));
-      await tap('Guardar');
+      await tap('Guardar y seguir');
       expect([for (final row in sent!['rows'] as List) row['key']].take(2), ['resume', 'media-bar']);
-      expect(find.byType(FluxerHomeOrderList), findsNothing);
+      expect(find.text('Guardar y seguir'), findsNothing);
       // El menú, solo en el móvil.
       expect(find.text('Elige tu menú'), phone ? findsOneWidget : findsNothing);
       if (phone) {
@@ -395,15 +427,7 @@ void main() {
         await tap('Usar «A la izquierda»');
         expect(FluxerPhoneMenu.position, NavbarPosition.left);
       }
-      var asksSaver = false;
-      for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
-        await shot();
-        asksSaver |= find.text('Salvapantallas').evaluate().isNotEmpty;
-        if (layout == InterfaceLayout.desktop && i == 0) await hover(find.text('Saltar y dejarlo por defecto'));
-        await tap('Saltar y dejarlo por defecto');
-      }
-      // El salvapantallas, en la tele y el ordenador.
-      expect(asksSaver, !phone);
+      if (layout == InterfaceLayout.desktop) await hover(find.text('Terminar'));
       await shot();
       await tap('Terminar');
       await tester.pump(const Duration(seconds: 1));

@@ -547,15 +547,23 @@ class FluxerHubClient {
   }
 
   /// Los temas Fluxer y el que toca el día [day]. Null sin conexión.
-  Future<Map<String, dynamic>?> fluxerThemes({required int format, required String day, required String theme}) async {
+  Future<Map<String, dynamic>?> fluxerThemes({required int format, required String day, required String theme, bool beta = false}) async {
     final response = await _request(
       (options) => _dio.get<Map<String, dynamic>>(
         'fluxer-themes',
-        queryParameters: {'format': format, 'day': day, if (theme.isNotEmpty) 'theme': theme},
+        queryParameters: {'format': format, 'day': day, if (theme.isNotEmpty) 'theme': theme, if (beta) 'beta': 1},
         options: options,
       ),
     );
     return response?.data;
+  }
+
+  /// Lo que cambia la cuenta en los temas, por pasos. Devuelve cómo queda;
+  /// null si no ha llegado.
+  Future<Map<String, dynamic>?> fluxerThemesMine(List<Map<String, dynamic>> ops) async {
+    final response = await _request((options) => _dio.post<Map<String, dynamic>>('fluxer-themes/mine', data: {'ops': ops}, options: options));
+    final mine = response?.data?['mine'];
+    return mine is Map ? mine.cast<String, dynamic>() : null;
   }
 
   /// La fecha de nacimiento (AAAA-MM-DD), o null para quitarla.

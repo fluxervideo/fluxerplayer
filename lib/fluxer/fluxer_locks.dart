@@ -19,6 +19,7 @@ import 'kids/fluxer_kids.dart';
 import 'fluxer_strings.dart';
 import 'hub/fluxer_servers.dart';
 import 'hub/fluxer_settings_pane.dart';
+import 'theme/fluxer_themes.dart';
 
 /// clave de la preferencia de Moonfin → valor que fija Fluxer.
 final Map<String, Object> _locked = {
@@ -85,6 +86,12 @@ final Map<String, Object> _defaultsMobile = {
   // Filas de inicio clásicas (V1) y ficha moderna.
   'pref_home_rows_style': HomeRowsStyle.v1,
   'pref_detail_screen_style': DetailScreenStyle.modern,
+};
+
+/// Con un tema Fluxer puesto, en la tele y el ordenador.
+final Map<String, Object> _defaultsThemed = {
+  'pref_detail_screen_style': DetailScreenStyle.frost,
+  'pref_navbar_always_expanded': true,
 };
 
 /// Y en la tele, estos.
@@ -186,7 +193,9 @@ const _playerDefaults = <String, Object>{
 /// mandado algo; hasta entonces, o si la opción no se puede mandar desde el
 /// Hub, lo de aquí.
 Object? fluxerDefaultValue(String key) {
-  if (FluxerHubHome.covers(key)) return FluxerHubHome.defaultFor(key) ?? _playerDefaults[key];
+  final themed = !_mobileValues && FluxerThemes.active != null ? _defaultsThemed[key] : null;
+  if (FluxerHubHome.covers(key)) return FluxerHubHome.defaultFor(key) ?? themed ?? _playerDefaults[key];
+  if (themed != null) return themed;
   return (PlatformDetection.isTV ? _defaultsTv[key] : null) ?? (_mobileValues ? _defaultsMobile[key] : null) ?? _defaults[key] ?? _playerDefaults[key];
 }
 

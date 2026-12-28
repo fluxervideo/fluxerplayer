@@ -22,7 +22,7 @@ import 'fluxer_home_arrange.dart';
 const _red = Color(0xFFD9263D);
 
 class FluxerHomeOrderList extends StatefulWidget {
-  const FluxerHomeOrderList({super.key, required this.draft, required this.focusNode, this.autofocus = false, this.onUp, this.onDown});
+  const FluxerHomeOrderList({super.key, required this.draft, required this.focusNode, this.autofocus = false, this.onUp, this.onDown, this.onRight, this.onStyling});
 
   final FluxerHomeDraft draft;
   final FocusNode focusNode;
@@ -31,6 +31,12 @@ class FluxerHomeOrderList extends StatefulWidget {
   /// Salir por arriba y por abajo con el mando.
   final VoidCallback? onUp;
   final VoidCallback? onDown;
+
+  /// A la derecha del último botón de una fila.
+  final VoidCallback? onRight;
+
+  /// Se está eligiendo el estilo de una fila, o ya no.
+  final ValueChanged<bool>? onStyling;
 
   @override
   State<FluxerHomeOrderList> createState() => FluxerHomeOrderListState();
@@ -56,6 +62,14 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
   Offset _pointer = Offset.zero;
   Timer? _edge;
 
+  /// La fila a la que se le está eligiendo el estilo, en el sitio de la lista;
+  /// el que tiene puesto y la opción en la que se está.
+  String? _styling;
+  Map<String, dynamic> _style = const {};
+  int _option = 0;
+  final _optionKeys = <int, GlobalKey>{};
+  Timer? _tryTimer;
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +80,7 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
   @override
   void dispose() {
     _edge?.cancel();
+    _tryTimer?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -74,16 +89,11 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
 
   /// Lo que se puede hacer con una fila, de izquierda a derecha.
   List<VoidCallback> _buttonsOf(FluxerHomeUnit unit) => [
-        if (unit.canStyle) () => unawaited(_style(unit)),
+        if (unit.canStyle) () => _openStyle(unit),
         if (!unit.lockRemove) () => _toggle(unit),
       ];
 
   void _toggle(FluxerHomeUnit unit) => _draft.isHidden(unit.key) ? _draft.show(unit.key) : _draft.hide(unit.key);
-
-  Future<void> _style(FluxerHomeUnit unit) async {
-    await showFluxerRowStyle(context, _draft, unit.key);
-    if (mounted && PlatformDetection.isTV) widget.focusNode.requestFocus();
-  }
 
   void _showRow({bool animate = true}) {
     final index = _index;
@@ -98,8 +108,12 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
     }
   }
 
-  /// Atrás suelta la que se lleva en la mano, donde estaba.
-  bool cancelHeld() {
+  /// Atrás sale del estilo, o suelta la que se lleva en la mano donde estaba.
+  bool back() {
+    if (_styling != null) {
+      _closeStyle();
+      return true;
+    }
     if (!_held) return false;
     setState(() => _held = false);
     _draft.endMove(cancel: true);
@@ -109,10 +123,11 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     final key = event.logicalKey;
-    if (key.isBackKey && _held) {
-      if (event is KeyDownEvent) cancelHeld();
+    if (key.isBackKey && (_held || _styling != null)) {
+      if (event is KeyDownEvent) back();
       return KeyEventResult.handled;
     }
+    if (_styling != null) return _onStyleKey(event);
     final ours = key.isDirectional || key.isSelectKey;
     if (!ours) return KeyEventResult.ignored;
     if (!event.isActionable) return KeyEventResult.handled;
@@ -138,6 +153,8 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
       if (!_held && next != _button) {
         setState(() => _button = next);
         FluxerMenuSounds.moved();
+      } else if (!_held && key.isRightKey && event is KeyDownEvent) {
+        widget.onRight?.call();
       }
       return KeyEventResult.handled;
     }
@@ -160,6 +177,164 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
     _showRow();
     FluxerMenuSounds.moved();
     return KeyEventResult.handled;
+  }
+
+  // ── El estilo de una fila ──────────────────────────────────────────────────
+
+  void _openStyle(FluxerHomeUnit unit) {
+    setState(() {
+      _at = _styling = unit.key;
+      _style = unit.style;
+      _optionKeys.clear();
+      _option = _styleOptions(context, unit.withStyle(_style)).indexWhere((o) => o.selected).clamp(0, 99);
+    });
+    _draft
+      ..point(unit.key)
+      // Lo que se prueba no cuenta como cambio hasta elegirlo.
+      ..beginMove();
+    widget.onStyling?.call(true);
+    widget.focusNode.requestFocus();
+    _showOption();
+  }
+
+  void _closeStyle() {
+    _tryTimer?.cancel();
+    _draft.endMove(cancel: true);
+    setState(() => _styling = null);
+    widget.onStyling?.call(false);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showRow(animate: false));
+  }
+
+  List<_StyleOption> _optionsNow() {
+    final unit = _styling == null ? null : _draft.unit(_styling!);
+    return unit == null ? const [] : _styleOptions(context, unit.withStyle(_style));
+  }
+
+  void _showOption() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _optionKeys[_option]?.currentContext;
+        if (mounted && target != null) unawaited(Scrollable.ensureVisible(target, alignment: 0.5, duration: const Duration(milliseconds: 150)));
+      });
+
+  /// Verlo puesto, sin elegirlo.
+  void _tryOption(int index) {
+    if (_option != index) setState(() => _option = index);
+    _tryTimer?.cancel();
+    _tryTimer = Timer(const Duration(milliseconds: 160), () {
+      final options = _optionsNow();
+      if (mounted && index < options.length) _draft.setStyle(_styling!, options[index].style);
+    });
+  }
+
+  void _pickOption(int index) {
+    _tryTimer?.cancel();
+    final options = _optionsNow();
+    if (index >= options.length) return;
+    _draft
+      ..setStyle(_styling!, options[index].style)
+      ..endMove()
+      ..beginMove();
+    setState(() {
+      _style = options[index].style;
+      // Con otra forma puede haber otras opciones debajo, no encima.
+      _option = index;
+    });
+  }
+
+  KeyEventResult _onStyleKey(KeyEvent event) {
+    final key = event.logicalKey;
+    if (!key.isDirectional && !key.isSelectKey) return KeyEventResult.ignored;
+    if (!event.isActionable) return KeyEventResult.handled;
+    if (key.isSelectKey) {
+      if (event is KeyDownEvent) _pickOption(_option);
+    } else if (key.isLeftKey) {
+      if (event is KeyDownEvent) _closeStyle();
+    } else if (!key.isRightKey) {
+      final next = _option + (key.isUpKey ? -1 : 1);
+      if (next < 0 || next >= _optionsNow().length) return KeyEventResult.handled;
+      _tryOption(next);
+      _showOption();
+      FluxerMenuSounds.moved();
+    }
+    return KeyEventResult.handled;
+  }
+
+  Widget _styleList(BuildContext context) {
+    final ink = AppColorScheme.onBackground;
+    final unit = _draft.unit(_styling!)!;
+    final s = FluxerStrings.of(context);
+    final focused = widget.focusNode.hasFocus;
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            canRequestFocus: false,
+            borderRadius: BorderRadius.circular(12),
+            onTap: _closeStyle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(
+                spacing: 8,
+                children: [
+                  Icon(Icons.arrow_back_rounded, color: ink, size: 22, semanticLabel: MaterialLocalizations.of(context).backButtonTooltip),
+                  Expanded(
+                    child: Text(
+                      '${unit.isHero ? s.arrangeFeatured : unit.name} · ${s.arrangeStyle}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w800, color: ink),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          for (final (i, option) in _optionsNow().indexed) ...[
+            if (option.heading case final heading?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+                child: Text(heading, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ink.withValues(alpha: 0.75))),
+              ),
+            MouseRegion(
+              key: _optionKeys[i] ??= GlobalKey(),
+              cursor: SystemMouseCursors.click,
+              onHover: (_) => _option == i ? null : _tryOption(i),
+              child: Semantics(
+                button: true,
+                selected: option.selected,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _pickOption(i),
+                  child: Container(
+                    height: _rowHeight - 4,
+                    margin: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      color: Color.alphaBlend(ink.withValues(alpha: focused && _option == i ? 0.16 : 0.07), AppColorScheme.background),
+                      border: Border.all(color: focused && _option == i ? ink : Colors.transparent, width: 2),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            option.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink),
+                          ),
+                        ),
+                        Icon(option.selected ? Icons.check_circle : Icons.circle_outlined, color: option.selected ? _red : ink.withValues(alpha: 0.6), size: 22),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   // ── Arrastrar ──────────────────────────────────────────────────────────────
@@ -223,6 +398,7 @@ class FluxerHomeOrderListState extends State<FluxerHomeOrderList> {
         child: ListenableBuilder(
           listenable: Listenable.merge([_draft, widget.focusNode]),
           builder: (context, _) {
+            if (_styling != null) return _styleList(context);
             final rows = _draft.rows;
             // Por su clave, para que cada fila siga siendo la misma al moverse;
             // la que se arrastra, encima.
@@ -408,73 +584,33 @@ String? fluxerRowStyleName(BuildContext context, FluxerHomeUnit unit) {
   return parts.isEmpty ? null : parts.join(' · ');
 }
 
-/// Elegir el estilo de la fila [key]; se ve al momento en la vista previa.
-Future<void> showFluxerRowStyle(BuildContext context, FluxerHomeDraft draft, String key) => showDialog<void>(
-      context: context,
-      barrierColor: Colors.black38,
-      builder: (dialog) => ListenableBuilder(
-        listenable: draft,
-        builder: (context, _) {
-          final s = FluxerStrings.of(context);
-          final unit = draft.unit(key);
-          if (unit == null) return const SizedBox.shrink();
-          final entry = HomeRowEntry.fromJson(unit.style);
-          void set(String name, Object? value) {
-            final style = {...unit.style}..remove(name);
-            if (value != null) style[name] = value;
-            // Solo «type: ''» es como no tener ninguno.
-            if (style['type'] == '') style.remove('type');
-            draft.setStyle(key, style);
-          }
+typedef _StyleOption = ({String? heading, String label, bool selected, Map<String, dynamic> style});
 
-          var first = true;
-          Widget option(String label, bool selected, VoidCallback pick) {
-            final autofocus = selected && first;
-            if (selected) first = false;
-            return ListTile(
-              dense: true,
-              autofocus: autofocus,
-              title: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-              trailing: Icon(selected ? Icons.check_circle : Icons.circle_outlined, color: selected ? _red : null),
-              onTap: pick,
-            );
-          }
+/// Los estilos que admite la fila [unit], con el que quedaría en cada uno.
+List<_StyleOption> _styleOptions(BuildContext context, FluxerHomeUnit unit) {
+  final s = FluxerStrings.of(context);
+  final entry = HomeRowEntry.fromJson(unit.style);
+  Map<String, dynamic> put(String name, Object? value) {
+    final style = {...unit.style}..remove(name);
+    if (value != null) style[name] = value;
+    // Solo «type: ''» es como no tener ninguno.
+    if (style['type'] == '') style.remove('type');
+    return style;
+  }
 
-          Widget heading(String text) => Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-                child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-              );
-          final music = homeRowsSectionSkipsCarousel(HomeSectionType.values.asNameMap()[unit.moonfinType]);
-          final kinds = <HomeRowKind?>[null, if (unit.startsWide) HomeRowKind.classic, HomeRowKind.modern, if (!music) HomeRowKind.carousel];
-          final kind = entry.type == HomeRowKind.classic && !unit.startsWide ? null : entry.type;
-          return AlertDialog(
-            title: Text(unit.isHero ? s.arrangeFeatured : unit.name),
-            contentPadding: const EdgeInsets.only(top: 8, bottom: 4),
-            content: SizedBox(
-              width: 360,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: unit.isHero
-                      ? [
-                          for (final mode in FluxerHomeArrange.heroModes)
-                            option(_heroName(context, mode), mode == FluxerHomeArrange.heroModeOf(unit.style), () => set('hero', mode)),
-                        ]
-                      : [
-                          heading(s.arrangeForm),
-                          for (final k in kinds) option(_kindName(s, unit, k), k == kind, () => set('type', k?.name)),
-                          if (!music && !(unit.startsWide && kind == null)) ...[
-                            heading(s.arrangeImage),
-                            for (final type in const [null, ImageType.poster, ImageType.thumb, ImageType.banner])
-                              option(_imageName(s, type), type == entry.imageType, () => set('imageType', type?.name)),
-                          ],
-                        ],
-                ),
-              ),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(AppLocalizations.of(context).close))],
-          );
-        },
-      ),
-    );
+  if (unit.isHero) {
+    return [
+      for (final mode in FluxerHomeArrange.heroModes)
+        (heading: null, label: _heroName(context, mode), selected: mode == FluxerHomeArrange.heroModeOf(unit.style), style: put('hero', mode)),
+    ];
+  }
+  final music = homeRowsSectionSkipsCarousel(HomeSectionType.values.asNameMap()[unit.moonfinType]);
+  final kinds = <HomeRowKind?>[null, if (unit.startsWide) HomeRowKind.classic, HomeRowKind.modern, if (!music) HomeRowKind.carousel];
+  final kind = entry.type == HomeRowKind.classic && !unit.startsWide ? null : entry.type;
+  return [
+    for (final (i, k) in kinds.indexed) (heading: i == 0 ? s.arrangeForm : null, label: _kindName(s, unit, k), selected: k == kind, style: put('type', k?.name)),
+    if (!music && !(unit.startsWide && kind == null))
+      for (final (i, type) in const [null, ImageType.poster, ImageType.thumb, ImageType.banner].indexed)
+        (heading: i == 0 ? s.arrangeImage : null, label: _imageName(s, type), selected: type == entry.imageType, style: put('imageType', type?.name)),
+  ];
+}

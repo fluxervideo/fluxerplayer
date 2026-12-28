@@ -202,7 +202,7 @@ class _DetailsScreenSettingsScreenState
                       },
                       onChanged: _pushPersonalizationSync,
                     ),
-                  if (_blurSliderBlurs(style()) case final blurs?)
+                  if (_blurSliderBlurs(style()) case final blurs? when !FluxerThemes.inUse) // FLUXER: en Ajustes › Tema
                     SliderPreferenceTile(
                       preference: UserPreferences.detailsBackgroundBlurAmount,
                       title: blurs

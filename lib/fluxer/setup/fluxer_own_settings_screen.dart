@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../preference/preference_constants.dart';
 import '../../ui/navigation/home_refresh_bus.dart';
 import '../../ui/screens/settings/settings_app_bar.dart';
-import '../../ui/screensaver/screensaver_controller.dart';
 import '../../ui/widgets/adaptive/adaptive_list_section.dart';
 import '../../ui/widgets/settings/preference_tiles.dart';
 import '../../ui/widgets/settings/settings_panel.dart';
@@ -22,6 +21,7 @@ import '../performance/fluxer_performance_screen.dart';
 import '../sound/fluxer_sounds.dart';
 import '../theme/fluxer_date_tiles.dart';
 import '../theme/fluxer_page_transition.dart';
+import '../theme/fluxer_themes.dart';
 import '../widgets/fluxer_tile.dart';
 import 'fluxer_setup_screen.dart';
 
@@ -88,13 +88,14 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                 labelOf: (v) => v.label(s),
                 onChanged: FluxerSounds.changed,
               ),
-              EnumPreferenceTile<FluxerPageTransition>(
+              if (!FluxerThemes.inUse)
+                EnumPreferenceTile<FluxerPageTransition>(
                 preference: FluxerPageTransition.preference,
                 title: s.pageTransition,
                 icon: Icons.animation,
                 labelOf: (v) => v.label(s),
               ),
-              const FluxerDateTiles(),
+              if (!FluxerThemes.inUse) const FluxerDateTiles(),
               if (FluxerPerformance.offered)
                 FluxerTile(
                   leading: const Icon(Icons.bolt_rounded),
@@ -105,7 +106,7 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
               FluxerTile(
                 leading: const Icon(Icons.auto_awesome),
                 title: Text(s.setupAgain),
-                subtitle: Text(s.setupAgainSubtitle(screensaver: ScreensaverController.supported)),
+                subtitle: Text(s.setupAgainSubtitle),
                 onTap: () => openFluxerSetup(context),
               ),
             ],

@@ -19,6 +19,9 @@ class FluxerStrings {
 
   String _t(String es, String en) => _es ? es : en;
 
+  /// Para los catálogos con muchos nombres (fluxer_theme_catalog.dart).
+  String t(String es, String en) => _t(es, en);
+
   // Documentos (PDF) de la ficha.
   String documentsCategory(String category) => switch (category) {
         'books' => _t('Libros', 'Books'),
@@ -119,11 +122,30 @@ class FluxerStrings {
   String get phoneMenuLeft => _t('A la izquierda', 'Left');
   String get phoneMenuBottomHint => _t('Los botones, siempre a mano en la parte de abajo.', 'The buttons, always at hand at the bottom.');
   String get phoneMenuLeftHint => _t('Se despliega desde el botón de arriba a la izquierda.', 'It opens from the button at the top left.');
-  String get setupHome => _t('Ordena tu Inicio', 'Arrange your Home');
-  String get setupHomeHint => _t(
-        'Ahora puedes mover y ocultar las filas. Después, siempre que quieras:',
-        'You can now move and hide the rows. Later, whenever you like:',
+  String get setupHome => _t('Así es tu Inicio', 'This is your Home');
+  String get setupHomeHint => _t('Estas son las filas que vienen puestas. Puedes dejarlas así o cambiarlas a tu gusto.', 'These are the rows you start with. Keep them or change them as you like.');
+  String get setupHomeYours => _t('Así queda con tus cambios.', 'This is how it looks with your changes.');
+  String get setupHomeCustomize => _t('Personalizar filas de Inicio', 'Customize Home rows');
+  String get setupHomeKeep => _t('Dejarlo así', 'Keep it like this');
+  String get setupHomeSave => _t('Guardar y seguir', 'Save and continue');
+  String get setupHomeOrder => _t('Personalizar las filas', 'Customize the rows');
+  String get setupHomeReady => _t('Listo', 'Done');
+  String get setupHomeUndo => _t('Quitar mis cambios', 'Undo my changes');
+  String get setupOrderTv => _t(
+        'OK coge la fila, arriba y abajo la mueven y OK la suelta. A la derecha: estilo, ocultar y «Listo».',
+        'OK picks the row up, up and down move it and OK drops it. To the right: style, hide and "Done".',
       );
+  String get setupStyleHint => _t('Muévete para ver cada estilo y elige el que quieras. Atrás vuelve a las filas.', 'Move to see each style and pick one. Back returns to the rows.');
+  String setupHomeRows(int shown, int hidden) => hidden == 0
+      ? _t('$shown filas', '$shown rows')
+      : _t('$shown filas · $hidden ${hidden == 1 ? 'oculta' : 'ocultas'}', '$shown rows · $hidden hidden');
+  String setupHomeMore(int n) => _t('y $n más', 'and $n more');
+  String get setupAuto => _t('Automáticas', 'Automatic');
+  String get setupManual => _t('A mano', 'Manual');
+  String get setupAutoHint => _t('Se pone al día sola al abrirse.', 'It updates itself when it opens.');
+  String get setupManualHint => _t('Te avisamos y tú decides cuándo. Alguna puede ser obligatoria.', 'We let you know and you decide when. Some may be required.');
+  String get setupBeta => _t('Versiones beta', 'Beta versions');
+  String get setupBanners => _t('Banners de Fluxer', 'Fluxer banners');
   String get demoTvHold => _t('Deja pulsado OK en una carátula', 'Hold OK on a title');
   String get demoTvMove => _t('OK coge la fila; arriba y abajo la mueven', 'OK picks the row up; up and down move it');
   String get demoTvHide => _t('A la derecha, el ojo la oculta; otra vez y vuelve', 'To the right, the eye hides it; press again to bring it back');
@@ -358,25 +380,17 @@ class FluxerStrings {
   String get setupFinish => _t('Terminar', 'Finish');
   String get continueLabel => _t('Continuar', 'Continue');
   String setupStepOf(int step, int total) => _t('Paso $step de $total', 'Step $step of $total');
-  String get setupEffectsHint => _t('Una animación suave sobre el inicio.', 'A gentle animation over the home screen.');
-  String get setupScreensaver => _t('Salvapantallas', 'Screensaver');
-  String get setupScreensaverHint => _t('Cuando no usas la app. En Ajustes hay más.', 'When you are not using the app. There are more in Settings.');
   String get setupUpdates => _t('Actualizaciones y avisos', 'Updates and notices');
   String get setupAgain => _t('Repetir el asistente inicial', 'Run the setup assistant again');
-  String setupAgainSubtitle({required bool screensaver}) => screensaver
-      ? _t('Tema, Inicio, efectos y salvapantallas', 'Theme, Home, effects and screensaver')
-      : _t('Tema, Inicio y efectos', 'Theme, Home and effects');
+  String get setupAgainSubtitle => _t('Tema, Inicio y actualizaciones', 'Theme, Home and updates');
   String get banners => _t('Mostrar banners de Fluxer', 'Show Fluxer banners');
   String get bannersHint => _t(
         'Avisos, novedades y promociones debajo de los destacados en Inicio.',
         'Notices, news and offers below the highlights on Home.',
       );
   String get setupStepTheme => _t('Tema', 'Theme');
-  String get setupStepEffects => _t('Efectos', 'Effects');
   String get setupStepUpdates => _t('Actualizaciones', 'Updates');
   String get setupLater => _t('Puedes cambiarlo más tarde en Ajustes.', 'You can change it later in Settings.');
-  String get screensaverOwn => _t('El que ya tienes', 'The one you have');
-  String get screensaverOff => _t('Sin salvapantallas', 'No screensaver');
 
   String screensaverName(String id) => switch (id) {
         'moonfin' => 'Moonfin',
@@ -566,16 +580,6 @@ class FluxerStrings {
   String useOption(String name) => _t('Usar «$name»', 'Use "$name"');
   String get pickThemeTitle => _t('Elige tu tema', 'Choose your theme');
   String get fluxerThemes => _t('Temas Fluxer', 'Fluxer themes');
-  String get fluxerThemesHint => _t(
-        'Un tema Fluxer lo pone todo de una vez: colores, menú, destacados, filas, ficha, efectos, transiciones y, en la tele y el ordenador, salvapantallas. '
-            'Tus ajustes se guardan y vuelven al quitarlo. Lo que cambies con el tema puesto vale hasta que elijas otro.',
-        'A Fluxer theme sets everything at once: colors, menu, highlights, rows, details, effects, transitions and, on TV and computers, the screensaver. '
-            'Your settings are kept and come back when you remove it. Anything you change with the theme on lasts until you pick another.',
-      );
-  String get fluxerThemesNone => _t('Colores, menú, inicio, efectos y más, todo de una vez', 'Colors, menu, home, effects and more, all at once');
-  String get otherThemes => _t('Otros temas', 'Other themes');
-  String get chooseFluxerTheme => _t('Elegir tema Fluxer', 'Choose a Fluxer theme');
-  String get savedThemesShort => _t('Temas guardados', 'Saved themes');
   String? themeDescription(String id) => switch (id) {
         'moonfin' => _t('Fondo gris muy oscuro, con botones y detalles en azul.', 'Very dark gray, with blue buttons and details.'),
         'neon_pulse' => _t(
@@ -587,16 +591,6 @@ class FluxerStrings {
         'fluxer' => _t('Los colores de Fluxer: azul noche con botones violeta.', "Fluxer's colors: midnight blue with violet buttons."),
         _ => null,
       };
-  String savedThemeHint(String base) => _t('Lo guardaste tú, con los colores de «$base».', 'You saved it, with the colors of "$base".');
-  String get themeOnlyColors => _t('Solo cambia los colores', 'Only changes the colors');
-  String get themeBrings => _t('Trae también', 'Also brings');
-  String get partMenu => _t('menú', 'menu');
-  String get partHighlights => _t('destacados', 'highlights');
-  String get partRows => _t('estilo de filas', 'row style');
-  String get partDetails => _t('ficha', 'details');
-  String get partLibraries => _t('bibliotecas', 'libraries');
-  String get partEffect => _t('efecto', 'effect');
-  String get themeWithRows => _t('Trae su estilo de filas', 'Brings its own row style');
   String get basicFluxerTheme => _t('Fluxer básico', 'Fluxer basic');
   String get dynamicTheme => _t('Dinámico', 'Dynamic');
   String dynamicThemeHint(String? today) => today == null
@@ -605,20 +599,47 @@ class FluxerStrings {
               'Cada día pone el tema que toca: Navidad en sus fechas, otros en las suyas y el normal el resto del año. Hoy: $today.',
               'Puts on the right theme each day: Christmas on its dates, others on theirs and the usual one the rest of the year. Today: $today.',
             );
-  String get themeDecoration => _t('Decoraciones', 'Decorations');
-  String get themeDecorationHint => _t(
-        'Los adornos que traen algunos temas. Apágalas si no te gustan o si este aparato va lento; el tema se queda.',
-        'The ornaments some themes bring. Turn them off if you dislike them or this device is slow; the theme stays.',
-      );
-  String get removeFluxerTheme => _t('Quitar el tema Fluxer', 'Remove the Fluxer theme');
-  String get removeFluxerThemeHint => _t('Vuelve todo a como lo tenías tú.', 'Everything goes back to how you had it.');
-  String get themeAsIsTitle => _t('¿Cómo lo quieres?', 'How do you want it?');
-  String themeAsIsText(String name) => _t(
-        '«$name» lo deja todo puesto. Déjalo como viene o cambia lo que quieras.',
-        '"$name" sets everything up. Keep it as it is or change what you like.',
-      );
-  String get themeAsIs => _t('Dejar como viene', 'Keep as it is');
   String get themeCustomize => _t('Personalizar', 'Customize');
+  String get themeTitle => _t('Tema', 'Theme');
+  String get themeSubtitle => _t('Tu tema, sus colores, efectos y adornos', 'Your theme, its colors, effects and ornaments');
+  String get yourTheme => _t('Tu tema', 'Your theme');
+  String get themeCustomizeHint => _t('Colores, efecto, salvapantallas, adornos y sonido', 'Colors, effect, screensaver, ornaments and sound');
+  String get themeMore => _t('Más opciones', 'More options');
+  String get themeMoreHint => _t('Todos los colores, la forma, cada adorno y la carga', 'All colors, shape, each ornament and loading');
+  String get themeMoreColors => _t('Más combinaciones de colores', 'More color schemes');
+  String get themePreviewHint => _t('Muévete por las opciones para ver cómo queda.', 'Move through the options to see how it looks.');
+  String get themeChanged => _t('Cambiado por ti', 'Changed by you');
+  String get themeAsComes => _t('Como viene en el tema', 'As the theme brings it');
+  String get themeReset => _t('Restablecer el tema', 'Reset the theme');
+  String get themeResetAsk => _t('¿Restablecer el tema?', 'Reset the theme?');
+  String get themeResetHint => _t('Quita lo que has cambiado en este tema. Lo bloqueado se queda.', 'Removes your changes to this theme. Anything locked stays.');
+  String get themeLocked => _t('Lo bloqueado', 'Locked');
+  String get themeNoneLocked => _t('Lo que quieres que no cambie nunca con el tema', 'What you never want the theme to change');
+  String get screensaverWhen => _t('Cuándo sale el salvapantallas', 'When the screensaver shows');
+  String get screensaverWhenHint => _t('Tiempo de espera, brillo y probarlo', 'Waiting time, brightness and trying it');
+  String get themeNoLocks => _t(
+        'No tienes nada bloqueado. En Personalizar, el candado de cada opción la deja fija aunque cambie el tema.',
+        'Nothing is locked. In Customize, the padlock next to each option keeps it even when the theme changes.',
+      );
+  String get themeLocksHint => _t('No cambia aunque cambie el tema. Elige una para quitarle el bloqueo.', 'Stays even when the theme changes. Pick one to unlock it.');
+  String themeLockTitle(String option) => _t('Bloquear «$option»', 'Lock "$option"');
+  String themeLockText(String value) => _t('Se queda en «$value» aunque cambie el tema.', 'Stays on "$value" even when the theme changes.');
+  String get themeLockWhen => _t('¿Cuándo?', 'When?');
+  String get themeLockPlace => _t('¿Dónde?', 'Where?');
+  String themeLockOnly(String theme) => _t('Solo en $theme', 'Only in $theme');
+  String get themeLockAll => _t('En todos los temas', 'In all themes');
+  String get themeLockEverywhere => _t('En todos mis aparatos', 'On all my devices');
+  String get themeLockHere => _t('Solo en este aparato', 'Only on this device');
+  String themeLockWarning(String value, String theme) =>
+      _t('«$value» es de $theme. Si lo bloqueas en todos los temas, saldrá todo el año.', '"$value" belongs to $theme. Locked in all themes, it will show all year.');
+  String get themeLockDo => _t('Bloquear', 'Lock');
+  String get themeUnlock => _t('Quitar el bloqueo', 'Unlock');
+  String get themeUnlockNo => _t('Dejarlo así', 'Leave it');
+  String themeUnlockText(String value, String where) => _t('Está en «$value». $where.', 'It is on "$value". $where.');
+  String themeLockedWhere({required bool allThemes, required bool here}) => here
+      ? (allThemes ? _t('Bloqueado en este aparato', 'Locked on this device') : _t('Bloqueado en este tema y aparato', 'Locked in this theme and device'))
+      : (allThemes ? _t('Bloqueado siempre', 'Always locked') : _t('Bloqueado en este tema', 'Locked in this theme'));
+  String get setupContinue => _t('Seguir', 'Continue');
   String get pageTransition => _t('Transición entre pantallas', 'Screen transition');
   String get transitionFade => _t('Fundido', 'Fade');
   String get transitionSlide => _t('Deslizar', 'Slide');
@@ -643,24 +664,11 @@ class FluxerStrings {
       : const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'])[month - 1];
   String dateText(DateTime d) => _t('${d.day} de ${monthName(d.month)} de ${d.year}', '${monthName(d.month)} ${d.day}, ${d.year}');
   String get notNow => _t('Ahora no', 'Not now');
-  String get customizeMore => _t('Personalizar más', 'Customize more');
-  String get pickThemeAgain => _t('Elegir tema y personalizar', 'Choose theme and customize');
-  String get pickThemeAgainSubtitle =>
-      _t('Tema, barra de navegación, filas y ficha, con vista previa', 'Theme, navigation bar, rows and details, with previews');
   String useTheme(String name) => _t('Usar «$name»', 'Use "$name"');
-  String get myTheme => _t('Volver a mi tema', 'Back to my theme');
   String get savedThemes => _t('Mis temas guardados', 'My saved themes');
-  String get savedThemesSubtitle =>
-      _t('Hasta 5, en tu cuenta: los tienes en todos tus aparatos.', 'Up to 5, in your account: on all your devices.');
-  String get saveCurrentTheme => _t('Guardar el tema actual', 'Save current theme');
-  String get themeNameLabel => _t('Nombre del tema', 'Theme name');
   String get save => _t('Guardar', 'Save');
   String get delete => _t('Borrar', 'Delete');
-  String deleteThemeQuestion(String name) => _t('¿Borrar «$name»?', 'Delete "$name"?');
-  String get savedOtherDevice =>
-      _t('Guardado en otro tipo de aparato: aquí solo los colores', 'Saved on another device type: colors only here');
   String get hubUnavailable => _t('No se ha podido conectar. Prueba más tarde.', 'Could not connect. Try again later.');
-  String myThemeSubtitle(String name) => _t('$name, con tu disposición de antes', '$name, with your previous layout');
   String get posterBandSetting => _t('Tipo y calidad en los pósteres', 'Type and quality on posters');
   String get posterBandSettingSubtitle =>
       _t('Una franja al pie: «Película HD», «Episodio 4K», «Programa TV»…', 'A strip at the bottom: "Movie HD", "Episode 4K", "TV show"…');

@@ -25,7 +25,7 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
       folder.deleteSync(recursive: true);
     });
-    for (final sound in FluxerSound.values) {
+    for (final sound in FluxerSound.values.where((s) => s != FluxerSound.own)) {
       final asset = 'assets/fluxer/sounds/${sound.file}.mp3';
       final uri = await fluxerSoundUri(asset);
       expect(uri, startsWith(folder.path));

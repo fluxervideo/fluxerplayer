@@ -80,8 +80,8 @@ import '../hub/fluxer_servers.dart';
 import 'fluxer_assist_dialogs.dart';
 import 'fluxer_direct.dart';
 import 'fluxer_live.dart';
-import '../theme/fluxer_my_theme.dart';
-import '../theme/fluxer_saved_themes.dart';
+import '../theme/fluxer_theme_catalog.dart';
+import '../theme/fluxer_themes.dart';
 import '../update/fluxer_auto_install.dart';
 import '../update/fluxer_beta_channel.dart';
 import '../update/fluxer_update_gate.dart';
@@ -117,7 +117,6 @@ class FluxerRemote {
   bool _listening = false;
   String? _helloFor;
   String? _lastRoute;
-  List<Map<String, dynamic>>? _savedThemes;
   List<AggregatedLibrary> _libraries = const [];
 
   /// Ajustes del aparato que no se sincronizan, pero que se pueden ver y
@@ -818,50 +817,54 @@ class FluxerRemote {
     return null;
   }
 
+  /// El tema Fluxer puesto (f:); sin ninguno, los colores de la app (b:).
   String? get _currentTheme {
     if (!_getIt.isRegistered<UserPreferences>()) return null;
+    if (FluxerThemes.inUse) return 'f:${FluxerThemes.choice}';
     final custom = _getIt<UserPreferences>().get(UserPreferences.customThemeId);
     return 'b:${custom.isNotEmpty ? custom : ThemeRegistry.active.id}';
   }
 
-  /// Los temas de la app (b:) y los guardados en la cuenta (s:).
+  /// Los temas Fluxer (f:), las combinaciones de colores (b:) y las guardadas
+  /// en la cuenta (s:).
   Future<List<Map<String, dynamic>>> _themes() async {
-    final list = <Map<String, dynamic>>[
-      for (final entry in ThemeRegistry.availableThemes.entries)
-        {
-          'id': 'b:${entry.key}',
-          'name': entry.value.displayName,
-          'group': ThemeRegistry.builtInIds.contains(entry.key) ? 'app' : 'store',
-        },
+    if (FluxerThemes.inUse) await FluxerThemeCatalog.loadSaved();
+    return [
+      if (FluxerThemes.today case final today?) {'id': 'f:${FluxerThemes.dynamicId}', 'name': 'Dinámico (${today.name})', 'group': 'fluxer'},
+      for (final theme in FluxerThemes.selectable) {'id': 'f:${theme.id}', 'name': theme.name, 'group': 'fluxer'},
+      for (final spec in FluxerThemes.palettes)
+        {'id': 'b:${spec.id}', 'name': spec.displayName, 'group': ThemeRegistry.builtInIds.contains(spec.id) ? 'app' : 'store'},
+      for (final saved in FluxerThemeCatalog.saved.value) {'id': 's:${saved.id}', 'name': saved.name, 'group': 'saved'},
     ];
-    try {
-      _savedThemes = await FluxerHubClient.instance.playerThemes();
-    } catch (_) {}
-    for (final theme in _savedThemes ?? const <Map<String, dynamic>>[]) {
-      list.add({'id': 's:${theme['id']}', 'name': theme['name']?.toString() ?? '', 'group': 'saved'});
-    }
-    return list;
   }
 
-  /// Pone un tema como si lo eligiera el usuario en Ajustes › Tema.
+  /// Pone un tema, o solo sus colores, como si lo eligiera el usuario en
+  /// Ajustes › Tema.
   Future<String?> _theme(String? id) async {
-    final context = appRouter.routerDelegate.navigatorKey.currentContext;
-    if (id == null || context == null || !context.mounted || !_getIt.isRegistered<UserPreferences>()) return 'failed';
-    if (fluxerIsLocked(UserPreferences.visualTheme.key)) return 'locked';
+    if (id == null || !_getIt.isRegistered<UserPreferences>()) return 'failed';
+    if (id.startsWith('f:')) {
+      final choice = id.substring(2);
+      if (FluxerThemes.byChoice(choice) == null) return 'unknown';
+      await FluxerThemes.choose(choice);
+      return null;
+    }
     if (id.startsWith('s:')) {
-      final saved = (_savedThemes ?? await FluxerHubClient.instance.playerThemes() ?? const [])
-          .where((t) => 's:${t['id']}' == id)
-          .firstOrNull;
-      if (saved == null || !ThemeRegistry.availableThemes.containsKey(saved['theme_id'])) return 'unknown';
-      if (!context.mounted) return 'failed';
-      await fluxerApplySavedTheme(context, saved);
+      if (!FluxerThemes.inUse) return 'failed';
+      if (FluxerThemeCatalog.saved.value.isEmpty) await FluxerThemeCatalog.loadSaved();
+      final saved = FluxerThemeCatalog.saved.value.where((t) => 's:${t.id}' == id).firstOrNull;
+      if (saved == null || !ThemeRegistry.availableThemes.containsKey(saved.palette)) return 'unknown';
+      await FluxerThemes.setOptions({'palette': saved.palette, 'focusColor': saved.focus});
       return null;
     }
     final themeId = id.startsWith('b:') ? id.substring(2) : id;
     if (!ThemeRegistry.availableThemes.containsKey(themeId)) return 'unknown';
-    final controller = AppThemeScope.of(context);
-    await FluxerMyTheme.rememberBefore(context, themeId);
-    await controller.applyThemeById(_getIt<UserPreferences>(), themeId);
+    if (FluxerThemes.inUse) {
+      await FluxerThemes.setOption('palette', themeId);
+      return null;
+    }
+    final context = appRouter.routerDelegate.navigatorKey.currentContext;
+    if (context == null || !context.mounted) return 'failed';
+    await AppThemeScope.of(context).applyThemeById(_getIt<UserPreferences>(), themeId);
     return null;
   }
 

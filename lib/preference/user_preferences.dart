@@ -784,6 +784,10 @@ class UserPreferences extends ChangeNotifier {
     'fluxer_theme', // FLUXER: temas Fluxer
     'fluxer_themes_data', // FLUXER: temas Fluxer
     'fluxer_theme_changes', // FLUXER: temas Fluxer
+    'fluxer_theme_mine', // FLUXER: temas Fluxer
+    'fluxer_theme_pending', // FLUXER: temas Fluxer
+    'fluxer_theme_v2', // FLUXER: temas Fluxer
+    'fluxer_theme_v2_layout', // FLUXER: temas Fluxer
     'fluxer_page_transition', // FLUXER: transición entre pantallas
     'fluxer_rewards_quiet_in_video', // FLUXER: avisos de logros durante un vídeo
     'fluxer_intro', // FLUXER: cortinilla antes de la película
