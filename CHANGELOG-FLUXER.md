@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.6 — En català
+
+- Lo que está en catalán lleva la etiqueta «CAT» en Continuar viendo, en los pósteres y en la ficha. Así no lo confundes con la versión en castellano.
+
 ## 2.3.0-beta.5 — Series sin parones
 
 - Si la conexión se corta un momento al pasar al siguiente capítulo, lo intenta otra vez.
