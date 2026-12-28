@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/upcoming_episode_info.dart';
 import '../../../data/viewmodels/seerr_media_detail_view_model.dart';
+import '../../../fluxer/posters/fluxer_catalan_tag.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/detail_metadata_layout.dart';
 import '../../../preference/user_preferences.dart';
@@ -102,6 +103,13 @@ final class SeerrStatusPart extends DetailMetadataPart {
   DetailMetadataItem get entry => DetailMetadataItem.seerrAvailability;
 }
 
+/// FLUXER: la etiqueta «CAT». No está en la lista de Ajustes: va al final.
+final class FluxerCatalanPart extends DetailMetadataPart {
+  const FluxerCatalanPart();
+  @override
+  DetailMetadataItem get entry => DetailMetadataItem.genres;
+}
+
 /// The pieces of [item]'s metadata line in the viewer's order, without the
 /// ones they hid. [only] limits it to the entries a style's line holds.
 /// [mediaSource] is the picked version, whose runtime counts, and a season
@@ -179,6 +187,7 @@ List<DetailMetadataPart> detailMetadataParts(
   return [
     for (final entry in detailMetadataLayout.ordered(only, (e) => e.id, prefs))
       if (!hidden.contains(entry.id)) ...partsOf(entry),
+    if (FluxerCatalanTag.showsFor(mediaSource?['Path'] ?? item.rawData['Path'])) const FluxerCatalanPart(), // FLUXER:
   ];
 }
 
@@ -236,6 +245,8 @@ List<Widget> detailMetadataWidgets(
         widgets.add(UpcomingEpisodeBadge(text: info.format(context)));
       case GenresPart(:final genres):
         addText(genres.join(genreSeparator));
+      case FluxerCatalanPart(): // FLUXER:
+        widgets.add(FluxerCatalanTag(height: (style?.fontSize ?? 14) * 1.35));
       case SeerrStatusPart(:final state):
         widgets.add(SeerrStatusPills(state: state, onlyNoteworthy: true));
     }

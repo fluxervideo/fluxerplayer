@@ -18,6 +18,7 @@ import '../../util/focus/dpad_keys.dart';
 import '../fluxer_strings.dart';
 import '../media_bar/fluxer_slider_view.dart';
 import '../motion/fluxer_motion.dart';
+import '../posters/fluxer_catalan_tag.dart';
 import '../posters/fluxer_poster_info.dart';
 import '../sound/fluxer_sounds.dart';
 import '../theme/fluxer_decoration.dart';
@@ -495,11 +496,13 @@ class _HeroInfo extends StatelessWidget {
               ),
             if (runtime != null && runtime.inMinutes > 0) Text(fluxerDuration(runtime), style: meta),
             if (item.itemType == 'Series' && item.genres.isNotEmpty) Text(item.genres.first, style: meta),
-            if (!item.isExternal && item.itemType != 'Series')
+            if (!item.isExternal)
               FluxerQualityText(
                 key: ValueKey('quality-${item.itemId}'),
                 itemId: item.itemId,
                 itemType: item.itemType,
+                onlyCatalan: item.itemType == 'Series',
+                catalan: meta.fontSize! * 1.3,
                 builder: (quality) => Text(quality, style: meta),
               ),
           ],
@@ -527,7 +530,7 @@ String fluxerDuration(Duration d) {
 
 /// 4K, HD o SD, en cuanto se sabe.
 class FluxerQualityText extends StatefulWidget {
-  const FluxerQualityText({super.key, required this.itemId, required this.itemType, required this.builder, this.color});
+  const FluxerQualityText({super.key, required this.itemId, required this.itemType, required this.builder, this.color, this.catalan, this.onlyCatalan = false});
 
   final String itemId;
   final String? itemType;
@@ -536,12 +539,18 @@ class FluxerQualityText extends StatefulWidget {
   /// Para pintarla con el color de la calidad.
   final Widget Function(String quality, Color back, Color ink)? color;
 
+  /// Alto de la etiqueta «CAT» que va al lado si es en catalán.
+  final double? catalan;
+
+  /// Sin la calidad: solo la etiqueta «CAT».
+  final bool onlyCatalan;
+
   @override
   State<FluxerQualityText> createState() => _FluxerQualityTextState();
 }
 
 class _FluxerQualityTextState extends State<FluxerQualityText> {
-  FluxerPosterQuality? _quality;
+  FluxerPosterInfo? _info;
 
   @override
   void initState() {
@@ -549,24 +558,27 @@ class _FluxerQualityTextState extends State<FluxerQualityText> {
     if (!FluxerPosterInfo.enabled || !FluxerPosterInfo.appliesToType(widget.itemType)) return;
     final repo = FluxerPosterInfoRepository.instance;
     if (repo.isDone(widget.itemId)) {
-      _quality = repo.cached(widget.itemId)?.quality;
+      _info = repo.cached(widget.itemId);
       return;
     }
     unawaited(repo.get(widget.itemId).then((info) {
-      if (mounted) setState(() => _quality = info?.quality);
+      if (mounted) setState(() => _info = info);
     }));
   }
 
   @override
   Widget build(BuildContext context) {
-    final (text, back, ink) = switch (_quality) {
+    final (text, back, ink) = switch (widget.onlyCatalan ? null : _info?.quality) {
       FluxerPosterQuality.uhd => ('4K', const Color(0xFFF5B800), Colors.black),
       FluxerPosterQuality.hd => ('HD', const Color(0xFF1E6FD9), Colors.white),
       FluxerPosterQuality.sd => ('SD', const Color(0xFF5B6270), Colors.white),
       null => ('', Colors.transparent, Colors.transparent),
     };
-    if (text.isEmpty) return const SizedBox.shrink();
-    return widget.color?.call(text, back, ink) ?? widget.builder(text);
+    final quality = text.isEmpty ? null : widget.color?.call(text, back, ink) ?? widget.builder(text);
+    final height = widget.catalan;
+    if (height == null || _info?.catalan != true) return quality ?? const SizedBox.shrink();
+    final tag = FluxerCatalanTag(height: height);
+    return quality == null ? tag : Row(mainAxisSize: MainAxisSize.min, spacing: height * 0.35, children: [quality, tag]);
   }
 }
 

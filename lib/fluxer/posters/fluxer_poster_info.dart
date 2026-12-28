@@ -26,16 +26,20 @@ import '../../preference/user_preferences.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_companions.dart';
 import '../hub/fluxer_servers.dart';
+import 'fluxer_catalan_tag.dart';
 
 enum FluxerPosterKind { movie, series, episode, tv, saga }
 
 enum FluxerPosterQuality { uhd, hd, sd }
 
 class FluxerPosterInfo {
-  const FluxerPosterInfo(this.kind, this.quality);
+  const FluxerPosterInfo(this.kind, this.quality, {this.catalan = false});
 
   final FluxerPosterKind kind;
   final FluxerPosterQuality? quality;
+
+  /// Está en una biblioteca en catalán: lleva la etiqueta «CAT».
+  final bool catalan;
 
   /// Ajustes → Pantalla de inicio: mostrar la banda (activada por defecto).
   static final showPreference = Preference(key: 'fluxer_poster_band', defaultValue: true);
@@ -65,11 +69,13 @@ class FluxerPosterInfo {
     final type = raw['Type'] as String?;
     if (!appliesToType(type)) return null;
     final segments = (raw['Path'] as String? ?? '').toLowerCase().split(RegExp(r'[\\/]'));
+    final catalan = FluxerCatalanTag.isCatalan(raw['Path']);
     final in4k = segments.contains('4k');
     if (type == 'Series') {
       return FluxerPosterInfo(
         segments.contains('tv') ? FluxerPosterKind.tv : FluxerPosterKind.series,
         in4k ? FluxerPosterQuality.uhd : null,
+        catalan: catalan,
       );
     }
     final kind = type == 'Episode'
@@ -87,7 +93,7 @@ class FluxerPosterInfo {
     } else {
       quality = null;
     }
-    return FluxerPosterInfo(kind, quality);
+    return FluxerPosterInfo(kind, quality, catalan: catalan);
   }
 }
 
@@ -231,6 +237,14 @@ class FluxerPosterBandView extends StatelessWidget {
 
   final FluxerPosterInfo info;
 
+  Widget _withCatalan(double h, Widget text) => !info.catalan
+      ? text
+      : Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: h * 0.3,
+          children: [text, FluxerCatalanTag(height: h * 0.72, outlined: info.quality == FluxerPosterQuality.uhd)],
+        );
+
   @override
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
@@ -258,7 +272,9 @@ class FluxerPosterBandView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text.rich(
+            child: _withCatalan(
+              h,
+              Text.rich(
               TextSpan(children: [
                 TextSpan(text: kind, style: const TextStyle(fontWeight: FontWeight.w600)),
                 if (quality != null) ...[
@@ -269,7 +285,7 @@ class FluxerPosterBandView extends StatelessWidget {
               maxLines: 1,
               textScaler: TextScaler.noScaling,
               style: TextStyle(color: fg, fontSize: h * 0.68, height: 1.0, letterSpacing: 0.2),
-            ),
+            )),
           ),
         );
       },

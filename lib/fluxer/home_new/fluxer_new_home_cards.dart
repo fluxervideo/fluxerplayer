@@ -203,6 +203,7 @@ class _FluxerWideCardState extends State<FluxerWideCard> {
                             itemId: _item.id,
                             itemType: _item.type,
                             builder: Text.new,
+                            catalan: h * 0.12,
                             color: (quality, back, ink) => Container(
                               padding: EdgeInsets.symmetric(horizontal: h * 0.05, vertical: h * 0.018),
                               decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(h * 0.028)),
