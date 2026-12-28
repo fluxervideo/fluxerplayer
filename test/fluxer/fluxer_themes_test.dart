@@ -108,6 +108,7 @@ void main() {
         child: AppThemeScope(
           controller: controller,
           child: MaterialApp(
+            debugShowCheckedModeBanner: false,
             theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Roboto'),
             locale: const Locale('es'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -123,6 +124,7 @@ void main() {
       ('Montserrat', 'assets/fonts/Montserrat-Medium.ttf'),
       ('Montserrat', 'assets/fonts/Montserrat-ExtraBold.ttf'),
       ('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
+      ('Urbanist', 'assets/fonts/Urbanist-Variable.ttf'),
       if (_shots != null) ('MaterialIcons', '/home/devilgaia/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
     ]) {
       await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())))).load();
@@ -181,6 +183,7 @@ void main() {
         child: AppThemeScope(
           controller: controller,
           child: MaterialApp.router(
+            debugShowCheckedModeBanner: false,
             theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Roboto'),
             locale: const Locale('es'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,

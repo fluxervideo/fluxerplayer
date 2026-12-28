@@ -319,6 +319,7 @@ void main() {
         child: AppThemeScope(
           controller: controller,
           child: MaterialApp.router(
+            debugShowCheckedModeBanner: false,
             theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Roboto'),
             locale: const Locale('es'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
