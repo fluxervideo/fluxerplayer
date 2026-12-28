@@ -124,7 +124,7 @@ void main() {
       ('Montserrat', 'assets/fonts/Montserrat-Medium.ttf'),
       ('Montserrat', 'assets/fonts/Montserrat-ExtraBold.ttf'),
       ('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
-      ('Urbanist', 'assets/fonts/Urbanist-Variable.ttf'),
+      ('NotoSans', 'assets/fonts/NotoSans-Regular.ttf'),
       if (_shots != null) ('MaterialIcons', '/home/devilgaia/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
     ]) {
       await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())))).load();
