@@ -115,7 +115,7 @@ void main() {
   });
 
   test('a quien ya hizo el anterior le vuelve a salir una vez', () async {
-    for (final (shown, home) in [(5, true), (7, true), (11, true), (12, false)]) {
+    for (final (shown, home) in [(5, true), (7, true), (12, true), (13, false)]) {
       SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': shown});
       final store = PreferenceStore();
       await store.init();
@@ -125,7 +125,7 @@ void main() {
       expect(fluxerSetupRedirect(Destinations.home), home ? fluxerSetupPath : isNull, reason: '$shown');
     }
     // En un servidor que no es de Fluxer no hay nada que ordenar.
-    SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': 12, 'fluxer_setup_home_pending': true});
+    SharedPreferences.setMockInitialValues({'fluxer_theme_picker_version': 13, 'fluxer_setup_home_pending': true});
     final store = PreferenceStore();
     await store.init();
     GetIt.instance

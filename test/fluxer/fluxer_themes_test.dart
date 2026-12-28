@@ -160,7 +160,7 @@ void main() {
 
   test('a quien ya hizo el asistente solo se le pregunta el cumpleaños, si falta', () async {
     FluxerThemes.restore();
-    await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 12);
+    await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 13);
     await prefs.set(Preference<bool>(key: 'fluxer_setup_home_pending', defaultValue: false), true);
     await receive('dos');
     // Con el inicio nuevo sale siempre, aunque aún no hayan llegado sus filas.
@@ -179,7 +179,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       FluxerThemes.restore();
-      await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 12);
+      await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), 13);
     await prefs.set(Preference<bool>(key: 'fluxer_setup_home_pending', defaultValue: false), true);
       await receive('dos', birthday: null);
       final controller = AppThemeController.fromPreferences(prefs);
@@ -235,7 +235,7 @@ void main() {
       FluxerThemes.restore();
       final version = Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0);
       final pending = Preference<bool>(key: 'fluxer_setup_home_pending', defaultValue: false);
-      await prefs.set(version, 12);
+      await prefs.set(version, 13);
       await prefs.set(pending, true);
       await receive('dos');
       expect(fluxerSetupRedirect(Destinations.home), fluxerSetupPath);
