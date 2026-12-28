@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.4 — Temas a tu gusto
+
+- Cambia lo que quieras de cada tema: colores, efectos, adornos, sonido o salvapantallas. Todo está en Ajustes → Tema.
+- Si algo te gusta mucho, bloquéalo y se queda aunque cambie el tema.
+- El tema que elijas es el mismo en todos tus aparatos.
+- El asistente del principio es más corto, y ves cada cambio antes de elegirlo.
+- En Mis estadísticas, un gráfico con tus puntos del Quiz de los últimos 30 días.
+
 ## 2.3.0-beta.3 — Campanitas de Navidad
 
 - Con el tema de Navidad, al moverte por los menús suena «Jingle Bells»: una nota por cada flecha. Si no te gusta, se quita en Ajustes → FluxerPlayer → Sonidos.
