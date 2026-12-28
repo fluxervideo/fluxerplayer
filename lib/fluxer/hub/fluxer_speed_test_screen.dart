@@ -1,8 +1,5 @@
 // FluxerPlayer: Test de velocidad contra el servidor de Fluxer.
 
-import 'dart:async';
-
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
@@ -11,6 +8,7 @@ import '../../ui/widgets/focus/request_initial_focus.dart';
 import '../fluxer_strings.dart';
 import '../widgets/fluxer_tile.dart';
 import 'fluxer_hub_client.dart';
+import 'fluxer_speed_test.dart';
 
 class FluxerSpeedTestScreen extends StatefulWidget {
   const FluxerSpeedTestScreen({super.key});
@@ -30,7 +28,7 @@ class _FluxerSpeedTestScreenState extends State<FluxerSpeedTestScreen> {
   String? _error;
   double _fraction = 0;
   double? _currentMbps;
-  CancelToken? _cancel;
+  FluxerSpeedTest? _test;
 
   @override
   void initState() {
@@ -40,7 +38,7 @@ class _FluxerSpeedTestScreenState extends State<FluxerSpeedTestScreen> {
 
   @override
   void dispose() {
-    _cancel?.cancel();
+    _test?.cancel();
     super.dispose();
   }
 
@@ -69,28 +67,25 @@ class _FluxerSpeedTestScreenState extends State<FluxerSpeedTestScreen> {
       _currentMbps = null;
       _error = null;
     });
+    final test = _test = FluxerSpeedTest(
+      onPhase: (phase) {
+        if (!mounted) return;
+        setState(() => _phase = switch (phase) {
+          FluxerSpeedPhase.latency => _Phase.latency,
+          FluxerSpeedPhase.download => _Phase.download,
+          FluxerSpeedPhase.sending => _Phase.sending,
+        });
+      },
+      onProgress: (fraction, mbps) {
+        if (!mounted) return;
+        setState(() {
+          _fraction = fraction;
+          _currentMbps = mbps;
+        });
+      },
+    );
     try {
-      final started = await _client.speedTestStart(eventId);
-      if (started == null) throw FluxerHubMessage(s.speedTestUnavailable);
-      final test = (started['test'] as Map).cast<String, dynamic>();
-      final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 10)));
-
-      final latencies = await _measureLatency(dio, started['ping_url'] as String);
-      if (!mounted) return;
-      setState(() => _phase = _Phase.download);
-      final download = await _measureDownload(
-        dio,
-        url: started['video_url'] as String,
-        totalBytes: (started['bytes'] as num).toInt(),
-        maxSeconds: (started['max_seconds'] as num).toInt(),
-        windowMs: (started['window_ms'] as num).toInt(),
-      );
-      if (!mounted) return;
-      setState(() => _phase = _Phase.sending);
-      final result = await _client.speedTestResult((test['id'] as num).toInt(), {
-        ...download,
-        'latencies_ms': latencies,
-      });
+      final result = await test.run(eventId: eventId);
       if (!mounted) return;
       setState(() {
         _result = result;
@@ -110,101 +105,6 @@ class _FluxerSpeedTestScreenState extends State<FluxerSpeedTestScreen> {
         _error = s.speedTestUnavailable;
       });
     }
-  }
-
-  /// 6 peticiones vacías al servidor; la primera abre la conexión y no cuenta.
-  Future<List<int>> _measureLatency(Dio dio, String pingUrl) async {
-    final out = <int>[];
-    for (var i = 0; i < 6; i++) {
-      final sw = Stopwatch()..start();
-      try {
-        await dio.get<dynamic>(
-          '$pingUrl?r=${DateTime.now().millisecondsSinceEpoch}-$i',
-          options: Options(responseType: ResponseType.plain, validateStatus: (_) => true),
-        );
-      } catch (_) {
-        continue;
-      }
-      if (i > 0) out.add(sw.elapsedMilliseconds);
-    }
-    return out;
-  }
-
-  /// Baja el tramo como mucho [maxSeconds] desde el primer byte. Devuelve los
-  /// bytes de cada ventana completa (la última, a medias, no cuenta).
-  Future<Map<String, dynamic>> _measureDownload(
-    Dio dio, {
-    required String url,
-    required int totalBytes,
-    required int maxSeconds,
-    required int windowMs,
-  }) async {
-    final cancel = _cancel = CancelToken();
-    final sw = Stopwatch()..start();
-    final perWindow = <int, int>{};
-    var bytes = 0;
-    int? firstByteAt;
-    var end = 0;
-    int? status;
-    String? error;
-    var lastPaint = 0;
-
-    try {
-      final response = await dio.get<ResponseBody>(
-        url,
-        cancelToken: cancel,
-        options: Options(
-          responseType: ResponseType.stream,
-          receiveTimeout: Duration(seconds: maxSeconds + 20),
-          validateStatus: (_) => true,
-          headers: const {'Cache-Control': 'no-store'},
-        ),
-      );
-      status = response.statusCode;
-      final body = response.data;
-      if ((status != 200 && status != 206) || body == null) {
-        throw Exception('HTTP $status');
-      }
-      await for (final chunk in body.stream) {
-        final now = sw.elapsedMilliseconds;
-        firstByteAt ??= now;
-        final w = (now - firstByteAt) ~/ windowMs;
-        perWindow[w] = (perWindow[w] ?? 0) + chunk.length;
-        bytes += chunk.length;
-        end = now;
-        if (now - lastPaint > 200 && mounted) {
-          lastPaint = now;
-          var lastSecond = 0;
-          for (var i = w - 3; i <= w; i++) {
-            lastSecond += perWindow[i] ?? 0;
-          }
-          final span = (w + 1).clamp(1, 4) * windowMs;
-          setState(() {
-            final byTime = (now - firstByteAt!) / (maxSeconds * 1000);
-            _fraction = (bytes / totalBytes > byTime ? bytes / totalBytes : byTime).clamp(0.0, 1.0);
-            _currentMbps = w >= 1 ? lastSecond * 8 / (span / 1000) / 1e6 : null;
-          });
-        }
-        if (now - firstByteAt > maxSeconds * 1000) break;
-      }
-    } catch (e) {
-      error = e is DioException && e.type == DioExceptionType.receiveTimeout
-          ? 'La descarga tardó demasiado.'
-          : 'No se ha podido descargar del servidor.';
-    } finally {
-      if (!cancel.isCancelled) cancel.cancel();
-    }
-
-    final first = firstByteAt;
-    final fullWindows = first == null ? 0 : (end - first) ~/ windowMs;
-    return {
-      'samples': [for (var i = 0; i < fullWindows.clamp(0, 400); i++) perWindow[i] ?? 0],
-      'bytes': bytes,
-      'seconds': first == null ? 0 : (end - first) / 1000,
-      'ttfb_ms': first,
-      'http_status': status,
-      'error': bytes > 0 ? null : error,
-    };
   }
 
   @override

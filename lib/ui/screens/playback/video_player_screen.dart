@@ -125,6 +125,7 @@ import 'trickplay_housing_inset.dart';
 import 'video_queue_panel.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../fluxer/hub/fluxer_report_dialog.dart'; // FLUXER:
+import '../../../fluxer/hub/fluxer_report_playback.dart'; // FLUXER:
 import '../../../fluxer/intro/fluxer_intro_view.dart'; // FLUXER:
 import '../../../fluxer/player/fluxer_now_watching.dart'; // FLUXER:
 
@@ -245,6 +246,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   final _chaptersFetchedItemIds = <String>{};
 
   PlayerBackend? get _activeBackend => _manager.backend;
+
+  // FLUXER: lo que recibe el reproductor, para «Reportar un problema».
+  late final _fluxerNet = FluxerPlayerNet(
+    read: () => switch (_activeBackend) {
+      final PlaybackNetworkStatsSource source => source.networkStats,
+      _ => null,
+    },
+    item: () => _queue.currentItem,
+  );
 
   MediaKitPlayerBackend? get _activeMediaKitBackend {
     final backend = _activeBackend;
@@ -898,6 +908,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   @override
   void initState() {
     super.initState();
+    _fluxerNet.start(); // FLUXER:
     _cinemaSkip = CinemaSkipController(onSkip: _manager.nextInQueue);
     _configureCinemaSkip();
     _syncCinemaSkip();
@@ -1194,6 +1205,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   @override
   void dispose() {
+    _fluxerNet.stop(); // FLUXER:
     if (kIsWeb) unawaited(BrowserContextMenu.enableContextMenu());
     _closeQueuePanel();
     _cancelPopAfterBackKeyUp?.call();
@@ -6643,8 +6655,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               onPressed: () {
                 final item = _queue.currentItem;
                 if (item is! AggregatedItem) return;
+                final net = _fluxerNet.snapshot();
                 _manager.pause();
-                showFluxerReportDialog(context, item);
+                showFluxerReportDialog(
+                  context,
+                  item,
+                  playback: FluxerReportPlayback(
+                    manager: _manager,
+                    item: item,
+                    isOpen: () => mounted,
+                    player: net,
+                  ),
+                );
               },
               size: secondaryIconSize,
               extent: secondaryExtent,

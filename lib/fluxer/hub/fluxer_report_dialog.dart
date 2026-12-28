@@ -14,6 +14,8 @@ import '../../auth/repositories/server_repository.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_portal.dart';
+import 'fluxer_report_playback.dart';
+import 'fluxer_speed_test.dart';
 import '../sound/fluxer_sounds.dart';
 
 /// Solo para lo que se reproduce (películas, capítulos, vídeos).
@@ -34,7 +36,11 @@ const _options = [
   ('other', 'other'),
 ];
 
-Future<void> showFluxerReportDialog(BuildContext context, AggregatedItem item) async {
+/// Con estas se ofrece antes el test de velocidad.
+const fluxerSpeedSymptoms = {'wont_start', 'buffering', 'cuts'};
+
+/// [playback]: el vídeo que se está viendo, si se reporta desde el reproductor.
+Future<void> showFluxerReportDialog(BuildContext context, AggregatedItem item, {FluxerReportPlayback? playback}) async {
   final s = FluxerStrings.of(context);
   if (!await FluxerHubClient.instance.isLinked) {
     if (!context.mounted) return;
@@ -55,17 +61,24 @@ Future<void> showFluxerReportDialog(BuildContext context, AggregatedItem item) a
     return;
   }
   if (!context.mounted) return;
-  await showDialog<void>(context: context, builder: (_) => _ReportDialog(item: item));
+  try {
+    await showDialog<void>(context: context, builder: (_) => _ReportDialog(item: item, playback: playback));
+  } finally {
+    await playback?.restore();
+  }
 }
 
 class _ReportDialog extends StatefulWidget {
-  const _ReportDialog({required this.item});
+  const _ReportDialog({required this.item, this.playback});
 
   final AggregatedItem item;
+  final FluxerReportPlayback? playback;
 
   @override
   State<_ReportDialog> createState() => _ReportDialogState();
 }
+
+enum _Step { form, offer, testing, result, failed }
 
 class _ReportDialogState extends State<_ReportDialog> {
   String _option = 'wont_start';
@@ -79,8 +92,19 @@ class _ReportDialogState extends State<_ReportDialog> {
   String? _comment;
   final _sendFocus = FocusNode(debugLabel: 'fluxer_report_send');
 
+  // El test de velocidad.
+  _Step _step = _Step.form;
+  final _stepFocus = FocusNode(debugLabel: 'fluxer_report_step');
+  FluxerSpeedTest? _test;
+  Map<String, dynamic>? _testResult;
+  String? _testError;
+  double? _fraction;
+  double? _mbps;
+
   @override
   void dispose() {
+    _test?.cancel();
+    _stepFocus.dispose();
     _sendFocus.dispose();
     super.dispose();
   }
@@ -114,6 +138,55 @@ class _ReportDialogState extends State<_ReportDialog> {
     });
   }
 
+  String? get _companionUrl => FluxerCompanions.isCompanionServer(widget.item.serverId)
+      ? GetIt.instance<ServerRepository>().getServer(widget.item.serverId)?.address
+      : null;
+
+  void _goTo(_Step step) {
+    setState(() {
+      _step = step;
+      _error = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _stepFocus.requestFocus();
+    });
+  }
+
+  Future<void> _runTest() async {
+    final s = FluxerStrings.of(context);
+    _fraction = null;
+    _mbps = null;
+    _testResult = null;
+    _testError = null;
+    _goTo(_Step.testing);
+    final test = _test = FluxerSpeedTest(
+      onPhase: (phase) {
+        if (mounted && phase == FluxerSpeedPhase.sending) setState(() => _fraction = null);
+      },
+      onProgress: (fraction, mbps) {
+        if (!mounted) return;
+        setState(() {
+          _fraction = fraction;
+          _mbps = mbps;
+        });
+      },
+    );
+    Map<String, dynamic>? result;
+    String? error;
+    try {
+      await widget.playback?.stopForTest();
+      if (!mounted) return;
+      result = await test.run(reported: FluxerSpeedReported(itemId: widget.item.id, serverUrl: _companionUrl));
+    } on FluxerHubMessage catch (e) {
+      error = e.message;
+    } catch (_) {}
+    if (!mounted) return;
+    // También el que no pudo medir: va con el reporte.
+    _testResult = result;
+    _testError = error ?? (result?['error'] as String?) ?? s.speedTestUnavailable;
+    _goTo(result?['status'] == 'done' ? _Step.result : _Step.failed);
+  }
+
   Future<void> _send({String? comment}) async {
     final s = FluxerStrings.of(context);
     setState(() {
@@ -133,9 +206,9 @@ class _ReportDialogState extends State<_ReportDialog> {
         seasonNumber: item.type == 'Episode' ? item.parentIndexNumber : null,
         episodeNumber: item.type == 'Episode' ? item.indexNumber : null,
         // Si el título es de un servidor acompañante, cuál (el Hub lo apunta ahí).
-        serverUrl: FluxerCompanions.isCompanionServer(item.serverId)
-            ? GetIt.instance<ServerRepository>().getServer(item.serverId)?.address
-            : null,
+        serverUrl: _companionUrl,
+        connectionTestId: (_testResult?['id'] as num?)?.toInt(),
+        player: widget.playback?.player,
       );
       if (id != null && id > 0 && _canAttach && _attachDiagnostic) {
         try {
@@ -170,6 +243,7 @@ class _ReportDialogState extends State<_ReportDialog> {
   @override
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
+    if (_step != _Step.form) return _stepDialog(s);
     return AlertDialog(
       title: Text(s.reportProblem),
       content: SizedBox(
@@ -230,12 +304,86 @@ class _ReportDialogState extends State<_ReportDialog> {
               ? null
               : () => _option == 'other'
                   ? (_comment == null ? _askOther() : _send(comment: _comment))
-                  : _send(),
+                  : fluxerSpeedSymptoms.contains(_option)
+                      ? _goTo(_Step.offer)
+                      : _send(),
           child: _sending
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : Text(s.send),
         ),
       ],
+    );
+  }
+
+  static String _speed(num v) => '${v.toStringAsFixed(v < 10 ? 1 : 0)} Mbps';
+
+  /// Ofrecer el test, hacerlo y su resultado. Siempre se puede enviar.
+  Widget _stepDialog(FluxerStrings s) {
+    final r = _testResult ?? const <String, dynamic>{};
+    final verdict = r['verdict'] as String?;
+    final low = verdict == 'insufficient' || verdict == 'tight';
+    final average = r['avg_mbps'] as num?;
+    final needed = r['needed_mbps'] as num?;
+    final (String title, List<String> lines) = switch (_step) {
+      _Step.offer => (s.reportTestOffer, [s.reportTestOfferHelp]),
+      _Step.testing => (s.speedTest, const []),
+      _Step.result => (
+          verdict == 'insufficient' ? s.reportTestLow : low ? s.reportTestTight : s.reportTestGood,
+          [
+            if (average != null)
+              s.reportTestNumbers(
+                _speed(average),
+                needed == null ? null : _speed(needed),
+                sample: r['is_sample_video'] == true,
+              ),
+            low ? s.reportTestAdvice : s.reportTestGoodHelp,
+          ],
+        ),
+      _ => (s.speedTestFailed, [?_testError, s.reportTestFailedHelp]),
+    };
+    final spinner = const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2));
+    void exit() => Navigator.pop(context);
+
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 520,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_step == _Step.testing) ...[
+              Text(_mbps == null ? '—' : _speed(_mbps!), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(value: _fraction, minHeight: 8),
+              const SizedBox(height: 12),
+              Text(s.speedTestDontLeave),
+            ],
+            for (final (i, line) in lines.indexed) ...[if (i > 0) const SizedBox(height: 8), Text(line)],
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
+          ],
+        ),
+      ),
+      actions: switch (_step) {
+        _Step.offer => [
+            TextButton(onPressed: _sending ? null : _send, child: _sending ? spinner : Text(s.reportTestSkip)),
+            FilledButton(focusNode: _stepFocus, onPressed: _sending ? null : _runTest, child: Text(s.reportTestRun)),
+          ],
+        _Step.testing => [TextButton(focusNode: _stepFocus, onPressed: exit, child: Text(s.reportTestExit))],
+        _ => [
+            TextButton(onPressed: _sending ? null : exit, child: Text(s.reportTestExit)),
+            if (low || _step == _Step.failed)
+              TextButton(onPressed: _sending ? null : _runTest, child: Text(s.reportTestRepeat)),
+            FilledButton(
+              focusNode: _stepFocus,
+              onPressed: _sending ? null : _send,
+              child: _sending ? spinner : Text(low || _step == _Step.failed ? s.reportSendAnyway : s.send),
+            ),
+          ],
+      },
     );
   }
 }

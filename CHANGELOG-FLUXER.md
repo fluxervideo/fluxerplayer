@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.7 — Si algo se corta
+
+- Al avisar de que un vídeo se corta, se queda cargando o no arranca, puedes hacer ahí mismo un test de velocidad. Así sabrás si es tu conexión, y nosotros lo miramos antes.
+
 ## 2.3.0-beta.6 — En català
 
 - Lo que está en catalán lleva la etiqueta «CAT» en Continuar viendo, en los pósteres y en la ficha. Así no lo confundes con la versión en castellano.

@@ -91,6 +91,9 @@ class FluxerHubClient {
   }
 
   @visibleForTesting
+  set debugAdapter(HttpClientAdapter adapter) => _dio.httpClientAdapter = adapter;
+
+  @visibleForTesting
   void debugMe(String token, Map<String, dynamic> me) => _meCache = (token, DateTime.now(), me);
 
   /// El token del usuario activo; sin sesión abierta, el último vinculado.
@@ -195,6 +198,8 @@ class FluxerHubClient {
     int? seasonNumber,
     int? episodeNumber,
     String? serverUrl,
+    int? connectionTestId,
+    Map<String, dynamic>? player,
   }) async {
     final response = await _request(
       (options) => _dio.post<dynamic>(
@@ -210,6 +215,9 @@ class FluxerHubClient {
           'season_number': ?seasonNumber,
           'episode_number': ?episodeNumber,
           'server_url': ?serverUrl,
+          'app_version': fluxerVersion,
+          'connection_test_id': ?connectionTestId,
+          'player': ?player,
         },
       ),
       rethrowErrors: true,
@@ -699,10 +707,19 @@ class FluxerHubClient {
 
   /// Empieza una prueba: el enlace firmado al tramo del vídeo y el del ping.
   /// Lanza [FluxerHubMessage] con el texto para el cliente si no se puede.
-  Future<Map<String, dynamic>?> speedTestStart(int? eventId) async {
+  /// [reported]: al reportar un corte, con ese título y sin la espera entre
+  /// pruebas.
+  Future<Map<String, dynamic>?> speedTestStart(int? eventId, {FluxerSpeedReported? reported}) async {
     try {
       final response = await _request(
-        (options) => _dio.post<Map<String, dynamic>>('connection-test', options: options, data: {'event_id': eventId}),
+        (options) => _dio.post<Map<String, dynamic>>('connection-test', options: options, data: {
+          'event_id': eventId,
+          if (reported != null) ...{
+            'for_report': true,
+            'item_id': reported.itemId,
+            'server_url': ?reported.serverUrl,
+          },
+        }),
         rethrowErrors: true,
       );
       return response?.data;
@@ -822,6 +839,14 @@ class FluxerHubClient {
       return null;
     }
   }
+}
+
+/// El título del que se reporta un corte, para el test de velocidad.
+class FluxerSpeedReported {
+  const FluxerSpeedReported({required this.itemId, this.serverUrl});
+
+  final String itemId;
+  final String? serverUrl;
 }
 
 /// Un error del Hub con el texto para el cliente (o null: sin conexión…).

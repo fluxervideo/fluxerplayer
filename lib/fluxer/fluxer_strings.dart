@@ -699,6 +699,31 @@ class FluxerStrings {
         'wrong_item' => 'No es el capítulo o la película que dice',
         _ => null,
       };
+  // Test de velocidad al reportar un corte.
+  String get reportTestOffer => _t('¿Comprobamos tu conexión?', 'Shall we check your connection?');
+  String get reportTestOfferHelp => _t(
+        'Son unos 15 segundos. Así sabremos antes qué falla.',
+        'It takes about 15 seconds and helps us find the problem sooner.',
+      );
+  String get reportTestRun => _t('Hacer el test', 'Run the test');
+  String get reportTestSkip => _t('Enviar sin test', 'Send without the test');
+  String get reportTestLow => _t('A este aparato le llega poca velocidad', 'This device is getting low speed');
+  String get reportTestTight => _t('A este aparato le llega la velocidad justa', 'This device is getting barely enough speed');
+  String reportTestNumbers(String gets, String? needs, {required bool sample}) => needs == null
+      ? _t('Te llegan $gets.', 'You are getting $gets.')
+      : sample
+          ? _t('Te llegan $gets y el vídeo de prueba pide $needs.', 'You are getting $gets and the test video needs $needs.')
+          : _t('Te llegan $gets y este vídeo pide $needs.', 'You are getting $gets and this video needs $needs.');
+  String get reportTestAdvice => _t(
+        'Prueba a reiniciar el router o a conectar el aparato por cable. Si quieres, envíanoslo igualmente y lo miramos.',
+        'Try restarting the router or using a cable. You can still send it to us and we will look into it.',
+      );
+  String get reportTestGood => _t('Tu conexión va bien', 'Your connection is fine');
+  String get reportTestGoodHelp => _t('Envíanoslo y lo miramos nosotros.', 'Send it to us and we will look into it.');
+  String get reportTestFailedHelp => _t('Puedes enviar el problema igualmente.', 'You can still send the problem.');
+  String get reportSendAnyway => _t('Enviar igualmente', 'Send anyway');
+  String get reportTestRepeat => _t('Repetir', 'Repeat');
+  String get reportTestExit => _t('Salir', 'Exit');
   String get reportOtherTitle => _t('Cuéntanos qué pasa', 'Tell us what happens');
   String get reportOtherHint => _t('Escribe aquí el problema', 'Describe the problem here');
   String sidebarUpdateTitle(String version) => _t('Versión $version disponible', 'Version $version available');
