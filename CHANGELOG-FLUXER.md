@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.8 — El asistente, otra vez
+
+- El asistente del principio vuelve a salir una vez, con los temas nuevos y las pantallas renovadas. Lo que ya tenías sale marcado, y si lo saltas no cambia nada.
+- Si un vídeo se te corta, podremos ver mejor qué ha pasado y ayudarte antes.
+
 ## 2.3.0-beta.7 — Si algo se corta
 
 - Al avisar de que un vídeo se corta, se queda cargando o no arranca, puedes hacer ahí mismo un test de velocidad. Así sabrás si es tu conexión, y nosotros lo miramos antes.
