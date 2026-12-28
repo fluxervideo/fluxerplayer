@@ -3163,7 +3163,10 @@ class PlaybackManager implements AudioOwnable {
     final fluxerChained = !_isPreroll(queueService.currentItem);
     final hadNext = queueService.next();
     if (hadNext) {
-      await _playCurrentItem(fluxerChained: fluxerChained);
+      await _playCurrentItem(
+        fluxerChained: fluxerChained,
+        fluxerRetryCut: true,
+      );
       return;
     }
 
@@ -3202,7 +3205,7 @@ class PlaybackManager implements AudioOwnable {
 
     queueService.addItems(nextSeasonItems);
     if (!queueService.next()) return false;
-    await _playCurrentItem(fluxerChained: true); // FLUXER:
+    await _playCurrentItem(fluxerChained: true, fluxerRetryCut: true); // FLUXER:
     return true;
   }
 
@@ -3468,6 +3471,8 @@ class PlaybackManager implements AudioOwnable {
     bool reopening = false,
     // FLUXER: ha saltado solo desde el anterior, así que va sin cortinilla.
     bool fluxerChained = false,
+    // FLUXER: pasa a otro de la cola: un corte al pedirlo se intenta otra vez.
+    bool fluxerRetryCut = false,
   }) async {
     _lastStartPosition = startPosition;
     _lastStartAutoPlay = autoPlay;
@@ -3654,6 +3659,7 @@ class PlaybackManager implements AudioOwnable {
     // The stream a replan moves from: the one asked for, then each one a
     // replan here returns, since the server's session now plays that.
     var replanBase = replanFrom;
+    var fluxerRetried = false; // FLUXER:
     Future<StreamResolutionResult> resolve(
       int? cap, {
       bool originalFile = false,
@@ -3727,6 +3733,17 @@ class PlaybackManager implements AudioOwnable {
           enableTranscoding: enableTranscoding && !originalFile,
         );
       } catch (e) {
+        // FLUXER: un corte breve de la conexión no para la serie.
+        if (fluxerRetryCut &&
+            !fluxerRetried &&
+            fluxerIsConnectionCut(e) &&
+            sessionToken == _playbackSessionToken) {
+          fluxerRetried = true;
+          _diagnosticLogger?.call('Connection cut on queue advance; retrying');
+          await Future<void>.delayed(fluxerCutRetryDelay);
+          if (sessionToken != _playbackSessionToken) rethrow;
+          return resolve(cap, originalFile: originalFile);
+        }
         // A server can turn a play down outright, and its reason is all the
         // player has to show before it closes. Other errors carry text meant
         // for a log, not a viewer.
@@ -5081,7 +5098,10 @@ class PlaybackManager implements AudioOwnable {
       _resetBackendSelectionLock();
       final hadNext = queueService.next();
       if (hadNext) {
-        await _playCurrentItem(fluxerChained: fluxerChained);
+        await _playCurrentItem(
+          fluxerChained: fluxerChained,
+          fluxerRetryCut: true,
+        );
       }
     } finally {
       _isManualNexting = false;
@@ -6643,6 +6663,15 @@ class PlaybackStartupRecoveryAbortedException implements Exception {
   String toString() =>
       'PlaybackStartupRecoveryAbortedException: startup fallback canceled by user';
 }
+
+// FLUXER: lo que se espera antes de volver a pedir el siguiente tras un corte.
+const fluxerCutRetryDelay = Duration(seconds: 2);
+
+// FLUXER: el servidor no llegó a contestar. Este paquete no conoce el cliente
+// de red, así que se mira el texto de su error.
+bool fluxerIsConnectionCut(Object error) => RegExp(
+  r'\[(connection timeout|connection error|send timeout|receive timeout)\]',
+).hasMatch('$error');
 
 // FLUXER: la cortinilla que se está viendo ([PlaybackManager.fluxerIntro]).
 class FluxerIntroHold {
