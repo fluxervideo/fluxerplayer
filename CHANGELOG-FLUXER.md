@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.9 — «CAT» donde faltaba
+
+- En «Recomendado para ti» ya ves la calidad y si está en catalán, igual que en Continuar viendo.
+- La etiqueta «CAT» sale también en las películas de una saga, en el modo Kids y en más fichas.
+
 ## 2.3.0-beta.8 — El asistente, otra vez
 
 - El asistente del principio vuelve a salir una vez, con los temas nuevos y las pantallas renovadas. Lo que ya tenías sale marcado, y si lo saltas no cambia nada.
