@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.5 — Series sin parones
+
+- Si la conexión se corta un momento al pasar al siguiente capítulo, lo intenta otra vez.
+
 ## 2.3.0-beta.4 — Temas a tu gusto
 
 - Cambia lo que quieras de cada tema: colores, efectos, adornos, sonido o salvapantallas. Todo está en Ajustes → Tema.
