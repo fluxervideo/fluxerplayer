@@ -221,7 +221,9 @@ class _FluxerTvLoginState extends State<FluxerTvLogin> {
             ),
           ),
         ),
-        SizedBox(height: 34 * k),
+        SizedBox(height: 18 * k),
+        Text(s.giveCode, textAlign: TextAlign.center, style: TextStyle(fontSize: 24 * k, height: 1.3, color: muted)),
+        SizedBox(height: 26 * k),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [

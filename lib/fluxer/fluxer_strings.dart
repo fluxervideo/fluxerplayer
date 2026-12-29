@@ -875,6 +875,20 @@ class FluxerStrings {
         'No tienes un plan activo. Recarga saldo y elige un plan para seguir viendo.',
         'You have no active plan. Top up your balance and choose a plan to keep watching.',
       );
+  // Cuentas que lleva otra persona: sin saldo ni planes.
+  String get managedTrialNotice => _t(
+        'Estás en la prueba gratis. Para seguir cuando acabe, habla con quien te dio el acceso.',
+        'You are on the free trial. To keep watching after it ends, talk to whoever gave you access.',
+      );
+  String get managedNoPlanNotice => _t(
+        'Tu acceso no está activo. Habla con quien te lo dio para seguir viendo.',
+        'Your access is not active. Talk to whoever gave it to you to keep watching.',
+      );
+  String managedEndsSoon(DateTime d) => _t(
+        'Tu acceso caduca el ${_date(d)}. Habla con quien te lo dio para seguir viendo.',
+        'Your access ends on ${_date(d)}. Talk to whoever gave it to you to keep watching.',
+      );
+  String get managedTitle => _t('Tu acceso a Fluxer', 'Your Fluxer access');
   // Pantalla de entrar
   String get loginTitle => _t('Inicia sesión en Fluxer', 'Sign in to Fluxer');
   String get loginSubtitle => _t('Elige una opción para entrar', 'Choose how to sign in');
@@ -973,6 +987,10 @@ class FluxerStrings {
         'On a computer or another phone signed in to Fluxer, go to',
       );
   String get typeThisCode => _t('y escribe este código:', 'and enter this code:');
+  String get giveCode => _t(
+        '¿Te lleva la cuenta otra persona? Dale este código y te dará entrada.',
+        'Does someone else manage your account? Give them this code and they will let you in.',
+      );
   String get linkCopied => _t('Enlace copiado', 'Link copied');
   String get tvScanHelp => _t('y acepta el acceso con tu cuenta de Fluxer', 'and allow access with your Fluxer account');
   String get tvStep => _t('En el móvil o el ordenador, entra en', 'On your phone or computer, go to');

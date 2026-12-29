@@ -23,6 +23,7 @@ import 'fluxer_direct_paths.dart';
 import 'fluxer_hub_client.dart';
 import 'fluxer_hub_home.dart';
 import 'fluxer_portal.dart';
+import 'fluxer_subscription_card.dart' show fluxerManagedAccount;
 import '../sound/fluxer_sounds.dart';
 
 class FluxerHubWatcher {
@@ -84,7 +85,8 @@ class FluxerHubWatcher {
       final urls = (me['urls'] as Map?)?.cast<String, dynamic>() ?? const {};
 
       await _incident(s, prefs, (me['server'] as Map?)?.cast<String, dynamic>());
-      await _plan(s, prefs, (me['plan'] as Map?)?.cast<String, dynamic>(), urls['plans'] as String?);
+      await _plan(s, prefs, (me['plan'] as Map?)?.cast<String, dynamic>(), urls['plans'] as String?,
+          managed: fluxerManagedAccount(me));
       await showNotices(prefs, (me['app_notices'] as List?) ?? const [], FluxerHubClient.instance.acknowledgeNotice);
       await _rewards(prefs);
     } catch (_) {
@@ -112,8 +114,9 @@ class FluxerHubWatcher {
     FluxerStrings s,
     SharedPreferences prefs,
     Map<String, dynamic>? plan,
-    String? plansUrl,
-  ) async {
+    String? plansUrl, {
+    bool managed = false,
+  }) async {
     if (plan == null) return;
     final today = DateTime.now().toIso8601String().substring(0, 10);
     if (prefs.getString(_planWarnedKey) == today) return;
@@ -125,17 +128,17 @@ class FluxerHubWatcher {
 
     String? text;
     if (status != 'active') {
-      text = s.planNotActive(plan['status_label'] as String? ?? status);
+      text = managed ? s.managedNoPlanNotice : s.planNotActive(plan['status_label'] as String? ?? status);
     } else if (endsAt != null && !renewsAlone) {
       final days = endsAt.difference(DateTime.now()).inHours / 24;
-      if (days <= _warnDays) text = s.planEndsSoon(endsAt, days.ceil());
+      if (days <= _warnDays) text = managed ? s.managedEndsSoon(endsAt) : s.planEndsSoon(endsAt, days.ceil());
     }
     if (text == null) return;
 
     await prefs.setString(_planWarnedKey, today);
     final action = plan['is_trial'] == true ? s.choosePlan : s.renew;
     final renew = await showFluxerCard(
-      title: s.planTitle,
+      title: managed ? s.managedTitle : s.planTitle,
       text: text,
       actionLabel: plansUrl == null ? null : action,
       icon: Icons.event_busy_outlined,

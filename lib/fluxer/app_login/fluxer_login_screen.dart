@@ -730,6 +730,8 @@ class _FluxerLoginScreenState extends State<FluxerLoginScreen> {
                 ),
         ),
         _step('3', s.stepAccept),
+        const SizedBox(height: 12),
+        Text(s.giveCode, style: TextStyle(fontSize: 13, height: 1.35, color: _muted)),
         const SizedBox(height: 14),
         Row(
           children: [

@@ -204,13 +204,15 @@ class _FluxerAccountScreenState extends State<FluxerAccountScreen> {
           if (!_openingYear) _openYear();
         },
       ),
-      _header(s.paymentsSection),
-      FluxerTile(
-        leading: const Icon(Icons.account_balance_wallet_outlined),
-        title: Text(s.recharge),
-        subtitle: Text(s.rechargeSubtitle),
-        onTap: () => openFluxerRecharge(context),
-      ),
+      if (!fluxerManagedAccount(_me)) ...[
+        _header(s.paymentsSection),
+        FluxerTile(
+          leading: const Icon(Icons.account_balance_wallet_outlined),
+          title: Text(s.recharge),
+          subtitle: Text(s.rechargeSubtitle),
+          onTap: () => openFluxerRecharge(context),
+        ),
+      ],
       _header(s.speedTestSection),
       FluxerTile(
         leading: const Icon(Icons.speed),

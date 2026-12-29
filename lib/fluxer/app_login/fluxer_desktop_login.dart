@@ -1,6 +1,7 @@
 // FluxerPlayer: Pantalla de entrar en el ordenador: cuenta de Fluxer (web),
 // correo y contraseña (con verificación en dos pasos) y código/QR.
 
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -69,8 +70,10 @@ class FluxerDesktopLogin extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           // Todo crece o encoge con la ventana, sin pasarse.
-          final k = (box.maxWidth / 1280).clamp(0.85, 1.25).toDouble();
           final wide = box.maxWidth >= 900;
+          // En fila tiene que caber también a lo alto, sin desplazarse.
+          final fit = wide ? min(box.maxWidth / 1280, box.maxHeight / 850) : box.maxWidth / 1280;
+          final k = fit.clamp(wide ? 0.62 : 0.85, 1.15).toDouble();
           final cards = connecting ? _connecting(s, k) : _cards(context, s, k, wide);
           return Stack(
             children: [
@@ -337,6 +340,12 @@ class FluxerDesktopLogin extends StatelessWidget {
               ),
             ),
           ),
+        ),
+        SizedBox(height: 10 * k),
+        Text(
+          s.giveCode,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14 * k, height: 1.3, color: Colors.white.withValues(alpha: 0.78)),
         ),
         SizedBox(height: 10 * k),
         Row(

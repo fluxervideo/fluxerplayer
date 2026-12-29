@@ -317,6 +317,8 @@ class _FluxerMobileLoginState extends State<FluxerMobileLogin> {
           ),
         ),
         const SizedBox(height: 12),
+        Text(s.giveCode, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.35, color: Colors.white.withValues(alpha: 0.85))),
+        const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

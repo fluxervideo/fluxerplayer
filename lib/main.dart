@@ -74,6 +74,7 @@ import 'util/process_exit_reporter.dart';
 import 'util/system_ui.dart';
 import 'fluxer/home/fluxer_startup_times.dart'; // FLUXER:
 import 'fluxer/hub/fluxer_events.dart'; // FLUXER:
+import 'fluxer/platforms/fluxer_window.dart'; // FLUXER:
 import 'util/tv_image_cache_stub.dart'
     if (dart.library.io) 'util/tv_image_cache_io.dart';
 
@@ -255,7 +256,8 @@ Future<void> _restoreWindowGeometry() async {
       : null;
 
   final options = WindowOptions(
-    size: bounds?.size ?? const Size(1280, 720),
+    // FLUXER: más grande la primera vez, sin salirse de la pantalla.
+    size: bounds?.size ?? fluxerFirstWindowSize(await _workAreas()),
     minimumSize: const Size(minW, minH),
     center: !hasSavedGeometry && !startMaximized,
     skipTaskbar: false,

@@ -20,6 +20,9 @@ import 'fluxer_recharge_screen.dart';
 DateTime? _visibleEnd(DateTime? endsAt) =>
     endsAt != null && endsAt.difference(DateTime.now()).inDays < 3650 ? endsAt : null;
 
+/// Cuenta que lleva otra persona (el Hub lo dice): sin nada de pagos.
+bool fluxerManagedAccount(Map<String, dynamic>? me) => (me?['customer'] as Map?)?['managed_account'] == true;
+
 class FluxerSubscriptionCard extends StatefulWidget {
   const FluxerSubscriptionCard({
     super.key,
@@ -130,6 +133,9 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
 
   Map<String, dynamic>? _map(String key) => (_me?[key] as Map?)?.cast<String, dynamic>();
 
+  /// La cuenta la lleva otra persona: ni recargar, ni planes, ni portal.
+  bool get _managed => fluxerManagedAccount(_me);
+
   @override
   Widget build(BuildContext context) {
     final me = _me;
@@ -186,7 +192,9 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
 
     // Con la prueba, sin plan o caducado: hay que recargar y elegir plan.
     final trial = plan?['is_trial'] == true;
-    final notice = trial ? s.trialNotice : (status != 'active' ? s.noPlanNotice : null);
+    final notice = trial
+        ? (_managed ? s.managedTrialNotice : s.trialNotice)
+        : (status != 'active' ? (_managed ? s.managedNoPlanNotice : s.noPlanNotice) : null);
     return widget.compact
         ? _compact(
             s,
@@ -482,6 +490,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
           ],
           // Recargar saldo dentro de la app (fluxer_recharge_screen.dart);
           // planes y cuenta, en el portal.
+          if (!_managed) ...[
           FilledButton.icon(
             autofocus: widget.autofocus,
             style: _rechargeStyle(),
@@ -521,6 +530,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
               ),
             ],
           ),
+          ],
         ],
       ),
     );
@@ -642,6 +652,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
               padding: const EdgeInsets.only(top: 10),
               child: Text(notice, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.3, color: accent)),
             ),
+          if (!_managed) ...[
           const SizedBox(height: 14),
           Row(
             children: [
@@ -683,6 +694,7 @@ class _FluxerSubscriptionCardState extends State<FluxerSubscriptionCard> {
               ),
             ],
           ),
+          ],
         ],
       ),
     );
