@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.10 — Entrar, más fácil
+
+- Si otra persona te lleva la cuenta, dale el código que sale en pantalla y te dará entrada.
+- En Windows, la pantalla de entrar cabe entera y la ventana se abre más grande.
+- En el móvil, las fichas ya no se quedan en blanco cuando tienen muchos botones.
+- Al bajar mucho por una lista, los pósteres que tienes delante cargan primero.
+- Ver algo juntos a distancia va mejor sincronizado.
+
 ## 2.3.0-beta.9 — «CAT» donde faltaba
 
 - En «Recomendado para ti» ya ves la calidad y si está en catalán, igual que en Continuar viendo.
