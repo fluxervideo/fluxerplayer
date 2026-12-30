@@ -289,6 +289,7 @@ final appRouter = GoRouter(
             path.startsWith(FluxerRewardsScreen.route) ||
             path.startsWith(FluxerQuizScreen.route) ||
             path.startsWith(FluxerUniversesScreen.route) ||
+            path.startsWith('/fluxer/universe-saga') ||
             path.startsWith(FluxerTopicsScreen.route))) {
       return Destinations.home;
     }
@@ -528,8 +529,20 @@ final appRouter = GoRouter(
     GoRoute(
       path: FluxerUniverseScreen.route,
       builder: (context, state) => FluxerUniverseScreen(
-        key: ValueKey(state.uri.path),
+        key: ValueKey(state.uri.toString()),
         id: int.tryParse(state.pathParameters['universeId'] ?? '') ?? 0,
+        list: FluxerUniverseList.parse(state.uri.queryParameters['list']),
+      ),
+    ),
+    // FLUXER: una de las sagas de un universo.
+    GoRoute(
+      path: FluxerSagaList.universeRoute,
+      builder: (context, state) => FluxerSagaList(
+        key: ValueKey(state.uri.toString()),
+        sagaId: int.tryParse(state.pathParameters['sagaId'] ?? '') ?? 0,
+        tmdbId: '',
+        name: state.uri.queryParameters['name'],
+        universe: state.uri.queryParameters['universe'],
       ),
     ),
     // FLUXER: «Ver todas las bibliotecas» del menú.

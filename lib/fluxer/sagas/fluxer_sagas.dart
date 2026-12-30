@@ -1,4 +1,5 @@
-// FluxerPlayer: Sagas de películas (de Wikidata), desde FluxerHub.
+// FluxerPlayer: Sagas (de Wikidata o hechas a mano), desde FluxerHub. Llevan
+// películas y, añadidas a mano, series.
 //
 // El Hub dice de qué sagas es una película (puede ser de varias: la más
 // pequeña primero) y, para este cliente, el estado de
@@ -32,6 +33,8 @@ class FluxerSagaPart {
     required this.status,
     required this.package,
     required this.current,
+    this.isSeries = false,
+    this.seasons,
     this.item,
     this.imageUrl,
     this.backdropUrl,
@@ -48,6 +51,10 @@ class FluxerSagaPart {
   final String? package;
   final bool current;
 
+  /// Es una serie: cuenta como vista con todos sus episodios vistos.
+  final bool isSeries;
+  final int? seasons;
+
   /// La película en su servidor (solo las disponibles).
   AggregatedItem? item;
 
@@ -62,6 +69,11 @@ class FluxerSagaPart {
   /// Cuánto lleva vista (0 a 1), si la tiene a medias.
   double get progress {
     if (!available || item!.isPlayed) return 0;
+    if (isSeries) {
+      final episodes = (item!.rawData['RecursiveItemCount'] as num?)?.toInt() ?? 0;
+      final left = item!.unplayedItemCount;
+      return episodes <= 0 || left == null ? 0 : ((episodes - left) / episodes).clamp(0.0, 1.0);
+    }
     final percent = item!.playedPercentage ?? 0;
     if (percent > 0) return (percent / 100).clamp(0.0, 1.0);
     final total = item!.runTimeTicks ?? 0;
@@ -110,6 +122,9 @@ class FluxerSaga {
   /// La portada elegida en el Hub, si tiene.
   String? posterUrl;
 
+  int get movies => parts.where((p) => !p.isSeries).length;
+  int get series => parts.length - movies;
+
   /// Las demás sagas de la película (de la más pequeña a la más grande).
   List<FluxerSaga> others = const [];
 
@@ -126,7 +141,7 @@ class FluxerSagaRequests {
 class FluxerSagas {
   FluxerSagas._();
 
-  static const _fields = 'PrimaryImageAspectRatio,ProviderIds,PremiereDate,ProductionYear,BasicSyncInfo,Overview,CommunityRating,UserData';
+  static const _fields = 'PrimaryImageAspectRatio,ProviderIds,PremiereDate,ProductionYear,BasicSyncInfo,Overview,CommunityRating,UserData,RecursiveItemCount';
 
   /// Solo películas de una cuenta de Fluxer con id de TMDb.
   static bool appliesTo(AggregatedItem? item) =>
@@ -156,6 +171,21 @@ class FluxerSagas {
       final saga = sagas.isEmpty ? null : (sagas.first..others = sagas.sublist(1));
       _cache[tmdbId] = (DateTime.now(), saga);
       return saga;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Una saga por su id, la entre donde la entre (dentro de un universo). Null
+  /// si no se ha podido leer.
+  static Future<FluxerSaga?> loadById(int id) async {
+    try {
+      final data = await FluxerHubClient.instance.saga(id).timeout(const Duration(seconds: 10));
+      final raw = data?['saga'];
+      if (raw is! Map) return null;
+      final sagas = await _build([raw.cast<String, dynamic>()], (data!['requests_left_today'] as num?)?.toInt() ?? 0);
+      final poster = raw['poster_url'];
+      return sagas.first..posterUrl = poster is String && poster.isNotEmpty ? poster : null;
     } catch (_) {
       return null;
     }
@@ -199,8 +229,9 @@ class FluxerSagas {
   /// (una tanda por servidor para todas). Una película que está en varias
   /// sagas es el mismo [FluxerSagaPart] en todas.
   static Future<List<FluxerSaga>> _build(List<Map<String, dynamic>> raws, int requestsLeft) async {
-    final byTmdb = <int, FluxerSagaPart>{};
-    final refs = <int, List<Map>>{}; // película → dónde abrirla (el servidor de la app primero)
+    // Por tipo e id: el de una serie puede ser también el de una película.
+    final byTmdb = <(bool, int), FluxerSagaPart>{};
+    final refs = <(bool, int), List<Map>>{}; // título → dónde abrirla (el servidor de la app primero)
     final wanted = <String, Set<String>>{}; // dirección del servidor → ids
     final sagas = <FluxerSaga>[];
     final requests = FluxerSagaRequests(requestsLeft);
@@ -209,13 +240,15 @@ class FluxerSagas {
       for (final p in (raw['parts'] as List? ?? const []).whereType<Map>()) {
         final part = p.cast<String, dynamic>();
         final tmdbId = (part['tmdb_id'] as num).toInt();
-        parts.add(byTmdb.putIfAbsent(tmdbId, () {
+        final isSeries = part['media_type'] == 'series';
+        final key = (isSeries, tmdbId);
+        parts.add(byTmdb.putIfAbsent(key, () {
           final status = FluxerSagaStatus.values.firstWhere(
             (v) => v.name == part['status'],
             orElse: () => FluxerSagaStatus.unavailable,
           );
           final items = (part['items'] as List? ?? const []).whereType<Map>().toList();
-          refs[tmdbId] = items;
+          refs[key] = items;
           for (final i in items) {
             final url = i['server_url'] as String?;
             final id = i['item_id'] as String?;
@@ -230,6 +263,8 @@ class FluxerSagas {
             status: status,
             package: part['package'] as String?,
             current: part['current'] == true,
+            isSeries: isSeries,
+            seasons: (part['seasons'] as num?)?.toInt(),
           );
         }));
       }
@@ -262,9 +297,9 @@ class FluxerSagas {
     }
 
     final factory = GetIt.instance<MediaServerClientFactory>();
-    for (final MapEntry(key: tmdbId, value: part) in byTmdb.entries) {
+    for (final MapEntry(:key, value: part) in byTmdb.entries) {
       if (part.status != FluxerSagaStatus.available) continue;
-      for (final ref in refs[tmdbId] ?? const <Map>[]) {
+      for (final ref in refs[key] ?? const <Map>[]) {
         final hit = found[ref['item_id']];
         if (hit == null) continue;
         final (client, map) = hit;
@@ -328,7 +363,7 @@ class _SagaPartDialogState extends State<_SagaPartDialog> {
       _error = null;
     });
     try {
-      final left = await FluxerHubClient.instance.requestSagaPart(widget.part.tmdbId);
+      final left = await FluxerHubClient.instance.requestSagaPart(widget.part.tmdbId, series: widget.part.isSeries);
       widget.part.status = FluxerSagaStatus.requested;
       if (left != null) widget.saga.requestsLeft = left;
       FluxerSagas.forget();
@@ -414,7 +449,7 @@ class _SagaPartDialogState extends State<_SagaPartDialog> {
           FilledButton(
             autofocus: true,
             onPressed: _sending ? null : _request,
-            child: Text(s.sagaRequest),
+            child: Text(part.isSeries ? s.sagaRequestSeries : s.sagaRequest),
           ),
       ],
     );

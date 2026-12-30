@@ -1,15 +1,14 @@
-// FluxerPlayer: la página de un universo. Lo que se ve, en
-// fluxer_universe_view.dart.
+// FluxerPlayer: la página de un universo: sus sagas
+// (fluxer_universe_sagas_view.dart) o, con «Ver todo», en «Otros» y si no está
+// repartido, sus títulos (fluxer_universe_view.dart).
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
-import 'package:server_core/server_core.dart' hide ImageType;
 
 import '../../data/models/aggregated_item.dart';
-import '../../data/services/media_server_client_factory.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/destinations.dart';
@@ -17,17 +16,32 @@ import '../../ui/widgets/focus/context_menu_sheet.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../ui/widgets/poster_size_settings_dialog.dart';
 import '../fluxer_strings.dart';
+import '../sagas/fluxer_saga_list.dart';
+
+import 'fluxer_universe_art.dart';
+import 'fluxer_universe_sagas_view.dart';
 import 'fluxer_universe_view.dart';
 import 'fluxer_universes.dart';
 
+/// Qué títulos se enseñan en vez de las sagas: todos, todos abriendo el
+/// buscador, o los que no están en ninguna.
+enum FluxerUniverseList {
+  all,
+  search,
+  others;
+
+  static FluxerUniverseList? parse(String? name) => values.asNameMap()[name];
+}
+
 class FluxerUniverseScreen extends StatefulWidget {
-  const FluxerUniverseScreen({super.key, required this.id});
+  const FluxerUniverseScreen({super.key, required this.id, this.list});
 
   final int id;
+  final FluxerUniverseList? list;
 
   static const route = '/fluxer/universes/:universeId';
 
-  static String location(int id) => '/fluxer/universes/$id';
+  static String location(int id, {FluxerUniverseList? list}) => '/fluxer/universes/$id${list == null ? '' : '?list=${list.name}'}';
 
   /// Tamaño de los carteles (rueda de ajustes de la pantalla).
   static const posterSize = EnumPreference(
@@ -66,17 +80,12 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
     });
   }
 
-  String? _image(AggregatedItem item, int maxWidth) {
-    final tag = item.primaryImageTag;
-    if (tag == null) return null;
-    final client = GetIt.instance<MediaServerClientFactory>().getClientIfExists(item.serverId) ?? GetIt.instance<MediaServerClient>();
-    return client.imageApi.getPrimaryImageUrl(item.id, maxWidth: maxWidth, tag: tag);
-  }
-
   void _back() => context.canPop() ? context.pop() : context.go(Destinations.home);
 
-  Future<void> _open(AggregatedItem item) async {
-    await context.push(Destinations.item(item.id, serverId: item.serverId));
+  Future<void> _open(AggregatedItem item) => _push(Destinations.item(item.id, serverId: item.serverId));
+
+  Future<void> _push(String location) async {
+    await context.push(location);
     // Al volver, lo que haya visto.
     if (mounted) await _load();
   }
@@ -96,10 +105,26 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
     return Scaffold(
       backgroundColor: AppColorScheme.background,
       body: switch (_loaded) {
-        (final universe, final titles) => FluxerUniverseView(
+        (final universe, final titles) when widget.list == null && titles.tiles(universe).isNotEmpty => FluxerUniverseSagasView(
             universe: universe,
             titles: titles,
-            imageOf: _image,
+            backdropOf: fluxerUniverseBackdrop,
+            scale: scale,
+            onBack: _back,
+            onHome: () => context.go(Destinations.home),
+            onAll: () => _push(FluxerUniverseScreen.location(universe.id, list: FluxerUniverseList.all)),
+            onSearch: () => _push(FluxerUniverseScreen.location(universe.id, list: FluxerUniverseList.search)),
+            onOpen: (tile) => _push(switch (tile.saga) {
+              final saga? => FluxerSagaList.universeLocation(saga.id, name: saga.name, universe: universe.name),
+              null => FluxerUniverseScreen.location(universe.id, list: FluxerUniverseList.others),
+            }),
+          ),
+        (final universe, final titles) => FluxerUniverseView(
+            universe: universe,
+            titles: widget.list == FluxerUniverseList.others ? FluxerUniverseTitles(titles.others(universe)) : titles,
+            title: widget.list == FluxerUniverseList.others ? '${universe.name}: ${s.universeOthers.toLowerCase()}' : null,
+            searching: widget.list == FluxerUniverseList.search,
+            imageOf: fluxerUniversePoster,
             scale: scale,
             posterWidth: scale * _prefs.resolveScreenPosterSize(FluxerUniverseScreen.posterSize).portraitHeight * 2 / 3,
             expansion: _prefs.get(UserPreferences.cardFocusExpansion),

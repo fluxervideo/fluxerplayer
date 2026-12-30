@@ -23,17 +23,27 @@ import 'fluxer_saga_list_view.dart';
 import 'fluxer_sagas.dart';
 
 class FluxerSagaList extends StatefulWidget {
-  const FluxerSagaList({super.key, required this.sagaId, required this.tmdbId, this.detailStyle});
+  const FluxerSagaList({super.key, required this.sagaId, required this.tmdbId, this.detailStyle, this.name, this.universe});
 
   final int sagaId;
 
-  /// La película por la que se entra.
+  /// La película por la que se entra; vacío, se abre por [sagaId] (dentro de
+  /// un universo).
   final String tmdbId;
+
+  /// Cómo se llama en el universo desde el que se abre, y él.
+  final String? name;
+  final String? universe;
 
   /// El estilo de ficha con que se abren sus películas, si lo fija la fila.
   final DetailScreenStyle? detailStyle;
 
   static const route = '/fluxer/saga/:sagaId/:tmdbId';
+
+  static const universeRoute = '/fluxer/universe-saga/:sagaId';
+
+  static String universeLocation(int sagaId, {required String name, required String universe}) =>
+      Uri(path: '/fluxer/universe-saga/$sagaId', queryParameters: {'name': name, 'universe': universe}).toString();
 
   static const styleName = 'sagalist';
   static const detailName = 'detail';
@@ -82,6 +92,14 @@ class _FluxerSagaListState extends State<FluxerSagaList> {
   }
 
   Future<void> _load({bool fresh = false}) async {
+    if (widget.tmdbId.isEmpty) {
+      final saga = await FluxerSagas.loadById(widget.sagaId);
+      if (!mounted) return;
+      return setState(() {
+        _loading = false;
+        _saga = saga ?? _saga;
+      });
+    }
     final (loaded, poster) = await (
       FluxerSagas.loadByTmdb(widget.tmdbId, fresh: fresh),
       FluxerHomeLayout.sagaPoster(widget.sagaId),
@@ -124,9 +142,11 @@ class _FluxerSagaListState extends State<FluxerSagaList> {
       body: saga != null
           ? FluxerSagaListView(
               saga: saga,
+              name: widget.name,
+              universe: widget.universe,
               onBack: _back,
               onOpen: _open,
-              onPlay: (part) => _open(part, play: part.available),
+              onPlay: (part) => _open(part, play: part.available && !part.isSeries),
             )
           : Center(
               child: _loading

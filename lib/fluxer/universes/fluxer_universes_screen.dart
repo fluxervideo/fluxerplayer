@@ -1,21 +1,30 @@
-// FluxerPlayer: pantalla «Universos» del menú: una tarjeta grande por cada uno.
+// FluxerPlayer: pantalla «Universos» del menú: cada uno, un escaparate con su
+// imagen ancha, su logo, lo que lleva visto y tres carteles de lo que le toca
+// ver. Se busca, se filtra y se ordena.
 
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../data/models/aggregated_item.dart';
 import '../../l10n/app_localizations.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/destinations.dart';
 import '../../ui/widgets/bounded_network_image.dart';
 import '../../ui/widgets/focus/focusable_toolbar_button.dart';
 import '../../ui/widgets/focus/request_initial_focus.dart';
+import '../../util/accent_folding.dart';
+import '../../util/focus/dpad_keys.dart';
 import '../fluxer_strings.dart';
+import '../platforms/fluxer_platform_dialogs.dart';
+import '../sound/fluxer_sounds.dart';
 import '../widgets/fluxer_first_screen.dart';
 import '../widgets/fluxer_poster_page.dart';
+import 'fluxer_universe_art.dart';
 import 'fluxer_universe_screen.dart';
 import 'fluxer_universes.dart';
 
@@ -31,6 +40,7 @@ class FluxerUniversesScreen extends StatefulWidget {
 class _FluxerUniversesScreenState extends State<FluxerUniversesScreen> {
   bool _loading = true;
   List<FluxerUniverse>? _universes;
+  final _titles = <int, FluxerUniverseTitles>{};
 
   @override
   void initState() {
@@ -50,6 +60,26 @@ class _FluxerUniversesScreenState extends State<FluxerUniversesScreen> {
       _loading = false;
       _universes = universes;
     });
+    // De uno en uno, para no pedirlo todo a la vez: la tarjeta se completa al llegar.
+    for (final universe in universes ?? const <FluxerUniverse>[]) {
+      await _loadTitles(universe);
+      if (!mounted) return;
+    }
+  }
+
+  Future<void> _loadTitles(FluxerUniverse universe) async {
+    try {
+      final titles = await FluxerUniverses.titlesOf(universe);
+      if (mounted) setState(() => _titles[universe.id] = titles);
+    } catch (_) {
+      // Sin ellos sale igual, sin carteles ni lo visto.
+    }
+  }
+
+  Future<void> _open(FluxerUniverse universe) async {
+    await context.push(FluxerUniverseScreen.location(universe.id));
+    // Al volver, lo que haya visto.
+    if (mounted) await _loadTitles(universe);
   }
 
   @override
@@ -57,14 +87,17 @@ class _FluxerUniversesScreenState extends State<FluxerUniversesScreen> {
         backgroundColor: AppColorScheme.background,
         body: FluxerUniversesView(
           universes: _universes,
+          titles: _titles,
           loading: _loading,
+          posterOf: fluxerUniversePoster,
+          backdropOf: fluxerUniverseBackdrop,
           scale: GetIt.instance<UserPreferences>().get(UserPreferences.desktopUiScale).scaleFactor,
           onBack: () => context.canPop() ? context.pop() : context.go(Destinations.home),
           onRetry: () {
             setState(() => _loading = true);
             _load();
           },
-          onOpen: (universe) => context.push(FluxerUniverseScreen.location(universe.id)),
+          onOpen: _open,
         ),
       );
 }
@@ -77,13 +110,21 @@ class FluxerUniversesView extends StatefulWidget {
     required this.onBack,
     required this.onRetry,
     required this.onOpen,
+    required this.posterOf,
+    required this.backdropOf,
+    this.titles = const {},
     this.scale = 1,
   });
 
   /// Null si no se han podido leer.
   final List<FluxerUniverse>? universes;
+
+  /// Los de cada universo, según llegan.
+  final Map<int, FluxerUniverseTitles> titles;
   final bool loading;
   final double scale;
+  final String? Function(AggregatedItem item, int maxWidth) posterOf;
+  final String? Function(Iterable<AggregatedItem> items, int maxWidth) backdropOf;
   final VoidCallback onBack;
   final VoidCallback onRetry;
   final ValueChanged<FluxerUniverse> onOpen;
@@ -93,201 +134,490 @@ class FluxerUniversesView extends StatefulWidget {
 }
 
 class _FluxerUniversesViewState extends State<FluxerUniversesView> {
-  final _first = FocusNode(debugLabel: 'fluxerUniversesFirst');
+  final _node = FocusNode(debugLabel: 'fluxerUniverses');
+  final _backNode = FocusNode(debugLabel: 'fluxerUniversesBack');
+  final _scroll = ScrollController();
+
+  String _query = '';
+  FluxerUniversesFilter _filter = FluxerUniversesFilter.all;
+  FluxerUniversesSort _sort = FluxerUniversesSort.featured;
+
+  /// ¿El mando está en los universos, o en los botones de arriba?
+  bool _inGrid = true;
+  int _bar = 0;
+  int _cursor = 0;
+
+  // De la última vez que se dibujó, para mover la pantalla con el mando.
+  List<FluxerUniverse> _shown = const [];
+  int _columns = 1;
+  double _rowExtent = 1;
+
+  FluxerStrings get _s => FluxerStrings.of(context);
+  Color _ink([double alpha = 1]) => AppColorScheme.onBackground.withValues(alpha: alpha);
+  List<VoidCallback> get _actions => [_pickQuery, _pickFilter, _pickSort];
 
   @override
-  void dispose() {
-    _first.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _node.addListener(_changed);
+    FocusManager.instance.addHighlightModeListener(_onHighlightMode);
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, box) {
-          final FluxerUniversesView(:universes, :loading, :scale, :onBack, :onRetry, :onOpen) = widget;
-          final s = FluxerStrings.of(context);
-          final wide = box.maxWidth >= 700;
-          final k = wide ? math.min(box.maxHeight / 720, box.maxWidth / 1280).clamp(0.72, 1.6) * scale : 1.0;
-          final side = wide ? 52 * k : 16.0;
-          final gap = wide ? 22 * k : 14.0;
-          final columns = wide ? math.max(2, ((box.maxWidth - side * 2 + gap) / (340 * k + gap)).floor()) : 1;
-          final list = universes ?? const <FluxerUniverse>[];
-          final first = fluxerFirstScreen(context);
-          return RequestInitialFocus(
-            targetNode: list.isEmpty ? null : _first,
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side - 8, MediaQuery.paddingOf(context).top + (wide ? 16 * k : 8), side, 8 * k),
-                  sliver: SliverToBoxAdapter(
-                    child: Row(
-                      spacing: 10 * k,
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
+    _node.dispose();
+    _backNode.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  void _onHighlightMode(FocusHighlightMode mode) => _changed();
+
+  bool get _byRemote => _node.hasPrimaryFocus && FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
+  // ── Buscar, filtrar y ordenar ───────────────────────────────────────────────
+
+  List<FluxerUniverse> _list({FluxerUniversesFilter? filter}) {
+    final words = foldForSearch(_query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final list = [
+      for (final universe in widget.universes ?? const <FluxerUniverse>[])
+        if (words.every(foldForSearch(universe.name).contains) &&
+            switch (filter ?? _filter) {
+              FluxerUniversesFilter.all => true,
+              FluxerUniversesFilter.started => widget.titles[universe.id]?.started ?? false,
+              FluxerUniversesFilter.fresh => widget.titles[universe.id]?.started == false,
+              FluxerUniversesFilter.series => universe.series > 0,
+            })
+          universe,
+    ];
+    switch (_sort) {
+      case FluxerUniversesSort.featured:
+        break;
+      case FluxerUniversesSort.name:
+        list.sort((a, b) => foldForSearch(a.name).compareTo(foldForSearch(b.name)));
+      case FluxerUniversesSort.biggest:
+        list.sort((a, b) => (b.movies + b.series).compareTo(a.movies + a.series));
+    }
+    return list;
+  }
+
+  Future<void> _pick(int index, Future<void> Function() ask) async {
+    setState(() {
+      _inGrid = false;
+      _bar = index;
+    });
+    await ask();
+    if (mounted) setState(() => _cursor = 0);
+  }
+
+  Future<void> _pickQuery() => _pick(0, () async {
+        _query = await showFluxerTextSearch(context, title: _s.universesSearch, text: _query) ?? _query;
+      });
+
+  Future<void> _pickFilter() => _pick(1, () async {
+        _filter = await showFluxerOptions<FluxerUniversesFilter>(
+              context,
+              title: AppLocalizations.of(context).filters,
+              selected: _filter,
+              options: [
+                for (final filter in FluxerUniversesFilter.values) (filter, _s.universesFilter(filter), _list(filter: filter).length),
+              ],
+            ) ??
+            _filter;
+      });
+
+  Future<void> _pickSort() => _pick(2, () async {
+        _sort = await showFluxerOptions<FluxerUniversesSort>(
+              context,
+              title: AppLocalizations.of(context).sortBy,
+              selected: _sort,
+              options: [for (final sort in FluxerUniversesSort.values) (sort, _s.universesSort(sort), null)],
+            ) ??
+            _sort;
+      });
+
+  void _clear() => setState(() {
+        _query = '';
+        _filter = FluxerUniversesFilter.all;
+        _cursor = 0;
+      });
+
+  // ── Mando ───────────────────────────────────────────────────────────────────
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (!_node.hasPrimaryFocus) {
+      // En la casita o la flecha.
+      if (!event.isActionable) return KeyEventResult.ignored;
+      final right = event.logicalKey.isRightKey;
+      if (!right && !event.logicalKey.isDownKey) return KeyEventResult.ignored;
+      _node.requestFocus();
+      _goTo(grid: !right && _shown.isNotEmpty, bar: 0);
+      return KeyEventResult.handled;
+    }
+    if (isActivateKey(event)) {
+      if (!_inGrid) {
+        _actions[_bar]();
+      } else if (_shown.isNotEmpty) {
+        widget.onOpen(_shown[_cursor]);
+      } else {
+        _clear();
+      }
+      return KeyEventResult.handled;
+    }
+    final key = event.logicalKey;
+    final page = key.pageDirection;
+    if (!event.isActionable || (!key.isDirectional && page == 0)) return KeyEventResult.ignored;
+    final step = key.isLeftKey ? -1 : (key.isRightKey ? 1 : 0);
+    if (_inGrid && _shown.isNotEmpty) {
+      final rows = page != 0 ? page * 2 : (key.isUpKey ? -1 : (key.isDownKey ? 1 : 0));
+      final row = _cursor ~/ _columns;
+      if (row + rows < 0) {
+        _goTo(grid: false);
+      } else if (step != 0) {
+        final column = _cursor % _columns + step;
+        if (column >= 0 && column < _columns && _cursor + step < _shown.length) _goTo(grid: true, cursor: _cursor + step);
+      } else {
+        final last = (_shown.length - 1) ~/ _columns;
+        final next = math.min((row + rows).clamp(0, last) * _columns + _cursor % _columns, _shown.length - 1);
+        if (next != _cursor) _goTo(grid: true, cursor: next);
+      }
+      return KeyEventResult.handled;
+    }
+    if (step < 0 && _bar == 0 || key.isUpKey || page < 0) {
+      _backNode.requestFocus();
+    } else if (step != 0) {
+      _goTo(grid: false, bar: (_bar + step).clamp(0, _actions.length - 1));
+    } else if (_shown.isNotEmpty) {
+      _goTo(grid: true);
+    } else {
+      _clear();
+    }
+    return KeyEventResult.handled;
+  }
+
+  void _goTo({required bool grid, int? cursor, int? bar}) {
+    if (grid != _inGrid || (cursor ?? _cursor) != _cursor || (bar ?? _bar) != _bar) FluxerMenuSounds.moved();
+    setState(() {
+      _inGrid = grid;
+      _cursor = cursor ?? _cursor;
+      _bar = bar ?? _bar;
+    });
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final position = _scroll.position;
+      final target = grid ? (_cursor ~/ _columns) * _rowExtent - (position.viewportDimension - _rowExtent) / 2 : 0.0;
+      _scroll.animateTo(
+        target.clamp(0.0, position.maxScrollExtent),
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  // ── Lo que se ve ────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: RequestInitialFocus(
+          targetNode: _node,
+          child: Focus(focusNode: _node, onKeyEvent: _onKey, child: LayoutBuilder(builder: _page)),
+        ),
+      );
+
+  Widget _page(BuildContext context, BoxConstraints box) {
+    final wide = box.maxWidth >= 700;
+    final k = wide ? math.min(box.maxHeight / 720, box.maxWidth / 1280).clamp(0.62, 1.8) * widget.scale : 1.0;
+    final side = wide ? 44 * k : 16.0;
+    final gap = wide ? 20 * k : 14.0;
+    _columns = wide ? math.max(2, ((box.maxWidth - side * 2 + gap) / (760 * k)).round()) : 1;
+    final cardWidth = (box.maxWidth - side * 2 - gap * (_columns - 1)) / _columns;
+    final cardHeight = wide ? cardWidth / 2.5 : math.max(180.0, cardWidth / 2);
+    _rowExtent = cardHeight + gap;
+    _shown = _list();
+    _cursor = _cursor.clamp(0, math.max(0, _shown.length - 1));
+    final safe = MediaQuery.paddingOf(context);
+    final ready = !widget.loading && (widget.universes?.isNotEmpty ?? false);
+    return Padding(
+      padding: EdgeInsets.only(top: safe.top + (wide ? 16 * k : 8)),
+      child: Column(
+        children: [
+          _top(k, side, wide: wide, tools: ready),
+          Expanded(
+            child: !ready
+                ? _message(widget.universes == null ? _s.universesLoadFailed : _s.noUniverses, _s.retry, widget.onRetry, loading: widget.loading)
+                : _shown.isEmpty
+                ? _message(_s.universesNoMatch, AppLocalizations.of(context).clear, _clear)
+                : GridView.builder(
+                    controller: _scroll,
+                    padding: EdgeInsets.fromLTRB(side, wide ? 16 * k : 10, side, 30 * k + safe.bottom),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: _columns,
+                      crossAxisSpacing: gap,
+                      mainAxisSpacing: gap,
+                      mainAxisExtent: cardHeight,
+                    ),
+                    itemCount: _shown.length,
+                    itemBuilder: (context, i) => _UniverseCard(
+                      key: ValueKey(_shown[i].id),
+                      universe: _shown[i],
+                      titles: widget.titles[_shown[i].id],
+                      posterOf: widget.posterOf,
+                      backdropOf: widget.backdropOf,
+                      focused: _inGrid && _byRemote && i == _cursor,
+                      onTap: () {
+                        // Al volver, el mando sigue en él.
+                        _inGrid = true;
+                        _cursor = i;
+                        widget.onOpen(_shown[i]);
+                      },
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _message(String text, String action, VoidCallback onTap, {bool loading = false}) => Center(
+        child: loading
+            ? const CircularProgressIndicator()
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 12,
+                  children: [
+                    Text(text, textAlign: TextAlign.center, style: TextStyle(color: _ink())),
+                    // Con el mando se pulsa desde la pantalla, que lleva el foco.
+                    ExcludeFocus(child: FilledButton(onPressed: onTap, child: Text(action))),
+                  ],
+                ),
+              ),
+      );
+
+  Widget _top(double k, double side, {required bool wide, required bool tools}) {
+    final height = wide ? 40 * k : 42.0;
+    final lit = !_inGrid && _byRemote;
+    final l10n = AppLocalizations.of(context);
+    final title = Row(
+      spacing: 10 * k,
+      children: [
+        FocusableToolbarButton(
+          icon: fluxerBackIcon(context),
+          size: 42 * k,
+          iconSize: 24 * k,
+          focusNode: _backNode,
+          tooltip: fluxerFirstScreen(context) ? l10n.home : _s.back,
+          onTap: widget.onBack,
+        ),
+        Expanded(
+          child: Text(
+            _s.universes,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: wide ? 28 * k : 24, fontWeight: FontWeight.w800, color: _ink()),
+          ),
+        ),
+      ],
+    );
+    final buttons = !tools
+        ? const <Widget>[]
+        : [
+            for (final (i, (label, icon, active)) in [
+              (_query.isEmpty ? l10n.search : '«$_query»', Icons.search_rounded, _query.isNotEmpty),
+              (
+                _filter == FluxerUniversesFilter.all ? l10n.filters : _s.universesFilter(_filter),
+                Icons.keyboard_arrow_down_rounded,
+                _filter != FluxerUniversesFilter.all,
+              ),
+              (
+                _sort == FluxerUniversesSort.featured ? _s.sort : _s.universesSort(_sort),
+                Icons.keyboard_arrow_down_rounded,
+                _sort != FluxerUniversesSort.featured,
+              ),
+            ].indexed)
+              FluxerPageFilter(
+                label: label,
+                icon: icon,
+                height: height,
+                active: active,
+                focused: lit && _bar == i,
+                onTap: _actions[i],
+              ),
+          ];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(side - 8, 0, side, 0),
+      child: wide
+          ? Row(spacing: 10 * k, children: [Expanded(child: title), ...buttons])
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
+              children: [
+                title,
+                if (buttons.isNotEmpty)
+                  Padding(padding: const EdgeInsets.only(left: 8), child: Wrap(spacing: 8, runSpacing: 8, children: buttons)),
+              ],
+            ),
+    );
+  }
+}
+
+class _UniverseCard extends StatelessWidget {
+  const _UniverseCard({
+    super.key,
+    required this.universe,
+    required this.titles,
+    required this.posterOf,
+    required this.backdropOf,
+    required this.focused,
+    required this.onTap,
+  });
+
+  final FluxerUniverse universe;
+
+  /// Null mientras llegan.
+  final FluxerUniverseTitles? titles;
+  final String? Function(AggregatedItem item, int maxWidth) posterOf;
+  final String? Function(Iterable<AggregatedItem> items, int maxWidth) backdropOf;
+  final bool focused;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = FluxerStrings.of(context).universeCounts(universe.movies, universe.series);
+    final radius = BorderRadius.circular(16);
+    final titles = this.titles;
+    final image = universe.cardImage ??
+        (titles == null ? null : backdropOf([for (final tile in titles.tiles(universe)) ...tile.items, ...titles.all], 1280));
+    final posters = titles == null ? const <String>[] : [for (final item in titles.next(universe, 3)) ?posterOf(item, 400)];
+    return FluxerTappable(
+      label: '${universe.name}. $counts',
+      selected: false,
+      focused: false,
+      onTap: onTap,
+      child: AnimatedScale(
+        scale: focused ? 1.025 : 1,
+        duration: const Duration(milliseconds: 150),
+        child: Container(
+          decoration: BoxDecoration(borderRadius: radius, boxShadow: fluxerGlow(focused)),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: AppColorScheme.onBackground.withValues(alpha: focused ? 1 : 0.1), width: focused ? 3 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final (w, h) = (box.maxWidth, box.maxHeight);
+              final text = h * 0.068;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  FluxerUniverseImage(url: image),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [Color(0xE8030817), Color(0x73030817), Color(0x26030817)], stops: [0, 0.55, 1]),
+                    ),
+                  ),
+                  Positioned(
+                    left: h * 0.09,
+                    bottom: h * 0.09,
+                    width: w * 0.5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        FocusableToolbarButton(
-                          icon: fluxerBackIcon(context),
-                          size: 42 * k,
-                          iconSize: 24 * k,
-                          tooltip: first ? AppLocalizations.of(context).home : s.back,
-                          onTap: onBack,
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.universes,
-                                style: TextStyle(fontSize: wide ? 30 * k : 25, fontWeight: FontWeight.w800, color: AppColorScheme.onBackground),
-                              ),
-                              Text(
-                                s.universesHint,
-                                style: TextStyle(fontSize: wide ? 15 * k : 13.5, color: AppColorScheme.onBackground.withValues(alpha: 0.75)),
-                              ),
-                            ],
+                        FluxerUniverseLogo(universe: universe, height: h * 0.44, width: w * 0.44, fontSize: h * 0.13),
+                        SizedBox(height: h * 0.055),
+                        Text(
+                          counts,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: math.max(text, 13),
+                            height: 1.3,
+                            fontWeight: FontWeight.w600,
+                            color: fluxerUniverseInk.withValues(alpha: 0.92),
                           ),
+                        ),
+                        SizedBox(height: h * 0.035),
+                        // Con su hueco: al llegar, nada se mueve.
+                        SizedBox(
+                          height: 5,
+                          child: titles == null || titles.all.isEmpty ? null : FluxerUniverseBar(titles: titles, width: w * 0.3, height: 5),
                         ),
                       ],
                     ),
                   ),
-                ),
-                if (loading || list.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: loading
-                          ? const CircularProgressIndicator()
-                          : Column(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 12,
-                              children: [
-                                Text(
-                                  universes == null ? s.universesLoadFailed : s.noUniverses,
-                                  style: TextStyle(color: AppColorScheme.onBackground),
-                                ),
-                                FilledButton(autofocus: true, onPressed: onRetry, child: Text(s.retry)),
-                              ],
-                            ),
+                  if (posters.isNotEmpty) Positioned(right: h * 0.13, top: h * 0.12, child: _Fan(posters: posters, height: h * 0.74, open: focused)),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tres carteles en abanico; con el mando encima, se abre un poco.
+class _Fan extends StatelessWidget {
+  const _Fan({required this.posters, required this.height, required this.open});
+
+  final List<String> posters;
+  final double height;
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = height * 2 / 3;
+    // Del de detrás al de delante: cuánto a la izquierda y cuánto girado.
+    final places = open ? const [(0.78, -15.0), (0.31, -3.0), (-0.03, 10.0)] : const [(0.62, -11.0), (0.31, -3.0), (0.0, 6.0)];
+    final from = places.length - posters.length;
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.expand,
+          children: [
+            // Lo primero que le toca ver, delante.
+            for (final (i, poster) in posters.reversed.indexed)
+              AnimatedSlide(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                offset: Offset(-places[from + i].$1, 0),
+                child: AnimatedRotation(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  turns: places[from + i].$2 / 360,
+                  alignment: const Alignment(0, 1.4),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: const [BoxShadow(color: Color(0xB3000000), blurRadius: 14, offset: Offset(0, 5))],
                     ),
-                  )
-                else
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(side, 16 * k, side, 40 + MediaQuery.paddingOf(context).bottom),
-                    sliver: SliverGrid.builder(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: gap,
-                        mainAxisSpacing: gap,
-                        childAspectRatio: 16 / 9,
-                      ),
-                      itemCount: list.length,
-                      itemBuilder: (context, i) => _UniverseCard(
-                        universe: list[i],
-                        focusNode: i == 0 ? _first : null,
-                        onTap: () => onOpen(list[i]),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: BoundedNetworkImage(
+                        imageUrl: poster,
+                        minWidth: 160,
+                        maxWidth: 400,
+                        errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1B2540)),
                       ),
                     ),
                   ),
-              ],
-            ),
-          );
-        },
-      );
-}
-
-class _UniverseCard extends StatefulWidget {
-  const _UniverseCard({required this.universe, required this.onTap, this.focusNode});
-
-  final FluxerUniverse universe;
-  final FocusNode? focusNode;
-  final VoidCallback onTap;
-
-  @override
-  State<_UniverseCard> createState() => _UniverseCardState();
-}
-
-class _UniverseCardState extends State<_UniverseCard> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, box) {
-          final universe = widget.universe;
-          final radius = BorderRadius.circular(16);
-          final accent = AppColorScheme.accent;
-          final plain = ColoredBox(color: Color.alphaBlend(accent.withValues(alpha: 0.3), AppColorScheme.background));
-          final width = box.maxWidth;
-          return AnimatedScale(
-            scale: _focused ? 1.03 : 1,
-            duration: const Duration(milliseconds: 150),
-            child: DecoratedBox(
-              decoration: BoxDecoration(borderRadius: radius, boxShadow: fluxerGlow(_focused)),
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(borderRadius: radius),
-                foregroundDecoration: BoxDecoration(
-                  borderRadius: radius,
-                  border: Border.all(
-                    color: AppColorScheme.onBackground.withValues(alpha: _focused ? 1 : 0.12),
-                    width: _focused ? 3 : 1,
-                  ),
-                ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (universe.cardImage case final image?)
-                      BoundedNetworkImage(imageUrl: image, minWidth: 320, maxWidth: 780, errorBuilder: (_, _, _) => plain)
-                    else
-                      plain,
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [Color(0xE6000000), Color(0x00000000)],
-                          stops: [0, 0.75],
-                        ),
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.bottomLeft,
-                      child: Padding(
-                        padding: EdgeInsets.all(width * 0.05),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              universe.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: width * 0.075, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white),
-                            ),
-                            Text(
-                              FluxerStrings.of(context).universeCounts(universe.movies, universe.series),
-                              style: TextStyle(fontSize: width * 0.042, color: Colors.white.withValues(alpha: 0.85)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        focusNode: widget.focusNode,
-                        focusColor: Colors.transparent,
-                        onTap: widget.onTap,
-                        onFocusChange: (focused) {
-                          setState(() => _focused = focused && FocusManager.instance.highlightMode == FocusHighlightMode.traditional);
-                          if (_focused) {
-                            Scrollable.ensureVisible(this.context, alignment: 0.5, duration: const Duration(milliseconds: 200));
-                          }
-                        },
-                      ),
-                    ),
-                  ],
                 ),
               ),
-            ),
-          );
-        },
-      );
+          ],
+        ),
+      ),
+    );
+  }
 }

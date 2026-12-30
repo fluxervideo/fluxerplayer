@@ -524,8 +524,14 @@ class FluxerHubClient {
   /// para este cliente; `saga` null si no es de ninguna. Null sin vincular.
   Future<Map<String, dynamic>?> sagaForMovie(String tmdbId) async {
     final response = await _request(
-      (options) => _dio.get<Map<String, dynamic>>('sagas/movie', queryParameters: {'tmdb_id': tmdbId}, options: options),
+      (options) => _dio.get<Map<String, dynamic>>('sagas/movie', queryParameters: {'tmdb_id': tmdbId, 'series': 1}, options: options),
     );
+    return response?.data;
+  }
+
+  /// Una saga por su id, como las de [sagaForMovie] (`saga` y `requests_left_today`).
+  Future<Map<String, dynamic>?> saga(int id) async {
+    final response = await _request((options) => _dio.get<Map<String, dynamic>>('sagas/$id', options: options));
     return response?.data;
   }
 
@@ -648,7 +654,7 @@ class FluxerHubClient {
   /// Los universos en los que puede abrir algo. Null si no se han podido leer.
   Future<List<Map<String, dynamic>>?> universes() => _topicList('universes', 'universes');
 
-  /// Un universo con sus `items`, como los de una lista. Null si no se ha podido leer.
+  /// Un universo con sus `items`, como los de una lista, y sus `sagas`. Null si no se ha podido leer.
   Future<Map<String, dynamic>?> universe(int id) async {
     final response = await _request((options) => _dio.get<Map<String, dynamic>>('universes/$id', options: options));
     final universe = response?.data?['universe'];
@@ -708,12 +714,12 @@ class FluxerHubClient {
     return list is List ? list.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList() : const [];
   }
 
-  /// Pide una película que falta de una saga. Devuelve las peticiones que le
+  /// Pide una película o serie que falta de una saga. Devuelve las peticiones que le
   /// quedan hoy. Lanza [FluxerHubMessage] con el texto si no se puede.
-  Future<int?> requestSagaPart(int tmdbId) async {
+  Future<int?> requestSagaPart(int tmdbId, {bool series = false}) async {
     try {
       final response = await _request(
-        (options) => _dio.post<Map<String, dynamic>>('sagas/request', options: options, data: {'tmdb_id': tmdbId}),
+        (options) => _dio.post<Map<String, dynamic>>('sagas/request', options: options, data: {'tmdb_id': tmdbId, if (series) 'media_type': 'series'}),
         rethrowErrors: true,
       );
       return (response?.data?['requests_left_today'] as num?)?.toInt();

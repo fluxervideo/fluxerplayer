@@ -380,7 +380,7 @@ class FluxerSagaPartCard extends StatelessWidget {
                             ),
                           ),
                   ),
-                    Positioned(left: 6, bottom: 6, child: FluxerCatalanMark(itemId: part.item?.id, itemType: 'Movie')),
+                    Positioned(left: 6, bottom: 6, child: FluxerCatalanMark(itemId: part.item?.id, itemType: part.isSeries ? 'Series' : 'Movie')),
                   ]),
                 ),
               ),

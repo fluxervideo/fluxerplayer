@@ -5,7 +5,7 @@ import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/fluxer/sagas/fluxer_saga_list_view.dart';
 import 'package:moonfin/fluxer/sagas/fluxer_sagas.dart';
 
-FluxerSagaPart part(int id, {bool played = false, double percent = 0, FluxerSagaStatus status = FluxerSagaStatus.available, String? backdrop}) =>
+FluxerSagaPart part(int id, {bool series = false, int? left, bool played = false, double percent = 0, FluxerSagaStatus status = FluxerSagaStatus.available, String? backdrop}) =>
     FluxerSagaPart(
       tmdbId: id,
       title: 'Película número $id de la saga',
@@ -15,16 +15,19 @@ FluxerSagaPart part(int id, {bool played = false, double percent = 0, FluxerSaga
       status: status,
       package: null,
       current: false,
+      isSeries: series,
+      seasons: series ? 3 : null,
       backdropUrl: backdrop,
       item: status != FluxerSagaStatus.available
           ? null
           : AggregatedItem(id: '$id', serverId: 's', rawData: {
               'Id': '$id',
-              'Type': 'Movie',
+              'Type': series ? 'Series' : 'Movie',
+              'RecursiveItemCount': ?(series ? 10 : null),
               'Overview': 'Un resumen de la película. ' * 12,
               'RunTimeTicks': 78000000000,
               'CommunityRating': 7.4,
-              'UserData': {'Played': played, 'PlayedPercentage': percent},
+              'UserData': {'Played': played, 'PlayedPercentage': percent, 'UnplayedItemCount': ?left},
             }),
     );
 
@@ -47,6 +50,12 @@ void main() {
     expect(FluxerSagaListView.nextIndex([part(1), part(2, played: true)]), 0);
     expect(FluxerSagaListView.nextIndex([part(1, played: true), part(2, played: true)]), 0);
     expect(FluxerSagaListView.nextIndex([]), 0);
+  });
+
+  test('una serie lleva lo visto por episodios', () {
+    expect(part(1, series: true, left: 4).progress, 0.6);
+    expect(part(1, series: true, left: 10).progress, 0);
+    expect(FluxerSagaListView.nextIndex([part(1), part(2, series: true, left: 4)]), 1);
   });
 
   final opened = <String>[];

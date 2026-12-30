@@ -30,6 +30,8 @@ class FluxerUniverseView extends StatefulWidget {
     required this.onSettings,
     required this.onOpen,
     required this.onMenu,
+    this.title,
+    this.searching = false,
     this.posterWidth = 120,
     this.scale = 1,
     this.expansion = true,
@@ -43,6 +45,11 @@ class FluxerUniverseView extends StatefulWidget {
   final VoidCallback onSettings;
   final ValueChanged<AggregatedItem> onOpen;
   final void Function(AggregatedItem item, VoidCallback changed) onMenu;
+  /// Otro nombre que el del universo.
+  final String? title;
+
+  /// Se entra con el buscador abierto.
+  final bool searching;
   final double posterWidth;
   final double scale;
   final bool expansion;
@@ -91,6 +98,11 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
     _node.addListener(_changed);
     FocusManager.instance.addHighlightModeListener(_onHighlightMode);
     _filter();
+    if (widget.searching) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pickQuery();
+      });
+    }
   }
 
   @override
@@ -440,7 +452,7 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
             spacing: 6 * s,
             children: [
               Text(
-                universe.name,
+                widget.title ?? universe.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: wide ? 42 * s : 30, height: 1.12, fontWeight: FontWeight.w800, color: _ink()),

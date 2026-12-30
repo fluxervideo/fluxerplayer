@@ -162,7 +162,11 @@ class FluxerTopics {
 
   /// Los ítems de [titles], en ese orden, cada uno de la primera copia que
   /// puede ver. Lanza si ningún servidor responde.
-  static Future<List<AggregatedItem>> items(List<Map<String, dynamic>> titles) async {
+  static Future<List<AggregatedItem>> items(List<Map<String, dynamic>> titles) async =>
+      (await lookup(titles)).nonNulls.toList();
+
+  /// Lo mismo, con null en los que no se han encontrado.
+  static Future<List<AggregatedItem?>> lookup(List<Map<String, dynamic>> titles) async {
     final byServer = <String, List<String>>{};
     for (final title in titles) {
       for (final ref in _refs(title)) {
@@ -189,7 +193,7 @@ class FluxerTopics {
           }(),
     ]);
     if (!answered && error != null) throw error!;
-    return [for (final title in titles) ?_refs(title).map((ref) => found[ref]).nonNulls.firstOrNull];
+    return [for (final title in titles) _refs(title).map((ref) => found[ref]).nonNulls.firstOrNull];
   }
 
   static Iterable<(String, String)> _refs(Map title) => ((title['items'] as List?) ?? const [])

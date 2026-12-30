@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
+import 'package:moonfin/fluxer/universes/fluxer_universe_sagas_view.dart';
 import 'package:moonfin/fluxer/universes/fluxer_universe_view.dart';
 import 'package:moonfin/fluxer/universes/fluxer_universes.dart';
 import 'package:moonfin/fluxer/universes/fluxer_universes_screen.dart';
@@ -102,6 +103,8 @@ void main() {
         final font = File('$flutter/$file');
         if (font.existsSync()) await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())))).load();
       }
+      final literata = File('assets/fonts/Literata-SemiBold.ttf').readAsBytesSync();
+      await (FontLoader('Literata')..addFont(Future.value(ByteData.sublistView(literata)))).load();
     }
   });
 
@@ -222,31 +225,149 @@ void main() {
     await close(tester);
   });
 
+  // Un universo repartido: dos sagas, y lo demás en «Otros».
+  final split = FluxerUniverse.parse({
+    'id': 1,
+    'name': 'Harry Potter',
+    'movies': 3,
+    'series': 1,
+    'sagas': [
+      {'id': 7, 'name': 'Harry Potter', 'image': null, 'keys': ['movie:1', 'movie:2', 'movie:9']},
+      {'id': 8, 'name': 'Series', 'keys': ['series:1']},
+      {'id': 9, 'name': 'Sin nada', 'keys': ['movie:99']},
+    ],
+    'items': [{'media_type': 'movie', 'tmdb_id': 1, 'items': []}],
+  })!;
+  FluxerUniverseTitles splitTitles({bool started = true}) => FluxerUniverseTitles.of({
+        'movie:1': _item('m1', 'Harry Potter 1', 2001, seen: started),
+        'movie:2': _item('m2', 'Harry Potter 2', 2002),
+        // El mismo id que la película.
+        'series:1': _item('s1', 'La serie', 2026, type: 'Series', left: 10),
+        'movie:3': _item('m3', 'El documental', 2026),
+      });
+
+  test('las sagas de un universo y lo que le toca ver', () {
+    final titles = splitTitles();
+    List<String> ids(Iterable<AggregatedItem> items) => [for (final item in items) item.id];
+    expect([for (final tile in titles.tiles(split)) (tile.saga?.id, ids(tile.items).join(' '))], [(7, 'm1 m2'), (8, 's1'), (null, 'm3')]);
+    expect(ids(titles.next(split, 3)), ['m2', 's1', 'm3']);
+    expect(ids(titles.next(split, 9)), ['m2', 's1', 'm3', 'm1']);
+    expect((titles.started, splitTitles(started: false).started), (true, false));
+    // Sin repartir no hay cuadros: salen los títulos.
+    expect(titles.tiles(_universe), isEmpty);
+  });
+
+  for (final (name, size) in [('tele', const Size(1280, 720)), ('pc', const Size(1920, 1000)), ('apaisado', const Size(800, 360)), ('movil', const Size(390, 844))]) {
+    testWidgets('las sagas: $name', (tester) async {
+      screen(tester, size);
+      final harness = _Harness();
+      final tall = size.height > size.width;
+      Widget view() => harness.app(
+            body: FluxerUniverseSagasView(
+              universe: split,
+              titles: splitTitles(),
+              backdropOf: (_, _) => null,
+              onBack: () => harness.opened.add('back'),
+              onHome: () => harness.opened.add('home'),
+              onAll: () => harness.opened.add('all'),
+              onSearch: () => harness.opened.add('search'),
+              onOpen: (tile) => harness.opened.add(tile.saga?.name ?? 'others'),
+            ),
+          );
+      await tester.pumpWidget(view());
+      await settle(tester);
+      await press(tester, tall ? LogicalKeyboardKey.arrowDown : LogicalKeyboardKey.arrowRight);
+      await _shot(tester, 'sagas_$name');
+      expect(find.text('Has visto 1 de 4'), findsOneWidget);
+      expect(find.text('2 películas · 1 vista'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'Series');
+      await press(tester, tall ? LogicalKeyboardKey.arrowDown : LogicalKeyboardKey.arrowRight, 3);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'others');
+      // Arriba: «Ver todo», la lupa, y hacia el otro lado la flecha.
+      await press(tester, LogicalKeyboardKey.arrowUp, tall ? 3 : 1);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'all');
+      await press(tester, LogicalKeyboardKey.arrowRight, 2);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'search');
+      await press(tester, LogicalKeyboardKey.arrowLeft, 4);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'back');
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), tall ? 'Harry Potter' : 'others');
+      await tester.tap(find.text('Ver todo'));
+      expect(harness.opened.removeLast(), 'all');
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+  }
+
   testWidgets('la lista de universos', (tester) async {
     final harness = _Harness();
-    Widget list(List<FluxerUniverse>? universes, {double scale = 1}) => harness.app(
+    Widget list(List<FluxerUniverse>? universes) => harness.app(
           body: FluxerUniversesView(
             universes: universes,
+            titles: {1: splitTitles()},
             loading: false,
-            onBack: () {},
+            posterOf: (_, _) => null,
+            backdropOf: (_, _) => null,
+            onBack: () => harness.opened.add('back'),
             onRetry: () => harness.opened.add('retry'),
             onOpen: (universe) => harness.opened.add(universe.name),
           ),
         );
-    const both = [_universe, FluxerUniverse(id: 2, name: 'Star Wars', movies: 20, series: 1)];
+    final all = [split, const FluxerUniverse(id: 2, name: 'Star Wars', movies: 20, series: 1), const FluxerUniverse(id: 3, name: 'Avatar', movies: 3)];
     screen(tester, const Size(1280, 720));
-    await tester.pumpWidget(list(both));
+    await tester.pumpWidget(list(all));
     await settle(tester);
     await press(tester, LogicalKeyboardKey.arrowRight);
     await _shot(tester, 'lista');
     await press(tester, LogicalKeyboardKey.enter);
     expect(harness.opened.removeLast(), 'Star Wars');
     expect(find.text('20 películas · 1 serie'), findsOneWidget);
+    // La última fila tiene uno solo.
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'Avatar');
+
+    // Ordenar por nombre.
+    await press(tester, LogicalKeyboardKey.arrowUp, 2);
+    await press(tester, LogicalKeyboardKey.arrowRight, 2);
+    await press(tester, LogicalKeyboardKey.enter);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.enter);
+    await settle(tester);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'Avatar');
+
+    // Un filtro: solo el empezado.
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.enter);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(find.text('Empezados'), findsOneWidget);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'Harry Potter');
+    expect(find.text('20 películas · 1 serie'), findsNothing);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    await press(tester, LogicalKeyboardKey.arrowLeft, 3);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'back');
+    await close(tester);
 
     tester.view.physicalSize = const Size(390, 844);
-    await tester.pumpWidget(list(both));
+    await tester.pumpWidget(list(all));
     await settle(tester);
     await _shot(tester, 'lista_movil');
+    await tester.tap(find.text('3 películas'));
+    expect(harness.opened.removeLast(), 'Avatar');
 
     await tester.pumpWidget(list(null));
     await settle(tester);

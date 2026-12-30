@@ -26,9 +26,17 @@ class FluxerSagaListView extends StatefulWidget {
     required this.onBack,
     required this.onOpen,
     required this.onPlay,
+    this.name,
+    this.universe,
   });
 
   final FluxerSaga saga;
+
+  /// Otro nombre que el de la saga.
+  final String? name;
+
+  /// El universo desde el que se ha abierto: va encima del nombre.
+  final String? universe;
   final VoidCallback onBack;
   final ValueChanged<FluxerSagaPart> onOpen;
   final ValueChanged<FluxerSagaPart> onPlay;
@@ -473,12 +481,12 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   // ── Piezas ──────────────────────────────────────────────────────────────────
 
   Widget _title({required double eyebrow, required double name}) {
-    final text = widget.saga.name;
+    final text = widget.name ?? widget.saga.name;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          _s.saga.toUpperCase(),
+          (widget.universe ?? _s.saga).toUpperCase(),
           style: TextStyle(fontSize: eyebrow, fontWeight: FontWeight.w800, letterSpacing: eyebrow * 0.2, color: _accent),
         ),
         SizedBox(height: eyebrow * 0.2),
@@ -519,19 +527,24 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
     final watched = _parts.where((p) => p.watched).length;
     return Text(
       [
-        have == _parts.length ? _s.sagaMovies(_parts.length) : _s.sagaMoviesCount(have, _parts.length),
+        if (have == _parts.length)
+          _s.universeCounts(widget.saga.movies, widget.saga.series)
+        else
+          widget.saga.series > 0 ? _s.sagaTitlesCount(have, _parts.length) : _s.sagaMoviesCount(have, _parts.length),
         if (watched > 0) _s.sagaWatched(watched),
       ].join('  ·  '),
       style: TextStyle(fontSize: size, color: _ink(0.8)),
     );
   }
 
-  static String _meta(FluxerSagaPart part) {
-    final runtime = part.item?.runtime;
+  String _meta(FluxerSagaPart part) {
+    final runtime = part.isSeries ? null : part.item?.runtime;
     final rating = part.item?.communityRating;
     final h = runtime?.inHours ?? 0;
     final m = runtime?.inMinutes.remainder(60) ?? 0;
     return [
+      if (part.isSeries) _s.posterSeries,
+      if (part.seasons case final seasons? when seasons > 0) _s.sagaSeasons(seasons),
       if (part.year != null) '${part.year}',
       if (runtime != null && runtime.inMinutes > 0) h > 0 ? '$h h $m min' : '$m min',
       if (rating != null && rating > 0) '★ ${rating.toStringAsFixed(1)}',
@@ -542,8 +555,9 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   Widget _button(double s, {FluxerSagaPart? part, FocusNode? focusNode, bool withTitle = false}) {
     final shown = part ?? _part;
     final (icon, label) = switch (shown) {
+      FluxerSagaPart(available: true, isSeries: true) => (Icons.format_list_bulleted_rounded, _s.sagaEpisodes),
       FluxerSagaPart(available: true) => (Icons.play_arrow_rounded, shown.progress > 0 ? _s.sagaResume : _s.sagaPlay),
-      FluxerSagaPart(status: FluxerSagaStatus.missing) => (Icons.add_rounded, _s.sagaRequest),
+      FluxerSagaPart(status: FluxerSagaStatus.missing) => (Icons.add_rounded, shown.isSeries ? _s.sagaRequestSeries : _s.sagaRequest),
       _ => (Icons.info_outline_rounded, _s.sagaMoreInfo),
     };
     return FilledButton.icon(
@@ -598,7 +612,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
         SizedBox(width: 10 * s),
         Padding(
           padding: EdgeInsets.symmetric(vertical: 8 * s),
-          child: _poster(part.poster, s, dim: !part.available, progress: part.progress, itemId: part.item?.id),
+          child: _poster(part.poster, s, dim: !part.available, progress: part.progress, itemId: part.item?.id, isSeries: part.isSeries),
         ),
         SizedBox(width: 16 * s),
         Expanded(
@@ -679,7 +693,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
     );
   }
 
-  Widget _poster(String? url, double s, {bool dim = false, double progress = 0, String? itemId}) {
+  Widget _poster(String? url, double s, {bool dim = false, double progress = 0, String? itemId, bool isSeries = false}) {
     final empty = ColoredBox(color: _ink(0.08));
     Widget image = url == null ? empty : OfflineAwareImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => empty);
     // Las que no puede ver, en blanco y negro.
@@ -706,7 +720,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
           fit: StackFit.expand,
           children: [
             image,
-            Positioned(left: 4 * s, bottom: 8 * s, child: FluxerCatalanMark(itemId: itemId, itemType: 'Movie', height: 14 * s)),
+            Positioned(left: 4 * s, bottom: 8 * s, child: FluxerCatalanMark(itemId: itemId, itemType: isSeries ? 'Series' : 'Movie', height: 14 * s)),
             if (progress > 0)
               Align(
                 alignment: Alignment.bottomCenter,

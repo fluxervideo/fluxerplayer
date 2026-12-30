@@ -450,6 +450,23 @@ class FluxerStrings {
         if (movies > 0) sagaMovies(movies),
         if (series > 0) _t(series == 1 ? '1 serie' : '$series series', '$series series'),
       ].join(' · ');
+  String get universe => _t('Universo', 'Universe');
+  String get universeAll => _t('Ver todo', 'See all');
+  String get universeOthers => _t('Otros', 'Others');
+  String get universeSearchHere => _t('Buscar en este universo', 'Search this universe');
+  String get universesSearch => _t('Buscar universos', 'Search universes');
+  String get universesNoMatch => _t('No hay ninguno con esa búsqueda o ese filtro.', 'None match that search or filter.');
+  String universesFilter(FluxerUniversesFilter filter) => switch (filter) {
+        FluxerUniversesFilter.all => _t('Todos', 'All'),
+        FluxerUniversesFilter.started => _t('Empezados', 'Started'),
+        FluxerUniversesFilter.fresh => _t('Sin empezar', 'Not started'),
+        FluxerUniversesFilter.series => _t('Con series', 'With series'),
+      };
+  String universesSort(FluxerUniversesSort sort) => switch (sort) {
+        FluxerUniversesSort.featured => _t('Destacados', 'Featured'),
+        FluxerUniversesSort.name => _t('Nombre', 'Name'),
+        FluxerUniversesSort.biggest => _t('Con más títulos', 'Most titles'),
+      };
   String universeWatched(int watched, int total) => _t('Has visto $watched de $total', '$watched of $total watched');
   String get topics => _t('Temáticas', 'Themes');
   String get noTopics => _t('No hay temáticas ahora mismo.', 'No themes right now.');
@@ -566,6 +583,10 @@ class FluxerStrings {
       );
   String get sagaHidden => _t('No está disponible en tu cuenta.', "It isn't available on your account.");
   String get sagaRequest => _t('Pedir película', 'Request movie');
+  String get sagaRequestSeries => _t('Pedir serie', 'Request series');
+  String get sagaEpisodes => _t('Ver episodios', 'See episodes');
+  String sagaSeasons(int n) => _t(n == 1 ? '1 temporada' : '$n temporadas', n == 1 ? '1 season' : '$n seasons');
+  String sagaTitlesCount(int available, int total) => _t('$available de $total títulos', '$available of $total titles');
   String get sagaRequestSent =>
       _t('Pedida. Te avisaremos cuando llegue.', "Requested. We'll let you know when it arrives.");
   String sagaRequestsLeft(int n) => _t(

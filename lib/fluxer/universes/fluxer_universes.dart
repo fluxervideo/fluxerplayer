@@ -1,6 +1,6 @@
 // FluxerPlayer: «Universos»: todo lo que tiene que ver con algo (Harry Potter,
-// Star Wars…), películas y series juntas. Los hace el Hub, que manda solo lo
-// que este cliente puede abrir.
+// Star Wars…), películas y series juntas, repartido en sagas. Los hace el Hub,
+// que manda solo lo que este cliente puede abrir.
 
 import '../../data/models/aggregated_item.dart';
 import '../../util/accent_folding.dart';
@@ -16,6 +16,25 @@ enum FluxerUniverseStatus { all, unwatched, started, watched }
 
 enum FluxerUniverseSort { release, newest, name, rating }
 
+/// Los de la lista: con [started], los que tienen algo visto.
+enum FluxerUniversesFilter { all, started, fresh, series }
+
+enum FluxerUniversesSort { featured, name, biggest }
+
+/// Una saga del universo y sus títulos («movie:671», «series:1399»), en orden.
+class FluxerUniverseSaga {
+  const FluxerUniverseSaga({required this.id, required this.name, this.image, this.keys = const []});
+
+  final int id;
+  final String name;
+  final String? image;
+  final List<String> keys;
+}
+
+/// Un cuadro de la página del universo: una saga, o los que no están en
+/// ninguna ([saga] null).
+typedef FluxerUniverseTile = ({FluxerUniverseSaga? saga, List<AggregatedItem> items});
+
 class FluxerUniverse {
   const FluxerUniverse({
     required this.id,
@@ -23,6 +42,9 @@ class FluxerUniverse {
     this.description = '',
     this.cardImage,
     this.heroImage,
+    this.logo,
+    this.sagas = const [],
+    this.titles = const [],
     this.movies = 0,
     this.series = 0,
   });
@@ -32,6 +54,11 @@ class FluxerUniverse {
   final String description;
   final String? cardImage;
   final String? heroImage;
+  final String? logo;
+  final List<FluxerUniverseSaga> sagas;
+
+  /// Sus títulos como los manda el Hub, aún sin los datos del servidor.
+  final List<Map<String, dynamic>> titles;
   final int movies;
   final int series;
 
@@ -45,6 +72,18 @@ class FluxerUniverse {
       description: (raw['description'] ?? '').toString(),
       cardImage: image(raw['card_image']),
       heroImage: image(raw['hero_image']),
+      logo: image(raw['logo_image']),
+      titles: [for (final title in (raw['items'] as List?) ?? const []) if (title is Map) title.cast<String, dynamic>()],
+      sagas: [
+        for (final saga in ((raw['sagas'] as List?) ?? const []).whereType<Map>())
+          if (saga['id'] case final num id)
+            FluxerUniverseSaga(
+              id: id.toInt(),
+              name: (saga['name'] ?? '').toString(),
+              image: image(saga['image']),
+              keys: [for (final key in (saga['keys'] as List?) ?? const []) key.toString()],
+            ),
+      ],
       movies: (raw['movies'] as num?)?.toInt() ?? 0,
       series: (raw['series'] as num?)?.toInt() ?? 0,
     );
@@ -70,21 +109,61 @@ class FluxerUniverses {
   static Future<(FluxerUniverse, FluxerUniverseTitles)?> load(int id) async {
     final raw = await FluxerHubClient.instance.universe(id).timeout(const Duration(seconds: 20));
     final universe = raw == null ? null : FluxerUniverse.parse(raw);
-    if (universe == null) return null;
-    final titles = [for (final title in (raw!['items'] as List?) ?? const []) if (title is Map) title.cast<String, dynamic>()];
+    return universe == null ? null : (universe, await titlesOf(universe));
+  }
+
+  /// Los títulos de [universe], con lo que lleva visto de cada uno.
+  static Future<FluxerUniverseTitles> titlesOf(FluxerUniverse universe) async {
+    final titles = universe.titles;
     final parts = await Future.wait([
       for (var start = 0; start < titles.length; start += _batch)
-        FluxerTopics.items(titles.skip(start).take(_batch).toList()),
+        FluxerTopics.lookup(titles.skip(start).take(_batch).toList()),
     ]);
-    return (universe, FluxerUniverseTitles([for (final part in parts) ...part]));
+    return FluxerUniverseTitles.of({
+      for (final (i, item) in parts.expand((part) => part).indexed)
+        if (item != null) '${titles[i]['media_type']}:${titles[i]['tmdb_id']}': item,
+    });
   }
 }
 
 /// Los títulos de un universo, repartidos, filtrados y ordenados.
 class FluxerUniverseTitles {
-  FluxerUniverseTitles(this.all);
+  FluxerUniverseTitles(this.all) : _byKey = const {};
+
+  /// Por «movie:671», «series:1399».
+  FluxerUniverseTitles.of(this._byKey) : all = _byKey.values.toList();
 
   final List<AggregatedItem> all;
+  final Map<String, AggregatedItem> _byKey;
+
+  /// Las sagas de [universe] que tienen algo y, si hay alguna, detrás los que
+  /// no están en ninguna.
+  List<FluxerUniverseTile> tiles(FluxerUniverse universe) {
+    final sagas = <FluxerUniverseTile>[
+      for (final saga in universe.sagas)
+        if ([for (final key in saga.keys) ?_byKey[key]] case final items when items.isNotEmpty) (saga: saga, items: items),
+    ];
+    final others = this.others(universe);
+    return [...sagas, if (sagas.isNotEmpty && others.isNotEmpty) (saga: null, items: others)];
+  }
+
+  List<AggregatedItem> others(FluxerUniverse universe) {
+    final inside = {for (final saga in universe.sagas) ...saga.keys};
+    return [for (final MapEntry(:key, :value) in _byKey.entries) if (!inside.contains(key)) value];
+  }
+
+  /// Lo que le toca ver: el primero sin ver de cada saga; si faltan, más sin
+  /// ver, y por último los vistos.
+  List<AggregatedItem> next(FluxerUniverse universe, int count) {
+    final ordered = {for (final tile in tiles(universe)) ...tile.items, ...all};
+    return <AggregatedItem>{
+      for (final tile in tiles(universe)) ?tile.items.where((item) => !item.isPlayed).firstOrNull,
+      ...ordered.where((item) => !item.isPlayed),
+      ...ordered,
+    }.take(count).toList();
+  }
+
+  bool get started => all.any((item) => item.isPlayed || _started(item));
 
   static const _extraGenres = ['document', 'reality', 'telerreal', 'talk', 'entrevista', 'concurso', 'game show', 'cocina', 'food', 'news', 'noticias'];
 
