@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.13 — The Asylum
+
+- Nuevo universo: The Asylum, los reyes de la copia descarada. Cada parodia sale al lado de la película real que imita, y eliges cuál ver. Está al final de Universos.
+- Con el ratón, al pasar por encima se destaca lo mismo que con el teclado o el mando.
+
 ## 2.3.0-beta.12 — Universos
 
 - Nuevo en el menú: Universos. Todo lo de una historia junto, películas y series, repartido en sagas: Marvel, DC, Star Wars, Harry Potter, Dragon Ball y muchos más.
