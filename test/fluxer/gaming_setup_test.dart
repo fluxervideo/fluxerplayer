@@ -12,6 +12,7 @@ import 'package:moonfin/data/models/media_bar_slide_item.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_order_list.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_page_menu.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_phone_menu.dart';
 import 'package:moonfin/fluxer/ads/fluxer_banners.dart';
 import 'package:moonfin/fluxer/screensaver/fluxer_screensaver.dart';
@@ -110,8 +111,10 @@ void main() {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
     await prefs.set(UserPreferences.navbarPosition, NavbarPosition.top);
     expect(FluxerGaming.enabled, isTrue);
-    expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.left);
-    expect(NavigationLayout.sanitizeNavbarPosition(NavbarPosition.top), NavbarPosition.left);
+    expect(FluxerPageMenu.home, NavbarPosition.left);
+    // Las demás pantallas no lo llevan: se colocan con sitio arriba.
+    expect(prefs.get(UserPreferences.navbarPosition), NavbarPosition.top);
+    expect(NavigationLayout.sanitizeNavbarPosition(NavbarPosition.left), NavbarPosition.top);
   });
 
   test('a quien ya hizo el anterior le vuelve a salir una vez', () async {

@@ -11,11 +11,13 @@ import '../focus/focusable_wrapper.dart';
 import '../offline_aware_image.dart';
 import '../top_toolbar.dart';
 import '../../../fluxer/posters/fluxer_catalan_corner.dart'; // FLUXER:
+import '../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 /// The room a Kids Mode screen leaves for the nav. A phone's top bar or
 /// sidebar button sits above the content, and a TV or desktop sidebar beside it.
-EdgeInsets kidsNavRoom(BuildContext context, UserPreferences prefs) {
-  final position = prefs.get(UserPreferences.navbarPosition);
+EdgeInsets kidsNavRoom(BuildContext context, UserPreferences prefs, {bool home = false}) { // FLUXER: el menú, solo en Inicio
+  final stored = prefs.get(UserPreferences.navbarPosition);
+  final position = home ? FluxerPageMenu.homeOr(stored) : stored;
   if (PlatformDetection.useMobileUi) {
     return EdgeInsets.only(
       top: switch (position) {

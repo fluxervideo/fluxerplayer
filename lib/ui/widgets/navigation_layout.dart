@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart'; // FLUXER:
 import 'package:get_it/get_it.dart';
 
 import '../../preference/preference_constants.dart';
@@ -19,7 +20,9 @@ import 'package:playback_core/playback_core.dart';
 import '../navigation/destinations.dart';
 import '../navigation/route_lifecycle_observer.dart';
 import '../../fluxer/fluxer_locks.dart'; // FLUXER:
+import '../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 import '../../fluxer/home_new/fluxer_phone_menu.dart'; // FLUXER:
+import '../../fluxer/widgets/fluxer_page_buttons.dart'; // FLUXER:
 
 class NavigationLayout extends StatefulWidget {
   final String? activeRoute;
@@ -314,7 +317,9 @@ class _NavigationLayoutState extends State<NavigationLayout>
 
   @override
   Widget build(BuildContext context) {
-    final layout = widget.fluxerBare ? (FluxerPhoneMenu.rail || FluxerPhoneMenu.left ? _buildSidebar() : _buildBottomBar()) : switch (_position) { // FLUXER:
+    // FLUXER: el menú, solo en Inicio.
+    final fluxerHome = widget.activeRoute == Destinations.home ? FluxerPageMenu.home : null;
+    final layout = widget.fluxerBare ? (FluxerPhoneMenu.rail || FluxerPhoneMenu.left ? _buildSidebar() : _buildBottomBar()) : _fluxerButtons ? _buildFluxerPage() : switch (fluxerHome ?? _position) { // FLUXER:
       NavbarPosition.left => _buildSidebar(),
       NavbarPosition.top => _buildToolbar(),
       NavbarPosition.bottom =>
@@ -345,6 +350,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
       child: Focus(
         focusNode: _contentFocusNode,
         skipTraversal: true,
+        onKeyEvent: _fluxerButtons ? _onFluxerContentKey : null, // FLUXER:
         child: widget.child,
       ),
     ),
@@ -578,6 +584,70 @@ class _NavigationLayoutState extends State<NavigationLayout>
         const DownloadProgressBar(),
       ],
     );
+  }
+
+  // FLUXER: fuera de Inicio, la flecha y la casita en vez del menú.
+  final _fluxerButtonsKey = GlobalKey<FluxerPageButtonsState>();
+
+  bool get _fluxerButtons =>
+      !widget.fluxerBare && widget.activeRoute != Destinations.home && FluxerPageMenu.buttons;
+
+  Widget _buildFluxerPage() {
+    // En la tele se van al bajar, como la barra de arriba.
+    final leaves = PlatformDetection.isTV && !widget.pinTopToolbar;
+    final content = NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (leaves && n.metrics.axis == Axis.vertical) {
+          _toolbarScrollOffset.value = n.metrics.pixels.clamp(0.0, 60.0);
+        }
+        return false;
+      },
+      child: _content,
+    );
+    // Los álbumes esconden la barra siempre, pero no la vuelta atrás.
+    final visible = widget.showBackButton;
+    return Column(
+      children: [
+        Expanded(
+          child: Stack(
+            children: [
+              // En el móvil el contenido no queda bajo los botones de Android.
+              Positioned.fill(
+                child: PlatformDetection.useMobileUi ? SafeArea(top: false, left: false, right: false, child: content) : content,
+              ),
+              Positioned(
+                top: 16,
+                left: 16,
+                child: SafeArea(
+                  child: ListenableBuilder(
+                    listenable: Listenable.merge([_toolbarScrollOffset, LeftSidebar.isFocusedNotifier]),
+                    builder: (context, buttons) => FluxerPageButtons(
+                      key: _fluxerButtonsKey,
+                      visible: visible,
+                      faded: _toolbarScrollOffset.value >= 60 && !LeftSidebar.isFocusedNotifier.value,
+                      contentFocusNode: _contentFocusNode,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const DownloadProgressBar(),
+      ],
+    );
+  }
+
+  /// Subir cuando ya no hay nada encima lleva a los botones.
+  KeyEventResult _onFluxerContentKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.arrowUp) return KeyEventResult.ignored;
+    final focused = FocusManager.instance.primaryFocus;
+    // Ni al escribir, ni dentro de algo que guarda el foco para sí.
+    if (focused == null || focused.context?.findAncestorStateOfType<EditableTextState>() != null || focused.nearestScope != node.nearestScope) {
+      return KeyEventResult.ignored;
+    }
+    if (focused.focusInDirection(TraversalDirection.up)) return KeyEventResult.handled;
+    return _fluxerButtonsKey.currentState?.focusButtons() ?? false ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   Widget _buildFloatingBackButton() {

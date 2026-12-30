@@ -1,5 +1,5 @@
-// FluxerPlayer: los logros, los avatares y el menú siempre a la izquierda
-// (fluxer_locks.dart). Los tienen todas las cuentas menos las Fluxer Kids.
+// FluxerPlayer: los logros, los avatares y el menú de Inicio siempre a la
+// izquierda (fluxer_page_menu.dart). Los tienen todas las cuentas menos las Fluxer Kids.
 
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -22,8 +22,8 @@ abstract final class FluxerGaming {
 
   static bool get enabled => available && GetIt.instance.isRegistered<UserPreferences>() && !FluxerKids.isKidsAccount;
 
-  /// ¿Fija ahora mismo el menú a la izquierda?
-  static bool get locksNavbar => !_readingClassic && enabled;
+  /// Mientras se lee lo guardado, sin lo que fija Fluxer.
+  static bool get readingClassic => _readingClassic;
 
   /// La posición del menú guardada, aunque ahora no se use.
   static NavbarPosition get classicNavbar => classic(

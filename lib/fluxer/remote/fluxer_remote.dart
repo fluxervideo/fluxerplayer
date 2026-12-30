@@ -85,6 +85,7 @@ import '../theme/fluxer_themes.dart';
 import '../update/fluxer_auto_install.dart';
 import '../update/fluxer_beta_channel.dart';
 import '../update/fluxer_update_gate.dart';
+import '../home_new/fluxer_page_menu.dart';
 
 class FluxerRemote {
   FluxerRemote._();
@@ -409,7 +410,7 @@ class FluxerRemote {
       if (field.receiveOnly || _secret(field.serverKey)) continue;
       Object? value;
       try {
-        value = sync.fluxerEncodeSynced(field);
+        value = field.serverKey == 'navbarPosition' ? FluxerPageMenu.home?.name ?? sync.fluxerEncodeSynced(field) : sync.fluxerEncodeSynced(field);
       } catch (_) {
         continue;
       }

@@ -14,7 +14,7 @@ import 'fluxer_features.dart';
 import 'gaming/fluxer_gaming.dart';
 import 'home_new/fluxer_home_arrange.dart';
 import 'home_new/fluxer_new_home.dart';
-import 'home_new/fluxer_phone_menu.dart';
+import 'home_new/fluxer_page_menu.dart';
 import 'kids/fluxer_kids.dart';
 import 'fluxer_strings.dart';
 import 'hub/fluxer_servers.dart';
@@ -201,8 +201,10 @@ Object? fluxerDefaultValue(String key) {
 
 /// El valor fijado para [key] si la sesión activa es de Fluxer; si no, null.
 Object? fluxerLockedValue(String key) {
-  // El menú, a la izquierda; en el móvil, donde se elija.
-  if (key == 'pref_navbar_position' && FluxerGaming.locksNavbar) return FluxerPhoneMenu.position;
+  // El menú está solo en Inicio, a la izquierda; en el móvil, donde se elija.
+  if (key == 'pref_navbar_position' && !FluxerGaming.readingClassic) {
+    if (FluxerPageMenu.locked case final position?) return position;
+  }
   // En el inicio nuevo, el estilo de su fila de destacados.
   if (key == UserPreferences.mediaBarMode.key) {
     if (FluxerHomeArrange.barMode case final mode?) return mode;

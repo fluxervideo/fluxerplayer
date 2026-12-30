@@ -16,6 +16,7 @@ import '../../preference/user_preferences.dart';
 import '../../ui/widgets/adaptive/sf_symbol.dart';
 import '../../ui/widgets/navigation_layout.dart';
 import '../../ui/widgets/offline_aware_image.dart';
+import '../home_new/fluxer_page_menu.dart';
 import 'fluxer_themes.dart';
 
 class FluxerDecoration {
@@ -153,7 +154,7 @@ class FluxerDecorationLayer extends StatelessWidget {
           final atTop = this.atTop;
           if (decoration == null || !(atTop == null ? decoration.settings : decoration.home)) return const SizedBox.shrink();
           // Con el menú a la izquierda, esa esquina es del menú.
-          final withLeft = !sideMenu || NavigationLayout.positionNotifier.value != NavbarPosition.left;
+          final withLeft = !sideMenu || (FluxerPageMenu.home ?? NavigationLayout.positionNotifier.value) != NavbarPosition.left;
           final pieces = LayoutBuilder(builder: (context, box) => _pieces(decoration, box.biggest, withLeft: withLeft, withBackground: atTop == null));
           return IgnorePointer(
             child: ExcludeSemantics(

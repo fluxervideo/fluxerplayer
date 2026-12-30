@@ -6,6 +6,8 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 
 import '../../../preference/user_preferences.dart';
 import 'settings_section_header.dart';
+import '../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
+import '../../../preference/preference_constants.dart'; // FLUXER:
 
 /// The mock screen the settings live preview draws.
 enum SettingsPreviewScene { home, details, player, search, calendar, library }
@@ -435,7 +437,9 @@ T previewValue<T>(BuildContext context, Preference<T> preference) {
     if (value is T) return value;
   }
   if (GetIt.instance.isRegistered<UserPreferences>()) {
-    return GetIt.instance<UserPreferences>().get(preference);
+    final value = GetIt.instance<UserPreferences>().get(preference);
+    if (value is NavbarPosition && preference.key == UserPreferences.navbarPosition.key) return FluxerPageMenu.homeOr(value) as T; // FLUXER: se enseña Inicio
+    return value;
   }
   return preference.defaultValue;
 }

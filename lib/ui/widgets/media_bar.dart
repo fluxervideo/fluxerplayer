@@ -71,6 +71,7 @@ import 'rating_display.dart';
 import 'settings/settings_panel.dart';
 import 'web_local_trailer.dart';
 import 'web_youtube_trailer.dart';
+import '../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 final Logger _trailerLog = Logger();
 
@@ -312,7 +313,7 @@ class _MediaBarState extends State<MediaBar>
   // The left sidebar is drawn over the media bar, so content starts past it.
   double get _sidebarInset =>
       !PlatformDetection.useMobileUi &&
-          widget.prefs.get(UserPreferences.navbarPosition) ==
+          FluxerPageMenu.homeOr(widget.prefs.get(UserPreferences.navbarPosition)) == // FLUXER:
               NavbarPosition.left
       ? 56.0
       : 0.0;
@@ -3662,7 +3663,7 @@ class _MoonfinGeometry {
     double rowPeek,
   ) {
     final isMobile = PlatformDetection.useMobileUi;
-    final navbar = prefs.get(UserPreferences.navbarPosition);
+    final navbar = FluxerPageMenu.homeOr(prefs.get(UserPreferences.navbarPosition)); // FLUXER:
     final hasLeftSidebar = !isMobile && navbar == NavbarPosition.left;
     final chrome = mobileChromeInsets(context, prefs, height);
     // Tabline's tabs start at the left edge and Atlas is a solid bar, so the

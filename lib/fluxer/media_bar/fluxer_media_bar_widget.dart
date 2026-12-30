@@ -22,6 +22,7 @@ import '../../util/focus/dpad_keys.dart';
 import '../../util/device_performance.dart';
 import '../../util/platform_detection.dart';
 import '../sound/fluxer_sounds.dart';
+import '../home_new/fluxer_page_menu.dart';
 import 'fluxer_media_bar_view.dart';
 import 'fluxer_slider_view.dart';
 
@@ -297,7 +298,7 @@ class _FluxerMediaBarState extends State<FluxerMediaBar> {
       return state is MediaBarLoading || state is MediaBarError ? _status(state) : const SizedBox.shrink();
     }
     final sidebar = !PlatformDetection.useMobileUi &&
-        widget.prefs.get(UserPreferences.navbarPosition) == NavbarPosition.left;
+        FluxerPageMenu.homeOr(widget.prefs.get(UserPreferences.navbarPosition)) == NavbarPosition.left;
     return MouseRegion(
       onEnter: (_) {
         _pointerIn = true;

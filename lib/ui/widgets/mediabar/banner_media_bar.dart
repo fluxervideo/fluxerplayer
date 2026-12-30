@@ -24,6 +24,7 @@ import '../rating_display.dart';
 import '../../util/error_message.dart';
 import 'media_bar_status_focus.dart';
 import 'mobile_chrome_insets.dart';
+import '../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 class BannerMediaBar extends StatefulWidget {
   final MediaBarViewModel viewModel;
@@ -77,7 +78,7 @@ class BannerMediaBar extends StatefulWidget {
     // The left sidebar is drawn over the banner, so the banner starts past it.
     final sidebarInset =
         !isMobile &&
-            prefs.get(UserPreferences.navbarPosition) == NavbarPosition.left
+            FluxerPageMenu.homeOr(prefs.get(UserPreferences.navbarPosition)) == NavbarPosition.left // FLUXER:
         ? 56.0
         : 0.0;
     return EdgeInsets.fromLTRB(

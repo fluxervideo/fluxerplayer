@@ -162,6 +162,7 @@ import '../../../data/services/app_update_service.dart'; // FLUXER:
 import '../../../fluxer/widgets/fluxer_link.dart'; // FLUXER:
 import '../../../fluxer/home/fluxer_home_layout.dart'; // FLUXER:
 import '../../../data/viewmodels/media_bar_view_model.dart'; // FLUXER:
+import '../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 part 'panel/settings_panel_infra.dart';
 part 'panel/settings_search_field.dart';

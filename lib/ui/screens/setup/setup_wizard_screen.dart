@@ -28,6 +28,7 @@ import 'moonbase_install_dialog.dart';
 import 'setup_wizard_gate.dart';
 import 'setup_wizard_previews.dart';
 import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 /// The first thing a new user sees after signing in.
 ///
@@ -71,7 +72,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   Set<NavbarPosition> _answeredStyles = const {};
 
   NavbarPosition get _effectiveNavbar =>
-      NavigationLayout.sanitizeNavbarPosition(
+      FluxerPageMenu.home ?? NavigationLayout.sanitizeNavbarPosition( // FLUXER:
         _navbar ?? _prefs.get(UserPreferences.navbarPosition),
       );
 

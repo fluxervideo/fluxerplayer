@@ -241,7 +241,7 @@ class _KidsHomeScreenState extends State<KidsHomeScreen> with RouteAware {
     BoxConstraints constraints,
   ) {
     final l10n = AppLocalizations.of(context);
-    final room = kidsNavRoom(context, _prefs);
+    final room = kidsNavRoom(context, _prefs, home: true);
     final bottom = bottomContentInset(context);
     final w = constraints.maxWidth - room.left;
     final h = constraints.maxHeight;

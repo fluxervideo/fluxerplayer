@@ -9,6 +9,7 @@ import '../../widgets/navigation_layout.dart';
 import 'calendar_agenda_view.dart';
 import 'calendar_controller.dart';
 import 'calendar_countdown_view.dart';
+import '../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 export 'calendar_month_screen.dart' show CalendarMonthScreen;
 
@@ -51,6 +52,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       backgroundColor: AppColorScheme.background,
       body: NavigationLayout(
         activeRoute: Destinations.calendar,
+        showBackButton: FluxerPageMenu.buttons, // FLUXER:
         // Countdown scrolls as one page, so its top bar slides away like
         // Home's. Agenda only scrolls inside its list.
         pinTopToolbar: _style == CalendarStyle.agenda,

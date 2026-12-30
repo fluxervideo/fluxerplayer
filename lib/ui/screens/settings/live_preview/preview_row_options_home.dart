@@ -35,6 +35,7 @@ import '../../home/home_row_look.dart';
 import '../../home/home_view_model.dart';
 import '../../setup/setup_wizard_previews.dart';
 import 'preview_row_samples.dart';
+import '../../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 /// The Row Options settings that change one group of Home rows.
 enum RowOptionsGroup {
@@ -987,7 +988,7 @@ class _HomeFrame {
     final modern = allLook.modernSpacing;
     final desktopScale = prefs.get(UserPreferences.desktopUiScale).scaleFactor;
     final navbarTop =
-        prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
+        FluxerPageMenu.homeOr(prefs.get(UserPreferences.navbarPosition)) == NavbarPosition.top; // FLUXER:
     final infoArea =
         HomeRowLook.of(focusedRow, prefs, settings: rowsSettings).details ==
         HomeRowDetails.topBand;

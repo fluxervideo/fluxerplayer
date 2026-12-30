@@ -96,8 +96,8 @@ void main() {
     final store = PreferenceStore();
     await store.init();
     GetIt.instance.registerSingleton<UserPreferences>(UserPreferences(store));
-    if (_shots != null) {
-      final flutter = '/home/devilgaia/flutter/bin/cache/artifacts/material_fonts';
+    {
+      final flutter = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
       for (final (family, file) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
         final font = File('$flutter/$file');
         if (font.existsSync()) await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())))).load();

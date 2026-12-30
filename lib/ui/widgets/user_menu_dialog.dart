@@ -57,6 +57,7 @@ import '../../fluxer/update/fluxer_update_gate.dart'; // FLUXER:
 import '../../fluxer/widgets/fluxer_sidebar_version.dart'; // FLUXER:
 import '../../preference/preference_constants.dart' show NavbarPosition, SidebarStyle; // FLUXER:
 import '../../preference/user_preferences.dart'; // FLUXER:
+import '../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 enum _AccountDialogAction { quickConnect }
 
@@ -809,7 +810,7 @@ class _AccountDialogState extends State<_AccountDialog> {
 
   bool get _fluxerVersionElsewhere {
     final prefs = GetIt.instance<UserPreferences>();
-    return switch (NavigationLayout.positionNotifier.value) {
+    return switch (FluxerPageMenu.home ?? NavigationLayout.positionNotifier.value) {
       NavbarPosition.bottom => true,
       NavbarPosition.left => prefs.get(UserPreferences.sidebarStyle) == SidebarStyle.classic,
       _ => false,

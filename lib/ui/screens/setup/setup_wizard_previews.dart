@@ -80,6 +80,7 @@ import '../detail/marquee/marquee_theme.dart';
 import '../home/home_backdrop.dart';
 import '../../../fluxer/media_bar/fluxer_media_bar_view.dart'; // FLUXER:
 import '../../../fluxer/media_bar/fluxer_slider_view.dart'; // FLUXER:
+import '../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 /// The artwork behind every preview, shared with the home screen.
 ///
@@ -1915,7 +1916,7 @@ Widget navbarPreview(NavbarPosition position) => _liveOrFallback(
 /// Color has a ring to show on.
 Widget settingsHomePreview({bool focusCard = false}) {
   final position = GetIt.instance.isRegistered<UserPreferences>()
-      ? GetIt.instance<UserPreferences>().get(UserPreferences.navbarPosition)
+      ? FluxerPageMenu.homeOr(GetIt.instance<UserPreferences>().get(UserPreferences.navbarPosition)) // FLUXER:
       : NavbarPosition.top;
   return _liveOrFallback(
     live: (context, items) {

@@ -15,6 +15,7 @@ import '../offline_aware_image.dart';
 import '../top_toolbar.dart';
 import 'media_bar_new_release_label.dart';
 import 'mobile_chrome_insets.dart';
+import '../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 class AyaMediaBar extends StatefulWidget {
   static const _cornerRadius = 18.0;
@@ -74,7 +75,7 @@ class AyaMediaBar extends StatefulWidget {
     UserPreferences prefs,
     double height,
   ) {
-    final navbar = prefs.get(UserPreferences.navbarPosition);
+    final navbar = FluxerPageMenu.homeOr(prefs.get(UserPreferences.navbarPosition)); // FLUXER:
     final navbarIsTop = navbar == NavbarPosition.top;
 
     final isMobile = PlatformDetection.useMobileUi;

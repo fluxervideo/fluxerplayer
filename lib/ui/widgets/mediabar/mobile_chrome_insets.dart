@@ -9,6 +9,7 @@ import '../bottom_nav/bottom_navbar.dart';
 import '../left_sidebar.dart';
 import '../navigation_layout.dart';
 import '../top_toolbar.dart';
+import '../../../fluxer/home_new/fluxer_page_menu.dart'; // FLUXER:
 
 /// The room a phone's navigation takes from a media bar [barHeight] tall at
 /// the top of Home. The toolbar or the sidebar's menu button covers its top,
@@ -21,9 +22,9 @@ EdgeInsets mobileChromeInsets(
 ) {
   if (!PlatformDetection.useMobileUi) return EdgeInsets.zero;
   final statusBar = MediaQuery.paddingOf(context).top;
-  return switch (NavigationLayout.sanitizeNavbarPosition(
+  return switch (FluxerPageMenu.homeOr(NavigationLayout.sanitizeNavbarPosition( // FLUXER: el menú de Inicio
     prefs.get(UserPreferences.navbarPosition),
-  )) {
+  ))) {
     NavbarPosition.top => EdgeInsets.only(
       top: statusBar + TopToolbar.heightFor(context),
     ),
@@ -46,9 +47,9 @@ EdgeInsets mobileChromeInsets(
 /// [mobileChromeInsets] has it.
 double topBarInset(BuildContext context, UserPreferences prefs) {
   if (PlatformDetection.useMobileUi) return 0;
-  final navbar = NavigationLayout.sanitizeNavbarPosition(
+  final navbar = FluxerPageMenu.homeOr(NavigationLayout.sanitizeNavbarPosition( // FLUXER: el menú de Inicio
     prefs.get(UserPreferences.navbarPosition),
-  );
+  ));
   return MediaQuery.paddingOf(context).top +
       (navbar == NavbarPosition.top ? TopToolbar.heightFor(context) : 0);
 }

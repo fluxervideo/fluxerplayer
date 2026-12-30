@@ -77,7 +77,7 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
                   enabled: false,
                   leading: const Icon(Icons.view_sidebar),
                   title: Text(l10n.navigationStyle),
-                  subtitle: Text('${fluxerLockedValue(UserPreferences.navbarPosition.key) == NavbarPosition.bottom ? l10n.bottomBar : l10n.leftSidebar} · ${FluxerStrings.of(context).setByFluxer}'),
+                  subtitle: Text('${FluxerPageMenu.home == NavbarPosition.bottom ? l10n.bottomBar : l10n.leftSidebar} · ${FluxerStrings.of(context).setByFluxer}'),
                 )
               else
               EnumPreferenceTile<NavbarPosition>(
