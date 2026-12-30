@@ -362,7 +362,7 @@ class _FluxerUniverseDuelsViewState extends State<FluxerUniverseDuelsView> {
               fit: StackFit.expand,
               children: [
                 for (final left in const [true, false])
-                  _half(left ? _duel.original : _duel.copy, w, h, z, side, cut, line, left ? on : -on, left: left, small: small),
+                  _half(left ? _duel.original : _duel.copy, w, h, z, side, cut, line, left ? on : -on, top, left: left, small: small),
                 Positioned(
                   top: top + (small ? 74 : 26 * z),
                   right: small ? 16 : side,
@@ -429,7 +429,7 @@ class _FluxerUniverseDuelsViewState extends State<FluxerUniverseDuelsView> {
   }
 
   /// [on]: cuánto está elegida (1) o lo está la otra (-1).
-  Widget _half(AggregatedItem item, double w, double h, double z, double side, (double, double) cut, double line, double on,
+  Widget _half(AggregatedItem item, double w, double h, double z, double side, (double, double) cut, double line, double on, double top,
       {required bool left, required bool small}) {
     final index = left ? 0 : 1;
     final chosen = on.clamp(0.0, 1.0);
@@ -442,7 +442,6 @@ class _FluxerUniverseDuelsViewState extends State<FluxerUniverseDuelsView> {
     ].join(' · ');
     final mark = left ? _s.universeOriginalMark : _s.universeCopyMark;
     final middle = left ? (cut.$1 - 0.06) / 2 : (1 + cut.$2 + 0.04) / 2;
-    final circle = small ? 54.0 : 92 * z;
     return ClipPath(
       clipper: _HalfClipper(cut, line, 0, left: left),
       child: _Tap(
@@ -481,66 +480,59 @@ class _FluxerUniverseDuelsViewState extends State<FluxerUniverseDuelsView> {
                     ),
                   ),
                   Positioned(
+                    top: top + (left ? 64 : 104) * z,
                     bottom: small ? 22 : 30 * z,
-                    left: left ? side : null,
-                    right: left ? null : side,
-                    width: w * (small ? 0.41 : 0.36),
+                    left: left ? 0 : w * (2 * middle - 1),
+                    width: w * 2 * (left ? middle : 1 - middle),
                     child: Column(
                       crossAxisAlignment: left ? CrossAxisAlignment.start : CrossAxisAlignment.end,
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
                       spacing: 8 * z,
                       children: [
-                        Text(
-                          item.name,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: left ? TextAlign.left : TextAlign.right,
-                          style: left
-                              ? TextStyle(fontFamily: fluxerDuelNarrow, fontWeight: FontWeight.w700, fontSize: small ? 23 : 40 * z, height: 1.05, color: Colors.white)
-                              : TextStyle(fontFamily: fluxerDuelFont, fontSize: small ? 18 : 30 * z, height: 1.08, color: fluxerDuelYellow),
+                        // Lo que hace pulsar aquí: en el hueco que deja el título.
+                        if (!small)
+                          Expanded(
+                            child: Center(
+                              child: FittedBox(fit: BoxFit.scaleDown, child: Opacity(opacity: chosen, child: _playPill(mark, z, left ? Colors.white : fluxerDuelYellow))),
+                            ),
+                          ),
+                        Padding(
+                          padding: EdgeInsets.only(left: left ? side : 0, right: left ? 0 : side),
+                          child: SizedBox(
+                            width: w * (small ? 0.41 : 0.36),
+                            child: Text(
+                              item.name,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: left ? TextAlign.left : TextAlign.right,
+                              style: left
+                                  ? TextStyle(fontFamily: fluxerDuelNarrow, fontWeight: FontWeight.w700, fontSize: small ? 23 : 40 * z, height: 1.05, color: Colors.white)
+                                  : TextStyle(fontFamily: fluxerDuelFont, fontSize: small ? 18 : 30 * z, height: 1.08, color: fluxerDuelYellow),
+                            ),
+                          ),
                         ),
-                        Text(
-                          about,
-                          textAlign: left ? TextAlign.left : TextAlign.right,
-                          style: TextStyle(fontSize: small ? 14 : 17 * z, height: 1.3, fontWeight: FontWeight.w600, color: Colors.white),
+                        Padding(
+                          padding: EdgeInsets.only(left: left ? side : 0, right: left ? 0 : side),
+                          child: Text(
+                            about,
+                            textAlign: left ? TextAlign.left : TextAlign.right,
+                            style: TextStyle(fontSize: small ? 14 : 17 * z, height: 1.3, fontWeight: FontWeight.w600, color: Colors.white),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  // Lo que hace pulsar aquí.
-                  Positioned(
-                    top: h * (small ? 0.4 : 0.44) - circle / 2,
-                    left: w * middle - 150 * z,
-                    width: 300 * z,
-                    child: Opacity(
-                      opacity: small ? 1 : chosen,
-                      child: Column(
-                        spacing: 12 * z,
-                        children: [
-                          Container(
-                            width: circle,
-                            height: circle,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: left ? Colors.white : fluxerDuelYellow,
-                              boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 22, offset: Offset(0, 6))],
-                            ),
-                            child: Icon(Icons.play_arrow_rounded, size: circle * 0.68, color: Colors.black),
-                          ),
-                          if (!small)
-                            Text(
-                              mark,
-                              style: TextStyle(
-                                fontSize: 19 * z,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                shadows: const [Shadow(blurRadius: 8, offset: Offset(0, 2))],
-                              ),
-                            ),
-                        ],
+                  if (small)
+                    Positioned(
+                      top: h * 0.4 - 27,
+                      left: w * middle - 27,
+                      child: Container(
+                        width: 54,
+                        height: 54,
+                        decoration: _playShape(left ? Colors.white : fluxerDuelYellow, BorderRadius.circular(27)),
+                        child: const Icon(Icons.play_arrow_rounded, size: 37, color: Colors.black),
                       ),
                     ),
-                  ),
                   // La que no está elegida, apagada.
                   IgnorePointer(child: ColoredBox(color: Colors.black.withValues(alpha: 0.45 * (-on).clamp(0.0, 1.0)))),
                 ],
@@ -551,6 +543,27 @@ class _FluxerUniverseDuelsViewState extends State<FluxerUniverseDuelsView> {
       ),
     );
   }
+
+  BoxDecoration _playShape(Color color, BorderRadius radius) => BoxDecoration(
+        color: color,
+        borderRadius: radius,
+        boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 22, offset: Offset(0, 6))],
+      );
+
+  /// El texto va dentro del botón: sobre la imagen no se lee si es clara.
+  Widget _playPill(String mark, double z, Color color) => Container(
+        margin: EdgeInsets.symmetric(vertical: 4 * z),
+        padding: EdgeInsets.fromLTRB(16 * z, 8 * z, 26 * z, 8 * z),
+        decoration: _playShape(color, BorderRadius.circular(40 * z)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6 * z,
+          children: [
+            Icon(Icons.play_arrow_rounded, size: 44 * z, color: Colors.black),
+            Text(mark, style: TextStyle(fontSize: 21 * z, height: 1.2, fontWeight: FontWeight.w700, color: Colors.black)),
+          ],
+        ),
+      );
 
   // ── Las de abajo ────────────────────────────────────────────────────────────
 
