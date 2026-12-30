@@ -1,5 +1,5 @@
 // FluxerPlayer: piezas de las pantallas de pósters con imagen arriba
-// («Temáticas» y la de una plataforma). El foco lo lleva cada pantalla.
+// («Temáticas», «Universos» y la de una plataforma). El foco lo lleva cada pantalla.
 
 import 'dart:ui' show PointerDeviceKind;
 
@@ -304,4 +304,119 @@ class FluxerTitlePlaceholder extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Una pestaña, con su raya debajo.
+class FluxerPageTab extends StatelessWidget {
+  const FluxerPageTab({
+    super.key,
+    required this.label,
+    required this.height,
+    required this.selected,
+    required this.focused,
+    required this.onTap,
+  });
+
+  final String label;
+  final double height;
+  final bool selected;
+  final bool focused;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => FluxerTappable(
+        label: label,
+        selected: selected,
+        focused: focused,
+        onTap: onTap,
+        child: Container(
+          height: height,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                width: 3,
+                color: focused
+                    ? AppColorScheme.onBackground
+                    : selected
+                    ? AppColorScheme.accent
+                    : Colors.transparent,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: height * 0.42,
+              height: 1.2,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: AppColorScheme.onBackground.withValues(alpha: selected || focused ? 1 : 0.7),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Un botón de filtro: con [active], hay algo elegido.
+class FluxerPageFilter extends StatelessWidget {
+  const FluxerPageFilter({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.height,
+    required this.active,
+    required this.focused,
+    required this.onTap,
+    this.semantics,
+  });
+
+  final String? label;
+  final String? semantics;
+  final IconData icon;
+  final double height;
+  final bool active;
+  final bool focused;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = active ? AppColorScheme.onAccent : AppColorScheme.onButtonNormal;
+    return FluxerTappable(
+      label: semantics ?? label ?? '',
+      selected: active,
+      focused: focused,
+      onTap: onTap,
+      child: Container(
+        height: height,
+        padding: EdgeInsets.symmetric(horizontal: height * 0.3),
+        decoration: BoxDecoration(
+          color: active ? AppColorScheme.accent : AppColorScheme.buttonNormal.withValues(alpha: 0.8),
+          borderRadius: BorderRadius.circular(height * 0.28),
+          border: Border.all(
+            color: AppColorScheme.onBackground.withValues(alpha: focused ? 1 : (active ? 0 : 0.2)),
+            width: focused ? 2 : 1,
+          ),
+          boxShadow: fluxerGlow(focused),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: height * 0.1,
+          children: [
+            if (label != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: height * 4),
+                child: Text(
+                  label!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: height * 0.36, height: 1.2, fontWeight: FontWeight.w600, color: fg),
+                ),
+              ),
+            Icon(icon, size: height * 0.52, color: fg),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -645,6 +645,16 @@ class FluxerHubClient {
   /// Los títulos de un subgrupo de «Temáticas», como los de una lista.
   Future<List<Map<String, dynamic>>?> topicTitles(String path) => _topicList('topics/$path', 'items');
 
+  /// Los universos en los que puede abrir algo. Null si no se han podido leer.
+  Future<List<Map<String, dynamic>>?> universes() => _topicList('universes', 'universes');
+
+  /// Un universo con sus `items`, como los de una lista. Null si no se ha podido leer.
+  Future<Map<String, dynamic>?> universe(int id) async {
+    final response = await _request((options) => _dio.get<Map<String, dynamic>>('universes/$id', options: options));
+    final universe = response?.data?['universe'];
+    return universe is Map ? universe.cast<String, dynamic>() : null;
+  }
+
   Future<List<Map<String, dynamic>>?> _topicList(String path, String key) async {
     final response = await _request((options) => _dio.get<Map<String, dynamic>>(path, options: options));
     final list = response?.data?[key];

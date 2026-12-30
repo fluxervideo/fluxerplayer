@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../preference/preference_constants.dart';
 import 'platforms/fluxer_platform.dart';
+import 'universes/fluxer_universes.dart';
 
 class FluxerStrings {
   FluxerStrings._(this._es);
@@ -420,6 +421,36 @@ class FluxerStrings {
           'Favorite Songs' => 'Canciones favoritas',
           _ => text,
         };
+  // «Universos»: todo lo de Harry Potter, de Star Wars…
+  String get universes => _t('Universos', 'Universes');
+  String get universesHint => _t('Todo lo de tus historias favoritas, junto: películas, series y más', 'Everything from your favourite stories in one place: movies, series and more');
+  String get noUniverses => _t('No hay universos ahora mismo.', 'No universes right now.');
+  String get universesLoadFailed => _t('No se han podido cargar los universos.', 'The universes could not be loaded.');
+  String get universeLoadFailed => _t('No se ha podido abrir el universo.', 'Could not open the universe.');
+  String universeKind(FluxerUniverseKind? kind) => switch (kind) {
+        null => _t('Todo', 'All'),
+        FluxerUniverseKind.movies => _t('Películas', 'Movies'),
+        FluxerUniverseKind.series => _t('Series', 'Series'),
+        FluxerUniverseKind.animation => _t('Animación', 'Animation'),
+        FluxerUniverseKind.extras => _t('Documentales y programas', 'Documentaries and shows'),
+      };
+  String universeStatus(FluxerUniverseStatus status) => switch (status) {
+        FluxerUniverseStatus.all => _t('Vistas y sin ver', 'Watched and unwatched'),
+        FluxerUniverseStatus.unwatched => _t('Sin ver', 'Unwatched'),
+        FluxerUniverseStatus.started => _t('A medias', 'In progress'),
+        FluxerUniverseStatus.watched => _t('Vistas', 'Watched'),
+      };
+  String universeSort(FluxerUniverseSort sort) => switch (sort) {
+        FluxerUniverseSort.release => _t('Por orden de estreno', 'Release order'),
+        FluxerUniverseSort.newest => _t('Lo más nuevo primero', 'Newest first'),
+        FluxerUniverseSort.name => _t('Nombre', 'Name'),
+        FluxerUniverseSort.rating => _t('Valoración', 'Rating'),
+      };
+  String universeCounts(int movies, int series) => [
+        if (movies > 0) sagaMovies(movies),
+        if (series > 0) _t(series == 1 ? '1 serie' : '$series series', '$series series'),
+      ].join(' · ');
+  String universeWatched(int watched, int total) => _t('Has visto $watched de $total', '$watched of $total watched');
   String get topics => _t('Temáticas', 'Themes');
   String get noTopics => _t('No hay temáticas ahora mismo.', 'No themes right now.');
   String get topicsLoadFailed => _t('No se han podido cargar las temáticas.', 'The themes could not be loaded.');

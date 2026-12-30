@@ -9,6 +9,8 @@ import '../../fluxer/gaming/fluxer_rewards_summary_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/quiz/fluxer_quiz_screen.dart'; // FLUXER:
 import '../../fluxer/setup/fluxer_setup_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
+import '../../fluxer/universes/fluxer_universe_screen.dart'; // FLUXER:
+import '../../fluxer/universes/fluxer_universes_screen.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_saga_list.dart'; // FLUXER:
 import '../../fluxer/sagas/fluxer_sagas_screen.dart'; // FLUXER:
 import 'package:flutter/material.dart';
@@ -282,10 +284,11 @@ final appRouter = GoRouter(
         (path.startsWith('/admin') ||
             path.startsWith('/seerr') ||
             path.startsWith('/live-tv') ||
-            // FLUXER: Plataformas y Temáticas, tampoco en modo niños.
+            // FLUXER: Plataformas, Universos y Temáticas, tampoco en modo niños.
             path.startsWith(FluxerPlatformsScreen.route) ||
             path.startsWith(FluxerRewardsScreen.route) ||
             path.startsWith(FluxerQuizScreen.route) ||
+            path.startsWith(FluxerUniversesScreen.route) ||
             path.startsWith(FluxerTopicsScreen.route))) {
       return Destinations.home;
     }
@@ -519,6 +522,15 @@ final appRouter = GoRouter(
     GoRoute(
       path: FluxerTopicsScreen.route,
       builder: (context, state) => FluxerTopicsScreen(topic: int.tryParse(state.uri.queryParameters['topic'] ?? '')),
+    ),
+    // FLUXER: «Universos» del menú y la página de cada uno.
+    GoRoute(path: FluxerUniversesScreen.route, builder: (context, state) => const FluxerUniversesScreen()),
+    GoRoute(
+      path: FluxerUniverseScreen.route,
+      builder: (context, state) => FluxerUniverseScreen(
+        key: ValueKey(state.uri.path),
+        id: int.tryParse(state.pathParameters['universeId'] ?? '') ?? 0,
+      ),
     ),
     // FLUXER: «Ver todas las bibliotecas» del menú.
     GoRoute(

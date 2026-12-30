@@ -47,6 +47,8 @@ import '../platforms/fluxer_platforms_screen.dart';
 import '../sagas/fluxer_sagas_screen.dart';
 import '../topics/fluxer_topics.dart';
 import '../topics/fluxer_topics_screen.dart';
+import '../universes/fluxer_universes.dart';
+import '../universes/fluxer_universes_screen.dart';
 import 'fluxer_home_arrange.dart';
 import 'fluxer_home_me.dart';
 import 'fluxer_new_home_rows.dart';
@@ -147,6 +149,16 @@ abstract final class FluxerHomeLinks {
           color: const Color(0xFFE6E0FF),
           ink: const Color(0xFF4327A0),
           open: _go(FluxerSagasScreen.route),
+        );
+
+  static FluxerHomeTile? universes(BuildContext context) => !FluxerUniverses.available
+      ? null
+      : FluxerHomeTile(
+          id: 'universes',
+          label: FluxerStrings.of(context).universes,
+          icon: Icons.public_rounded,
+          color: const Color(0xFF0B6E7F),
+          open: _go(FluxerUniversesScreen.route),
         );
 
   static FluxerHomeTile genres(BuildContext context) => FluxerHomeTile(
@@ -282,6 +294,7 @@ abstract final class FluxerHomeLinks {
         libraries(context),
         ?platforms(context),
         ?sagas(context),
+        ?universes(context),
         genres(context),
         ?topics(context),
         ?favorites(context),

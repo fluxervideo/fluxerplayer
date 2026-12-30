@@ -1,0 +1,135 @@
+// FluxerPlayer: la página de un universo. Lo que se ve, en
+// fluxer_universe_view.dart.
+
+import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:moonfin_design/moonfin_design.dart';
+import 'package:server_core/server_core.dart' hide ImageType;
+
+import '../../data/models/aggregated_item.dart';
+import '../../data/services/media_server_client_factory.dart';
+import '../../preference/preference_constants.dart';
+import '../../preference/user_preferences.dart';
+import '../../ui/navigation/destinations.dart';
+import '../../ui/widgets/focus/context_menu_sheet.dart';
+import '../../ui/widgets/overlay_sheet.dart';
+import '../../ui/widgets/poster_size_settings_dialog.dart';
+import '../fluxer_strings.dart';
+import 'fluxer_universe_view.dart';
+import 'fluxer_universes.dart';
+
+class FluxerUniverseScreen extends StatefulWidget {
+  const FluxerUniverseScreen({super.key, required this.id});
+
+  final int id;
+
+  static const route = '/fluxer/universes/:universeId';
+
+  static String location(int id) => '/fluxer/universes/$id';
+
+  /// Tamaño de los carteles (rueda de ajustes de la pantalla).
+  static const posterSize = EnumPreference(
+    key: 'fluxer_universe_poster_size',
+    defaultValue: PosterSize.large,
+    values: PosterSize.gridValues,
+  );
+
+  @override
+  State<FluxerUniverseScreen> createState() => _FluxerUniverseScreenState();
+}
+
+class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
+  final _prefs = GetIt.instance<UserPreferences>();
+
+  bool _loading = true;
+  (FluxerUniverse, FluxerUniverseTitles)? _loaded;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    (FluxerUniverse, FluxerUniverseTitles)? loaded;
+    try {
+      loaded = await FluxerUniverses.load(widget.id);
+    } catch (_) {
+      // Sin conexión: se ofrece reintentar, o se queda lo que había.
+    }
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _loaded = loaded ?? _loaded;
+    });
+  }
+
+  String? _image(AggregatedItem item, int maxWidth) {
+    final tag = item.primaryImageTag;
+    if (tag == null) return null;
+    final client = GetIt.instance<MediaServerClientFactory>().getClientIfExists(item.serverId) ?? GetIt.instance<MediaServerClient>();
+    return client.imageApi.getPrimaryImageUrl(item.id, maxWidth: maxWidth, tag: tag);
+  }
+
+  void _back() => context.canPop() ? context.pop() : context.go(Destinations.home);
+
+  Future<void> _open(AggregatedItem item) async {
+    await context.push(Destinations.item(item.id, serverId: item.serverId));
+    // Al volver, lo que haya visto.
+    if (mounted) await _load();
+  }
+
+  Future<void> _showSettings() async {
+    await showFocusRestoringDialog(
+      context: context,
+      builder: (_) => PosterSizeSettingsDialog(prefs: _prefs, posterSizePreference: FluxerUniverseScreen.posterSize),
+    );
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = FluxerStrings.of(context);
+    final scale = _prefs.get(UserPreferences.desktopUiScale).scaleFactor;
+    return Scaffold(
+      backgroundColor: AppColorScheme.background,
+      body: switch (_loaded) {
+        (final universe, final titles) => FluxerUniverseView(
+            universe: universe,
+            titles: titles,
+            imageOf: _image,
+            scale: scale,
+            posterWidth: scale * _prefs.resolveScreenPosterSize(FluxerUniverseScreen.posterSize).portraitHeight * 2 / 3,
+            expansion: _prefs.get(UserPreferences.cardFocusExpansion),
+            watchedBehavior: _prefs.get(UserPreferences.watchedIndicatorBehavior),
+            onBack: _back,
+            onSettings: _showSettings,
+            onOpen: _open,
+            onMenu: (item, changed) => showContextMenu(context, item, onChanged: changed),
+          ),
+        null => Center(
+            child: _loading
+                ? const CircularProgressIndicator()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 12,
+                    children: [
+                      Text(s.universeLoadFailed, style: TextStyle(color: AppColorScheme.onBackground)),
+                      FilledButton(
+                        autofocus: true,
+                        onPressed: () {
+                          setState(() => _loading = true);
+                          _load();
+                        },
+                        child: Text(s.retry),
+                      ),
+                      TextButton(onPressed: _back, child: Text(s.back)),
+                    ],
+                  ),
+          ),
+      },
+    );
+  }
+}

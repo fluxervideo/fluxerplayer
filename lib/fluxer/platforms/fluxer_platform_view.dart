@@ -602,7 +602,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
     final focused = _at(_Zone.bar);
     final tabs = [
       for (final (i, tab) in _tabs.indexed)
-        _Tab(
+        FluxerPageTab(
           label: _s.platformTab(tab),
           height: height,
           selected: tab == _tab,
@@ -612,7 +612,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
     ];
     final first = _tabs.length;
     final actions = [
-      _Filter(
+      FluxerPageFilter(
         label: _genre ?? l10n.genres,
         icon: Icons.keyboard_arrow_down_rounded,
         height: height,
@@ -620,7 +620,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
         focused: focused && _bar == first,
         onTap: _pickGenre,
       ),
-      _Filter(
+      FluxerPageFilter(
         label: _sort == FluxerPlatformSort.added ? _s.sort : _s.platformSort(_sort),
         icon: Icons.keyboard_arrow_down_rounded,
         height: height,
@@ -628,7 +628,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
         focused: focused && _bar == first + 1,
         onTap: _pickSort,
       ),
-      _Filter(
+      FluxerPageFilter(
         label: _query.isEmpty ? null : '«$_query»',
         semantics: l10n.search,
         icon: Icons.search_rounded,
@@ -666,111 +666,6 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
           Expanded(child: Row(spacing: 30 * s, children: tabs)),
           ...actions,
         ],
-      ),
-    );
-  }
-}
-
-class _Tab extends StatelessWidget {
-  const _Tab({required this.label, required this.height, required this.selected, required this.focused, required this.onTap});
-
-  final String label;
-  final double height;
-  final bool selected;
-  final bool focused;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => FluxerTappable(
-        label: label,
-        selected: selected,
-        focused: focused,
-        onTap: onTap,
-        child: Container(
-          height: height,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                width: 3,
-                color: focused
-                    ? AppColorScheme.onBackground
-                    : selected
-                    ? AppColorScheme.accent
-                    : Colors.transparent,
-              ),
-            ),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: height * 0.42,
-              height: 1.2,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: AppColorScheme.onBackground.withValues(alpha: selected || focused ? 1 : 0.7),
-            ),
-          ),
-        ),
-      );
-}
-
-class _Filter extends StatelessWidget {
-  const _Filter({
-    required this.label,
-    required this.icon,
-    required this.height,
-    required this.active,
-    required this.focused,
-    required this.onTap,
-    this.semantics,
-  });
-
-  final String? label;
-  final String? semantics;
-  final IconData icon;
-  final double height;
-  final bool active;
-  final bool focused;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = active ? AppColorScheme.onAccent : AppColorScheme.onButtonNormal;
-    return FluxerTappable(
-      label: semantics ?? label ?? '',
-      selected: active,
-      focused: focused,
-      onTap: onTap,
-      child: Container(
-        height: height,
-        padding: EdgeInsets.symmetric(horizontal: height * 0.3),
-        decoration: BoxDecoration(
-          color: active ? AppColorScheme.accent : AppColorScheme.buttonNormal.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(height * 0.28),
-          border: Border.all(
-            color: AppColorScheme.onBackground.withValues(alpha: focused ? 1 : (active ? 0 : 0.2)),
-            width: focused ? 2 : 1,
-          ),
-          boxShadow: fluxerGlow(focused),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: height * 0.1,
-          children: [
-            if (label != null)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: height * 4),
-                child: Text(
-                  label!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: height * 0.36, height: 1.2, fontWeight: FontWeight.w600, color: fg),
-                ),
-              ),
-            Icon(icon, size: height * 0.52, color: fg),
-          ],
-        ),
       ),
     );
   }

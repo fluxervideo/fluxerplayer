@@ -23,6 +23,8 @@ import '../hub/fluxer_servers.dart';
 import '../platforms/fluxer_platforms_screen.dart';
 import '../topics/fluxer_topics.dart';
 import '../topics/fluxer_topics_screen.dart';
+import '../universes/fluxer_universes.dart';
+import '../universes/fluxer_universes_screen.dart';
 import '../widgets/fluxer_version_label.dart';
 import 'fluxer_avatars_screen.dart';
 import '../libraries/fluxer_libraries_screen.dart';
@@ -412,6 +414,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
         _row('platforms', Icons.layers_outlined, s.platforms, () => _go(_Page.platforms), focusNode: _platforms, submenu: true),
       if (FluxerServers.activeIsFluxer)
         _row('sagas', Icons.movie_filter_outlined, s.sagasRow, () => _go(_Page.sagas), focusNode: _sagas, submenu: true),
+      if (FluxerUniverses.available) _link('universes', Icons.public_rounded, s.universes, FluxerUniversesScreen.route),
       if (widget.libraries.isNotEmpty)
         _row(
           'libraries',

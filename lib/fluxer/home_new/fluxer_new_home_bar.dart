@@ -79,6 +79,7 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
       for (final tile in [
         ?FluxerHomeLinks.platforms(context),
         ?FluxerHomeLinks.sagas(context),
+        ?FluxerHomeLinks.universes(context),
         FluxerHomeLinks.libraries(context),
         FluxerHomeLinks.genres(context),
       ])
