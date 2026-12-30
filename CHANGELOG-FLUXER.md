@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.11 — Universos
+
+- Nuevo en el menú: Universos. Todo lo de una historia junto, películas y series, repartido en sagas. Empezamos con Harry Potter y Star Wars.
+- En cada universo ves cuánto llevas visto, y puedes buscar, filtrar y ordenar.
+- Las sagas ahora también pueden llevar series.
+- El menú lateral sale solo en Inicio. En las demás pantallas tienes arriba una flecha para volver y una casita para ir a Inicio.
+
 ## 2.3.0-beta.10 — Entrar, más fácil
 
 - Si otra persona te lleva la cuenta, dale el código que sale en pantalla y te dará entrada.
