@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.14 — Sagas y universos
+
+- Marca una saga entera como vista: abre su menú en Inicio, en Sagas o en Universos y elige «Marcar como vistas». Antes de hacerlo verás la lista de películas.
+- Cada película de una saga o de un universo tiene ahora su menú: botón derecho con el ratón, o dejar pulsado con el mando o el dedo.
+- En Sagas, una barra te enseña cuánto llevas visto de cada una.
+- En el reproductor, el logo de lo que estás viendo sale arriba a la izquierda.
+- En The Asylum, el botón para ver cada película se lee bien con cualquier fondo.
+
 ## 2.3.0-beta.13 — The Asylum
 
 - Nuevo universo: The Asylum, los reyes de la copia descarada. Cada parodia sale al lado de la película real que imita, y eliges cuál ver. Está al final de Universos.
