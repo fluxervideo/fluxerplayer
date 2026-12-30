@@ -468,6 +468,21 @@ class FluxerStrings {
         FluxerUniversesSort.name => _t('Nombre', 'Name'),
         FluxerUniversesSort.biggest => _t('Con más títulos', 'Most titles'),
       };
+  String get universeCopyMark => _t('Ver la parodia', 'Watch the knock-off');
+  String get universeOriginalMark => _t('Ver la real', 'Watch the real one');
+  String universeLatest(int year) => _t('Las de $year', 'From $year');
+  String get universeAlone => _t('Estas no copian a nadie', 'These copy no one');
+  String get universeSidesHint => _t(
+        'A la izquierda, la película de verdad. A la derecha, su copia. La etiqueta dice cuántos días antes o después salió.',
+        'On the left, the real film. On the right, its knock-off. The badge says how many days before or after it came out.',
+      );
+  String universeCopiesWatched(int watched, int total) => _t('Has visto $watched de $total parodias', '$watched of $total knock-offs watched');
+  String universeDays(int days) => _t(
+        days == 0 ? 'mismo\ndía' : '${days.abs() == 1 ? 'día' : 'días'}\n${days < 0 ? 'antes' : 'después'}',
+        days == 0 ? 'same\nday' : '${days.abs() == 1 ? 'day' : 'days'}\n${days < 0 ? 'before' : 'after'}',
+      );
+  String universeRating(String rating) => _t('Nota $rating', 'Rated $rating');
+  String get universeSeen => _t('Vista', 'Watched');
   String universeWatched(int watched, int total) => _t('Has visto $watched de $total', '$watched of $total watched');
   String get topics => _t('Temáticas', 'Themes');
   String get noTopics => _t('No hay temáticas ahora mismo.', 'No themes right now.');

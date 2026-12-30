@@ -377,6 +377,10 @@ flutter:
     - family: Urbanist
       fonts:
         - asset: assets/fonts/Urbanist-Variable.ttf
+    # FLUXER: los universos con cada película al lado de la que copia.
+    - family: BowlbyOne
+      fonts:
+        - asset: assets/fonts/BowlbyOne-Regular.ttf
 
 # The identity has to match Partner Center's Product identity page or the Store
 # rejects the upload.

@@ -12,6 +12,7 @@ import '../../data/models/aggregated_item.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/destinations.dart';
+import '../../ui/screens/detail/item_detail_screen.dart' show playDetailTracks;
 import '../../ui/widgets/focus/context_menu_sheet.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../ui/widgets/poster_size_settings_dialog.dart';
@@ -20,6 +21,7 @@ import '../hub/fluxer_trouble.dart';
 import '../sagas/fluxer_saga_list.dart';
 
 import 'fluxer_universe_art.dart';
+import 'fluxer_universe_duels_view.dart';
 import 'fluxer_universe_sagas_view.dart';
 import 'fluxer_universe_view.dart';
 import 'fluxer_universes.dart';
@@ -91,6 +93,23 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
     if (mounted) await _load();
   }
 
+  /// Se ha puesto una película: al volver, lo que haya visto.
+  bool _played = false;
+
+  void _play(AggregatedItem item) {
+    _played = true;
+    playDetailTracks(context, [item], 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if ((ModalRoute.isCurrentOf(context) ?? true) && _played && !_loading) {
+      _played = false;
+      _load();
+    }
+  }
+
   Future<void> _showSettings() async {
     await showFocusRestoringDialog(
       context: context,
@@ -106,6 +125,18 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
     return Scaffold(
       backgroundColor: AppColorScheme.background,
       body: switch (_loaded) {
+        (final universe, final titles) when widget.list == null && titles.duels.isNotEmpty => FluxerUniverseDuelsView(
+            universe: universe,
+            titles: titles,
+            posterOf: fluxerUniversePoster,
+            backdropOf: fluxerUniverseBackdrop,
+            scale: scale,
+            onBack: _back,
+            onHome: () => context.go(Destinations.home),
+            onPlay: _play,
+            onOpen: _open,
+            onMenu: (item, changed) => showContextMenu(context, item, onChanged: changed),
+          ),
         (final universe, final titles) when widget.list == null && titles.tiles(universe).isNotEmpty => FluxerUniverseSagasView(
             universe: universe,
             titles: titles,

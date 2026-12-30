@@ -34,6 +34,25 @@ class FluxerUniverseSaga {
   final int total;
 }
 
+/// Una película y la que copia, en los universos que las enseñan juntas.
+class FluxerUniversePair {
+  const FluxerUniversePair({required this.key, required this.original, this.date, this.originalDate});
+
+  /// La copia: «movie:881460».
+  final String key;
+  final DateTime? date;
+
+  /// La que copia, como la manda el Hub.
+  final Map<String, dynamic> original;
+  final DateTime? originalDate;
+
+  /// Cuántos días después de la original salió la copia; negativo, antes.
+  int? get days => date == null || originalDate == null ? null : date!.difference(originalDate!).inDays;
+}
+
+/// Las dos, ya con los datos del servidor.
+typedef FluxerUniverseDuel = ({AggregatedItem original, AggregatedItem copy, int? days, int? year});
+
 /// Un cuadro de la página del universo: una saga, o los que no están en
 /// ninguna ([saga] null).
 typedef FluxerUniverseTile = ({FluxerUniverseSaga? saga, List<AggregatedItem> items});
@@ -50,6 +69,8 @@ class FluxerUniverse {
     this.titles = const [],
     this.movies = 0,
     this.series = 0,
+    this.sideBySide = false,
+    this.pairs = const [],
   });
 
   final int id;
@@ -64,6 +85,11 @@ class FluxerUniverse {
   final List<Map<String, dynamic>> titles;
   final int movies;
   final int series;
+
+  /// Cada película, al lado de la que copia ([pairs]): con aspecto propio y
+  /// siempre al final de la lista.
+  final bool sideBySide;
+  final List<FluxerUniversePair> pairs;
 
   static FluxerUniverse? parse(Map raw) {
     final id = (raw['id'] as num?)?.toInt();
@@ -90,9 +116,23 @@ class FluxerUniverse {
       ],
       movies: (raw['movies'] as num?)?.toInt() ?? 0,
       series: (raw['series'] as num?)?.toInt() ?? 0,
+      sideBySide: raw['side_by_side'] == true,
+      pairs: [
+        for (final pair in ((raw['pairs'] as List?) ?? const []).whereType<Map>())
+          if (pair['original'] case final Map original)
+            FluxerUniversePair(
+              key: pair['key'].toString(),
+              date: _date(pair['release_date']),
+              original: original.cast<String, dynamic>(),
+              originalDate: _date(original['release_date']),
+            ),
+      ],
     );
   }
 }
+
+/// En UTC: que un cambio de hora no quite un día.
+DateTime? _date(Object? raw) => DateTime.tryParse('${raw}T00:00:00Z');
 
 class FluxerUniverses {
   FluxerUniverses._();
@@ -106,7 +146,9 @@ class FluxerUniverses {
   /// Null si no se han podido leer.
   static Future<List<FluxerUniverse>?> all() async {
     final raw = await FluxerHubClient.instance.universes().timeout(const Duration(seconds: 15));
-    return raw == null ? null : [for (final universe in raw) ?FluxerUniverse.parse(universe)];
+    if (raw == null) return null;
+    final all = [for (final universe in raw) ?FluxerUniverse.parse(universe)];
+    return [...all.where((universe) => !universe.sideBySide), ...all.where((universe) => universe.sideBySide)];
   }
 
   /// Un universo y sus títulos. Null si no se ha podido leer.
@@ -118,27 +160,59 @@ class FluxerUniverses {
 
   /// Los títulos de [universe], con lo que lleva visto de cada uno.
   static Future<FluxerUniverseTitles> titlesOf(FluxerUniverse universe) async {
-    final titles = universe.titles;
+    final titles = [...universe.titles, for (final pair in universe.pairs) pair.original];
+    final own = universe.titles.length;
     final parts = await Future.wait([
       for (var start = 0; start < titles.length; start += _batch)
         FluxerTopics.lookup(titles.skip(start).take(_batch).toList()),
     ]);
-    return FluxerUniverseTitles.of({
-      for (final (i, item) in parts.expand((part) => part).indexed)
+    final items = parts.expand((part) => part).toList();
+    final titlesByKey = {
+      for (final (i, item) in items.take(own).indexed)
         if (item != null) '${titles[i]['media_type']}:${titles[i]['tmdb_id']}': item,
+    };
+    return FluxerUniverseTitles.of(titlesByKey, duels: {
+      for (final (i, pair) in universe.pairs.indexed)
+        if ((titlesByKey[pair.key], items[own + i]) case (final copy?, final original?))
+          pair.key: (original: original, copy: copy, days: pair.days, year: pair.date?.year ?? copy.productionYear),
     });
   }
 }
 
 /// Los títulos de un universo, repartidos, filtrados y ordenados.
 class FluxerUniverseTitles {
-  FluxerUniverseTitles(this.all) : _byKey = const {};
+  FluxerUniverseTitles(this.all) : _byKey = const {}, duels = const {};
 
   /// Por «movie:671», «series:1399».
-  FluxerUniverseTitles.of(this._byKey) : all = _byKey.values.toList();
+  FluxerUniverseTitles.of(this._byKey, {this.duels = const {}}) : all = _byKey.values.toList();
 
   final List<AggregatedItem> all;
   final Map<String, AggregatedItem> _byKey;
+
+  /// Las parejas que se pueden abrir, por la clave de la copia.
+  final Map<String, FluxerUniverseDuel> duels;
+
+  /// Las parejas por grupos: las del último año y, detrás, las demás en su
+  /// saga. El nombre null, las del último año.
+  List<({String? name, int? year, List<FluxerUniverseDuel> duels})> duelGroups(FluxerUniverse universe) {
+    final years = [for (final duel in duels.values) ?duel.year];
+    final last = years.isEmpty ? null : years.reduce((a, b) => a > b ? a : b);
+    bool isLast(FluxerUniverseDuel duel) => last != null && duel.year == last;
+    final seen = <String>{};
+    return [
+      if (last != null) (name: null, year: last, duels: duels.values.where(isLast).toList()),
+      for (final saga in universe.sagas)
+        if ([for (final key in saga.keys) if (duels[key] case final duel? when !isLast(duel) && seen.add(key)) duel] case final list
+            when list.isNotEmpty)
+          (name: saga.name, year: null, duels: list),
+    ];
+  }
+
+  /// Las que no copian a ninguna.
+  List<AggregatedItem> alone(FluxerUniverse universe) {
+    final copies = {for (final pair in universe.pairs) pair.key};
+    return [for (final MapEntry(:key, :value) in _byKey.entries) if (!copies.contains(key)) value];
+  }
 
   /// Las sagas de [universe], también las que aún no tienen nada que abrir, y
   /// detrás los que no están en ninguna. Vacía si no hay ninguna con algo.

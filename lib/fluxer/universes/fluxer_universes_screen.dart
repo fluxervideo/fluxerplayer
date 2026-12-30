@@ -26,6 +26,7 @@ import '../sound/fluxer_sounds.dart';
 import '../widgets/fluxer_first_screen.dart';
 import '../widgets/fluxer_poster_page.dart';
 import 'fluxer_universe_art.dart';
+import 'fluxer_universe_duel_art.dart';
 import 'fluxer_universe_screen.dart';
 import 'fluxer_universes.dart';
 
@@ -152,6 +153,13 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
   List<FluxerUniverse> _shown = const [];
   int _columns = 1;
   double _rowExtent = 1;
+  double _bannerExtent = 1;
+
+  // Cuántos van en columnas; los demás, uno por fila a todo lo ancho.
+  int get _inColumns => _shown.where((universe) => !universe.sideBySide).length;
+  int get _columnRows => (_inColumns / _columns).ceil();
+  int get _rows => _columnRows + _shown.length - _inColumns;
+  int _rowOf(int index) => index < _inColumns ? index ~/ _columns : _columnRows + index - _inColumns;
 
   FluxerStrings get _s => FluxerStrings.of(context);
   Color _ink([double alpha = 1]) => AppColorScheme.onBackground.withValues(alpha: alpha);
@@ -204,7 +212,8 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
       case FluxerUniversesSort.biggest:
         list.sort((a, b) => (b.movies + b.series).compareTo(a.movies + a.series));
     }
-    return list;
+    // Los de cada película al lado de la que copia, a todo lo ancho y al final.
+    return [...list.where((universe) => !universe.sideBySide), ...list.where((universe) => universe.sideBySide)];
   }
 
   Future<void> _pick(int index, Future<void> Function() ask) async {
@@ -276,15 +285,17 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
     final step = key.isLeftKey ? -1 : (key.isRightKey ? 1 : 0);
     if (_inGrid && _shown.isNotEmpty) {
       final rows = page != 0 ? page * 2 : (key.isUpKey ? -1 : (key.isDownKey ? 1 : 0));
-      final row = _cursor ~/ _columns;
+      final row = _rowOf(_cursor);
       if (row + rows < 0) {
         _goTo(grid: false);
       } else if (step != 0) {
-        final column = _cursor % _columns + step;
-        if (column >= 0 && column < _columns && _cursor + step < _shown.length) _goTo(grid: true, cursor: _cursor + step);
+        final next = _cursor + step;
+        if (next >= 0 && next < _shown.length && _rowOf(next) == row) _goTo(grid: true, cursor: next);
       } else {
-        final last = (_shown.length - 1) ~/ _columns;
-        final next = math.min((row + rows).clamp(0, last) * _columns + _cursor % _columns, _shown.length - 1);
+        final target = (row + rows).clamp(0, _rows - 1);
+        final next = target >= _columnRows
+            ? _inColumns + target - _columnRows
+            : math.min(target * _columns + (row >= _columnRows ? 0 : _cursor % _columns), _inColumns - 1);
         if (next != _cursor) _goTo(grid: true, cursor: next);
       }
       return KeyEventResult.handled;
@@ -322,7 +333,10 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       final position = _scroll.position;
-      final target = grid ? (_cursor ~/ _columns) * _rowExtent - (position.viewportDimension - _rowExtent) / 2 : 0.0;
+      final row = _rowOf(_cursor);
+      final banner = row >= _columnRows;
+      final top = math.min(row, _columnRows) * _rowExtent + (banner ? (row - _columnRows) * _bannerExtent : 0);
+      final target = grid ? top - (position.viewportDimension - (banner ? _bannerExtent : _rowExtent)) / 2 : 0.0;
       _scroll.animateTo(
         target.clamp(0.0, position.maxScrollExtent),
         duration: const Duration(milliseconds: 200),
@@ -351,6 +365,8 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
     final cardWidth = (box.maxWidth - side * 2 - gap * (_columns - 1)) / _columns;
     final cardHeight = wide ? cardWidth / 2.5 : math.max(180.0, cardWidth / 2);
     _rowExtent = cardHeight + gap;
+    final bannerHeight = FluxerDuelBanner.heightFor(box.maxWidth - side * 2);
+    _bannerExtent = bannerHeight + gap;
     _shown = _list();
     _cursor = _cursor.clamp(0, math.max(0, _shown.length - 1));
     final safe = MediaQuery.paddingOf(context);
@@ -368,36 +384,68 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
                 ? _message(_s.noUniverses, _s.retry, widget.onRetry, loading: widget.loading)
                 : _shown.isEmpty
                 ? _message(_s.universesNoMatch, AppLocalizations.of(context).clear, _clear)
-                : GridView.builder(
+                : CustomScrollView(
                     controller: _scroll,
-                    padding: EdgeInsets.fromLTRB(side, wide ? 16 * k : 10, side, 30 * k + safe.bottom),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: _columns,
-                      crossAxisSpacing: gap,
-                      mainAxisSpacing: gap,
-                      mainAxisExtent: cardHeight,
-                    ),
-                    itemCount: _shown.length,
-                    itemBuilder: (context, i) => _UniverseCard(
-                      key: ValueKey(_shown[i].id),
-                      universe: _shown[i],
-                      titles: widget.titles[_shown[i].id],
-                      posterOf: widget.posterOf,
-                      backdropOf: widget.backdropOf,
-                      focused: _inGrid && _byRemote && i == _cursor,
-                      onHover: () => _hover(grid: true, cursor: i),
-                      onTap: () {
-                        // Al volver, el mando sigue en él.
-                        _inGrid = true;
-                        _cursor = i;
-                        widget.onOpen(_shown[i]);
-                      },
-                    ),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(side, wide ? 16 * k : 10, side, 0),
+                        sliver: SliverGrid.builder(
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: _columns,
+                            crossAxisSpacing: gap,
+                            mainAxisSpacing: gap,
+                            mainAxisExtent: cardHeight,
+                          ),
+                          itemCount: _inColumns,
+                          itemBuilder: (context, i) => _UniverseCard(
+                            key: ValueKey(_shown[i].id),
+                            universe: _shown[i],
+                            titles: widget.titles[_shown[i].id],
+                            posterOf: widget.posterOf,
+                            backdropOf: widget.backdropOf,
+                            focused: _inGrid && _byRemote && i == _cursor,
+                            onHover: () => _hover(grid: true, cursor: i),
+                            onTap: () => _open(i),
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(side, 0, side, 30 * k + safe.bottom),
+                        sliver: SliverList.builder(
+                          itemCount: _shown.length - _inColumns,
+                          itemBuilder: (context, at) {
+                            final i = _inColumns + at;
+                            return Padding(
+                              padding: EdgeInsets.only(top: i == 0 ? 0 : gap),
+                              child: SizedBox(
+                                height: bannerHeight,
+                                child: FluxerDuelBanner(
+                                  key: ValueKey(_shown[i].id),
+                                  universe: _shown[i],
+                                  titles: widget.titles[_shown[i].id],
+                                  posterOf: widget.posterOf,
+                                  focused: _inGrid && _byRemote && i == _cursor,
+                                  onHover: () => _hover(grid: true, cursor: i),
+                                  onTap: () => _open(i),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
           ),
         ],
       ),
     );
+  }
+
+  void _open(int index) {
+    // Al volver, el mando sigue en él.
+    _inGrid = true;
+    _cursor = index;
+    widget.onOpen(_shown[index]);
   }
 
   Widget _message(String text, String action, VoidCallback onTap, {bool loading = false}) => Center(

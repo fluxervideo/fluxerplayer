@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
+import 'package:moonfin/fluxer/universes/fluxer_universe_duel_art.dart';
+import 'package:moonfin/fluxer/universes/fluxer_universe_duels_view.dart';
 import 'package:moonfin/fluxer/universes/fluxer_universe_sagas_view.dart';
 import 'package:moonfin/fluxer/universes/fluxer_universe_view.dart';
 import 'package:moonfin/fluxer/universes/fluxer_universes.dart';
@@ -102,6 +104,10 @@ void main() {
       for (final (family, file) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
         final font = File('$flutter/$file');
         if (font.existsSync()) await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())))).load();
+      }
+      for (final (family, file) in [('BowlbyOne', 'BowlbyOne-Regular'), ('ArchivoNarrow', 'ArchivoNarrow-Bold')]) {
+        final bytes = File('assets/fonts/$file.ttf').readAsBytesSync();
+        await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
       }
       final literata = File('assets/fonts/Literata-SemiBold.ttf').readAsBytesSync();
       await (FontLoader('Literata')..addFont(Future.value(ByteData.sublistView(literata)))).load();
@@ -307,6 +313,189 @@ void main() {
       await close(tester);
     });
   }
+
+  // Cada película al lado de la que copia: la 1 y la 2, del último año.
+  Map<String, dynamic> pair(int id, String date, String original) => {
+        'key': 'movie:$id',
+        'release_date': date,
+        'original': {'media_type': 'movie', 'tmdb_id': 100 + id, 'release_date': original, 'items': []},
+      };
+  final duels = FluxerUniverse.parse({
+    'id': 5,
+    'name': 'The Asylum',
+    'description': 'Los reyes de la copia descarada',
+    'movies': 14,
+    'side_by_side': true,
+    'sagas': [
+      {'id': 1, 'name': 'Dioses y héroes', 'keys': ['movie:1', 'movie:2', 'movie:3']},
+      {'id': 2, 'name': 'Alienígenas y robots', 'keys': [for (var i = 4; i <= 12; i++) 'movie:$i', 'movie:20', 'movie:21']},
+    ],
+    'pairs': [
+      pair(1, '2026-07-03', '2026-07-15'),
+      pair(2, '2026-05-22', '2026-06-03'),
+      for (var i = 3; i <= 12; i++) pair(i, '2021-10-29', '2021-09-15'),
+      pair(13, '2020-01-01', '2020-01-01'),
+    ],
+  })!;
+  FluxerUniverseTitles duelTitles({bool seen = false}) {
+    final copies = {for (var i = 1; i <= 12; i++) 'movie:$i': _item('c$i', 'Exoplaneta Dune en Peligro $i', i < 3 ? 2026 : 2021, seen: seen || i == 3, rating: 5.1)};
+    return FluxerUniverseTitles.of(
+      {...copies, 'movie:20': _item('a1', 'El ataque del tiburón de dos cabezas', 2012), 'movie:21': _item('a2', 'Dragonquest', 2009)},
+      duels: {
+        for (final (i, p) in duels.pairs.indexed)
+          if (copies[p.key] case final copy?)
+            p.key: (original: _item('o${i + 1}', 'Dune ${i + 1}', copy.productionYear!), copy: copy, days: p.days, year: p.date!.year),
+      },
+    );
+  }
+
+  test('las parejas, por grupos', () {
+    expect((duels.sideBySide, split.sideBySide), (true, false));
+    expect([for (final pair in duels.pairs.take(3)) pair.days], [-12, -12, 44]);
+    final titles = duelTitles();
+    expect([for (final group in titles.duelGroups(duels)) (group.name, group.year, group.duels.length)], [
+      (null, 2026, 2),
+      ('Dioses y héroes', null, 1),
+      ('Alienígenas y robots', null, 9),
+    ]);
+    expect([for (final item in titles.alone(duels)) item.id], ['a1', 'a2']);
+    expect(titles.watched, 1);
+  });
+
+  for (final (name, size) in [('tele', const Size(960, 540)), ('pc', const Size(1920, 1000)), ('tableta', const Size(800, 1280)), ('movil', const Size(390, 844))]) {
+    testWidgets('cada una al lado de la que copia: $name', (tester) async {
+      screen(tester, size);
+      final harness = _Harness();
+      Widget view({bool seen = false}) => harness.app(
+            body: FluxerUniverseDuelsView(
+              universe: duels,
+              titles: duelTitles(seen: seen),
+              posterOf: (_, _) => null,
+              backdropOf: (_, _) => null,
+              onBack: () => harness.opened.add('back'),
+              onHome: () => harness.opened.add('home'),
+              onPlay: (item) => harness.opened.add('play ${item.id}'),
+              onOpen: (item) => harness.opened.add('open ${item.id}'),
+              onMenu: (item, _) => harness.opened.add('menu ${item.id}'),
+            ),
+          );
+      await tester.pumpWidget(view());
+      await settle(tester);
+      expect(find.text('Has visto 1 de 12 parodias'), findsOneWidget);
+      // Cada mitad empieza la suya.
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'play o1');
+      await press(tester, LogicalKeyboardKey.arrowRight, 2);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'play c1');
+      await _shot(tester, 'parejas_$name');
+      // Una de abajo sube.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.arrowLeft, 3);
+      await press(tester, LogicalKeyboardKey.arrowDown, size.width < 700 ? 2 : 1);
+      await _shot(tester, 'parejas_${name}_abajo');
+      await press(tester, LogicalKeyboardKey.enter);
+      await settle(tester);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'play o3');
+      // Al volver de verla, la misma.
+      await tester.pumpWidget(view(seen: true));
+      await settle(tester);
+      expect(find.text('Has visto 12 de 12 parodias'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'play o3');
+      // Hasta la última fila: las que no copian a nadie abren su ficha.
+      await press(tester, LogicalKeyboardKey.arrowDown, 16);
+      await press(tester, LogicalKeyboardKey.arrowLeft, 3);
+      await _shot(tester, 'parejas_${name}_final');
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'open a1');
+      await press(tester, LogicalKeyboardKey.arrowUp, 17);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'home');
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(harness.opened.removeLast(), 'back');
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+  }
+
+  testWidgets('las parejas con el ratón', (tester) async {
+    screen(tester, const Size(1280, 1000));
+    final harness = _Harness();
+    await tester.pumpWidget(harness.app(
+      body: FluxerUniverseDuelsView(
+        universe: duels,
+        titles: duelTitles(),
+        posterOf: (_, _) => null,
+        backdropOf: (_, _) => null,
+        onBack: () {},
+        onHome: () {},
+        onPlay: (item) => harness.opened.add(item.id),
+        onOpen: (_) {},
+        onMenu: (item, _) => harness.opened.add('menu ${item.id}'),
+      ),
+    ));
+    await settle(tester);
+    final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(1270, 5));
+    // Encima de la derecha se elige, sin pulsar: con Intro empieza.
+    await mouse.moveTo(const Offset(1000, 250));
+    await settle(tester);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'c1');
+    await mouse.moveTo(const Offset(200, 250));
+    await settle(tester);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'o1');
+    await mouse.down(const Offset(1000, 250));
+    await mouse.up();
+    expect(harness.opened.removeLast(), 'c1');
+    // Una de abajo.
+    await tester.tapAt(tester.getCenter(find.text('Dune 2')), kind: ui.PointerDeviceKind.mouse);
+    await settle(tester);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'o2');
+    await mouse.removePointer();
+    await close(tester);
+  });
+
+  testWidgets('en la lista, a todo lo ancho y al final', (tester) async {
+    final harness = _Harness();
+    Widget list() => harness.app(
+          body: FluxerUniversesView(
+            universes: [duels, for (var i = 1; i <= 5; i++) FluxerUniverse(id: 10 + i, name: 'Universo $i', movies: i)],
+            titles: {5: duelTitles()},
+            loading: false,
+            posterOf: (item, _) => item.id,
+            backdropOf: (_, _) => null,
+            onBack: () => harness.opened.add('back'),
+            onRetry: () {},
+            onOpen: (universe) => harness.opened.add(universe.name),
+          ),
+        );
+    screen(tester, const Size(1280, 720));
+    await tester.pumpWidget(list());
+    await settle(tester);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    await press(tester, LogicalKeyboardKey.arrowDown, 5);
+    await _shot(tester, 'lista_parejas');
+    expect(tester.getSize(find.byType(FluxerDuelBanner)).width, greaterThan(1100));
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'The Asylum');
+    // Sin nada al lado, y hacia arriba, la última fila.
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'Universo 5');
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpWidget(list());
+    await press(tester, LogicalKeyboardKey.arrowDown, 6);
+    await settle(tester);
+    await _shot(tester, 'lista_parejas_movil');
+    await close(tester);
+  });
 
   testWidgets('la lista de universos', (tester) async {
     final harness = _Harness();

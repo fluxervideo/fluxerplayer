@@ -652,7 +652,7 @@ class FluxerHubClient {
   Future<List<Map<String, dynamic>>?> topicTitles(String path) => _topicList('topics/$path', 'items');
 
   /// Los universos en los que puede abrir algo. Null si no se han podido leer.
-  Future<List<Map<String, dynamic>>?> universes() => _topicList('universes', 'universes');
+  Future<List<Map<String, dynamic>>?> universes() => _topicList('universes?side_by_side=1', 'universes');
 
   /// Un universo con sus `items`, como los de una lista, y sus `sagas`. Null si no se ha podido leer.
   Future<Map<String, dynamic>?> universe(int id) async {
