@@ -36,10 +36,10 @@ import 'fluxer_rewards_summary_screen.dart';
 import 'quiz/fluxer_quiz.dart';
 import 'quiz/fluxer_quiz_screen.dart';
 
-enum _Page { main, platforms, libraries, sagas, genres, achievements, account }
+enum _Page { main, platforms, libraries, sagas, universes, genres, achievements, account }
 
 /// Los submenús que son listas de contenido: al cerrar lo abierto se vuelve a él, no a la barra.
-const _contentLists = {_Page.platforms, _Page.libraries, _Page.sagas, _Page.genres};
+const _contentLists = {_Page.platforms, _Page.libraries, _Page.sagas, _Page.universes, _Page.genres};
 
 const _gold = Color(0xFFFFC83C);
 const _purple = Color(0xFFB777FF);
@@ -201,6 +201,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   final _platforms = FocusNode(debugLabel: 'FluxerMenuPlatforms');
   final _libraries = FocusNode(debugLabel: 'FluxerMenuLibraries');
   final _sagas = FocusNode(debugLabel: 'FluxerMenuSagas');
+  final _universes = FocusNode(debugLabel: 'FluxerMenuUniverses');
   final _genres = FocusNode(debugLabel: 'FluxerMenuGenres');
   final _achievements = FocusNode(debugLabel: 'FluxerMenuAchievements');
   final _account = FocusNode(debugLabel: 'FluxerMenuAccount');
@@ -260,7 +261,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   void dispose() {
     if (_place._menu == this) _place._menu = null;
     if (FluxerMenuPlace._last == _place) FluxerMenuPlace._last = null;
-    for (final node in [_search, _favorites, _platforms, _libraries, _sagas, _genres, _achievements, _account, _first, _summary, _rewards, ..._ownNodes.values]) {
+    for (final node in [_search, _favorites, _platforms, _libraries, _sagas, _universes, _genres, _achievements, _account, _first, _summary, _rewards, ..._ownNodes.values]) {
       node.dispose();
     }
     super.dispose();
@@ -272,7 +273,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     // Mientras cambia, en el que está en los dos: si se quedara sin foco, la barra se cerraría.
     if (focused) widget.homeFocus.requestFocus();
     setState(() {
-      for (final list in [_sagaList, _genreList, _platformList]) {
+      for (final list in [_sagaList, _universeList, _genreList, _platformList]) {
         list.failed = false;
       }
       _place._reset();
@@ -288,6 +289,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
               _Page.platforms => _platforms,
               _Page.libraries => _libraries,
               _Page.sagas => _sagas,
+              _Page.universes => _universes,
               _Page.genres => _genres,
               _Page.achievements => _achievements,
               _ => _account,
@@ -311,6 +313,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       _Page.platforms => _platformsPage(s),
       _Page.libraries => _librariesPage(s),
       _Page.sagas => _sagasPage(s),
+      _Page.universes => _universesPage(s),
       _Page.genres => _genresPage(s),
       _Page.achievements => _achievementsPage(s),
       _Page.account => _accountPage(s),
@@ -414,7 +417,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
         _row('platforms', Icons.layers_outlined, s.platforms, () => _go(_Page.platforms), focusNode: _platforms, submenu: true),
       if (FluxerServers.activeIsFluxer)
         _row('sagas', Icons.movie_filter_outlined, s.sagasRow, () => _go(_Page.sagas), focusNode: _sagas, submenu: true),
-      if (FluxerUniverses.available) _link('universes', Icons.public_rounded, s.universes, FluxerUniversesScreen.route),
+      if (FluxerUniverses.available)
+        _row('universes', Icons.public_rounded, s.universes, () => _go(_Page.universes), focusNode: _universes, submenu: true),
       if (widget.libraries.isNotEmpty)
         _row(
           'libraries',
@@ -477,6 +481,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   ];
 
   late final _sagaList = _MenuList(FluxerMenuLists.cachedSagas, FluxerMenuLists.sagas);
+  late final _universeList = _MenuList(FluxerMenuLists.cachedUniverses, FluxerMenuLists.universes);
   late final _genreList = _MenuList(FluxerMenuLists.cachedGenres, FluxerMenuLists.genres);
   late final _platformList = _MenuList(FluxerMenuLists.cachedPlatforms, FluxerMenuLists.platforms);
 
@@ -496,7 +501,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   ];
 
   /// Las opciones de una lista, o el aviso de que carga, está vacía o ha fallado.
-  List<Widget> _entries(String prefix, _MenuList source, {required String empty, required FluxerStrings s}) {
+  List<Widget> _entries(String prefix, _MenuList source, {required String empty, required FluxerStrings s, bool wide = false}) {
     source.load(this);
     final list = source.items;
     if (list == null || list.isEmpty) {
@@ -507,6 +512,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
         _MenuRow(
           key: ValueKey('fluxer-menu-$prefix-${entry.key}'),
           image: entry.image,
+          wide: wide,
           label: entry.name,
           showLabel: true,
           scrolls: true,
@@ -520,6 +526,12 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     _back(s.sagasRow),
     ..._seeAll(s.allSagasButton, FluxerSagasScreen.route),
     ..._entries('saga', _sagaList, empty: s.noSagas, s: s),
+  ];
+
+  List<Widget> _universesPage(FluxerStrings s) => [
+    _back(s.universes),
+    ..._seeAll(s.allUniversesButton, FluxerUniversesScreen.route),
+    ..._entries('universe', _universeList, empty: s.noUniverses, s: s, wide: true),
   ];
 
   List<Widget> _genresPage(FluxerStrings s) => [
@@ -713,9 +725,12 @@ Widget _scrollingLabel(String text, Color color, bool lit) {
 
 /// La carátula pequeña de una fila.
 class _Thumb extends StatelessWidget {
-  const _Thumb(this.url);
+  const _Thumb(this.url, {this.wide = false});
 
   final String url;
+
+  /// Apaisada (universos).
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -723,8 +738,8 @@ class _Thumb extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(5),
       child: SizedBox(
-        width: 34,
-        height: 50,
+        width: wide ? 72 : 34,
+        height: wide ? 44 : 50,
         child: ColoredBox(
           color: Colors.white.withValues(alpha: 0.08),
           child: test != null
@@ -732,8 +747,8 @@ class _Thumb extends StatelessWidget {
               : BoundedNetworkImage(
                   imageUrl: url,
                   fit: BoxFit.cover,
-                  maxWidth: 120,
-                  sourceAspectRatio: 2 / 3,
+                  maxWidth: wide ? 300 : 120,
+                  sourceAspectRatio: wide ? 16 / 9 : 2 / 3,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
         ),
@@ -756,6 +771,7 @@ class _MenuRow extends StatelessWidget {
     this.onUp,
     this.trailing,
     this.image,
+    this.wide = false,
     this.scrolls = false,
   });
 
@@ -764,6 +780,7 @@ class _MenuRow extends StatelessWidget {
 
   /// Una carátula en lugar del icono (la fila es más alta).
   final String? image;
+  final bool wide;
 
   /// En las listas: el texto entero a tamaño normal, y el que no cabe se
   /// desplaza solo al seleccionarlo (sin seleccionar acaba en «…»).
@@ -813,7 +830,7 @@ class _MenuRow extends StatelessWidget {
         child: Row(
           children: [
             if (image != null)
-              _Thumb(image)
+              _Thumb(image, wide: wide)
             else if (icon != null || iconBuilder != null)
               SizedBox(
                 width: _iconSlot,

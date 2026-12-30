@@ -1,4 +1,4 @@
-// FluxerPlayer: las listas de los submenús «Sagas» y «Géneros» de la barra.
+// FluxerPlayer: las listas de los submenús «Sagas», «Universos» y «Géneros» de la barra.
 // Se piden al entrar en el submenú y se guardan un rato, para que volver a
 // entrar sea inmediato.
 
@@ -15,6 +15,8 @@ import '../fluxer_genres.dart';
 import '../home/fluxer_home_layout.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../sagas/fluxer_sagas_screen.dart';
+import '../universes/fluxer_universe_screen.dart';
+import '../universes/fluxer_universes.dart';
 
 /// Una opción de la lista: lo que se lee y la pantalla que abre.
 typedef FluxerMenuEntry = ({String key, String name, String? image, String Function() route});
@@ -25,6 +27,7 @@ class FluxerMenuLists {
   static const _maxAge = Duration(minutes: 10);
 
   static (DateTime, String?, List<FluxerMenuEntry>)? _sagas;
+  static (DateTime, String?, List<FluxerMenuEntry>)? _universes;
   static (DateTime, MediaServerClient, List<FluxerMenuEntry>)? _genres;
   static (DateTime, MediaServerClient, List<FluxerMenuEntry>)? _platforms;
 
@@ -78,17 +81,21 @@ class FluxerMenuLists {
 
   /// Para las pruebas: listas ya cargadas.
   @visibleForTesting
-  static void debugSet({List<FluxerMenuEntry>? sagas, List<FluxerMenuEntry>? platforms}) {
+  static void debugSet({List<FluxerMenuEntry>? sagas, List<FluxerMenuEntry>? universes, List<FluxerMenuEntry>? platforms}) {
     final now = DateTime.now();
     _sagas = sagas == null ? null : (now, FluxerHubClient.activeOwner, sagas);
+    _universes = universes == null ? null : (now, FluxerHubClient.activeOwner, universes);
     _platforms = platforms == null || !GetIt.instance.isRegistered<MediaServerClient>()
         ? null
         : (now, GetIt.instance<MediaServerClient>(), platforms);
   }
 
   /// Lo que ya hay sin pedir nada (null: hay que esperar a [sagas]).
-  static List<FluxerMenuEntry>? cachedSagas() {
-    final cached = _sagas;
+  static List<FluxerMenuEntry>? cachedSagas() => _ofOwner(_sagas);
+
+  static List<FluxerMenuEntry>? cachedUniverses() => _ofOwner(_universes);
+
+  static List<FluxerMenuEntry>? _ofOwner((DateTime, String?, List<FluxerMenuEntry>)? cached) {
     if (cached == null || cached.$2 != FluxerHubClient.activeOwner) return null;
     return DateTime.now().difference(cached.$1) < _maxAge ? cached.$3 : null;
   }
@@ -114,6 +121,25 @@ class FluxerMenuLists {
         ),
     ];
     _sagas = (DateTime.now(), owner, list);
+    return list;
+  }
+
+  /// Todos los universos, en el orden de su pantalla.
+  static Future<List<FluxerMenuEntry>> universes() async {
+    if (cachedUniverses() case final list?) return list;
+    final owner = FluxerHubClient.activeOwner;
+    final all = await FluxerUniverses.all();
+    if (all == null) throw StateError('universes');
+    final list = [
+      for (final universe in all)
+        (
+          key: '${universe.id}',
+          name: universe.name,
+          image: universe.cardImage?.replaceFirst('/t/p/w1280/', '/t/p/w300/'),
+          route: () => FluxerUniverseScreen.location(universe.id),
+        ),
+    ];
+    _universes = (DateTime.now(), owner, list);
     return list;
   }
 

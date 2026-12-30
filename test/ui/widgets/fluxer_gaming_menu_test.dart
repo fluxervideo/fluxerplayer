@@ -19,6 +19,7 @@ import 'package:moonfin/fluxer/gaming/fluxer_avatars_screen.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming_menu.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_menu_lists.dart';
+import 'package:moonfin/fluxer/hub/fluxer_hub_home.dart';
 import 'package:moonfin/fluxer/hub/fluxer_servers.dart';
 import 'package:moonfin/ui/widgets/marquee_text.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_rewards.dart';
@@ -64,6 +65,9 @@ class _FakePluginSyncService extends ChangeNotifier
 
   @override
   bool get calendarAvailable => false;
+
+  @override
+  String get currentDeviceProfile => 'desktop';
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -568,6 +572,56 @@ void main() {
     // El texto no se encoge: todas con el mismo tamaño.
     final sizes = {for (final name in names.skip(1)) tester.widget<Text>(find.text(name)).style?.fontSize};
     expect(sizes.length, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('Universos: submenú con «Ver todos» arriba y cada uno con su imagen', (tester) async {
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await FluxerServers.add('s1');
+    await tester.runAsync(() async {
+      await _loadFonts();
+      await FluxerHubHome.replace({'universes': true});
+    });
+    addTearDown(() => FluxerHubHome.replace(null));
+    FluxerMenuLists.debugSet(universes: [
+      for (final (i, name) in ['Harry Potter', 'Star Wars', 'El Señor de los Anillos'].indexed)
+        (key: '$i', name: name, image: null, route: () => '/library/$i'),
+    ]);
+    addTearDown(() => FluxerMenuLists.debugSet());
+
+    await tester.pumpWidget(_host(const LeftSidebar()));
+    await tester.pump(const Duration(seconds: 1));
+    _focusOf(tester, const ValueKey('sidebar-home')).requestFocus();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    for (var i = 0; i < 8 && focused() != 'FluxerMenuUniverses'; i++) {
+      await press(LogicalKeyboardKey.arrowDown);
+    }
+    expect(focused(), 'FluxerMenuUniverses');
+    await press(LogicalKeyboardKey.enter);
+    expect(focused(), 'FluxerMenuFirst');
+    expect(find.descendant(of: find.byKey(const ValueKey('fluxer-menu-all-/fluxer/universes')), matching: find.byType(MarqueeText)), findsOneWidget);
+    await _shot(tester, 'menu_universos');
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(focused(), 'FluxerMenuRow universe-0');
+    // Con la flecha izquierda se vuelve al menú, a «Universos».
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(focused(), 'FluxerMenuUniverses');
+    await press(LogicalKeyboardKey.enter);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('biblioteca abierta'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
