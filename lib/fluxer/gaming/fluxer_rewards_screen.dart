@@ -149,6 +149,10 @@ class _RewardTile extends StatefulWidget {
 
 class _RewardTileState extends State<_RewardTile> {
   bool _focused = false;
+  bool _hovered = false;
+
+  /// Con el mando o con el ratón, se ve igual.
+  bool get _lit => _focused || _hovered;
 
   @override
   Widget build(BuildContext context) {
@@ -161,14 +165,15 @@ class _RewardTileState extends State<_RewardTile> {
         setState(() => _focused = f);
         if (f) unawaited(Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200)));
       },
+      onHover: (over) => setState(() => _hovered = over),
       onTap: widget.onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
         decoration: BoxDecoration(
-          color: _focused ? AppColorScheme.onSurface.withValues(alpha: 0.1) : null,
+          color: _lit ? AppColorScheme.onSurface.withValues(alpha: 0.1) : null,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _focused ? AppColorScheme.accent : Colors.transparent, width: 2),
+          border: Border.all(color: _lit ? AppColorScheme.accent : Colors.transparent, width: 2),
         ),
         child: Column(
           children: [
@@ -385,6 +390,10 @@ class _WearRow extends StatefulWidget {
 
 class _WearRowState extends State<_WearRow> {
   bool _focused = false;
+  bool _hovered = false;
+
+  /// Con el mando o con el ratón, se ve igual.
+  bool get _lit => _focused || _hovered;
 
   @override
   Widget build(BuildContext context) => Focus(
@@ -403,34 +412,39 @@ class _WearRowState extends State<_WearRow> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onToggle,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColorScheme.onSurface.withValues(alpha: _focused ? 0.12 : 0.05),
-            borderRadius: AppRadius.circular(12),
-            border: Border.all(color: _focused ? AppColorScheme.accent : Colors.transparent, width: 2),
-          ),
-          child: Row(
-            spacing: 12,
-            children: [
-              Icon(widget.icon, size: 26, color: widget.color, fill: 1),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.label,
-                      style: TextStyle(color: AppColorScheme.onSurface, fontSize: 15, fontWeight: FontWeight.w600),
-                    ),
-                    Text(
-                      widget.detail,
-                      style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.65), fontSize: 12),
-                    ),
-                  ],
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColorScheme.onSurface.withValues(alpha: _lit ? 0.12 : 0.05),
+              borderRadius: AppRadius.circular(12),
+              border: Border.all(color: _lit ? AppColorScheme.accent : Colors.transparent, width: 2),
+            ),
+            child: Row(
+              spacing: 12,
+              children: [
+                Icon(widget.icon, size: 26, color: widget.color, fill: 1),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.label,
+                        style: TextStyle(color: AppColorScheme.onSurface, fontSize: 15, fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        widget.detail,
+                        style: TextStyle(color: AppColorScheme.onSurface.withValues(alpha: 0.65), fontSize: 12),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              ExcludeFocus(child: IgnorePointer(child: Switch(value: widget.value, onChanged: (_) {}))),
-            ],
+                ExcludeFocus(child: IgnorePointer(child: Switch(value: widget.value, onChanged: (_) {}))),
+              ],
+            ),
           ),
         ),
       ),

@@ -274,6 +274,10 @@ class _FluxerHeroState extends State<FluxerHero> {
   static const _dragStep = 90.0;
 
   bool _focused = false;
+  bool _hovered = false;
+
+  /// Con el mando o con el ratón, se ve igual.
+  bool get _lit => _focused || _hovered;
   DateTime? _selectDown;
   double _drag = 0;
 
@@ -326,8 +330,14 @@ class _FluxerHeroState extends State<FluxerHero> {
   @override
   Widget build(BuildContext context) => MouseRegion(
         // Con el ratón encima no pasa sola: cambiaría lo que se está mirando.
-        onEnter: (_) => hero.pause(this, true),
-        onExit: (_) => hero.pause(this, false),
+        onEnter: (_) {
+          hero.pause(this, true);
+          setState(() => _hovered = true);
+        },
+        onExit: (_) {
+          hero.pause(this, false);
+          setState(() => _hovered = false);
+        },
         cursor: SystemMouseCursors.click,
         child: Focus(
           focusNode: widget.focusNode,
@@ -374,13 +384,13 @@ class _FluxerHeroState extends State<FluxerHero> {
         children: [
           SizedBox(
             width: math.min(780 * k, m.size.width * 0.44),
-            child: _HeroInfo(item: item, metrics: m, focused: _focused),
+            child: _HeroInfo(item: item, metrics: m, focused: _lit),
           ),
           SizedBox(width: 40 * k),
           Expanded(
             child: Align(
               alignment: Alignment.bottomRight,
-              child: _HeroPosters(hero: hero, metrics: m, focused: _focused),
+              child: _HeroPosters(hero: hero, metrics: m, focused: _lit),
             ),
           ),
         ],
@@ -396,11 +406,11 @@ class _FluxerHeroState extends State<FluxerHero> {
         Flexible(
           child: Padding(
             padding: EdgeInsets.only(left: m.left, right: m.right),
-            child: _HeroInfo(item: item, metrics: m, focused: _focused),
+            child: _HeroInfo(item: item, metrics: m, focused: _lit),
           ),
         ),
         const SizedBox(height: 8),
-        _HeroPosters(hero: hero, metrics: m, focused: _focused),
+        _HeroPosters(hero: hero, metrics: m, focused: _lit),
       ],
     );
   }

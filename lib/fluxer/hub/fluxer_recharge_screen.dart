@@ -743,6 +743,10 @@ class _Focusable extends StatefulWidget {
 
 class _FocusableState extends State<_Focusable> {
   bool _focused = false;
+  bool _hovered = false;
+
+  /// Con el mando o con el ratón, se ve igual.
+  bool get _lit => _focused || _hovered;
 
   @override
   Widget build(BuildContext context) {
@@ -764,9 +768,14 @@ class _FocusableState extends State<_Focusable> {
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.radius + 3),
-            border: Border.all(color: _focused ? AppColorScheme.accent : Colors.transparent, width: 3),
+            border: Border.all(color: _lit ? AppColorScheme.accent : Colors.transparent, width: 3),
           ),
-          child: MouseRegion(cursor: SystemMouseCursors.click, child: widget.builder(_focused)),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _hovered = true),
+            onExit: (_) => setState(() => _hovered = false),
+            child: widget.builder(_lit),
+          ),
         ),
       ),
     );

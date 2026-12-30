@@ -22,6 +22,7 @@ class FluxerStrip extends StatefulWidget {
     required this.gap,
     this.vertical = 0,
     this.top,
+    this.follow = true,
     required this.builder,
   });
 
@@ -33,6 +34,10 @@ class FluxerStrip extends StatefulWidget {
 
   /// Hueco de arriba, si no es [vertical].
   final double? top;
+
+  /// Falso si se ha elegido con el ratón: la fila no se mueve, que lo de debajo
+  /// sería otra cosa.
+  final bool follow;
   final Widget Function(int index) builder;
 
   @override
@@ -48,7 +53,7 @@ class _FluxerStripState extends State<FluxerStrip> {
   void didUpdateWidget(FluxerStrip old) {
     super.didUpdateWidget(old);
     if (old.count != widget.count) _keys = _makeKeys();
-    if (old.index != widget.index) WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+    if (old.index != widget.index && widget.follow) WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
   }
 
   void _reveal() {
@@ -93,6 +98,7 @@ class FluxerTappable extends StatelessWidget {
     required this.selected,
     required this.focused,
     required this.onTap,
+    this.onHover,
     required this.child,
   });
 
@@ -100,6 +106,9 @@ class FluxerTappable extends StatelessWidget {
   final bool selected;
   final bool focused;
   final VoidCallback onTap;
+
+  /// Al pasar el ratón por encima: la pantalla lo elige igual que con el mando.
+  final VoidCallback? onHover;
   final Widget child;
 
   @override
@@ -111,6 +120,9 @@ class FluxerTappable extends StatelessWidget {
         onTap: onTap,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
+          // onHover y no onEnter: solo si se mueve el ratón, no si la lista se
+          // desplaza con el teclado por debajo de él.
+          onHover: onHover == null ? null : (_) => onHover!(),
           child: GestureDetector(
             onTap: onTap,
             child: AnimatedScale(
@@ -120,6 +132,35 @@ class FluxerTappable extends StatelessWidget {
             ),
           ),
         ),
+      );
+}
+
+/// Lo que se enciende con el ratón encima, sin elegirse hasta que se pulsa.
+class FluxerHoverLight extends StatefulWidget {
+  const FluxerHoverLight({super.key, required this.onChange, required this.builder});
+
+  final ValueChanged<bool> onChange;
+  final Widget Function(bool hovered) builder;
+
+  @override
+  State<FluxerHoverLight> createState() => _FluxerHoverLightState();
+}
+
+class _FluxerHoverLightState extends State<FluxerHoverLight> {
+  bool _hovered = false;
+
+  void _set(bool hovered) {
+    if (hovered == _hovered || !mounted) return;
+    setState(() => _hovered = hovered);
+    widget.onChange(hovered);
+  }
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        opaque: false,
+        onHover: (_) => _set(true),
+        onExit: (_) => _set(false),
+        child: widget.builder(_hovered),
       );
 }
 
@@ -253,6 +294,7 @@ class FluxerTitleCard extends StatelessWidget {
     required this.watchedBehavior,
     required this.onMenu,
     required this.onTap,
+    required this.onHover,
   });
 
   final AggregatedItem item;
@@ -263,9 +305,16 @@ class FluxerTitleCard extends StatelessWidget {
   final WatchedIndicatorBehavior watchedBehavior;
   final VoidCallback onMenu;
   final VoidCallback onTap;
+  final VoidCallback onHover;
 
   @override
-  Widget build(BuildContext context) => MediaCard(
+  Widget build(BuildContext context) => MouseRegion(
+        opaque: false,
+        onHover: (_) => onHover(),
+        child: _card(),
+      );
+
+  Widget _card() => MediaCard(
         key: ValueKey('${item.serverId}|${item.id}'),
         title: item.name,
         subtitle: item.productionYear?.toString(),
@@ -315,6 +364,7 @@ class FluxerPageTab extends StatelessWidget {
     required this.selected,
     required this.focused,
     required this.onTap,
+    this.onHover,
   });
 
   final String label;
@@ -322,6 +372,7 @@ class FluxerPageTab extends StatelessWidget {
   final bool selected;
   final bool focused;
   final VoidCallback onTap;
+  final VoidCallback? onHover;
 
   @override
   Widget build(BuildContext context) => FluxerTappable(
@@ -329,6 +380,7 @@ class FluxerPageTab extends StatelessWidget {
         selected: selected,
         focused: focused,
         onTap: onTap,
+        onHover: onHover,
         child: Container(
           height: height,
           alignment: Alignment.center,
@@ -368,6 +420,7 @@ class FluxerPageFilter extends StatelessWidget {
     required this.active,
     required this.focused,
     required this.onTap,
+    this.onHover,
     this.semantics,
   });
 
@@ -378,6 +431,7 @@ class FluxerPageFilter extends StatelessWidget {
   final bool active;
   final bool focused;
   final VoidCallback onTap;
+  final VoidCallback? onHover;
 
   @override
   Widget build(BuildContext context) {
@@ -387,6 +441,7 @@ class FluxerPageFilter extends StatelessWidget {
       selected: active,
       focused: focused,
       onTap: onTap,
+      onHover: onHover,
       child: Container(
         height: height,
         padding: EdgeInsets.symmetric(horizontal: height * 0.3),

@@ -509,6 +509,10 @@ class _MoreCard extends StatefulWidget {
 
 class _MoreCardState extends State<_MoreCard> {
   bool _focused = false;
+  bool _hovered = false;
+
+  /// Con el mando o con el ratón, se ve igual.
+  bool get _lit => _focused || _hovered;
 
   @override
   Widget build(BuildContext context) {
@@ -533,6 +537,8 @@ class _MoreCardState extends State<_MoreCard> {
         button: true,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
           child: GestureDetector(
             onTap: widget.onPressed,
             child: Align(
@@ -543,11 +549,11 @@ class _MoreCardState extends State<_MoreCard> {
                 margin: EdgeInsets.only(top: widget.size * 0.15, left: 4),
                 padding: EdgeInsets.symmetric(horizontal: text * 1.1),
                 decoration: BoxDecoration(
-                  color: Color.alphaBlend(accent.withValues(alpha: _focused ? 0.25 : 0.1), AppColorScheme.background),
+                  color: Color.alphaBlend(accent.withValues(alpha: _lit ? 0.25 : 0.1), AppColorScheme.background),
                   borderRadius: AppRadius.circular(widget.size * 0.14),
                   border: Border.all(
-                    color: accent.withValues(alpha: _focused ? 1 : 0.35),
-                    width: _focused ? 2.5 : 1,
+                    color: accent.withValues(alpha: _lit ? 1 : 0.35),
+                    width: _lit ? 2.5 : 1,
                   ),
                 ),
                 child: Row(
@@ -653,6 +659,10 @@ class _AvatarTile extends StatefulWidget {
 class _AvatarTileState extends State<_AvatarTile> {
   final _node = FocusNode(debugLabel: 'FluxerAvatar');
   bool _focused = false;
+  bool _hovered = false;
+
+  /// Con el mando o con el ratón, se ve igual.
+  bool get _lit => _focused || _hovered;
 
   @override
   void initState() {
@@ -704,13 +714,13 @@ class _AvatarTileState extends State<_AvatarTile> {
                   shape: BoxShape.circle,
                   border: Border.all(
                     width: 3,
-                    color: _focused
+                    color: _lit
                         ? accent
                         : widget.selected
                         ? accent.withValues(alpha: 0.55)
                         : Colors.transparent,
                   ),
-                  boxShadow: [if (_focused) BoxShadow(color: accent.withValues(alpha: 0.55), blurRadius: 16, spreadRadius: 1)],
+                  boxShadow: [if (_lit) BoxShadow(color: accent.withValues(alpha: 0.55), blurRadius: 16, spreadRadius: 1)],
                 ),
                 child: _AvatarImage(avatar),
               ),
@@ -756,6 +766,8 @@ class _AvatarTileState extends State<_AvatarTile> {
       },
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,

@@ -203,6 +203,24 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
 
   // ── Mando ───────────────────────────────────────────────────────────────────
 
+  /// Si lo último lo ha elegido el ratón, nada se desplaza.
+  bool _byMouse = false;
+
+  /// Con el ratón encima, como si se llegara con el mando.
+  void _hover(bool already, VoidCallback pick) {
+    if (!_node.hasPrimaryFocus) _node.requestFocus();
+    if (already) return;
+    setState(() {
+      _byMouse = true;
+      pick();
+    });
+  }
+
+  void _hoverBar(int bar) => _hover(_zone == _Zone.bar && _bar == bar, () {
+        _zone = _Zone.bar;
+        _bar = bar;
+      });
+
   void _goTo(_Zone zone) {
     if (zone != _zone) FluxerMenuSounds.moved();
     setState(() => _zone = zone);
@@ -232,6 +250,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
       };
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    _byMouse = false;
     if (!_node.hasPrimaryFocus) {
       // En los botones de arriba.
       if (event.isActionable && event.logicalKey.isDownKey) {
@@ -394,6 +413,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
                 index: _rowCursor[r],
                 side: side,
                 gap: grid.spacing,
+                follow: !_byMouse,
                 top: grid.headroom,
                 builder: (i) => SizedBox(
                   width: grid.cardWidth,
@@ -451,6 +471,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
         expansion: widget.expansion,
         watchedBehavior: widget.watchedBehavior,
         onMenu: () => widget.onMenu(item, _changed),
+        onHover: () => _hover(focused, onPicked),
         onTap: () {
           // Al volver, el mando sigue en él.
           onPicked();
@@ -573,6 +594,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
                     selected: widget.favorite,
                     focused: onFavorite,
                     onTap: widget.onFavorite,
+                    onHover: () => _hover(_zone == _Zone.favorite, () => _zone = _Zone.favorite),
                     child: Container(
                       padding: EdgeInsets.all(7 * s),
                       decoration: BoxDecoration(
@@ -608,6 +630,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
           selected: tab == _tab,
           focused: focused && i == _bar,
           onTap: () => _setTab(tab),
+          onHover: () => _hoverBar(i),
         ),
     ];
     final first = _tabs.length;
@@ -619,6 +642,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
         active: _genre != null,
         focused: focused && _bar == first,
         onTap: _pickGenre,
+        onHover: () => _hoverBar(first),
       ),
       FluxerPageFilter(
         label: _sort == FluxerPlatformSort.added ? _s.sort : _s.platformSort(_sort),
@@ -627,6 +651,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
         active: _sort != FluxerPlatformSort.added,
         focused: focused && _bar == first + 1,
         onTap: _pickSort,
+        onHover: () => _hoverBar(first + 1),
       ),
       FluxerPageFilter(
         label: _query.isEmpty ? null : '«$_query»',
@@ -636,6 +661,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
         active: _query.isNotEmpty,
         focused: focused && _bar == first + 2,
         onTap: _pickQuery,
+        onHover: () => _hoverBar(first + 2),
       ),
     ];
     if (!wide) {
@@ -652,6 +678,7 @@ class _FluxerPlatformViewState extends State<FluxerPlatformView> {
                 index: (_bar - offset).clamp(0, row.length - 1),
                 side: side,
                 gap: gap,
+                follow: !_byMouse,
                 builder: (i) => row[i],
               ),
             ),

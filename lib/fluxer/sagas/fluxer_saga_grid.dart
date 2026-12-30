@@ -15,6 +15,7 @@ import '../../util/focus/dpad_keys.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_sagas.dart';
 import '../posters/fluxer_catalan_corner.dart';
+import '../widgets/fluxer_hover_focus.dart';
 
 class FluxerSagaGrid extends StatefulWidget {
   const FluxerSagaGrid({
@@ -342,6 +343,7 @@ class FluxerSagaPartCard extends StatelessWidget {
             _open(context);
             return KeyEventResult.handled;
           },
+          child: FluxerHoverFocus(
           child: InkWell(
         borderRadius: BorderRadius.circular(12),
         mouseCursor: SystemMouseCursors.click,
@@ -349,6 +351,7 @@ class FluxerSagaPartCard extends StatelessWidget {
         onFocusChange: (focused) {
           if (!focused || focusNode == null) return;
           onFocused?.call(focusNode!);
+          if (FluxerHoverFocus.changing) return;
           Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200));
         },
         onTap: () => _open(context),
@@ -401,6 +404,7 @@ class FluxerSagaPartCard extends StatelessWidget {
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.white60),
               ),
           ],
+        ),
         ),
         ),
         ),

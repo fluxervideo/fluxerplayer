@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -228,6 +230,30 @@ void main() {
     await tester.pump();
     expect(find.text('Título de Documentales'), findsOneWidget);
     expect(h.asked.last, 'subtopics/20');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('el ratón enciende los grupos sin elegirlos; en los pósteres, como el mando', (tester) async {
+    screen(tester, const Size(1280, 720));
+    final h = _Harness();
+    await tester.pumpWidget(h.app());
+    await tester.pump(const Duration(seconds: 1));
+    double scaleOf(Finder finder) => tester
+        .widgetList<AnimatedScale>(find.ancestor(of: finder, matching: find.byType(AnimatedScale)))
+        .fold(1.0, (scale, widget) => scale * widget.scale);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('Documentales')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(scaleOf(find.text('Documentales')) > 1, isTrue);
+    expect(h.asked, ['1/featured']);
+    await mouse.moveTo(tester.getCenter(find.byType(MediaCard).at(1)));
+    await tester.pump(const Duration(seconds: 1));
+    expect(scaleOf(find.text('Documentales')), 1);
+    await key(tester, LogicalKeyboardKey.enter);
+    expect(h.opened, ['1/featured n1']);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

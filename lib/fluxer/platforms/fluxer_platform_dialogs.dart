@@ -73,6 +73,7 @@ class _Option extends StatelessWidget {
       autofocus: selected,
       onTap: onTap,
       focusColor: AppColorScheme.accent.withValues(alpha: 0.28),
+      hoverColor: AppColorScheme.accent.withValues(alpha: 0.28),
       // Con muchas opciones, la enfocada siempre a la vista.
       onFocusChange: (focused) {
         if (focused) Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 120));

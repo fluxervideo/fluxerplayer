@@ -379,4 +379,78 @@ void main() {
     expect(tester.takeException(), isNull);
     await close(tester);
   });
+
+  testWidgets('con el ratón encima, igual que con el mando', (tester) async {
+    final harness = _Harness();
+    screen(tester, const Size(1280, 720));
+    final all = [for (var i = 1; i <= 12; i++) FluxerUniverse(id: i, name: 'Universo $i', movies: i + 1)];
+    await tester.pumpWidget(harness.app(
+      body: FluxerUniversesView(
+        universes: all,
+        titles: const {},
+        loading: false,
+        posterOf: (_, _) => null,
+        backdropOf: (_, _) => null,
+        onBack: () {},
+        onRetry: () {},
+        onOpen: (universe) => harness.opened.add(universe.name),
+      ),
+    ));
+    await settle(tester);
+    double scaleOf(String text) => tester
+        .widgetList<AnimatedScale>(find.ancestor(of: find.text(text), matching: find.byType(AnimatedScale)))
+        .fold(1.0, (scale, widget) => scale * widget.scale);
+    final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    // El cuarto está a medias abajo: se elige y la lista no se mueve.
+    final where = tester.getCenter(find.text('5 películas'));
+    await mouse.moveTo(where);
+    await settle(tester);
+    expect((scaleOf('5 películas') > 1, scaleOf('2 películas')), (true, 1));
+    expect(tester.getCenter(find.text('5 películas')).dy, closeTo(where.dy, 3));
+    // Y el teclado sigue desde ahí.
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'Universo 3');
+    // Los botones de arriba también.
+    await mouse.moveTo(tester.getCenter(find.text('Filtros')));
+    await settle(tester);
+    expect(scaleOf('Filtros') > 1, isTrue);
+
+    await tester.pumpWidget(harness.app(
+      body: FluxerUniverseSagasView(
+        universe: split,
+        titles: splitTitles(),
+        backdropOf: (_, _) => null,
+        onBack: () {},
+        onHome: () {},
+        onAll: () => harness.opened.add('all'),
+        onSearch: () {},
+        onOpen: (tile) => harness.opened.add(tile.saga?.name ?? 'others'),
+      ),
+    ));
+    await settle(tester);
+    final series = tester.getCenter(find.text('Series'));
+    await mouse.moveTo(series);
+    await settle(tester);
+    expect(scaleOf('Series') > 1, isTrue);
+    expect(tester.getCenter(find.text('Series')).dx, closeTo(series.dx, 6));
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'Series');
+    await mouse.moveTo(tester.getCenter(find.text('Ver todo')));
+    await settle(tester);
+    expect((scaleOf('Ver todo') > 1, scaleOf('Series')), (true, 1));
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(harness.opened.removeLast(), 'all');
+
+    await tester.pumpWidget(harness.app());
+    await settle(tester);
+    await mouse.moveTo(tester.getCenter(find.text('Series (1)')));
+    await settle(tester);
+    expect(scaleOf('Series (1)') > 1, isTrue);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
 }

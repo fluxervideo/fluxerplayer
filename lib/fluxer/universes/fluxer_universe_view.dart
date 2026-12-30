@@ -208,6 +208,26 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
 
   int get _row => _rows.indexWhere((r) => r.section == _section && _cursor >= r.start && _cursor < r.start + r.count);
 
+  /// Si lo último lo ha elegido el ratón, nada se desplaza.
+  bool _byMouse = false;
+
+  /// Con el ratón encima, como si se llegara con el mando.
+  void _hover({int? bar, int section = 0, int cursor = 0}) {
+    if (!_node.hasPrimaryFocus) _node.requestFocus();
+    final grid = bar == null;
+    if (grid ? _inGrid && section == _section && cursor == _cursor : !_inGrid && bar == _bar) return;
+    setState(() {
+      _byMouse = true;
+      _inGrid = grid;
+      if (grid) {
+        _section = section;
+        _cursor = cursor;
+      } else {
+        _bar = bar;
+      }
+    });
+  }
+
   void _goTo({required bool grid}) {
     if (grid != _inGrid) FluxerMenuSounds.moved();
     setState(() => _inGrid = grid);
@@ -223,6 +243,7 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    _byMouse = false;
     if (!_node.hasPrimaryFocus) {
       // En los botones de arriba.
       if (event.isActionable && event.logicalKey.isDownKey) {
@@ -355,6 +376,7 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
                 expansion: widget.expansion,
                 watchedBehavior: widget.watchedBehavior,
                 onMenu: () => widget.onMenu(items[j], _changed),
+                onHover: () => _hover(section: i, cursor: j),
                 onTap: () {
                   // Al volver, el mando sigue en él.
                   _inGrid = true;
@@ -496,6 +518,7 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
           selected: kind == _kind,
           focused: focused && i == _bar,
           onTap: () => _setKind(kind),
+          onHover: () => _hover(bar: i),
         ),
     ];
     final actions = [
@@ -506,6 +529,7 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
         active: _status != FluxerUniverseStatus.all,
         focused: focused && _bar == first,
         onTap: _pickStatus,
+        onHover: () => _hover(bar: first),
       ),
       FluxerPageFilter(
         label: _sort == FluxerUniverseSort.release ? _s.sort : _s.universeSort(_sort),
@@ -514,6 +538,7 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
         active: _sort != FluxerUniverseSort.release,
         focused: focused && _bar == first + 1,
         onTap: _pickSort,
+        onHover: () => _hover(bar: first + 1),
       ),
       FluxerPageFilter(
         label: _query.isEmpty ? AppLocalizations.of(context).search : '«$_query»',
@@ -522,6 +547,7 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
         active: _query.isNotEmpty,
         focused: focused && _bar == first + 2,
         onTap: _pickQuery,
+        onHover: () => _hover(bar: first + 2),
       ),
     ];
     return Column(
@@ -537,6 +563,7 @@ class _FluxerUniverseViewState extends State<FluxerUniverseView> {
               index: (_bar - offset).clamp(0, row.length - 1),
               side: side,
               gap: gap,
+              follow: !_byMouse,
               builder: (i) => row[i],
             ),
           ),

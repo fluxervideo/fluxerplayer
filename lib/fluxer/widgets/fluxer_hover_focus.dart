@@ -1,5 +1,5 @@
-// FluxerPlayer: en el asistente, pasar el ratón por una opción la marca igual
-// que llegar a ella con el teclado o el mando.
+// FluxerPlayer: pasar el ratón por una opción la marca igual que llegar a ella
+// con el teclado o el mando (asistente, temas y sagas).
 
 import 'dart:async';
 

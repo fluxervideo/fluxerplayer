@@ -109,7 +109,21 @@ class _FluxerUniverseSagasViewState extends State<FluxerUniverseSagasView> {
     Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200), curve: Curves.easeOutCubic);
   }
 
+  /// Si lo último lo ha elegido el ratón, la fila no se mueve.
+  bool _byMouse = false;
+
+  /// Con el ratón encima, como si se llegara con el mando.
+  void _hover(int index) {
+    if (!_node.hasPrimaryFocus) _node.requestFocus();
+    if (index == _cursor) return;
+    setState(() {
+      _byMouse = true;
+      _cursor = index;
+    });
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    _byMouse = false;
     final key = event.logicalKey;
     if (!_node.hasPrimaryFocus) {
       if (!event.isActionable || !key.isDirectional) return KeyEventResult.ignored;
@@ -208,6 +222,7 @@ class _FluxerUniverseSagasViewState extends State<FluxerUniverseSagasView> {
                 index: _cursor.clamp(0, math.max(0, _tiles.length - 1)),
                 side: side,
                 gap: 12 * k,
+                follow: !_byMouse,
                 top: 10 * k,
                 vertical: 40 * k,
                 builder: (i) => SizedBox(width: height * 1.05, height: height, child: _tile(i, font: 26 * k)),
@@ -323,6 +338,7 @@ class _FluxerUniverseSagasViewState extends State<FluxerUniverseSagasView> {
       label: '$name. $info',
       selected: false,
       focused: false,
+      onHover: () => _hover(i),
       onTap: () {
         // Al volver, el mando sigue en ella.
         _cursor = i;
@@ -424,6 +440,7 @@ class _AllButton extends StatelessWidget {
             active: false,
             focused: node.hasFocus && FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
             onTap: onTap,
+            onHover: () => node.hasFocus ? null : node.requestFocus(),
           ),
         ),
       );

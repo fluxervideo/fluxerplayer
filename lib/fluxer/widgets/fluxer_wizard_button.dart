@@ -34,6 +34,10 @@ class FluxerWizardButton extends StatefulWidget {
 
 class _FluxerWizardButtonState extends State<FluxerWizardButton> {
   bool _focused = false;
+  bool _hovered = false;
+
+  /// Con el mando o con el ratón, se ve igual.
+  bool get _lit => _focused || _hovered;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +53,8 @@ class _FluxerWizardButtonState extends State<FluxerWizardButton> {
       },
       child: MouseRegion(
         cursor: onPressed == null ? MouseCursor.defer : SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = onPressed != null),
+        onExit: (_) => setState(() => _hovered = false),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onPressed,
@@ -74,8 +80,8 @@ class _FluxerWizardButtonState extends State<FluxerWizardButton> {
         borderRadius: AppRadius.circular(12),
         border: Border.all(
           color: filled
-              ? (_focused ? onSurface : Colors.transparent)
-              : onSurface.withValues(alpha: _focused ? 0.7 : 0.28),
+              ? (_lit ? onSurface : Colors.transparent)
+              : onSurface.withValues(alpha: _lit ? 0.7 : 0.28),
           width: filled ? 2 : 1,
         ),
       ),
@@ -101,13 +107,13 @@ class _FluxerWizardButtonState extends State<FluxerWizardButton> {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.spaceSm, vertical: AppSpacing.spaceXs),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: _focused ? AppColorScheme.onSurface : Colors.transparent),
+            bottom: BorderSide(color: _lit ? AppColorScheme.onSurface : Colors.transparent),
           ),
         ),
         child: Text(
           widget.label,
           style: TextStyle(
-            color: AppColorScheme.onSurface.withValues(alpha: _focused ? 1 : 0.62),
+            color: AppColorScheme.onSurface.withValues(alpha: _lit ? 1 : 0.62),
             fontSize: AppTypography.fontSizeSm,
           ),
         ),
@@ -121,10 +127,10 @@ class _FluxerWizardButtonState extends State<FluxerWizardButton> {
       decoration: BoxDecoration(
         color: AppColorScheme.accent,
         borderRadius: AppRadius.circular(8),
-        boxShadow: _focused
+        boxShadow: _lit
             ? [BoxShadow(color: AppColorScheme.accent.withValues(alpha: 0.5), blurRadius: 18, spreadRadius: 1)]
             : null,
-        border: Border.all(color: _focused ? AppColorScheme.onSurface : Colors.transparent, width: 2),
+        border: Border.all(color: _lit ? AppColorScheme.onSurface : Colors.transparent, width: 2),
       ),
       child: Text(
         widget.label,

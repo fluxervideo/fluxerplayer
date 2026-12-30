@@ -146,8 +146,30 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
   /// ¿Se enseña dónde está el mando?
   bool _at(_Zone zone) =>
       _zone == zone &&
+      !_lit &&
       _node.hasPrimaryFocus &&
       FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
+  /// El ratón está en un grupo, subgrupo o año. Se enciende como con el mando,
+  /// pero no se elige hasta pulsar: de camino a los pósteres se pasa por otros.
+  bool _lit = false;
+
+  Widget _light(Widget Function(bool hovered) builder) => FluxerHoverLight(
+        onChange: (hovered) {
+          if (mounted) setState(() => _lit = hovered);
+        },
+        builder: builder,
+      );
+
+  /// Con el ratón en un póster, como si se llegara con el mando.
+  void _hover(int index) {
+    if (!_node.hasPrimaryFocus) _node.requestFocus();
+    if (_zone == _Zone.grid && index == _cursor) return;
+    setState(() {
+      _zone = _Zone.grid;
+      _cursor = index;
+    });
+  }
 
   // ── Elegir y cargar ─────────────────────────────────────────────────────────
 
@@ -280,6 +302,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    _lit = false;
     if (!_node.hasPrimaryFocus) {
       // En los botones de arriba.
       if (event.isActionable && event.logicalKey.isDownKey) {
@@ -408,12 +431,14 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
                 side: side,
                 gap: 14 * s,
                 vertical: 12 * s,
-                builder: (i) => _TopicCard(
-                  topic: widget.topics[i],
-                  width: cardWidth,
-                  selected: i == _topic,
-                  focused: i == _topic && _at(_Zone.topics),
-                  onTap: () => _selectTopic(i),
+                builder: (i) => _light(
+                  (hovered) => _TopicCard(
+                    topic: widget.topics[i],
+                    width: cardWidth,
+                    selected: i == _topic,
+                    focused: hovered && _lit || i == _topic && _at(_Zone.topics),
+                    onTap: () => _selectTopic(i),
+                  ),
                 ),
               ),
             ),
@@ -428,13 +453,15 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
                 side: side,
                 gap: 10 * s,
                 vertical: 10 * s,
-                builder: (i) => _SubtopicChip(
-                  icon: _current.subtopics[i].iconData,
-                  label: _current.subtopics[i].isFeatured ? _s.featured : _current.subtopics[i].name,
-                  height: chip,
-                  selected: i == _subtopic,
-                  focused: i == _subtopic && _at(_Zone.subtopics),
-                  onTap: () => _selectSubtopic(i),
+                builder: (i) => _light(
+                  (hovered) => _SubtopicChip(
+                    icon: _current.subtopics[i].iconData,
+                    label: _current.subtopics[i].isFeatured ? _s.featured : _current.subtopics[i].name,
+                    height: chip,
+                    selected: i == _subtopic,
+                    focused: hovered && _lit || i == _subtopic && _at(_Zone.subtopics),
+                    onTap: () => _selectSubtopic(i),
+                  ),
                 ),
               ),
             ),
@@ -450,12 +477,14 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
                   side: side,
                   gap: 8 * s,
                   vertical: 2 * s,
-                  builder: (i) => _SubtopicChip(
-                    label: '${_years[i]}',
-                    height: yearChip,
-                    selected: i == _year,
-                    focused: i == _year && _at(_Zone.years),
-                    onTap: () => _selectYear(i),
+                  builder: (i) => _light(
+                    (hovered) => _SubtopicChip(
+                      label: '${_years[i]}',
+                      height: yearChip,
+                      selected: i == _year,
+                      focused: hovered && _lit || i == _year && _at(_Zone.years),
+                      onTap: () => _selectYear(i),
+                    ),
                   ),
                 ),
               ),
@@ -589,6 +618,7 @@ class _FluxerTopicsViewState extends State<FluxerTopicsView> {
             expansion: widget.expansion,
             watchedBehavior: widget.watchedBehavior,
             onMenu: () => widget.onMenu(item, _changed),
+            onHover: () => _hover(i),
             onTap: () {
               // Al volver, el mando sigue en él.
               _cursor = i;

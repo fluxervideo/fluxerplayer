@@ -301,6 +301,17 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
     return KeyEventResult.handled;
   }
 
+  /// Con el ratón encima, como si se llegara con el mando, pero sin mover la lista.
+  void _hover({required bool grid, int? cursor, int? bar}) {
+    if (!_node.hasPrimaryFocus) _node.requestFocus();
+    if (grid == _inGrid && (cursor ?? _cursor) == _cursor && (bar ?? _bar) == _bar) return;
+    setState(() {
+      _inGrid = grid;
+      _cursor = cursor ?? _cursor;
+      _bar = bar ?? _bar;
+    });
+  }
+
   void _goTo({required bool grid, int? cursor, int? bar}) {
     if (grid != _inGrid || (cursor ?? _cursor) != _cursor || (bar ?? _bar) != _bar) FluxerMenuSounds.moved();
     setState(() {
@@ -374,6 +385,7 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
                       posterOf: widget.posterOf,
                       backdropOf: widget.backdropOf,
                       focused: _inGrid && _byRemote && i == _cursor,
+                      onHover: () => _hover(grid: true, cursor: i),
                       onTap: () {
                         // Al volver, el mando sigue en él.
                         _inGrid = true;
@@ -453,6 +465,7 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
                 active: active,
                 focused: lit && _bar == i,
                 onTap: _actions[i],
+                onHover: () => _hover(grid: false, bar: i),
               ),
           ];
     return Padding(
@@ -480,6 +493,7 @@ class _UniverseCard extends StatelessWidget {
     required this.posterOf,
     required this.backdropOf,
     required this.focused,
+    required this.onHover,
     required this.onTap,
   });
 
@@ -490,6 +504,7 @@ class _UniverseCard extends StatelessWidget {
   final String? Function(AggregatedItem item, int maxWidth) posterOf;
   final String? Function(Iterable<AggregatedItem> items, int maxWidth) backdropOf;
   final bool focused;
+  final VoidCallback onHover;
   final VoidCallback onTap;
 
   @override
@@ -505,6 +520,7 @@ class _UniverseCard extends StatelessWidget {
       selected: false,
       focused: false,
       onTap: onTap,
+      onHover: onHover,
       child: AnimatedScale(
         scale: focused ? 1.025 : 1,
         duration: const Duration(milliseconds: 150),
@@ -569,7 +585,7 @@ class _UniverseCard extends StatelessWidget {
   }
 }
 
-/// Tres carteles en abanico; con el mando encima, se abre un poco.
+/// Tres carteles en abanico; con el mando o el ratón encima, se abre un poco.
 class _Fan extends StatelessWidget {
   const _Fan({required this.posters, required this.height, required this.open});
 
