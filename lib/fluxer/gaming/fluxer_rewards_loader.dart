@@ -14,8 +14,8 @@ import '../../auth/store/authentication_store.dart';
 import '../../data/services/profile_picture_service.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../hub/fluxer_trouble.dart';
 import '../server_message/fluxer_server_message.dart';
-import '../widgets/fluxer_wizard_button.dart';
 import 'fluxer_rewards.dart';
 import '../sound/fluxer_sounds.dart';
 
@@ -73,9 +73,9 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
         await _load();
         return true;
       }
-      showFluxerServerMessage(text: s.hubUnreachable, sound: FluxerSound.error);
+      showFluxerServerMessage(text: await FluxerTrouble.message(s, s.hubUnreachable), sound: FluxerSound.error);
     } on FluxerHubMessage catch (e) {
-      showFluxerServerMessage(text: e.message ?? s.hubUnreachable, sound: FluxerSound.error);
+      showFluxerServerMessage(text: e.message ?? await FluxerTrouble.message(s, s.hubUnreachable), sound: FluxerSound.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -102,25 +102,12 @@ mixin FluxerRewardsLoader<T extends StatefulWidget> on State<T> {
   /// Mientras no hay datos: cargando, o el fallo con «Reintentar».
   Widget rewardsWaiting(FluxerStrings s) => Center(
     child: rewardsFailed
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 16,
-            children: [
-              Text(
-                s.rewardsFailed,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColorScheme.onBackground),
-              ),
-              FluxerWizardButton(
-                label: s.retry,
-                filled: true,
-                autofocus: true,
-                onPressed: () {
-                  setState(() => rewardsFailed = false);
-                  unawaited(_load());
-                },
-              ),
-            ],
+        ? FluxerTroubleView(
+            other: s.rewardsFailed,
+            onRetry: () {
+              setState(() => rewardsFailed = false);
+              unawaited(_load());
+            },
           )
         : const CircularProgressIndicator(),
   );

@@ -18,6 +18,7 @@ import '../../../ui/widgets/overlay_sheet.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
 import '../../fluxer_strings.dart';
+import '../../hub/fluxer_trouble.dart';
 import '../../widgets/fluxer_wizard_button.dart';
 import '../fluxer_achievement_image.dart';
 import '../../motion/fluxer_count.dart';
@@ -236,12 +237,22 @@ class _FluxerQuizPlayScreenState extends State<FluxerQuizPlayScreen> {
     );
   }
 
-  Widget _failure(FluxerStrings s) => Center(
+  Widget _failure(FluxerStrings s) => _session.error == null
+      ? FluxerTroubleView(
+          other: s.quizFailed,
+          onRetry: () => unawaited(_session.next()),
+          askFirst: true,
+          leaveLabel: s.quizLeave,
+          onLeave: () => unawaited(_leave()),
+          focusNode: _button,
+          color: Colors.white,
+        )
+      : Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           spacing: 16,
           children: [
-            Text(_session.error ?? s.quizFailed, textAlign: TextAlign.center, style: quizText(16)),
+            Text(_session.error!, textAlign: TextAlign.center, style: quizText(16)),
             FluxerWizardButton(label: s.retry, filled: true, focusNode: _button, onPressed: () => unawaited(_session.next())),
             FluxerWizardButton(label: s.quizLeave, onPressed: () => unawaited(_leave())),
           ],

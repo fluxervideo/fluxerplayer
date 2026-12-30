@@ -20,6 +20,7 @@ import '../../ui/widgets/focus/request_initial_focus.dart';
 import '../../util/accent_folding.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../fluxer_strings.dart';
+import '../hub/fluxer_trouble.dart';
 import '../platforms/fluxer_platform_dialogs.dart';
 import '../sound/fluxer_sounds.dart';
 import '../widgets/fluxer_first_screen.dart';
@@ -349,8 +350,11 @@ class _FluxerUniversesViewState extends State<FluxerUniversesView> {
         children: [
           _top(k, side, wide: wide, tools: ready),
           Expanded(
-            child: !ready
-                ? _message(widget.universes == null ? _s.universesLoadFailed : _s.noUniverses, _s.retry, widget.onRetry, loading: widget.loading)
+            child: !ready && !widget.loading && widget.universes == null
+                // Con el mando se pulsa desde la pantalla, que lleva el foco.
+                ? ExcludeFocus(child: FluxerTroubleView(other: _s.universesLoadFailed, onRetry: widget.onRetry))
+                : !ready
+                ? _message(_s.noUniverses, _s.retry, widget.onRetry, loading: widget.loading)
                 : _shown.isEmpty
                 ? _message(_s.universesNoMatch, AppLocalizations.of(context).clear, _clear)
                 : GridView.builder(

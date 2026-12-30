@@ -371,7 +371,7 @@ void main() {
 
     await tester.pumpWidget(list(null));
     await settle(tester);
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.text('Reintentar'));
     expect(harness.opened.removeLast(), 'retry');
     expect(tester.takeException(), isNull);
     await close(tester);

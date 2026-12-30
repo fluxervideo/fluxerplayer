@@ -8,7 +8,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../../ui/navigation/destinations.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../fluxer_strings.dart';
-import '../../widgets/fluxer_wizard_button.dart';
+import '../../hub/fluxer_trouble.dart';
 import '../fluxer_gaming_page.dart';
 
 abstract final class QuizColors {
@@ -194,16 +194,7 @@ class QuizLoader<T> extends StatelessWidget {
           final data = snapshot.data;
           if (data != null) return builder(data);
           final s = FluxerStrings.of(context);
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 16,
-              children: [
-                Text(s.quizFailed, style: quizText(16)),
-                FluxerWizardButton(label: s.retry, filled: true, autofocus: true, onPressed: onRetry),
-              ],
-            ),
-          );
+          return FluxerTroubleView(other: s.quizFailed, onRetry: onRetry, color: Colors.white);
         },
       );
 }

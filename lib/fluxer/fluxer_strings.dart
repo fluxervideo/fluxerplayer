@@ -248,7 +248,7 @@ class FluxerStrings {
 
   // Fluxer Quiz.
   String get quiz => 'Fluxer Quiz';
-  String get quizFailed => _t('No se ha podido conectar.', 'Could not connect.');
+  String get quizFailed => _t('Algo ha fallado. Prueba otra vez en un momento.', 'Something went wrong. Please try again in a moment.');
   String get quizDaily => _t('Reto de hoy', "Today's challenge");
   String quizDailyHint(int n) => _t(
         '$n preguntas, las mismas para todos. Solo tienes un intento.',
@@ -1211,6 +1211,18 @@ class FluxerStrings {
         'It is in your balance. If your plan renews automatically, it will be charged from there.',
       );
   String get retry => _t('Reintentar', 'Retry');
+
+  // Cuando algo no se ha podido cargar (hub/fluxer_trouble.dart).
+  String get troubleOffline => _t(
+        'No hay conexión a internet. Revisa la wifi o el cable: en cuanto vuelva, seguimos.',
+        'There is no internet connection. Check the Wi-Fi or the cable: we will carry on as soon as it is back.',
+      );
+  String get troubleUpdating => _t(
+        'Estamos actualizando Fluxer. Suele tardar un momento: en cuanto termine, seguimos.',
+        'We are updating Fluxer. It usually takes a moment: we will carry on as soon as it is done.',
+      );
+  String get troubleReady => _t('Ya está. Puedes seguir.', 'All set. You can carry on.');
+  String get troubleContinue => _t('Continuar', 'Continue');
 
   // Actualizar desde la app en Android (update/fluxer_android_update.dart).
   String updateDownloading(String version) => _t('Descargando FluxerPlayer $version', 'Downloading FluxerPlayer $version');

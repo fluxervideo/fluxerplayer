@@ -16,6 +16,7 @@ import '../../ui/widgets/focus/context_menu_sheet.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../ui/widgets/poster_size_settings_dialog.dart';
 import '../fluxer_strings.dart';
+import '../hub/fluxer_trouble.dart';
 import '../sagas/fluxer_saga_list.dart';
 
 import 'fluxer_universe_art.dart';
@@ -137,21 +138,13 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
         null => Center(
             child: _loading
                 ? const CircularProgressIndicator()
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 12,
-                    children: [
-                      Text(s.universeLoadFailed, style: TextStyle(color: AppColorScheme.onBackground)),
-                      FilledButton(
-                        autofocus: true,
-                        onPressed: () {
-                          setState(() => _loading = true);
-                          _load();
-                        },
-                        child: Text(s.retry),
-                      ),
-                      TextButton(onPressed: _back, child: Text(s.back)),
-                    ],
+                : FluxerTroubleView(
+                    other: s.universeLoadFailed,
+                    onRetry: () {
+                      setState(() => _loading = true);
+                      _load();
+                    },
+                    onLeave: _back,
                   ),
           ),
       },

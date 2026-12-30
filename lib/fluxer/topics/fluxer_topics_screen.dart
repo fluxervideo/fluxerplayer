@@ -17,6 +17,7 @@ import '../../ui/widgets/focus/context_menu_sheet.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../ui/widgets/poster_size_settings_dialog.dart';
 import '../fluxer_strings.dart';
+import '../hub/fluxer_trouble.dart';
 import 'fluxer_topics.dart';
 import 'fluxer_topics_view.dart';
 
@@ -120,12 +121,21 @@ class _FluxerTopicsScreenState extends State<FluxerTopicsScreen> {
           : Center(
               child: _loading
                   ? const CircularProgressIndicator()
+                  : topics == null
+                  ? FluxerTroubleView(
+                      other: strings.topicsLoadFailed,
+                      onRetry: () {
+                        setState(() => _loading = true);
+                        _load();
+                      },
+                      onLeave: _home,
+                    )
                   : Column(
                       mainAxisSize: MainAxisSize.min,
                       spacing: 12,
                       children: [
                         Text(
-                          topics == null ? strings.topicsLoadFailed : strings.noTopics,
+                          strings.noTopics,
                           style: TextStyle(color: AppColorScheme.onBackground),
                         ),
                         FilledButton(

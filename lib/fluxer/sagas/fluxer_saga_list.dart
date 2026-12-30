@@ -19,6 +19,7 @@ import '../fluxer_strings.dart';
 import '../home/fluxer_detail_style.dart';
 import '../home/fluxer_home_layout.dart';
 import '../hub/fluxer_hub_home.dart';
+import '../hub/fluxer_trouble.dart';
 import 'fluxer_saga_list_view.dart';
 import 'fluxer_sagas.dart';
 
@@ -151,21 +152,13 @@ class _FluxerSagaListState extends State<FluxerSagaList> {
           : Center(
               child: _loading
                   ? const CircularProgressIndicator()
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 12,
-                      children: [
-                        Text(s.sagaLoadFailed, style: TextStyle(color: AppColorScheme.onBackground)),
-                        FilledButton(
-                          autofocus: true,
-                          onPressed: () {
-                            setState(() => _loading = true);
-                            _load(fresh: true);
-                          },
-                          child: Text(s.retry),
-                        ),
-                        TextButton(onPressed: _back, child: Text(s.back)),
-                      ],
+                  : FluxerTroubleView(
+                      other: s.sagaLoadFailed,
+                      onRetry: () {
+                        setState(() => _loading = true);
+                        _load(fresh: true);
+                      },
+                      onLeave: _back,
                     ),
             ),
     );

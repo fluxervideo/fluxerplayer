@@ -14,6 +14,7 @@ import '../../../ui/widgets/overlay_sheet.dart';
 import '../../../util/platform_detection.dart';
 import '../../fluxer_strings.dart';
 import '../../hub/fluxer_hub_client.dart';
+import '../../hub/fluxer_trouble.dart';
 import '../../server_message/fluxer_server_message.dart';
 import '../../widgets/fluxer_tile.dart';
 import '../../widgets/fluxer_wizard_button.dart';
@@ -63,7 +64,7 @@ class _FluxerQuizScreenState extends State<FluxerQuizScreen> {
         again = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FluxerQuizPlayScreen(source: source))) ?? false;
       }
     } on FluxerHubMessage catch (e) {
-      showFluxerServerMessage(text: e.message ?? s.quizFailed);
+      showFluxerServerMessage(text: e.message ?? await FluxerTrouble.message(s, s.quizFailed));
     }
     if (!mounted) return;
     setState(() => _starting = false);
@@ -564,10 +565,11 @@ class _NameDialogState extends State<_NameDialog> {
       await FluxerQuiz.saveProfile(name: name, public: public);
       if (mounted) Navigator.of(context).pop(true);
     } on FluxerHubMessage catch (e) {
+      final error = e.message ?? await FluxerTrouble.message(s, s.quizFailed);
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = e.message ?? s.quizFailed;
+          _error = error;
         });
         // El Hub no admite ese nombre (o ya lo tiene otro): a cambiarlo.
         if (e.message != null) _edit();

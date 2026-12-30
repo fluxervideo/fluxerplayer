@@ -9,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../preference/user_preferences.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_hub_client.dart';
+import '../hub/fluxer_trouble.dart';
 import '../platforms/fluxer_platform_dialogs.dart';
 import '../server_message/fluxer_server_message.dart';
 import '../widgets/fluxer_sidebar_user_tags.dart';
@@ -74,9 +75,9 @@ class _FluxerTitlePickerState extends State<FluxerTitlePicker> {
     if (picked == null || picked == (current ?? 0) || !mounted || _owner != FluxerHubClient.activeOwner) return;
     setState(() => _busy = true);
     try {
-      if (!await FluxerRewards.equip({'achievement_id': picked == 0 ? null : picked})) showFluxerServerMessage(text: s.hubUnreachable, sound: FluxerSound.error);
+      if (!await FluxerRewards.equip({'achievement_id': picked == 0 ? null : picked})) showFluxerServerMessage(text: await FluxerTrouble.message(s, s.hubUnreachable), sound: FluxerSound.error);
     } on FluxerHubMessage catch (e) {
-      showFluxerServerMessage(text: e.message ?? s.hubUnreachable, sound: FluxerSound.error);
+      showFluxerServerMessage(text: e.message ?? await FluxerTrouble.message(s, s.hubUnreachable), sound: FluxerSound.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

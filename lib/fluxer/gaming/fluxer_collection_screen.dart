@@ -16,6 +16,7 @@ import '../../ui/widgets/overlay_sheet.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_locks.dart';
 import '../fluxer_strings.dart';
+import '../hub/fluxer_trouble.dart';
 import '../screensaver/fluxer_screensaver.dart';
 import '../screensaver/fluxer_screensaver_videos.dart';
 import '../server_message/fluxer_server_message.dart';
@@ -133,7 +134,7 @@ class _FluxerCollectionScreenState extends State<FluxerCollectionScreen> with Fl
     if (category() == null) await FluxerScreensaverVideos.refresh().catchError((_) {});
     final id = category();
     if (id == null) {
-      showFluxerServerMessage(text: s.hubUnreachable);
+      showFluxerServerMessage(text: await FluxerTrouble.message(s, s.hubUnreachable));
       return;
     }
     Future<void> put<T>(Preference<T> pref, T value) async {
