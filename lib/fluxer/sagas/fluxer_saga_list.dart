@@ -15,11 +15,13 @@ import '../../data/models/aggregated_item.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/destinations.dart';
+import '../../ui/widgets/focus/context_menu_sheet.dart';
 import '../fluxer_strings.dart';
 import '../home/fluxer_detail_style.dart';
 import '../home/fluxer_home_layout.dart';
 import '../hub/fluxer_hub_home.dart';
 import '../hub/fluxer_trouble.dart';
+import '../widgets/fluxer_browser_menu_off.dart';
 import 'fluxer_saga_list_view.dart';
 import 'fluxer_sagas.dart';
 
@@ -134,6 +136,25 @@ class _FluxerSagaListState extends State<FluxerSagaList> {
     if (saga != null && await showFluxerSagaPartDialog(context, saga, part) && mounted) setState(() {});
   }
 
+  /// Se ha abierto el menú de una: al volver de lo que lleve, lo que haya visto.
+  bool _menuUsed = false;
+
+  void _menu(FluxerSagaPart part) {
+    _menuUsed = true;
+    showContextMenu(context, part.item!, onChanged: () {
+      if (mounted) _load(fresh: true);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if ((ModalRoute.isCurrentOf(context) ?? true) && _menuUsed && !_loading) {
+      _menuUsed = false;
+      _load(fresh: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final saga = _saga;
@@ -141,14 +162,15 @@ class _FluxerSagaListState extends State<FluxerSagaList> {
     return Scaffold(
       backgroundColor: AppColorScheme.background,
       body: saga != null
-          ? FluxerSagaListView(
+          ? FluxerBrowserMenuOff(child: FluxerSagaListView(
               saga: saga,
               name: widget.name,
               universe: widget.universe,
               onBack: _back,
               onOpen: _open,
               onPlay: (part) => _open(part, play: part.available && !part.isSeries),
-            )
+              onMenu: _menu,
+            ))
           : Center(
               child: _loading
                   ? const CircularProgressIndicator()

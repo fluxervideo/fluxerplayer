@@ -19,6 +19,8 @@ import '../../ui/widgets/poster_size_settings_dialog.dart';
 import '../fluxer_strings.dart';
 import '../hub/fluxer_trouble.dart';
 import '../sagas/fluxer_saga_list.dart';
+import '../sagas/fluxer_saga_watched.dart';
+import '../widgets/fluxer_browser_menu_off.dart';
 
 import 'fluxer_universe_art.dart';
 import 'fluxer_universe_duels_view.dart';
@@ -110,6 +112,31 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
     }
   }
 
+  /// Lo de siempre con una película o serie.
+  void _menu(AggregatedItem item, VoidCallback changed) {
+    _played = true; // desde el menú también se reproduce
+    showContextMenu(context, item, onChanged: () {
+      if (!mounted) return;
+      changed();
+      _load();
+    });
+  }
+
+  Future<void> _openSaga(FluxerUniverse universe, FluxerUniverseTile tile) => _push(switch (tile.saga) {
+        final saga? => FluxerSagaList.universeLocation(saga.id, name: saga.name, universe: universe.name),
+        null => FluxerUniverseScreen.location(universe.id, list: FluxerUniverseList.others),
+      });
+
+  Future<void> _sagaMenu(FluxerUniverse universe, FluxerUniverseTile tile) async {
+    final marked = await showFluxerSagaMenu(
+      context,
+      name: tile.saga?.name ?? FluxerStrings.of(context).universeOthers,
+      onOpen: () => _openSaga(universe, tile),
+      load: () async => tile.items,
+    );
+    if (marked && mounted) await _load();
+  }
+
   Future<void> _showSettings() async {
     await showFocusRestoringDialog(
       context: context,
@@ -124,7 +151,7 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
     final scale = _prefs.get(UserPreferences.desktopUiScale).scaleFactor;
     return Scaffold(
       backgroundColor: AppColorScheme.background,
-      body: switch (_loaded) {
+      body: FluxerBrowserMenuOff(child: switch (_loaded) {
         (final universe, final titles) when widget.list == null && titles.duels.isNotEmpty => FluxerUniverseDuelsView(
             universe: universe,
             titles: titles,
@@ -135,7 +162,7 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
             onHome: () => context.go(Destinations.home),
             onPlay: _play,
             onOpen: _open,
-            onMenu: (item, changed) => showContextMenu(context, item, onChanged: changed),
+            onMenu: _menu,
           ),
         (final universe, final titles) when widget.list == null && titles.tiles(universe).isNotEmpty => FluxerUniverseSagasView(
             universe: universe,
@@ -146,10 +173,8 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
             onHome: () => context.go(Destinations.home),
             onAll: () => _push(FluxerUniverseScreen.location(universe.id, list: FluxerUniverseList.all)),
             onSearch: () => _push(FluxerUniverseScreen.location(universe.id, list: FluxerUniverseList.search)),
-            onOpen: (tile) => _push(switch (tile.saga) {
-              final saga? => FluxerSagaList.universeLocation(saga.id, name: saga.name, universe: universe.name),
-              null => FluxerUniverseScreen.location(universe.id, list: FluxerUniverseList.others),
-            }),
+            onOpen: (tile) => _openSaga(universe, tile),
+            onMenu: (tile) => _sagaMenu(universe, tile),
           ),
         (final universe, final titles) => FluxerUniverseView(
             universe: universe,
@@ -164,7 +189,7 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
             onBack: _back,
             onSettings: _showSettings,
             onOpen: _open,
-            onMenu: (item, changed) => showContextMenu(context, item, onChanged: changed),
+            onMenu: _menu,
           ),
         null => Center(
             child: _loading
@@ -178,7 +203,7 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
                     onLeave: _back,
                   ),
           ),
-      },
+      }),
     );
   }
 }

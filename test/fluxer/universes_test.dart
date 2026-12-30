@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -313,6 +314,34 @@ void main() {
       await close(tester);
     });
   }
+
+  testWidgets('el menú de cada saga', (tester) async {
+    screen(tester, const Size(1280, 720));
+    final harness = _Harness();
+    await tester.pumpWidget(harness.app(
+      body: FluxerUniverseSagasView(
+        universe: split,
+        titles: splitTitles(),
+        backdropOf: (_, _) => null,
+        onBack: () {},
+        onHome: () {},
+        onAll: () {},
+        onSearch: () {},
+        onOpen: (tile) => harness.opened.add('open ${tile.saga?.name}'),
+        onMenu: (tile) => harness.opened.add('menu ${tile.saga?.name}'),
+      ),
+    ));
+    await settle(tester);
+    await press(tester, LogicalKeyboardKey.contextMenu);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await tester.tap(find.text('Series').first, buttons: kSecondaryButton);
+    await tester.tap(find.text('Por llegar').first, buttons: kSecondaryButton, warnIfMissed: false);
+    await settle(tester);
+    expect(harness.opened, ['menu Harry Potter', 'menu Harry Potter', 'menu Series']);
+    await close(tester);
+  });
 
   // Cada película al lado de la que copia: la 1 y la 2, del último año.
   Map<String, dynamic> pair(int id, String date, String original) => {

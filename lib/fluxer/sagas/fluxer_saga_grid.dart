@@ -11,10 +11,12 @@ import 'package:go_router/go_router.dart';
 import '../../ui/navigation/destinations.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../ui/widgets/scroll_edge_arrows.dart';
-import '../../util/focus/dpad_keys.dart';
+import '../../ui/widgets/focus/context_menu_sheet.dart';
+import '../../util/focus/key_event_utils.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_sagas.dart';
 import '../posters/fluxer_catalan_corner.dart';
+import '../widgets/fluxer_browser_menu_off.dart';
 import '../widgets/fluxer_hover_focus.dart';
 
 class FluxerSagaGrid extends StatefulWidget {
@@ -288,7 +290,7 @@ class FluxerSagaTitle extends StatelessWidget {
 
 /// Una película de una saga: póster (en blanco y negro si no la puede ver),
 /// título y lo que le pasa.
-class FluxerSagaPartCard extends StatelessWidget {
+class FluxerSagaPartCard extends StatefulWidget {
   const FluxerSagaPartCard({
     super.key,
     required this.saga,
@@ -312,16 +314,36 @@ class FluxerSagaPartCard extends StatelessWidget {
   /// Tras pedirla (cambia lo que pone debajo).
   final VoidCallback? onChanged;
 
+  @override
+  State<FluxerSagaPartCard> createState() => _FluxerSagaPartCardState();
+}
+
+class _FluxerSagaPartCardState extends State<FluxerSagaPartCard> {
+  final _longPress = LongPressSelectKeyHandler();
+
+  FluxerSaga get saga => widget.saga;
+  FluxerSagaPart get part => widget.part;
+  FocusNode? get focusNode => widget.focusNode;
+
+  @override
+  void dispose() {
+    _longPress.dispose();
+    super.dispose();
+  }
+
+  /// Lo de siempre con una película; de las que no puede abrir, lo que les pasa.
+  void _menu() => part.available ? showContextMenu(context, part.item!, onChanged: widget.onChanged) : _open(context);
+
   Future<void> _open(BuildContext context) async {
     final item = part.item;
     if (part.available && item != null) {
       if (part.current) return;
       final router = GoRouter.of(context);
-      beforeOpen?.call();
+      widget.beforeOpen?.call();
       router.push(Destinations.item(item.id, serverId: item.serverId));
       return;
     }
-    if (await showFluxerSagaPartDialog(context, saga, part)) onChanged?.call();
+    if (await showFluxerSagaPartDialog(context, saga, part)) widget.onChanged?.call();
   }
 
   @override
@@ -330,7 +352,7 @@ class FluxerSagaPartCard extends StatelessWidget {
     final theme = Theme.of(context);
     final note = part.note(s);
     return SizedBox(
-      width: width,
+      width: widget.width,
       // Sin un Material encima, el InkWell no responde al ratón (ni pone la mano).
       child: Material(
         type: MaterialType.transparency,
@@ -338,23 +360,21 @@ class FluxerSagaPartCard extends StatelessWidget {
         child: Focus(
           canRequestFocus: false,
           skipTraversal: true,
-          onKeyEvent: (_, event) {
-            if (!isActivateKey(event)) return KeyEventResult.ignored;
-            _open(context);
-            return KeyEventResult.handled;
-          },
-          child: FluxerHoverFocus(
+          onKeyEvent: (_, event) => _longPress.handleKeyEvent(event, onTap: () => _open(context), onLongPress: _menu),
+          child: FluxerBrowserMenuOff(child: FluxerHoverFocus(
           child: InkWell(
         borderRadius: BorderRadius.circular(12),
         mouseCursor: SystemMouseCursors.click,
         focusNode: focusNode,
         onFocusChange: (focused) {
           if (!focused || focusNode == null) return;
-          onFocused?.call(focusNode!);
+          widget.onFocused?.call(focusNode!);
           if (FluxerHoverFocus.changing) return;
           Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200));
         },
         onTap: () => _open(context),
+        onLongPress: _menu,
+        onSecondaryTap: _menu,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -406,7 +426,7 @@ class FluxerSagaPartCard extends StatelessWidget {
           ],
         ),
         ),
-        ),
+        )),
         ),
       ),
     );

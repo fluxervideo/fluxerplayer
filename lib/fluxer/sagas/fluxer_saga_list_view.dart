@@ -12,6 +12,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../ui/widgets/bounded_network_image.dart';
 import '../../ui/widgets/offline_aware_image.dart';
 import '../../util/focus/dpad_keys.dart';
+import '../../util/focus/key_event_utils.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../sound/fluxer_sounds.dart';
@@ -26,6 +27,7 @@ class FluxerSagaListView extends StatefulWidget {
     required this.onBack,
     required this.onOpen,
     required this.onPlay,
+    this.onMenu,
     this.name,
     this.universe,
   });
@@ -40,6 +42,9 @@ class FluxerSagaListView extends StatefulWidget {
   final VoidCallback onBack;
   final ValueChanged<FluxerSagaPart> onOpen;
   final ValueChanged<FluxerSagaPart> onPlay;
+
+  /// Botón derecho, tecla de menú o dejar pulsado, en las que puede abrir.
+  final ValueChanged<FluxerSagaPart>? onMenu;
 
   /// Por cuál seguir: la que tiene a medias, o la primera sin ver detrás de
   /// la última vista.
@@ -63,6 +68,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   final _listNode = FocusNode(debugLabel: 'sagaList');
   final _buttonNode = FocusNode(debugLabel: 'sagaListButton');
   final _scroll = ScrollController();
+  final _longPress = LongPressSelectKeyHandler();
 
   /// La película elegida.
   late int _index = FluxerSagaListView.nextIndex(_parts);
@@ -100,6 +106,7 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
   @override
   void dispose() {
     _backdropWait?.cancel();
+    _longPress.dispose();
     _listNode.dispose();
     _buttonNode.dispose();
     _scroll.dispose();
@@ -158,11 +165,21 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
     if (index < _count) widget.onOpen(_parts[index]);
   }
 
+  /// De las que no puede abrir, lo mismo que al pulsar.
+  void _menu(int index) {
+    if (index >= _count) return;
+    final part = _parts[index];
+    part.available && widget.onMenu != null ? widget.onMenu!(part) : widget.onOpen(part);
+  }
+
   KeyEventResult _onListKey(FocusNode node, KeyEvent event) {
-    if (isActivateKey(event)) {
-      _activate(_index);
-      return KeyEventResult.handled;
-    }
+    final index = _index;
+    final result = _longPress.handleKeyEvent(
+      event,
+      onTap: () => _activate(index),
+      onLongPress: () => _menu(index),
+    );
+    if (result != KeyEventResult.ignored) return result;
     final key = event.logicalKey;
     if (!event.isActionable) return KeyEventResult.ignored;
     if (key.isDownKey) {
@@ -599,6 +616,10 @@ class _FluxerSagaListViewState extends State<FluxerSagaListView> {
           _activate(i);
         },
         onHover: wide ? () => _select(i, scroll: false) : null,
+        onMenu: () {
+          if (wide) _select(i, scroll: false);
+          _menu(i);
+        },
         label: _parts[i].title,
         child: _partRow(i, s),
       );
@@ -748,6 +769,7 @@ class _ListRow extends StatelessWidget {
     required this.focused,
     required this.onTap,
     required this.onHover,
+    required this.onMenu,
     required this.label,
     required this.child,
   });
@@ -757,6 +779,7 @@ class _ListRow extends StatelessWidget {
   final bool focused;
   final VoidCallback onTap;
   final VoidCallback? onHover;
+  final VoidCallback onMenu;
   final String label;
   final Widget child;
 
@@ -780,6 +803,8 @@ class _ListRow extends StatelessWidget {
               mouseCursor: SystemMouseCursors.click,
               borderRadius: radius,
               onTap: onTap,
+              onLongPress: onMenu,
+              onSecondaryTap: onMenu,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius,

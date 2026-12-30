@@ -26,8 +26,10 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import '../home/fluxer_home_layout.dart';
 import '../widgets/fluxer_reveal_cell.dart';
+import '../widgets/fluxer_browser_menu_off.dart';
 import '../widgets/fluxer_first_screen.dart';
 import 'fluxer_saga_list.dart';
+import 'fluxer_saga_watched.dart';
 import 'fluxer_sagas.dart';
 
 class FluxerSagasScreen extends StatefulWidget {
@@ -97,6 +99,19 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
     return client.imageApi.getPrimaryImageUrl(item['Id'] as String, maxWidth: maxWidth, tag: primary);
   }
 
+  void _open(MediaServerClient client, Map<String, dynamic> item) => context.push(FluxerSagasScreen.routeOf(client, item));
+
+  void _menu(MediaServerClient client, Map<String, dynamic> item) => showFluxerSagaMenu(
+        context,
+        name: item['Name'] as String? ?? '',
+        onOpen: () => _open(client, item),
+        load: () async => (await FluxerSagas.loadById((item['FluxerSagaId'] as num).toInt()))
+            ?.parts
+            .where((part) => part.available)
+            .map((part) => part.item!)
+            .toList(),
+      );
+
   Future<void> _showSettings() async {
     await showFocusRestoringDialog(
       context: context,
@@ -160,7 +175,7 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
                 ],
               ),
             ),
-            Expanded(child: _body(strings, compact, hPad)),
+            Expanded(child: FluxerBrowserMenuOff(child: _body(strings, compact, hPad))),
           ],
         ),
       ),
@@ -219,7 +234,8 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
               itemType: 'Movie',
               cardFocusExpansion: expansion,
               autofocus: index == 0,
-              onTap: () => context.push(FluxerSagasScreen.routeOf(client, item)),
+              onTap: () => _open(client, item),
+              onLongPress: () => _menu(client, item),
             ),
             );
           },

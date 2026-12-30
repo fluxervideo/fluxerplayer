@@ -99,6 +99,7 @@ class FluxerTappable extends StatelessWidget {
     required this.focused,
     required this.onTap,
     this.onHover,
+    this.onMenu,
     required this.child,
   });
 
@@ -109,6 +110,9 @@ class FluxerTappable extends StatelessWidget {
 
   /// Al pasar el ratón por encima: la pantalla lo elige igual que con el mando.
   final VoidCallback? onHover;
+
+  /// Botón derecho o dejar pulsado.
+  final VoidCallback? onMenu;
   final Widget child;
 
   @override
@@ -125,6 +129,8 @@ class FluxerTappable extends StatelessWidget {
           onHover: onHover == null ? null : (_) => onHover!(),
           child: GestureDetector(
             onTap: onTap,
+            onLongPress: onMenu,
+            onSecondaryTap: onMenu,
             child: AnimatedScale(
               scale: focused ? 1.06 : 1,
               duration: const Duration(milliseconds: 150),

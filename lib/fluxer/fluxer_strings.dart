@@ -618,6 +618,27 @@ class FluxerStrings {
   String get sagaStyleDetail => _t('Como las demás fichas', 'Like other detail pages');
   String get sagaLoadFailed => _t('No se ha podido abrir la saga.', 'Could not open the saga.');
   String sagaMovies(int n) => _t(n == 1 ? '1 película' : '$n películas', n == 1 ? '1 movie' : '$n movies');
+  String get sagaOpen => _t('Abrir', 'Open');
+  String get sagaMarkWatched => _t('Marcar como vistas', 'Mark as watched');
+  String get sagaMarkYes => _t('Sí, marcar como vistas', 'Yes, mark as watched');
+  String sagaMarkQuestion(int movies, int series) => _t(
+        '¿Seguro que has visto ${switch ((movies, series)) {
+          (1, 0) => 'esta película',
+          (0, 1) => 'esta serie',
+          (_, 0) => 'todas estas películas',
+          (0, _) => 'todas estas series',
+          _ => 'todas estas películas y series',
+        }}?',
+        'Have you really watched all of these?',
+      );
+  String get sagaMarkEpisodes => _t('De las series se marcan todos los episodios.', 'Every episode of the series will be marked.');
+  String get sagaAllWatched => _t('Ya lo tienes todo visto.', 'You have already watched everything.');
+  String sagaMarking(int done, int total) => _t('Marcando $done de $total', 'Marking $done of $total');
+  String sagaMarked(int n) => _t(n == 1 ? 'Marcada como vista.' : '$n marcadas como vistas.', '$n marked as watched.');
+  String sagaMarkFailed(int n) => _t(
+        n == 1 ? 'Esta no se ha podido marcar. ¿Lo intentamos otra vez?' : 'Estas $n no se han podido marcar. ¿Lo intentamos otra vez?',
+        '$n could not be marked. Try again?',
+      );
   String sagaWatched(int n) => _t(n == 1 ? '1 vista' : '$n vistas', '$n watched');
   String get sagaPlay => _t('Reproducir', 'Play');
   String get sagaResume => _t('Continuar', 'Resume');

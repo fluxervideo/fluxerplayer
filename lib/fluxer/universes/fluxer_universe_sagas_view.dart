@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/widgets/focus/focusable_toolbar_button.dart';
 import '../../ui/widgets/focus/request_initial_focus.dart';
 import '../../util/focus/dpad_keys.dart';
+import '../../util/focus/key_event_utils.dart';
 import '../fluxer_strings.dart';
 import '../sound/fluxer_sounds.dart';
 import '../widgets/fluxer_first_screen.dart';
@@ -30,6 +31,7 @@ class FluxerUniverseSagasView extends StatefulWidget {
     required this.onAll,
     required this.onSearch,
     required this.onOpen,
+    this.onMenu,
     this.scale = 1,
   });
 
@@ -43,6 +45,9 @@ class FluxerUniverseSagasView extends StatefulWidget {
   final VoidCallback onAll;
   final VoidCallback onSearch;
   final ValueChanged<FluxerUniverseTile> onOpen;
+
+  /// Botón derecho, tecla de menú o dejar pulsado OK.
+  final ValueChanged<FluxerUniverseTile>? onMenu;
   final double scale;
 
   @override
@@ -53,6 +58,7 @@ class _FluxerUniverseSagasViewState extends State<FluxerUniverseSagasView> {
   final _node = FocusNode(debugLabel: 'fluxerUniverseSagas');
   final _tops = List.generate(4, (i) => FocusNode(debugLabel: 'fluxerUniverseTop$i'));
   late var _tiles = widget.titles.tiles(widget.universe);
+  final _longPress = LongPressSelectKeyHandler();
   int _cursor = 0;
 
   // Para que el elegido quede a la vista, también en el móvil con mando.
@@ -82,6 +88,7 @@ class _FluxerUniverseSagasViewState extends State<FluxerUniverseSagasView> {
   @override
   void dispose() {
     FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
+    _longPress.dispose();
     _node.dispose();
     for (final node in _tops) {
       node.dispose();
@@ -136,9 +143,14 @@ class _FluxerUniverseSagasViewState extends State<FluxerUniverseSagasView> {
       }
       return KeyEventResult.handled;
     }
-    if (isActivateKey(event)) {
-      if (_cursor < _tiles.length) widget.onOpen(_tiles[_cursor]);
-      return KeyEventResult.handled;
+    if (_cursor < _tiles.length) {
+      final tile = _tiles[_cursor];
+      final result = _longPress.handleKeyEvent(
+        event,
+        onTap: () => widget.onOpen(tile),
+        onLongPress: () => (widget.onMenu ?? widget.onOpen)(tile),
+      );
+      if (result != KeyEventResult.ignored) return result;
     }
     if (!event.isActionable || !key.isDirectional) return KeyEventResult.ignored;
     if (key.isLeftKey || key.isRightKey) {
@@ -344,6 +356,12 @@ class _FluxerUniverseSagasViewState extends State<FluxerUniverseSagasView> {
         _cursor = i;
         widget.onOpen(_tiles[i]);
       },
+      onMenu: widget.onMenu == null || missing
+          ? null
+          : () {
+              _cursor = i;
+              widget.onMenu!(_tiles[i]);
+            },
       child: AnimatedScale(
         scale: focused ? 1.035 : 1,
         duration: const Duration(milliseconds: 150),
