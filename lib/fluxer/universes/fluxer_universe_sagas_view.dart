@@ -312,7 +312,11 @@ class _FluxerUniverseSagasViewState extends State<FluxerUniverseSagasView> {
     final name = saga?.name ?? _s.universeOthers;
     final series = items.where((item) => item.type == 'Series').length;
     final watched = items.where((item) => item.isPlayed).length;
-    final info = [_s.universeCounts(items.length - series, series), if (watched > 0) _s.sagaWatched(watched)].join(' · ');
+    // De la que aún no hay nada: apagada, y dentro se puede pedir.
+    final missing = items.isEmpty;
+    final info = missing
+        ? _s.universeSagaMissing
+        : [_s.universeCounts(items.length - series, series), if (watched > 0) _s.sagaWatched(watched)].join(' · ');
     final focused = _byRemote && i == _cursor;
     final radius = BorderRadius.circular(font * 0.5);
     return FluxerTappable(
@@ -337,7 +341,10 @@ class _FluxerUniverseSagasViewState extends State<FluxerUniverseSagasView> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              FluxerUniverseImage(url: saga?.image ?? widget.backdropOf(items, 780), maxWidth: 900),
+              Opacity(
+                opacity: missing ? 0.4 : 1,
+                child: FluxerUniverseImage(url: saga?.image ?? widget.backdropOf(items, 780), maxWidth: 900),
+              ),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(

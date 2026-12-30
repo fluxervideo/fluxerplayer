@@ -235,6 +235,7 @@ void main() {
       {'id': 7, 'name': 'Harry Potter', 'image': null, 'keys': ['movie:1', 'movie:2', 'movie:9']},
       {'id': 8, 'name': 'Series', 'keys': ['series:1']},
       {'id': 9, 'name': 'Sin nada', 'keys': ['movie:99']},
+      {'id': 10, 'name': 'Por llegar', 'keys': [], 'total': 2},
     ],
     'items': [{'media_type': 'movie', 'tmdb_id': 1, 'items': []}],
   })!;
@@ -249,7 +250,9 @@ void main() {
   test('las sagas de un universo y lo que le toca ver', () {
     final titles = splitTitles();
     List<String> ids(Iterable<AggregatedItem> items) => [for (final item in items) item.id];
-    expect([for (final tile in titles.tiles(split)) (tile.saga?.id, ids(tile.items).join(' '))], [(7, 'm1 m2'), (8, 's1'), (null, 'm3')]);
+    expect([for (final tile in titles.tiles(split)) (tile.saga?.id, ids(tile.items).join(' '))], [(7, 'm1 m2'), (8, 's1'), (10, ''), (null, 'm3')]);
+    // Sin nada que abrir en ninguna, no hay cuadros.
+    expect(FluxerUniverseTitles.of(const {}).tiles(split), isEmpty);
     expect(ids(titles.next(split, 3)), ['m2', 's1', 'm3']);
     expect(ids(titles.next(split, 9)), ['m2', 's1', 'm3', 'm1']);
     expect((titles.started, splitTitles(started: false).started), (true, false));
@@ -286,7 +289,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.enter);
       expect(harness.opened.removeLast(), 'others');
       // Arriba: «Ver todo», la lupa, y hacia el otro lado la flecha.
-      await press(tester, LogicalKeyboardKey.arrowUp, tall ? 3 : 1);
+      await press(tester, LogicalKeyboardKey.arrowUp, tall ? 4 : 1);
       await press(tester, LogicalKeyboardKey.enter);
       expect(harness.opened.removeLast(), 'all');
       await press(tester, LogicalKeyboardKey.arrowRight, 2);

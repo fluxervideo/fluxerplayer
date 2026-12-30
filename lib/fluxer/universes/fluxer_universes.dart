@@ -23,12 +23,15 @@ enum FluxerUniversesSort { featured, name, biggest }
 
 /// Una saga del universo y sus títulos («movie:671», «series:1399»), en orden.
 class FluxerUniverseSaga {
-  const FluxerUniverseSaga({required this.id, required this.name, this.image, this.keys = const []});
+  const FluxerUniverseSaga({required this.id, required this.name, this.image, this.keys = const [], this.total = 0});
 
   final int id;
   final String name;
   final String? image;
   final List<String> keys;
+
+  /// Los que tiene en total, también los que aún no hay.
+  final int total;
 }
 
 /// Un cuadro de la página del universo: una saga, o los que no están en
@@ -82,6 +85,7 @@ class FluxerUniverse {
               name: (saga['name'] ?? '').toString(),
               image: image(saga['image']),
               keys: [for (final key in (saga['keys'] as List?) ?? const []) key.toString()],
+              total: (saga['total'] as num?)?.toInt() ?? 0,
             ),
       ],
       movies: (raw['movies'] as num?)?.toInt() ?? 0,
@@ -136,13 +140,15 @@ class FluxerUniverseTitles {
   final List<AggregatedItem> all;
   final Map<String, AggregatedItem> _byKey;
 
-  /// Las sagas de [universe] que tienen algo y, si hay alguna, detrás los que
-  /// no están en ninguna.
+  /// Las sagas de [universe], también las que aún no tienen nada que abrir, y
+  /// detrás los que no están en ninguna. Vacía si no hay ninguna con algo.
   List<FluxerUniverseTile> tiles(FluxerUniverse universe) {
     final sagas = <FluxerUniverseTile>[
       for (final saga in universe.sagas)
-        if ([for (final key in saga.keys) ?_byKey[key]] case final items when items.isNotEmpty) (saga: saga, items: items),
+        if ([for (final key in saga.keys) ?_byKey[key]] case final items when items.isNotEmpty || (saga.keys.isEmpty && saga.total > 0))
+          (saga: saga, items: items),
     ];
+    if (sagas.every((tile) => tile.items.isEmpty)) sagas.clear();
     final others = this.others(universe);
     return [...sagas, if (sagas.isNotEmpty && others.isNotEmpty) (saga: null, items: others)];
   }

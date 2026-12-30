@@ -453,6 +453,7 @@ class FluxerStrings {
   String get universe => _t('Universo', 'Universe');
   String get universeAll => _t('Ver todo', 'See all');
   String get universeOthers => _t('Otros', 'Others');
+  String get universeSagaMissing => _t('Aún no la tenemos', 'Not available yet');
   String get universeSearchHere => _t('Buscar en este universo', 'Search this universe');
   String get universesSearch => _t('Buscar universos', 'Search universes');
   String get universesNoMatch => _t('No hay ninguno con esa búsqueda o ese filtro.', 'None match that search or filter.');
