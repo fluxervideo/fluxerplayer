@@ -1,5 +1,5 @@
-// FluxerPlayer: el menú de una saga en sus listados (la pantalla «Sagas» y los
-// universos), con «Marcar como vistas»: antes enseña cuáles son y pregunta.
+// FluxerPlayer: el menú de una saga en sus listados (la pantalla «Sagas», la
+// fila de Inicio y los universos), con «Marcar como vistas»: antes enseña cuáles son y pregunta.
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -9,6 +9,7 @@ import '../../data/models/aggregated_item.dart';
 import '../../data/repositories/item_mutation_repository.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/widgets/focus/context_action.dart';
 import '../../ui/widgets/focus/menu_action_row.dart';
 import '../../ui/widgets/overlay_sheet.dart';
 import '../../util/focus/input_mode_tracker.dart';
@@ -17,6 +18,28 @@ import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
 import 'fluxer_sagas.dart';
 
+/// [item] es una saga (y no una película suelta): lleva su propio menú.
+bool isFluxerSaga(AggregatedItem item) => item.rawData['FluxerSaga'] == true && item.rawData['FluxerSagaId'] is num;
+
+/// El menú de [saga], de las que da [FluxerHomeLayout].
+Future<bool> showFluxerSagaItemMenu(
+  BuildContext context,
+  Map<String, dynamic> saga, {
+  required VoidCallback onOpen,
+  List<ItemContextAction> extra = const [],
+}) =>
+    showFluxerSagaMenu(
+      context,
+      name: saga['Name'] as String? ?? '',
+      onOpen: onOpen,
+      extra: extra,
+      load: () async => (await FluxerSagas.loadById((saga['FluxerSagaId'] as num).toInt()))
+          ?.parts
+          .where((part) => part.available)
+          .map((part) => part.item!)
+          .toList(),
+    );
+
 /// [load]: lo que puede abrir de la saga; null si no se ha podido leer. True si
 /// ha marcado algo.
 Future<bool> showFluxerSagaMenu(
@@ -24,16 +47,30 @@ Future<bool> showFluxerSagaMenu(
   required String name,
   required VoidCallback onOpen,
   required Future<List<AggregatedItem>?> Function() load,
+  List<ItemContextAction> extra = const [],
 }) async {
   final s = FluxerStrings.of(context);
-  // True: marcarlas; false: abrirla; null: cerrado sin elegir.
-  final mark = await OverlaySheetController.show<bool>(
+  var marked = false;
+  final actions = [
+    ItemContextAction(icon: Icons.format_list_numbered_rounded, label: s.sagaOpen, onSelect: () async => onOpen()),
+    ItemContextAction(
+      icon: Icons.visibility_outlined,
+      label: s.sagaMarkWatched,
+      onSelect: () async => marked = await showFocusRestoringDialog<bool>(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => FluxerSagaWatchedDialog(name: name, load: load),
+          ) ??
+          false,
+    ),
+    ...extra,
+  ];
+  // Null: cerrado sin elegir.
+  final chosen = await OverlaySheetController.show<ItemContextAction>(
     context,
     anchor: PlatformDetection.useDesktopUi ? InputModeTracker.lastPointerDownPosition : null,
     builder: (sheet) {
       final theme = Theme.of(sheet);
-      Future<void> choose(bool mark) => OverlaySheetController.closeAdaptive<bool>(sheet, result: mark);
-
       return Material(
         type: MaterialType.transparency,
         child: Container(
@@ -52,25 +89,22 @@ Future<bool> showFluxerSagaMenu(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
                 child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
               ),
-              MenuActionRow(icon: Icons.format_list_numbered_rounded, label: s.sagaOpen, autofocus: true, onPressed: () => choose(false)),
-              MenuActionRow(icon: Icons.visibility_outlined, label: s.sagaMarkWatched, onPressed: () => choose(true)),
+              for (final (i, action) in actions.indexed)
+                MenuActionRow(
+                  icon: action.icon,
+                  label: action.label,
+                  autofocus: i == 0,
+                  onPressed: () => OverlaySheetController.closeAdaptive<ItemContextAction>(sheet, result: action),
+                ),
             ],
           ),
         ),
       );
     },
   );
-  if (mark == null || !context.mounted) return false;
-  if (!mark) {
-    onOpen();
-    return false;
-  }
-  return await showFocusRestoringDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => FluxerSagaWatchedDialog(name: name, load: load),
-      ) ??
-      false;
+  if (chosen == null || !context.mounted) return false;
+  await chosen.onSelect();
+  return marked;
 }
 
 class FluxerSagaWatchedDialog extends StatefulWidget {

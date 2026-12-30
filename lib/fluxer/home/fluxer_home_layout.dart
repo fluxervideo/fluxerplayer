@@ -301,6 +301,7 @@ class FluxerHomeLayout {
         if (saga['poster_url'] case final String poster when poster.isNotEmpty) 'FluxerSagaPoster': poster,
         'FluxerSagaAvailable': saga['available'],
         'FluxerSagaTotal': saga['total'],
+        'FluxerSagaKeys': ?saga['keys'],
       };
 
   /// Todas las sagas (pantalla «Sagas»), en el orden del Hub, cada una con su

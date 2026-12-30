@@ -11,6 +11,7 @@ import 'package:moonfin/fluxer/sagas/fluxer_saga_list_view.dart';
 import 'package:moonfin/fluxer/sagas/fluxer_saga_watched.dart';
 import 'package:moonfin/fluxer/sagas/fluxer_sagas.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
+import 'package:moonfin/ui/widgets/focus/context_action.dart';
 
 /// Con la variable FLUXER_SHOTS (una carpeta) guarda las capturas.
 final _shots = Platform.environment['FLUXER_SHOTS'];
@@ -202,6 +203,31 @@ void main() {
     expect(await result, isFalse);
     expect(opened, 1);
     expect(find.byType(FluxerSagaWatchedDialog), findsNothing);
+  });
+
+  testWidgets('una saga de Inicio: su menú, con lo de ordenar', (tester) async {
+    screen(tester, const Size(1280, 720));
+    final saga = AggregatedItem(id: '1', serverId: 's', rawData: {'Name': 'Saga de prueba', 'Type': 'Movie', 'FluxerSaga': true, 'FluxerSagaId': 7});
+    expect(isFluxerSaga(saga), isTrue);
+    expect(isFluxerSaga(_item('1', 'La primera', 1999)), isFalse);
+    var arranged = 0;
+    await tester.pumpWidget(_app(const SizedBox()));
+    final result = showFluxerSagaItemMenu(
+      tester.element(find.byType(Scaffold)),
+      saga.rawData,
+      onOpen: () {},
+      extra: [ItemContextAction(icon: Icons.swap_vert_rounded, label: 'Ordenar', onSelect: () async => arranged++)],
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Saga de prueba'), findsOneWidget);
+    expect(find.text('Marcar como vistas'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(await result, isFalse);
+    expect(arranged, 1);
   });
 
   testWidgets('en la lista de una saga: botón derecho, tecla de menú y OK mantenido', (tester) async {

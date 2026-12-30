@@ -29,6 +29,7 @@ import '../widgets/fluxer_reveal_cell.dart';
 import '../widgets/fluxer_browser_menu_off.dart';
 import '../widgets/fluxer_first_screen.dart';
 import 'fluxer_saga_list.dart';
+import 'fluxer_saga_progress.dart';
 import 'fluxer_saga_watched.dart';
 import 'fluxer_sagas.dart';
 
@@ -63,6 +64,7 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
 
   bool _loading = true;
   List<(MediaServerClient, Map<String, dynamic>)> _items = const [];
+  FluxerSagaProgress _progress = FluxerSagaProgress.none;
 
   @override
   void initState() {
@@ -76,7 +78,19 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
     } catch (_) {
       // Sin conexión: sale el aviso de que no hay sagas.
     }
-    if (mounted) setState(() => _loading = false);
+    if (!mounted) return;
+    setState(() => _loading = false);
+    await _loadProgress();
+  }
+
+  /// Al entrar, y al volver de una saga o marcarla.
+  Future<void> _loadProgress() async {
+    final getIt = GetIt.instance;
+    final progress = await FluxerSagaProgress.load([
+      if (getIt.isRegistered<MediaServerClient>()) getIt<MediaServerClient>(),
+      for (final (client, _) in _items) client,
+    ]);
+    if (mounted && progress != null) setState(() => _progress = progress);
   }
 
   bool get _compact =>
@@ -99,18 +113,14 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
     return client.imageApi.getPrimaryImageUrl(item['Id'] as String, maxWidth: maxWidth, tag: primary);
   }
 
-  void _open(MediaServerClient client, Map<String, dynamic> item) => context.push(FluxerSagasScreen.routeOf(client, item));
+  Future<void> _open(MediaServerClient client, Map<String, dynamic> item) async {
+    await context.push(FluxerSagasScreen.routeOf(client, item));
+    if (mounted) await _loadProgress();
+  }
 
-  void _menu(MediaServerClient client, Map<String, dynamic> item) => showFluxerSagaMenu(
-        context,
-        name: item['Name'] as String? ?? '',
-        onOpen: () => _open(client, item),
-        load: () async => (await FluxerSagas.loadById((item['FluxerSagaId'] as num).toInt()))
-            ?.parts
-            .where((part) => part.available)
-            .map((part) => part.item!)
-            .toList(),
-      );
+  Future<void> _menu(MediaServerClient client, Map<String, dynamic> item) async {
+    if (await showFluxerSagaItemMenu(context, item, onOpen: () => _open(client, item)) && mounted) await _loadProgress();
+  }
 
   Future<void> _showSettings() async {
     await showFocusRestoringDialog(
@@ -222,6 +232,7 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
             final (client, item) = _items[index];
             final available = (item['FluxerSagaAvailable'] as num?)?.toInt();
             final total = (item['FluxerSagaTotal'] as num?)?.toInt();
+            final percent = _progress.percentOf(item);
             return FluxerRevealCell(
               growth: headroom,
               child: MediaCard(
@@ -232,6 +243,9 @@ class _FluxerSagasScreenState extends State<FluxerSagasScreen> {
               width: double.infinity,
               aspectRatio: aspect,
               itemType: 'Movie',
+              playedPercentage: percent,
+              isPlayed: percent == 100,
+              watchedBehavior: _prefs.get(UserPreferences.watchedIndicatorBehavior),
               cardFocusExpansion: expansion,
               autofocus: index == 0,
               onTap: () => _open(client, item),

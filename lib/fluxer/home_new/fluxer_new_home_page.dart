@@ -56,8 +56,10 @@ import '../motion/fluxer_motion.dart';
 import '../motion/fluxer_saga_fan.dart';
 import '../posters/fluxer_poster_info.dart';
 import '../sagas/fluxer_saga_list.dart';
+import '../sagas/fluxer_saga_watched.dart';
 import '../sagas/fluxer_sagas.dart';
 import '../theme/fluxer_decoration.dart';
+import '../widgets/fluxer_browser_menu_off.dart';
 import 'fluxer_home_arrange.dart';
 import 'fluxer_home_arrange_screen.dart';
 import 'fluxer_home_preview.dart';
@@ -501,6 +503,15 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
 
   void _menu(HomeRow row, AggregatedItem item) {
     if (identical(item, _seeAll)) return;
+    final extra = [
+      if (FluxerHomeArrange.available)
+        ItemContextAction(icon: Icons.swap_vert_rounded, label: FluxerStrings.of(context).arrangeHome, onSelect: () => arrange(_keyOfRow(row))),
+    ];
+    // El de la saga entera, no el de su película de entrada.
+    if (isFluxerSaga(item)) {
+      unawaited(showFluxerSagaItemMenu(context, item.rawData, onOpen: () => _open(row, item), extra: extra));
+      return;
+    }
     unawaited(showContextMenu(
       context,
       item,
@@ -508,10 +519,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         if (mounted) setState(() {});
       },
       isContinueWatchingOrNextUp: _watching(row),
-      extra: [
-        if (FluxerHomeArrange.available)
-          ItemContextAction(icon: Icons.swap_vert_rounded, label: FluxerStrings.of(context).arrangeHome, onSelect: () => arrange(_keyOfRow(row))),
-      ],
+      extra: extra,
     ));
   }
 
@@ -1158,14 +1166,14 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         onLongPress: () => _menu(row, item),
       ),
     );
-    if (!FluxerMotion.on(context)) return card;
+    if (!FluxerMotion.on(context)) return isFluxerSaga(item) ? FluxerBrowserMenuOff(child: card) : card;
     return AnimatedScale(
       scale: focused ? 1.07 : 1,
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
       child: !FluxerSagaFan.applies(item)
           ? card
-          : FluxerSagaFan(item: item, focused: focused, width: height * aspect, height: height, child: card),
+          : FluxerBrowserMenuOff(child: FluxerSagaFan(item: item, focused: focused, width: height * aspect, height: height, child: card)),
     );
   }
 
