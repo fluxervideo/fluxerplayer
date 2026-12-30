@@ -1,5 +1,5 @@
 // FluxerPlayer: el panel «Estás viendo», abajo a la izquierda del reproductor.
-// Sale solo unos segundos al empezar y acompaña a los controles, un poco más
+// Con el logo, si lo tiene, arriba a la izquierda. Sale solo unos segundos al empezar y acompaña a los controles, un poco más
 // que ellos. Quien decide cuándo es el reproductor; aquí, los tiempos.
 
 import 'dart:async';
@@ -73,6 +73,8 @@ class FluxerNowWatching extends StatefulWidget {
     required this.playing,
     required this.controlsUp,
     required this.controlsHeight,
+    this.logo,
+    this.logoInset = 0,
     this.hidden = false,
     this.shade = false,
   });
@@ -97,6 +99,11 @@ class FluxerNowWatching extends StatefulWidget {
 
   /// Lo que ocupan los controles de abajo: el texto va justo encima.
   final double controlsHeight;
+
+  /// El logo de la película o la serie; con los controles, a la derecha de la
+  /// flecha de volver, que ocupa [logoInset].
+  final ImageProvider? logo;
+  final double logoInset;
 
   /// Hay otra cosa en ese sitio (la vista previa al buscar, el siguiente…).
   final bool hidden;
@@ -165,19 +172,69 @@ class _FluxerNowWatchingState extends State<FluxerNowWatching> with SingleTicker
   Widget build(BuildContext context) {
     final info = widget.info;
     if (info == null) return const SizedBox.shrink();
+    final logo = widget.logo;
     return IgnorePointer(
-      child: AnimatedOpacity(
-        opacity: widget.hidden ? 0 : 1,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _part(
+            hidden: widget.hidden,
+            builder: (context) => widget.shade
+                ? Opacity(opacity: _anim.value, child: const CustomPaint(painter: _Shade(), size: Size.infinite))
+                : MediaQuery.withNoTextScaling(child: _text(context, info)),
+          ),
+          // Con los controles no estorba a nada: no se va al buscar.
+          if (logo != null)
+            _part(
+              hidden: widget.hidden && !widget.controlsUp,
+              builder: (context) => widget.shade
+                  ? Opacity(opacity: _anim.value, child: const CustomPaint(painter: _Shade(top: true), size: Size.infinite))
+                  : _logo(context, logo),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _part({required bool hidden, required WidgetBuilder builder}) => AnimatedOpacity(
+        opacity: hidden ? 0 : 1,
         duration: const Duration(milliseconds: 150),
         child: AnimatedBuilder(
           animation: _anim,
-          builder: (context, _) => _anim.isDismissed
-              ? const SizedBox.shrink()
-              : widget.shade
-                  ? Opacity(opacity: _anim.value, child: const CustomPaint(painter: _Shade(), size: Size.infinite))
-                  : MediaQuery.withNoTextScaling(child: _text(context, info)),
+          builder: (context, _) => _anim.isDismissed ? const SizedBox.shrink() : builder(context),
         ),
-      ),
+      );
+
+  Widget _logo(BuildContext context, ImageProvider logo) {
+    final size = MediaQuery.sizeOf(context);
+    final safe = MediaQuery.paddingOf(context);
+    final portrait = size.height > size.width;
+    final side = math.max(24.0, size.width * .044);
+    return Stack(
+      children: [
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          left: _lifted ? math.max(widget.logoInset > 0 ? 16.0 : 24.0, safe.left) + widget.logoInset : math.max(side, safe.left),
+          top: safe.top + (_lifted ? 14 : math.max(20.0, size.height * .06)),
+          child: Opacity(
+            opacity: _anim.value,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: size.width * (portrait ? .42 : .26),
+                maxHeight: (size.shortestSide * .12).clamp(44.0, 120.0),
+              ),
+              child: Image(
+                image: logo,
+                fit: BoxFit.contain,
+                alignment: Alignment.topLeft,
+                filterQuality: FilterQuality.medium,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -259,29 +316,34 @@ class _FluxerNowWatchingState extends State<FluxerNowWatching> with SingleTicker
   }
 }
 
-/// Oscurece solo la esquina de abajo a la izquierda, sin borde.
+/// Oscurece solo la esquina de abajo a la izquierda, sin borde; o, para el
+/// logo, la de arriba y menos.
 class _Shade extends CustomPainter {
-  const _Shade();
+  const _Shade({this.top = false});
+
+  final bool top;
 
   @override
   void paint(Canvas canvas, Size size) {
     final width = math.max(size.width * .6, math.min(size.width, 420.0));
-    final height = size.height * .48;
+    final height = size.height * (top ? .34 : .48);
     canvas
       ..save()
-      ..translate(0, size.height)
-      ..scale(width, height)
+      ..translate(0, top ? 0 : size.height)
+      ..scale(width, top ? -height : height)
       ..drawRect(
         const Rect.fromLTRB(0, -1, 1, 0),
         Paint()
-          ..shader = const RadialGradient(
-            colors: [Color(0xCC000000), Color(0x88000000), Color(0x00000000)],
-            stops: [.1, .45, 1],
+          ..shader = RadialGradient(
+            colors: top
+                ? const [Color(0x99000000), Color(0x55000000), Color(0x00000000)]
+                : const [Color(0xCC000000), Color(0x88000000), Color(0x00000000)],
+            stops: const [.1, .45, 1],
           ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1)),
       )
       ..restore();
   }
 
   @override
-  bool shouldRepaint(_Shade old) => false;
+  bool shouldRepaint(_Shade old) => old.top != top;
 }

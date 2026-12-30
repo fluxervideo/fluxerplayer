@@ -3175,7 +3175,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   Widget _fluxerNowWatching({bool shade = false}) {
     final controlsUp = _controlsVisible && !_isOsdLocked && !_isCurrentPreroll;
+    final logoUrl = _logoUrlForQueueItem(_queue.currentItem);
     return FluxerNowWatching(
+      logo: logoUrl == null
+          ? null
+          : offlineAwareImageProvider(logoUrl, headers: serverImageHeaders),
+      logoInset: PlatformDetection.useLeanbackUi || PlatformDetection.isTV
+          ? 0
+          : 56 * _osdButtonScale,
       shade: shade,
       itemKey: _itemIdForQueueItem(_queue.currentItem) ?? _queue.currentItem,
       info: _fluxerNowWatchingInfo,
@@ -5581,7 +5588,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     return _clientForQueueItem(item).imageApi.getLogoImageUrl(
       normalizedItemId,
-      maxWidth: 420,
+      maxWidth: FluxerNowWatching.enabled ? 800 : 420, // FLUXER:
       tag: normalizedTag,
     );
   }

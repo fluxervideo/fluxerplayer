@@ -56,8 +56,17 @@ void main() {
       await tester.pump();
       const data = FluxerNowWatchingInfo('Una película con un título larguísimo que no cabe en una línea ni de lejos', '2026 · 2 h 25 min');
       final key = GlobalKey();
+      final logo = await tester.runAsync(() async {
+        final recorder = ui.PictureRecorder();
+        Canvas(recorder).drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 800, 200), const Radius.circular(40)), Paint()..color = Colors.white);
+        final image = await recorder.endRecording().toImage(800, 200);
+        final provider = MemoryImage((await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
+        return provider;
+      });
       Widget part(bool shade) => FluxerNowWatching(
             itemKey: 1,
+            logo: logo,
+            logoInset: name == 'tele' ? 0 : 56,
             info: data,
             playing: true,
             controlsUp: controls,
@@ -74,7 +83,13 @@ void main() {
         ),
       ));
       await tester.pump();
+      await tester.runAsync(() => precacheImage(logo!, key.currentContext!));
       await tester.pump(const Duration(milliseconds: 900));
+      final art = tester.getRect(find.byType(Image));
+      expect(art.left, greaterThanOrEqualTo(controls ? 72 : 24));
+      expect(art.width, greaterThan(100));
+      expect(art.right, lessThan(size.width - 120));
+      expect(art.bottom, lessThan(size.height * .3));
       final title = tester.getRect(find.text(data.title));
       expect(title.left, greaterThanOrEqualTo(24));
       expect(title.right, lessThanOrEqualTo(size.width));
