@@ -100,7 +100,7 @@ void main() {
       'https://otro.test/peliculas/Una%20pel%C3%ADcula%20(2012)%20%5Bimdb%3Dtt1%5D/Una%20pel%C3%ADcula%20(2012).mkv',
     );
     expect(result.playMethod, StreamPlayMethod.directPlay);
-    expect(result.requestHeaders, {'X-Emby-Token': 'token'});
+    expect(result.requestHeaders, {...serverStreamHeaders, 'X-Emby-Token': 'token'});
     expect(result.streamUrl, isNot(contains('api_key')));
   });
 
@@ -111,15 +111,15 @@ void main() {
     await FluxerDirectPaths.save({'url': 'https://emby.test', 'direct_paths': []});
     final result = await EmbyMediaStreamResolver(_Client(_PlaybackApi())).resolve(_item);
     expect(result.streamUrl, startsWith('https://emby.test/Videos/1/stream'));
-    expect(result.requestHeaders, isEmpty);
+    expect(result.requestHeaders, serverStreamHeaders);
   });
 
   test('a remote source keeps the server, a retry without direct play does not', () async {
     final transcode = await EmbyMediaStreamResolver(_Client(_PlaybackApi())).resolve(_item, enableDirectPlay: false);
     expect(transcode.streamUrl, startsWith('https://otro.test/'));
-    expect(transcode.requestHeaders, {'X-Emby-Token': 'token'});
+    expect(transcode.requestHeaders, {...serverStreamHeaders, 'X-Emby-Token': 'token'});
 
     final remote = await EmbyMediaStreamResolver(_Client(_PlaybackApi(protocol: 'Http'))).resolve(_item);
-    expect(remote.requestHeaders, isEmpty);
+    expect(remote.requestHeaders, serverStreamHeaders);
   });
 }

@@ -7,6 +7,7 @@ import '../../auth/store/authentication_store.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../data/utils/merged_copies.dart';
+import '../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_same_file.dart'; // FLUXER:
 import '../../l10n/app_localizations.dart';
 import '../../util/media_source_summary.dart';
@@ -161,26 +162,60 @@ TrackOption _optionFor(
   );
 }
 
-/// The badge on a card whose title several servers hold, saying how many.
-List<Widget> mergedServerCountOverlays(
+/// What a card says about its server: how many hold its title, or
+/// [serverName] when only one does.
+Widget? serverBadge(
   BuildContext context,
-  AggregatedItem item,
-) {
-  if (serverCountOf(item) < 2) return const [];
+  AggregatedItem item, {
+  String? serverName,
+}) {
   // FLUXER: el mismo archivo en dos servidores cuenta una vez.
-  final count = FluxerSameFile.drop(copiesOf(item)).map((copy) => copy.serverId).toSet().length;
-  if (count < 2) return const [];
-  return [
-    Positioned(
-      left: 6,
-      bottom: 8,
-      child: Semantics(
-        label: AppLocalizations.of(context).mergedServerCount(count),
-        excludeSemantics: true,
-        child: _ServerCountBadge(count: count),
+  final count = serverCountOf(item) < 2
+      ? 1
+      : FluxerSameFile.drop(copiesOf(item)).map((copy) => copy.serverId).toSet().length;
+  if (count > 1) {
+    return Semantics(
+      label: AppLocalizations.of(context).mergedServerCount(count),
+      excludeSemantics: true,
+      child: _ServerCountBadge(count: count),
+    );
+  }
+  // A person's round portrait would clip the name.
+  // FLUXER: en qué servidor está no sale en la tarjeta, sino en los detalles.
+  if (!FluxerFeatures.serverNameOnCards) return null;
+  if (serverName == null || item.type == 'Person') return null;
+  return _ServerBadge(name: serverName);
+}
+
+class _ServerBadge extends StatelessWidget {
+  const _ServerBadge({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    context.dependOnInheritedWidgetOfExactType<AppThemeScope>();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColorScheme.scrim.withValues(alpha: 0.75),
+        borderRadius: AppRadius.circular(4),
+        boxShadow: kMediaBadgeShadow,
       ),
-    ),
-  ];
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: AppColorScheme.onBadge,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ServerCountBadge extends StatelessWidget {

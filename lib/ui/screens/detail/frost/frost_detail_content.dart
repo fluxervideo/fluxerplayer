@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../../../fluxer/widgets/fluxer_server_badge.dart'; // FLUXER:
 import '../../../../data/models/aggregated_item.dart';
 import '../../../../data/services/seerr/seerr_api_models.dart';
 import '../../../../data/viewmodels/item_detail_view_model.dart';
@@ -27,6 +28,7 @@ import '../../../widgets/baked_gradient.dart';
 import '../../../widgets/bidi_text.dart';
 import '../../../widgets/bounded_network_image.dart';
 import '../../../widgets/bottom_nav/bottom_navbar.dart';
+import '../../../widgets/focus/context_action.dart';
 import '../../../widgets/live_tv/incomplete_recording.dart';
 import '../../../widgets/navigation_layout.dart';
 import '../../../widgets/offline_aware_image.dart';
@@ -79,6 +81,7 @@ typedef _Poster = ({
   int? seerrStatus,
   VoidCallback open,
   String? note, // FLUXER: «No disponible», «Pedida»… (sagas)
+  AggregatedItem? item,
 });
 
 /// A card of rows, under a heading when it has one.
@@ -91,7 +94,10 @@ class _Row {
   final String value;
   final String? logoPath;
 
-  const _Row(this.label, this.value, [this.logoPath]);
+  /// FLUXER: el valor es un servidor: va en una etiqueta con su color.
+  final bool fluxerServer;
+
+  const _Row(this.label, this.value, [this.logoPath, this.fluxerServer = false]);
 }
 
 // Frost takes its colors from the theme. Its text, icons and hairlines are
@@ -570,7 +576,10 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       ? (
           title: item.name,
           imageUrl: switch (item.rawData['PosterPath']) {
-            final String path when path.isNotEmpty => '$seerrPosterBase$path',
+            final String path when path.isNotEmpty => seerrImageUrl(
+              seerrPosterBase,
+              path,
+            ),
             _ => null,
           },
           seerrStatus: item.seerrStatus ?? SeerrMediaStatus.unknown,
@@ -582,6 +591,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
               title: item.name,
             ),
           ),
+          item: null,
         )
       : _libraryPoster(item);
 
@@ -598,6 +608,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     note: null, // FLUXER:
     open: () =>
         context.push(Destinations.item(item.id, serverId: item.serverId)),
+    item: item,
   );
 
   // FLUXER: las demás sagas, con las flechas enlazadas a la rejilla de arriba.
@@ -631,6 +642,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           title: part.year == null ? part.title : '${part.title} (${part.year})',
           imageUrl: part.poster,
           seerrStatus: null,
+          item: part.item,
           note: part.note(s),
           open: () async {
             final item = part.item;
@@ -693,7 +705,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           title: item.title ?? item.name ?? '',
           imageUrl: item.posterPath == null
               ? null
-              : '$seerrPosterBase${item.posterPath}',
+              : seerrImageUrl(seerrPosterBase, item.posterPath!),
           seerrStatus: item.mediaInfo?.status ?? SeerrMediaStatus.unknown,
           note: null, // FLUXER:
           open: () => context.push(
@@ -702,6 +714,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
               mediaType: item.mediaType ?? 'movie',
             ),
           ),
+          item: null,
         ),
     ];
   }
@@ -787,7 +800,9 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       final size = formatMediaSourceSize(source['Size'] as int? ?? 0);
       final path = source['Path'] as String? ?? '';
       final fileName = path.split('/').last.split('\\').last;
+      final fluxerServer = fluxerServerNameOf(item); // FLUXER:
       media.addAll([
+        if (fluxerServer != null) _Row(l10n.server, fluxerServer, null, true), // FLUXER:
         if (item.mediaSources.length > 1 && versions != null)
           _Row(l10n.version, versions),
         if (fileName.isNotEmpty) _Row(l10n.playbackInfoFile, fileName),
@@ -1601,6 +1616,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     final ratings = RatingsRow.forDetailScreen(
       item: item,
       extraRatings: _vm.ratings,
+      ratingPages: _vm.ratingPages,
       prefs: widget.prefs,
       columns: true,
       columnTextScale: 1.3,
@@ -2097,6 +2113,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       focusNode: node,
       onFocusChange: (focused) => _remember(_Tab.episodes, node, focused),
       onSelect: () => _openEpisode(episode),
+      playItem: episode,
       onLeft: keys.left,
       onRight: keys.right,
       onUp: keys.up,
@@ -2358,7 +2375,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         child: Row(
           children: [
             _thumb(
-              poster == null ? null : '$seerrPosterBase$poster',
+              poster == null ? null : seerrImageUrl(seerrPosterBase, poster),
               width: phone ? 56 : 72,
               radius: phone ? 12 : 16,
               aspect: 2 / 3,
@@ -2678,6 +2695,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         }
       },
       onSelect: poster.open,
+      playItem: poster.item,
       onLeft: keys.left,
       onRight: keys.right,
       onUp: keys.up,
@@ -2795,7 +2813,12 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                       ),
                       const SizedBox(width: 16),
                       Expanded(
-                        child: BidiText(
+                        child: row.fluxerServer // FLUXER:
+                            ? Align(
+                                alignment: Alignment.centerRight,
+                                child: FluxerServerBadge(row.value, size: phone ? 15 : 16),
+                              )
+                            : BidiText(
                           row.value,
                           textAlign: TextAlign.right,
                           maxLines: phone ? 3 : 2,
@@ -3147,6 +3170,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     final ratings = RatingsRow.forDetailScreen(
       item: item,
       extraRatings: _vm.ratings,
+      ratingPages: _vm.ratingPages,
       prefs: widget.prefs,
       columns: true,
     );
@@ -3300,6 +3324,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
 class _FrostFocus extends StatefulWidget {
   final FocusNode? focusNode;
   final VoidCallback? onSelect;
+  final AggregatedItem? playItem;
   final ValueChanged<bool>? onFocusChange;
   final VoidCallback? onLeft;
   final VoidCallback? onRight;
@@ -3311,6 +3336,7 @@ class _FrostFocus extends StatefulWidget {
   const _FrostFocus({
     this.focusNode,
     this.onSelect,
+    this.playItem,
     this.onFocusChange,
     this.onLeft,
     this.onRight,
@@ -3342,6 +3368,9 @@ class _FrostFocusState extends State<_FrostFocus> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (handlePlayKey(context, widget.playItem, event)) {
+      return KeyEventResult.handled;
+    }
     if (isActivateKey(event)) {
       widget.onSelect?.call();
       return widget.onSelect == null

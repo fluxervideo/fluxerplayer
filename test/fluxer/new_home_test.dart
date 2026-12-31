@@ -93,6 +93,8 @@ class _Base extends ChangeNotifier implements HomeRowSource {
   @override
   bool get isLoading => false;
   @override
+  Map<String, String> get serverNames => const {};
+  @override
   bool get hasDeferredSections => false;
   @override
   ImageApi imageApiForServer(String serverId) => _Images();

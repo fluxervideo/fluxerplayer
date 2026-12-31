@@ -325,6 +325,7 @@ object Media3Bridge {
                 StartupPrefetch.prefetch(
                     appContext,
                     url,
+                    args["userAgent"] as? String,
                     (args["bitrate"] as? Number)?.toLong() ?: 0L,
                     indexOnly = args["indexOnly"] == true,
                 )

@@ -68,6 +68,7 @@ import '../../widgets/nav_styles/nav_entry.dart';
 import '../../widgets/nav_styles/reel_nav.dart';
 import '../../widgets/rating_display.dart';
 import '../../widgets/seerr_icons.dart';
+import '../../widgets/settings/preview_run_out.dart';
 import '../../widgets/settings/settings_preview_scope.dart';
 import '../../widgets/user_avatar_image.dart';
 import '../detail/detail_buttons.dart';
@@ -480,29 +481,32 @@ Widget mediaBarPreview(String mode) {
       final peek = _rowPeekCover(context, style);
       final bar = _mediaBarModePreview(context, style, items, rowPeek: peek);
       if (peek == 0) return bar;
-      return ClipRect(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            bar,
-            Positioned(
-              left: 0,
-              right: 0,
-              top: _designSize().height - peek,
-              child: _homeRowsColumn(
-                context,
-                items,
-                modern:
-                    !_phone &&
-                    previewValue(
-                      context,
-                      UserPreferences.homeRowsStyle,
-                    ).usesModernCards,
-                infoArea: false,
+      // Only the rows clip, so the bar's backdrop can run out past the screen.
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          bar,
+          Positioned.fill(
+            top: _designSize().height - peek,
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.topCenter,
+                maxHeight: double.infinity,
+                child: _homeRowsColumn(
+                  context,
+                  items,
+                  modern:
+                      !_phone &&
+                      previewValue(
+                        context,
+                        UserPreferences.homeRowsStyle,
+                      ).usesModernCards,
+                  infoArea: false,
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       );
     },
     fallback: _fallbackMediaBar(style),
@@ -523,7 +527,7 @@ Widget _mediaBarModePreview(
   MediaBarStyle.makd => _makdBar(context, items, rowPeek),
   MediaBarStyle.bookshelf => Padding(
     padding: EdgeInsets.only(bottom: rowPeek),
-    child: _bookshelfBar(context, items),
+    child: _bookshelfBar(context, items, rowPeek),
   ),
   MediaBarStyle.gallery => Padding(
     padding: EdgeInsets.only(bottom: rowPeek),
@@ -824,7 +828,7 @@ Widget _moonfinBar(
   final bar = Stack(
     fit: StackFit.expand,
     children: [
-      _artwork(item.backdropUrl),
+      PreviewRunOut(bottom: !_phone, child: _artwork(item.backdropUrl)),
       if (!_phone)
         Positioned(
           top: 56,
@@ -920,50 +924,61 @@ Widget _makdBar(
   final m = MakdMetrics(size, rowPeek: rowPeek);
   final ratings = UserPreferences.mediaBarRatings;
   final count = _barCount(context, items);
-  return ClipRect(
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        _artwork(item.backdropUrl, alignment: const Alignment(0, -0.6)),
-        MakdWash(
+  return Stack(
+    fit: StackFit.expand,
+    // The backdrop runs out past the screen, and nothing else reaches its edge.
+    clipBehavior: Clip.none,
+    children: [
+      PreviewRunOut(
+        child: _artwork(
+          item.backdropUrl,
+          alignment: const Alignment(0, -0.6),
+        ),
+      ),
+      PreviewRunOut(
+        child: MakdWash(
           flat: m.touchPortrait,
           color: _overlayColor(context),
           opacity: _overlayOpacity(context),
         ),
-        Positioned(
-          left: m.touchPortrait ? (m.w - m.contentWidth) / 2 : m.gutter,
-          width: m.contentWidth,
-          bottom: size.height - m.contentBottom,
-          child: MakdContent(
-            item: item,
-            m: m,
-            ratings: _sampleScores,
-            enableAdditionalRatings: previewValue(
-              context,
-              ratings.additionalRatings,
-            ),
-            enabledRatings: previewValue(context, ratings.sources),
-            use24Hour: previewValue(context, UserPreferences.use24HourClock),
-            isFavorite: item.isFavorite,
-            focused: _tv ? MakdButton.info : null,
-            onPressed: (_) {},
+      ),
+      Positioned(
+        left: m.touchPortrait ? (m.w - m.contentWidth) / 2 : m.gutter,
+        width: m.contentWidth,
+        bottom: size.height - m.contentBottom,
+        child: MakdContent(
+          item: item,
+          m: m,
+          ratings: _sampleScores,
+          enableAdditionalRatings: previewValue(
+            context,
+            ratings.additionalRatings,
           ),
+          enabledRatings: previewValue(context, ratings.sources),
+          use24Hour: previewValue(context, UserPreferences.use24HourClock),
+          isFavorite: item.isFavorite,
+          focused: _tv ? MakdButton.info : null,
+          onPressed: (_) {},
         ),
-        if (items.length > 1)
-          Positioned(
-            left: m.touchPortrait ? 0 : null,
-            right: m.touchPortrait ? 0 : 0.03 * m.w,
-            bottom: size.height - m.dotsBottom,
-            child: m.touchPortrait
-                ? Center(child: MakdDots(count: count, current: 0, m: m))
-                : MakdDots(count: count, current: 0, m: m),
-          ),
-      ],
-    ),
+      ),
+      if (items.length > 1)
+        Positioned(
+          left: m.touchPortrait ? 0 : null,
+          right: m.touchPortrait ? 0 : 0.03 * m.w,
+          bottom: size.height - m.dotsBottom,
+          child: m.touchPortrait
+              ? Center(child: MakdDots(count: count, current: 0, m: m))
+              : MakdDots(count: count, current: 0, m: m),
+        ),
+    ],
   );
 }
 
-Widget _bookshelfBar(BuildContext context, List<MediaBarSlideItem> items) {
+Widget _bookshelfBar(
+  BuildContext context,
+  List<MediaBarSlideItem> items,
+  double rowPeek,
+) {
   final bar = LayoutBuilder(
     builder: (context, constraints) {
       final width = constraints.maxWidth;
@@ -1095,46 +1110,56 @@ Widget _bookshelfBar(BuildContext context, List<MediaBarSlideItem> items) {
       return Stack(
         children: [
           Positioned.fill(
-            child: isMobile
-                ? const ColoredBox(color: Color(0xFF1C100A))
-                : Row(
-                    children: [
-                      const Expanded(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              colors: [Color(0xFF130905), Color(0xFF23150D)],
+            child: PreviewRunOut(
+              bottom: !_phone && rowPeek == 0,
+              child: isMobile
+                  ? const ColoredBox(color: Color(0xFF1C100A))
+                  : Row(
+                      children: [
+                        // Only the walls grow, so the case stays centered on
+                        // the screen.
+                        SizedBox(
+                          width:
+                              (width - centerWidth) / 2 +
+                              (PreviewBleed.maybeOf(context)?.insets.left ?? 0),
+                          child: const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: [Color(0xFF130905), Color(0xFF23150D)],
+                              ),
+                            ),
+                            child: SizedBox.expand(),
+                          ),
+                        ),
+                        Container(
+                          width: centerWidth,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF1C100A),
+                            border: Border.symmetric(
+                              vertical: BorderSide(
+                                color: Color(0xFF382314),
+                                width: 8,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      Container(
-                        width: centerWidth,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF1C100A),
-                          border: Border.symmetric(
-                            vertical: BorderSide(
-                              color: Color(0xFF382314),
-                              width: 8,
+                        const Expanded(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: [Color(0xFF23150D), Color(0xFF130905)],
+                              ),
                             ),
+                            child: SizedBox.expand(),
                           ),
                         ),
-                      ),
-                      const Expanded(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              colors: [Color(0xFF23150D), Color(0xFF130905)],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+            ),
           ),
           Padding(
             padding: EdgeInsets.only(
@@ -1163,27 +1188,32 @@ Widget _bookshelfBar(BuildContext context, List<MediaBarSlideItem> items) {
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(
-              height: 12,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF5A3D28), Color(0xFF26180E)],
-                ),
-                border: Border(
-                  top: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    width: 1.5,
+            height: 12,
+            child: PreviewRunOut(
+              top: false,
+              bottom: false,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF5A3D28), Color(0xFF26180E)],
                   ),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.65),
-                    blurRadius: 5,
-                    offset: const Offset(0, -2),
+                  border: Border(
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      width: 1.5,
+                    ),
                   ),
-                ],
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      blurRadius: 5,
+                      offset: const Offset(0, -2),
+                    ),
+                  ],
+                ),
+                child: const SizedBox.expand(),
               ),
             ),
           ),
@@ -1480,17 +1510,22 @@ Widget _galleryBar(BuildContext context, List<MediaBarSlideItem> items) {
   return Stack(
     fit: StackFit.expand,
     children: [
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(-0.2, 0.1),
-            radius: 1.1,
-            colors: [
-              glow.withValues(alpha: 0.42),
-              glow.withValues(alpha: 0.14),
-              AppColorScheme.background.withValues(alpha: 0.0),
-            ],
-            stops: const [0.0, 0.45, 1.0],
+      PreviewRunOut(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: PreviewBleed.gradient(
+              context,
+              RadialGradient(
+                center: const Alignment(-0.2, 0.1),
+                radius: 1.1,
+                colors: [
+                  glow.withValues(alpha: 0.42),
+                  glow.withValues(alpha: 0.14),
+                  AppColorScheme.background.withValues(alpha: 0.0),
+                ],
+                stops: const [0.0, 0.45, 1.0],
+              ),
+            ),
           ),
         ),
       ),
@@ -1951,26 +1986,38 @@ Widget settingsHomePreview({bool focusCard = false}) {
           focusFirst: focusFirst,
         ),
       };
-      final backdrop = settingsHomeBackdropStyle(context);
       return Stack(
         fit: StackFit.expand,
         children: [
-          if (backdrop != UserPreferences.homeBackdropOff)
-            HomeBackdrop(
-              url: items.first.backdropUrl,
-              blurAmount: previewValue(
-                context,
-                UserPreferences.browsingBackgroundBlurAmount,
-              ).toDouble(),
-              style: backdrop,
-            ),
-          const HomeGradientScrim(),
+          ...settingsHomeScenery(context, items.first.backdropUrl),
           home,
         ],
       );
     },
     fallback: _fallbackNavbar(position),
   );
+}
+
+/// What Home draws behind its rows, with [url]'s picture as its backdrop.
+List<Widget> settingsHomeScenery(BuildContext context, String? url) {
+  final backdrop = settingsHomeBackdropStyle(context);
+  final corner = backdrop == UserPreferences.homeBackdropCorner;
+  return [
+    if (backdrop != UserPreferences.homeBackdropOff)
+      PreviewRunOut(
+        left: !corner,
+        bottom: !corner && backdrop != UserPreferences.homeBackdropTop,
+        child: HomeBackdrop(
+          url: url,
+          blurAmount: previewValue(
+            context,
+            UserPreferences.browsingBackgroundBlurAmount,
+          ).toDouble(),
+          style: backdrop,
+        ),
+      ),
+    const PreviewRunOut(child: HomeGradientScrim()),
+  ];
 }
 
 /// The backdrop Home draws. A phone only has the switch and always fills the
@@ -2443,68 +2490,78 @@ Widget _topNavbarPreview(
       final settings = buttons.indexWhere(
         (button) => button.role == _NavRole.settings,
       );
-      bar = DecoratedBox(
-        decoration: BoxDecoration(
-          color: atlasBarColor(surface, surface.a),
-          border: Border(
-            bottom: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
-          ),
-        ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(hPad, vPad, hPad, 0),
-          child: Row(
-            children: [
-              _navAvatar(),
-              const SizedBox(width: 12),
-              Expanded(
-                child: tabs([
-                  for (var i = 0; i < buttons.length; i++)
-                    if (buttons[i].role != _NavRole.settings)
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: _phone ? 12 : 16,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            buttons[i].icon(iconSize, _navIconColor(i)),
-                            const SizedBox(width: 10),
-                            Text(
-                              buttons[i].label,
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: _navIconColor(i),
-                                fontSize: _tv || _phone ? 14 : 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (buttons[i].role == _NavRole.panel) ...[
-                              const SizedBox(width: 6),
-                              Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                size: 18,
-                                color: _navIconColor(i),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                ]),
-              ),
-              if (!_phone && clockText != null) ...[
-                const SizedBox(width: 16),
-                clockText,
-              ],
-              // Phones reach settings from the avatar.
-              if (!_phone && settings >= 0) ...[
-                const SizedBox(width: 8),
-                iconButton(
-                  buttons[settings].icon(iconSize, _navIconColor(settings)),
+      bar = Stack(
+        fit: StackFit.expand,
+        children: [
+          PreviewRunOut(
+            bottom: false,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: atlasBarColor(surface, surface.a),
+                border: Border(
+                  bottom: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.06),
+                  ),
                 ),
-              ],
-            ],
+              ),
+            ),
           ),
-        ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(hPad, vPad, hPad, 0),
+            child: Row(
+              children: [
+                _navAvatar(),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: tabs([
+                    for (var i = 0; i < buttons.length; i++)
+                      if (buttons[i].role != _NavRole.settings)
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: _phone ? 12 : 16,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              buttons[i].icon(iconSize, _navIconColor(i)),
+                              const SizedBox(width: 10),
+                              Text(
+                                buttons[i].label,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: _navIconColor(i),
+                                  fontSize: _tv || _phone ? 14 : 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (buttons[i].role == _NavRole.panel) ...[
+                                const SizedBox(width: 6),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 18,
+                                  color: _navIconColor(i),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                  ]),
+                ),
+                if (!_phone && clockText != null) ...[
+                  const SizedBox(width: 16),
+                  clockText,
+                ],
+                // Phones reach settings from the avatar.
+                if (!_phone && settings >= 0) ...[
+                  const SizedBox(width: 8),
+                  iconButton(
+                    buttons[settings].icon(iconSize, _navIconColor(settings)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       );
   }
 
@@ -2526,8 +2583,18 @@ Widget _topNavbarPreview(
           right: 0,
           top: 0,
           height: toolbarHeight * 1.9,
-          child: const DecoratedBox(
-            decoration: BoxDecoration(gradient: kTablineScrim),
+          child: PreviewRunOut(
+            bottom: false,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: PreviewBleed.gradient(
+                  context,
+                  kTablineScrim,
+                  size: Size(_designSize().width, toolbarHeight * 1.9),
+                  bottom: false,
+                ),
+              ),
+            ),
           ),
         ),
       Positioned(left: 0, right: 0, top: 0, height: toolbarHeight, child: bar),
@@ -2567,11 +2634,33 @@ Widget _openSidebar(BuildContext context, List<_NavButton> buttons) {
     top: 0,
     bottom: 0,
     width: width + 16,
-    child: Row(
+    child: Stack(
       children: [
-        Container(
+        Positioned.fill(
+          child: PreviewRunOut(
+            right: false,
+            child: Row(
+              children: [
+                Expanded(
+                  child: ColoredBox(
+                    color: backing,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                Container(
+                  width: 16,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [backing, backing.withValues(alpha: 0)],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(
           width: width,
-          color: backing,
           child: Column(
             children: [
               Padding(
@@ -2649,14 +2738,6 @@ Widget _openSidebar(BuildContext context, List<_NavButton> buttons) {
               else
                 const SizedBox(height: 16),
             ],
-          ),
-        ),
-        Container(
-          width: 16,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [backing, backing.withValues(alpha: 0)],
-            ),
           ),
         ),
       ],
@@ -4138,17 +4219,32 @@ List<Widget> _techChips(BuildContext context, {double gap = 6}) {
 
 /// The details backdrop as its settings draw it: left out when it's switched
 /// off, and shown whole under the toolbar when a phone has Backdrop Size on Fit.
-Widget _detailBackdrop(BuildContext context, Widget art) =>
-    previewValue(context, UserPreferences.detailsBackdropEnabled)
-    ? DetailBackdropFit(
-        prefs: GetIt.instance<UserPreferences>(),
-        fits:
-            _phone &&
-            previewValue(context, UserPreferences.detailsBackdropSize) ==
-                UserPreferences.detailsBackdropFit,
-        child: art,
-      )
-    : const SizedBox.shrink();
+Widget _detailBackdrop(BuildContext context, Widget art) {
+  if (!previewValue(context, UserPreferences.detailsBackdropEnabled)) {
+    return const SizedBox.shrink();
+  }
+  final fits =
+      _phone &&
+      previewValue(context, UserPreferences.detailsBackdropSize) ==
+          UserPreferences.detailsBackdropFit;
+  return DetailBackdropFit(
+    prefs: GetIt.instance<UserPreferences>(),
+    fits: fits,
+    child: fits ? art : PreviewRunOut(child: art),
+  );
+}
+
+Widget _shade(BuildContext context, {Color? color, Gradient? gradient}) =>
+    PreviewRunOut(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: color,
+          gradient: gradient == null
+              ? null
+              : PreviewBleed.gradient(context, gradient),
+        ),
+      ),
+    );
 
 /// The details background setting from 0 to 1. Classic blurs its backdrop by
 /// it and every other style dims its backdrop by it instead.
@@ -4258,7 +4354,7 @@ Widget _detailPreviewScaffold(
   return Stack(
     fit: StackFit.expand,
     children: [
-      ColoredBox(color: base),
+      _shade(context, color: base),
       _detailBackdrop(
         context,
         _artwork(
@@ -4266,50 +4362,47 @@ Widget _detailPreviewScaffold(
           alignment: landscape ? Alignment.centerRight : Alignment.topCenter,
         ),
       ),
-      ColoredBox(color: Colors.black.withValues(alpha: 0.8 * amount)),
+      _shade(context, color: Colors.black.withValues(alpha: 0.8 * amount)),
       if (landscape) ...[
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [
-                base.withValues(alpha: 1.0 * gradientScale),
-                base.withValues(alpha: 0.90 * gradientScale),
-                base.withValues(alpha: 0.45 * gradientScale),
-                base.withValues(alpha: 0.0),
-              ],
-              stops: const [0.0, 0.35, 0.60, 0.85],
-            ),
+        _shade(
+          context,
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              base.withValues(alpha: 1.0 * gradientScale),
+              base.withValues(alpha: 0.90 * gradientScale),
+              base.withValues(alpha: 0.45 * gradientScale),
+              base.withValues(alpha: 0.0),
+            ],
+            stops: const [0.0, 0.35, 0.60, 0.85],
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [
-                base.withValues(alpha: 1.0 * gradientScale),
-                base.withValues(alpha: 0.80 * gradientScale),
-                base.withValues(alpha: 0.0),
-              ],
-              stops: const [0.0, 0.45, 0.80],
-            ),
+        _shade(
+          context,
+          gradient: LinearGradient(
+            begin: Alignment.bottomCenter,
+            end: Alignment.topCenter,
+            colors: [
+              base.withValues(alpha: 1.0 * gradientScale),
+              base.withValues(alpha: 0.80 * gradientScale),
+              base.withValues(alpha: 0.0),
+            ],
+            stops: const [0.0, 0.45, 0.80],
           ),
         ),
       ] else
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                base.withValues(alpha: 0.15 * gradientScale),
-                base.withValues(alpha: 0.45 * gradientScale),
-                base.withValues(alpha: 0.85 * gradientScale),
-              ],
-              stops: const [0.0, 0.55, 1.0],
-            ),
+        _shade(
+          context,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              base.withValues(alpha: 0.15 * gradientScale),
+              base.withValues(alpha: 0.45 * gradientScale),
+              base.withValues(alpha: 0.85 * gradientScale),
+            ],
+            stops: const [0.0, 0.55, 1.0],
           ),
         ),
       ClipRect(
@@ -4616,18 +4709,17 @@ Widget _classicDetail(BuildContext context, List<MediaBarSlideItem> items) {
                 )
               : _artwork(item.backdropUrl),
         ),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColorScheme.scrim.withAlpha(0xCC),
-              AppColorScheme.scrim.withAlpha(0x66),
-              AppColorScheme.scrim.withAlpha(0xCC),
-            ],
-            stops: const [0.0, 0.3, 1.0],
-          ),
+      _shade(
+        context,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColorScheme.scrim.withAlpha(0xCC),
+            AppColorScheme.scrim.withAlpha(0x66),
+            AppColorScheme.scrim.withAlpha(0xCC),
+          ],
+          stops: const [0.0, 0.3, 1.0],
         ),
       ),
       ClipRect(
@@ -4829,7 +4921,8 @@ Widget _minimalistDetail(BuildContext context, MediaBarSlideItem item) {
     fit: StackFit.expand,
     children: [
       _detailBackdrop(context, _artwork(item.backdropUrl)),
-      ColoredBox(
+      _shade(
+        context,
         color: AppColors.black.withValues(
           alpha: 0.35 + 0.5 * _detailBackgroundAmount(context),
         ),
@@ -5051,7 +5144,8 @@ Widget _stageDetail(BuildContext context, MediaBarSlideItem item) {
     fit: StackFit.expand,
     children: [
       _detailBackdrop(context, _artwork(item.backdropUrl)),
-      ColoredBox(
+      _shade(
+        context,
         color: AppColors.black.withValues(
           alpha: 0.55 + 0.3 * _detailBackgroundAmount(context),
         ),
@@ -5090,25 +5184,24 @@ Widget _premiereDetail(BuildContext context, MediaBarSlideItem item) {
   return Stack(
     fit: StackFit.expand,
     children: [
-      ColoredBox(color: base),
+      _shade(context, color: base),
       _detailBackdrop(
         context,
         _artwork(item.backdropUrl, alignment: Alignment.topCenter),
       ),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            colors: [
-              base,
-              base.withValues(
-                alpha: 0.6 + 0.3 * _detailBackgroundAmount(context),
-              ),
-              base.withValues(alpha: 0),
-            ],
-            stops: const [0.05, 0.5, 0.85],
-          ),
+      _shade(
+        context,
+        gradient: LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [
+            base,
+            base.withValues(
+              alpha: 0.6 + 0.3 * _detailBackgroundAmount(context),
+            ),
+            base.withValues(alpha: 0),
+          ],
+          stops: const [0.05, 0.5, 0.85],
         ),
       ),
       Padding(
@@ -5270,11 +5363,13 @@ Widget _frostDetail(BuildContext context, MediaBarSlideItem item) {
   final showArt = previewValue(context, UserPreferences.detailsBackdropEnabled);
   final environment = [
     if (showArt)
-      ImageFiltered(
-        imageFilter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-        child: _artwork(item.backdropUrl),
+      PreviewRunOut(
+        child: ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+          child: _artwork(item.backdropUrl),
+        ),
       ),
-    ColoredBox(color: AppColors.black.withValues(alpha: 0.55)),
+    _shade(context, color: AppColors.black.withValues(alpha: 0.55)),
   ];
 
   if (phone) {
@@ -5919,7 +6014,7 @@ Widget _marqueeDetail(BuildContext context, MediaBarSlideItem item) {
   return Stack(
     fit: StackFit.expand,
     children: [
-      ColoredBox(color: base),
+      _shade(context, color: base),
       _detailBackdrop(
         context,
         _artwork(
@@ -5927,7 +6022,8 @@ Widget _marqueeDetail(BuildContext context, MediaBarSlideItem item) {
           alignment: landscape ? Alignment.centerRight : Alignment.topCenter,
         ),
       ),
-      ColoredBox(
+      _shade(
+        context,
         color: AppColors.black.withValues(
           alpha: 0.45 + 0.35 * _detailBackgroundAmount(context),
         ),
@@ -6093,7 +6189,7 @@ Widget _quickLookDetail(BuildContext context, List<MediaBarSlideItem> items) {
   return Stack(
     fit: StackFit.expand,
     children: [
-      ColoredBox(color: AppColorScheme.background),
+      _shade(context, color: AppColorScheme.background),
       Padding(
         padding: const EdgeInsets.all(40),
         child: Align(
@@ -6115,18 +6211,30 @@ Widget _quickLookDetail(BuildContext context, List<MediaBarSlideItem> items) {
           ),
         ),
       ),
-      ColoredBox(color: AppColors.black.withValues(alpha: 0.62)),
+      _shade(context, color: AppColors.black.withValues(alpha: 0.62)),
       Align(
         alignment: landscape ? Alignment.centerRight : Alignment.bottomCenter,
         child: FractionallySizedBox(
           widthFactor: landscape ? 0.5 : 1,
           heightFactor: landscape ? 1 : 0.8,
-          child: ClipRRect(
-            borderRadius: landscape
-                ? BorderRadius.zero
-                : const BorderRadius.vertical(top: Radius.circular(28)),
-            child: panel,
-          ),
+          child: landscape
+              ? Stack(
+                  clipBehavior: Clip.none,
+                  fit: StackFit.expand,
+                  children: [
+                    PreviewRunOut(
+                      left: false,
+                      child: ColoredBox(color: surface),
+                    ),
+                    ClipRect(child: panel),
+                  ],
+                )
+              : ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                  ),
+                  child: panel,
+                ),
         ),
       ),
     ],

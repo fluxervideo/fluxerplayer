@@ -196,6 +196,16 @@ BoxDecoration _settingsTileDecoration(
   BuildContext context, {
   required bool focused,
 }) {
+  // A touched tile keeps a light mark, since a finger leaves no focus behind.
+  if (!focused && SettingsPreviewReporter.isOpen(context)) {
+    return BoxDecoration(
+      color: AppColorScheme.accent.withValues(alpha: 0.16),
+      borderRadius: AppRadius.circular(
+        AppUiIdiomResolver.isApple ? 8 : _kSettingsTileRadius,
+      ),
+      border: Border.all(color: AppColorScheme.accent),
+    );
+  }
   if (AppUiIdiomResolver.isApple) {
     if (!focused) return const BoxDecoration();
     return BoxDecoration(
@@ -365,6 +375,18 @@ PreferenceBinding<T> _rebindOnPreferenceChange<T>(
   return PreferenceBinding(GetIt.instance<PreferenceStore>(), next);
 }
 
+/// Saves what a picker chose. False when it was the saved value already.
+bool _saveChoice<T>(
+  PreferenceBinding<T> binding,
+  T value,
+  VoidCallback? onChanged,
+) {
+  if (value == binding.value) return false;
+  binding.value = value;
+  onChanged?.call();
+  return true;
+}
+
 class SwitchPreferenceTile extends StatefulWidget {
   final Preference<bool> preference;
   final String title;
@@ -427,6 +449,7 @@ class _SwitchPreferenceTileState extends State<SwitchPreferenceTile> {
   @override
   Widget build(BuildContext context) {
     return SettingsPreviewReporter(
+      tile: true,
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
@@ -562,6 +585,7 @@ class _EnumPreferenceTileState<T extends Enum>
   Widget build(BuildContext context) {
     final values = widget.values ?? widget.preference.values.toList();
     return SettingsPreviewReporter(
+      tile: true,
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
@@ -571,6 +595,10 @@ class _EnumPreferenceTileState<T extends Enum>
         currentIndex: () => values.contains(_binding.value)
             ? values.indexOf(_binding.value)
             : 0,
+        // A line under each choice only fits in the dialog.
+        pick: widget.enabled && widget.dialogSubtitleOf == null
+            ? (index) => _save(values[index])
+            : null,
       ),
       child: _buildTile(context, values),
     );
@@ -616,11 +644,18 @@ class _EnumPreferenceTileState<T extends Enum>
     );
   }
 
+  void _save(T value) {
+    if (_saveChoice(_binding, value, widget.onChanged)) {
+      widget.onChangedValue?.call(value);
+    }
+  }
+
   void _showPicker(BuildContext context, T current) async {
     if (_pickerOpen) return;
-    _pickerOpen = true;
     final preview = SettingsPreviewScope.maybeOf(context);
     final key = widget.preference.key;
+    if (preview?.picksInline(key) ?? false) return;
+    _pickerOpen = true;
     final result = await showSettingsPicker<T>(
       context,
       title: widget.title,
@@ -635,9 +670,7 @@ class _EnumPreferenceTileState<T extends Enum>
     preview?.clearTry(key);
     _pickerOpen = false;
     if (!mounted || result == null || result == _binding.value) return;
-    _binding.value = result;
-    widget.onChanged?.call();
-    widget.onChangedValue?.call(result);
+    _save(result);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted &&
           !_effectiveFocusNode.hasFocus &&
@@ -990,6 +1023,7 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
     final invert =
         widget.enabled && _outerFocused && settingsTileInvertsOnFocus;
     return SettingsPreviewReporter(
+      tile: true,
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
@@ -1184,6 +1218,7 @@ class _StringPickerPreferenceTileState
   @override
   Widget build(BuildContext context) {
     return SettingsPreviewReporter(
+      tile: true,
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
@@ -1191,6 +1226,11 @@ class _StringPickerPreferenceTileState
         options: widget.options.values.toList(),
         currentIndex: () =>
             widget.options.keys.toList().indexOf(_binding.value),
+        pick: (index) => _saveChoice(
+          _binding,
+          widget.options.keys.elementAt(index),
+          widget.onChanged,
+        ),
       ),
       child: _buildTile(context),
     );
@@ -1232,9 +1272,10 @@ class _StringPickerPreferenceTileState
 
   void _showPicker(BuildContext context, String current) async {
     if (_pickerOpen) return;
-    _pickerOpen = true;
     final preview = SettingsPreviewScope.maybeOf(context);
     final key = widget.preference.key;
+    if (preview?.picksInline(key) ?? false) return;
+    _pickerOpen = true;
     final result = await showSettingsPicker<String>(
       context,
       title: widget.title,
@@ -1249,10 +1290,7 @@ class _StringPickerPreferenceTileState
     preview?.clearTry(key);
     _pickerOpen = false;
     if (!mounted || result == null) return;
-    if (result != _binding.value) {
-      _binding.value = result;
-      widget.onChanged?.call();
-    }
+    _saveChoice(_binding, result, widget.onChanged);
   }
 }
 
@@ -1323,6 +1361,7 @@ class _MultiSelectPreferenceTileState extends State<MultiSelectPreferenceTile> {
   @override
   Widget build(BuildContext context) {
     return SettingsPreviewReporter(
+      tile: true,
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
@@ -1504,6 +1543,7 @@ class _IntPickerPreferenceTileState extends State<IntPickerPreferenceTile> {
   @override
   Widget build(BuildContext context) {
     return SettingsPreviewReporter(
+      tile: true,
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
@@ -1511,6 +1551,13 @@ class _IntPickerPreferenceTileState extends State<IntPickerPreferenceTile> {
         options: widget.options.values.toList(),
         currentIndex: () =>
             widget.options.keys.toList().indexOf(_binding.value),
+        pick: widget.dialogOptions == null
+            ? (index) => _saveChoice(
+                _binding,
+                widget.options.keys.elementAt(index),
+                widget.onChanged,
+              )
+            : null,
       ),
       child: _buildTile(context),
     );
@@ -1552,9 +1599,10 @@ class _IntPickerPreferenceTileState extends State<IntPickerPreferenceTile> {
 
   void _showPicker(BuildContext context, int current) async {
     if (_pickerOpen) return;
-    _pickerOpen = true;
     final preview = SettingsPreviewScope.maybeOf(context);
     final key = widget.preference.key;
+    if (preview?.picksInline(key) ?? false) return;
+    _pickerOpen = true;
     final result = await showSettingsPicker<int>(
       context,
       title: widget.title,
@@ -1568,10 +1616,7 @@ class _IntPickerPreferenceTileState extends State<IntPickerPreferenceTile> {
     preview?.clearTry(key);
     _pickerOpen = false;
     if (!mounted || result == null) return;
-    if (result != _binding.value) {
-      _binding.value = result;
-      widget.onChanged?.call();
-    }
+    _saveChoice(_binding, result, widget.onChanged);
   }
 }
 

@@ -13,6 +13,10 @@ abstract final class FluxerFeatures {
   /// Plex, Jellyfin, Silo y Emby Connect: solo Emby de Fluxer.
   static const otherServerTypes = false;
 
+  /// El nombre del servidor en las tarjetas (varios servidores a la vez): en
+  /// Fluxer sale en los detalles, con su color (fluxer_server_badge.dart).
+  static const serverNameOnCards = false;
+
   /// Buscar servidores en la red local.
   static const serverDiscovery = false;
 

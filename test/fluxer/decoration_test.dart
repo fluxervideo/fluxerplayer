@@ -269,7 +269,8 @@ void main() {
       expect(find.byType(FluxerSubscriptionCard), findsOneWidget);
       if (layout != InterfaceLayout.phone) expect(find.byType(FluxerSettingsPane), findsOneWidget);
       expect(images, findsNWidgets(5));
-      expect(find.text('Tema'), findsOneWidget);
+      // En ordenador y tele, las pestañas que no caben salen con las flechas.
+      expect(find.text(layout == InterfaceLayout.phone ? 'Tema' : 'Cuenta'), findsOneWidget);
       if (_shots != null) {
         await tester.runAsync(() async {
           for (final element in images.evaluate().toList()) {

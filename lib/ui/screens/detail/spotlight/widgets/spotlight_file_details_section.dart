@@ -7,6 +7,7 @@ import 'package:server_core/server_core.dart';
 
 import '../../../../../data/models/aggregated_item.dart';
 import '../../../../../data/viewmodels/item_detail_view_model.dart';
+import '../../../../../fluxer/widgets/fluxer_server_badge.dart'; // FLUXER:
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../preference/user_preferences.dart';
 import '../../../../../util/detail_playback_info.dart';
@@ -230,6 +231,7 @@ class _SpotlightFileDetailsSectionState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                FluxerFileServer(widget.item), // FLUXER:
                 Text(
                   fileName,
                   style: textTheme.bodyLarge?.copyWith(

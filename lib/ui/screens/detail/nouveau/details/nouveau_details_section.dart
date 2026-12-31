@@ -7,6 +7,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../../../../fluxer/widgets/fluxer_server_badge.dart'; // FLUXER:
 import '../../../../../data/models/aggregated_item.dart';
 import '../../../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../../../data/viewmodels/seerr_media_detail_view_model.dart';
@@ -1827,6 +1828,7 @@ class NouveauDetailsSectionState extends State<NouveauDetailsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        FluxerFileServer(widget.item), // FLUXER:
         if (fileName.isNotEmpty)
           Text(
             fileName,

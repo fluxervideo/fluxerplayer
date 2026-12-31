@@ -38,7 +38,8 @@ Future<void> fluxerSaveServerColors(Map<String, dynamic>? server) async {
   if (prefs.get(_colorsPref) != value) await prefs.set(_colorsPref, value);
 }
 
-Color? _colorOf(String serverName) {
+/// El color de un servidor en FluxerHub, o null si no tiene.
+Color? fluxerServerColor(String serverName) {
   final raw = _prefs?.get(_colorsPref) ?? '';
   if (raw.isEmpty) return null;
   try {
@@ -64,7 +65,7 @@ Widget fluxerRowTitle(
   if (i < 0) return Text(title, style: style, maxLines: maxLines, overflow: overflow);
   final server = title.substring(i + 1);
   final short = server.replaceFirst(RegExp(r'^\s*fluxer\s+', caseSensitive: false), '').trim();
-  final color = _colorOf(server) ?? AppColorScheme.accent;
+  final color = fluxerServerColor(server) ?? AppColorScheme.accent;
   final onColor = color.computeLuminance() > 0.5 ? Colors.black : Colors.white;
   final size = style?.fontSize ?? 16;
   return Row(

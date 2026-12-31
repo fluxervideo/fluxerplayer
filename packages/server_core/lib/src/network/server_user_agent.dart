@@ -4,7 +4,7 @@
 // reverse proxies and WAFs, so an otherwise reachable server looks
 // unreachable and the connection probes exhaust themselves. The
 // `Mozilla/5.0 (compatible; ...)` prefix clears those filters while still
-// naming Moonfin and its version, so admins can pick the traffic out of
+// naming the app and its version, so admins can pick the traffic out of
 // their access logs.
 
 /// Stands in until startup records the real version.
@@ -13,12 +13,20 @@ const _fallbackVersion = 'Flutter';
 String _version = _fallbackVersion;
 
 /// The `User-Agent` value for all media-server traffic.
-String get serverUserAgent => 'Mozilla/5.0 (compatible; Moonfin/$_version)';
+String get serverUserAgent => 'Mozilla/5.0 (compatible; FluxerPlayer/$_version)';
 
 /// For `Image.network` and `NetworkImage`, which fetch through a shared client
 /// of Flutter's own that nothing can configure, so each call site passes the
 /// agent as a header instead.
 Map<String, String> get serverImageHeaders => {'User-Agent': serverUserAgent};
+
+/// For players, which fetch the server's streams themselves and would
+/// otherwise name their own library. A browser gets none, since it sends its
+/// own agent and an extra header makes it ask the server's permission first.
+Map<String, String> get serverStreamHeaders =>
+    const bool.fromEnvironment('dart.library.js_interop')
+    ? const {}
+    : serverImageHeaders;
 
 /// Records the running app version so it shows up in server access logs.
 ///

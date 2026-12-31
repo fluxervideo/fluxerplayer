@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 import 'package:playback_core/playback_core.dart';
 
+import '../../../../fluxer/widgets/fluxer_server_badge.dart'; // FLUXER:
 import '../../../../data/models/aggregated_item.dart';
 import '../../../../data/repositories/tmdb_repository.dart';
 import '../../../../data/viewmodels/item_detail_view_model.dart';
@@ -227,7 +228,14 @@ class MarqueeDetailsTab extends StatelessWidget {
       for (final s in streams)
         if (s['Type'] == 'Subtitle') title(s),
     ];
+    final fluxerServer = fluxerServerNameOf(item); // FLUXER:
     return [
+      if (fluxerServer != null) // FLUXER:
+        _Group(
+          label: l10n.server,
+          metrics: m,
+          child: FluxerServerBadge(fluxerServer, size: m.infoFont),
+        ),
       if (file.isNotEmpty) _lines(l10n.playbackInfoFile, file, m),
       if (videoLines.isNotEmpty) _lines(l10n.video, videoLines, m),
       if (audio.isNotEmpty) _lines(l10n.audio, audio, m),

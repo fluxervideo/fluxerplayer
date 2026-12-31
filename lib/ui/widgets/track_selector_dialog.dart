@@ -232,18 +232,14 @@ class TrackSelectorDialog {
       // The footer rides along as the last row rather than sitting under the
       // list, so a long track list keeps the full height and the footer is
       // something you scroll down to instead of something in the way.
-      //
-      // Every row is built up front rather than lazily: a lazy list drops the
-      // rows that scroll away and has not built the ones further down yet, so
-      // the remote's down key found nothing to move to, the focused row could
-      // be thrown away with its focus, and a selected track below the first
-      // screenful was never there to take focus when the list opened.
+      // Every row is built up front. The remote can't move to a row that isn't
+      // there yet, and the selected one takes the focus whenever it's built.
       builder: (dialogCtx) => SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < options.length; i++) ...[
+            for (final (i, option) in options.indexed) ...[
               if (i == dividerBefore)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -253,7 +249,7 @@ class TrackSelectorDialog {
                   ),
                 ),
               _TrackRow(
-                option: options[i],
+                option: option,
                 isSelected: selectedIndex == i,
                 autofocus:
                     selectedIndex == i || (selectedIndex == null && i == 0),
@@ -300,7 +296,9 @@ class _TrackRowState extends State<_TrackRow> {
       // On TV a navigator observer focuses a new route's first focusable
       // after autofocus resolves, so the selected row takes it back here.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focusNode.requestFocus();
+        if (!mounted) return;
+        _focusNode.requestFocus();
+        Scrollable.ensureVisible(context, alignment: 0.5);
       });
     }
   }

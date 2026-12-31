@@ -323,6 +323,7 @@ class FluxerTitleCard extends StatelessWidget {
   Widget _card() => MediaCard(
         key: ValueKey('${item.serverId}|${item.id}'),
         title: item.name,
+        playItem: item,
         subtitle: item.productionYear?.toString(),
         imageUrl: imageUrl,
         width: width,

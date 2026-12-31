@@ -615,6 +615,7 @@ class _FluxerFavoritesScreenState extends State<FluxerFavoritesScreen> {
           MediaCard(
             title: item.name,
             showLabel: false,
+            playItem: item,
             imageUrl: _imageUrl(item, width, aspect),
             width: width,
             aspectRatio: aspect,
