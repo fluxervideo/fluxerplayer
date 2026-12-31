@@ -7,9 +7,9 @@ import 'package:logger/logger.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 
-import '../auth/repositories/user_repository.dart';
 import '../data/models/aggregated_item.dart';
 import '../data/services/media_server_client_factory.dart';
+import '../fluxer/hub/fluxer_group_avatars.dart';
 import '../playback/media_kit_player_backend.dart';
 import '../preference/user_preferences.dart';
 import '../ui/navigation/app_router.dart';
@@ -87,21 +87,11 @@ class SyncPlayManager extends ChangeNotifier {
   _PendingFinishedAdvance? _pendingFinishedAdvance;
   final Map<String, String> _itemTitleCache = {};
   final Set<String> _pendingTitleLookups = {};
-  /// Server users keyed by lower-cased name, for participant avatars. The
-  /// group only carries names, so the list is fetched once per server.
-  final Map<String, ServerUser> _usersByName = {};
-  bool _usersLoaded = false;
-  bool _usersLoading = false;
-  DateTime? _usersFailedAt;
-  int _sessionGeneration = 0;
-
-  /// How long a failed user-list fetch waits before the next try, so a
-  /// server that refuses it isn't asked again on every rebuild.
-  static const Duration usersRetryDelay = Duration(minutes: 1);
-
-  /// The time source for that retry delay; tests replace it.
+  // FLUXER: los avatares de los del grupo los da el Hub; al servidor no se le
+  // pide la lista de usuarios.
   @visibleForTesting
-  DateTime Function() usersClock = DateTime.now;
+  late FluxerGroupAvatars groupAvatars = FluxerGroupAvatars(notifyListeners);
+  int _sessionGeneration = 0;
 
   final StreamController<SyncPlayUiEvent> _uiEventsController =
       StreamController<SyncPlayUiEvent>.broadcast();
@@ -220,67 +210,13 @@ class SyncPlayManager extends ChangeNotifier {
     return null;
   }
 
-  /// The avatar URL for the participant called [name], or null while the
-  /// user list is still loading or when that user has no picture. The first
-  /// call fetches the list in the background and notifies when it lands.
-  String? participantImageUrlFor(String name) {
-    // FLUXER: el servidor solo da la lista de usuarios a un administrador; los
-    // demás ven iniciales, sin pedirla para nada.
-    if (!_isAdministrator) return null;
-    if (!_usersLoaded) {
-      final failedAt = _usersFailedAt;
-      final waiting =
-          failedAt != null &&
-          usersClock().difference(failedAt) < usersRetryDelay;
-      if (!_usersLoading && !waiting) unawaited(_loadUsers());
-      return null;
-    }
-    final user = _usersByName[name.trim().toLowerCase()];
-    final tag = user?.primaryImageTag;
-    if (user == null || tag == null || tag.isEmpty) return null;
-    final client = _currentClient;
-    if (client == null) return null;
-    // The tag in the URL keeps a replaced avatar from being served from cache.
-    final uri = Uri.parse(client.imageApi.getUserImageUrl(user.id));
-    return uri.replace(queryParameters: {
-      ...uri.queryParameters,
-      'tag': tag,
-      'width': '96',
-    }).toString();
-  }
-
-  bool get _isAdministrator {
-    final getIt = GetIt.instance;
-    return getIt.isRegistered<UserRepository>() &&
-        (getIt<UserRepository>().currentUser?.isAdministrator ?? false);
-  }
-
-  Future<void> _loadUsers() async {
-    final client = _currentClient;
-    if (client == null) return;
-    _usersLoading = true;
-    final generation = _sessionGeneration;
-    try {
-      final users = await client.adminUsersApi.getUsers();
-      // The session changed while this was loading, so drop the result.
-      if (generation != _sessionGeneration) return;
-      _usersByName.clear();
-      for (final user in users) {
-        final name = user.name?.trim().toLowerCase();
-        if (name != null && name.isNotEmpty) _usersByName[name] = user;
-      }
-      _usersLoaded = true;
-      _usersFailedAt = null;
-      notifyListeners();
-    } catch (e) {
-      if (generation != _sessionGeneration) return;
-      // Names still render with initials until a retry succeeds.
-      _usersFailedAt = usersClock();
-      _logger.w('SyncPlay user list failed', error: e);
-    } finally {
-      if (generation == _sessionGeneration) _usersLoading = false;
-    }
-  }
+  /// FLUXER: el avatar de quien está en el grupo, o null mientras llega, si no
+  /// lleva ninguno o si no se está en su grupo (fluxer_group_avatars.dart).
+  String? participantImageUrlFor(String name) => groupAvatars.urlFor(
+    name,
+    groupId: _state.enabled ? _state.groupId : null,
+    participants: _state.participants,
+  );
 
   Future<void> _fetchItemTitle(String itemId) async {
     try {
@@ -303,10 +239,7 @@ class SyncPlayManager extends ChangeNotifier {
   /// already rejected that token. Nothing waits for the Leave, so a server
   /// that is down can't hold up the switch.
   void leaveForSessionChange({bool notifyServer = true}) {
-    _usersByName.clear();
-    _usersLoaded = false;
-    _usersLoading = false;
-    _usersFailedAt = null;
+    groupAvatars.reset();
     _sessionGeneration++;
     // A create or join still on its way is dropped when it answers.
     _isLoading = false;
@@ -1929,6 +1862,7 @@ class SyncPlayManager extends ChangeNotifier {
 
   @override
   void dispose() {
+    groupAvatars.reset();
     _resetState();
     _uiEventsController.close();
     super.dispose();

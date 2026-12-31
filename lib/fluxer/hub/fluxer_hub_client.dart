@@ -490,6 +490,16 @@ class FluxerHubClient {
   Future<bool> rewardsSeen() async =>
       await _request((options) => _dio.post<dynamic>('rewards/seen', options: options)) != null;
 
+  /// «Ver en grupo»: los avatares de quien está en [groupId], por nombre, de
+  /// entre [names]. Null sin vincular o sin conexión.
+  Future<Map<String, String?>?> groupAvatars(String groupId, List<String> names) async {
+    final response = await _request(
+      (options) => _dio.post<Map<String, dynamic>>('group-avatars', data: {'group_id': groupId, 'names': names}, options: options),
+    );
+    final list = response?.data?['avatars'];
+    return list is List ? {for (final a in list.whereType<Map>()) '${a['name']}': a['avatar_url'] as String?} : null;
+  }
+
   /// Fluxer Quiz (fluxer_quiz.dart). [FluxerHubMessage] si no se puede, sin
   /// texto cuando no hay conexión.
   /// Lo que sabe enseñar la app en las preguntas del reto, aparte de texto,
