@@ -68,8 +68,10 @@ class FluxerHomeMetrics {
   /// Lo que ocupa arriba a la izquierda el botón del menú desplegable del móvil.
   double get menuButton => FluxerPhoneMenu.left ? LeftSidebar.mobileMenuExtent : 0;
 
-  double get wideCard => pick(372, 250);
-  double get wideCardHeight => pick(210, 141);
+  /// Las apaisadas (seguir viendo y recomendado), también con el tamaño elegido;
+  /// enteras aunque el móvil sea estrecho.
+  double get wideCard => math.min(pick(desktop ? 272 : 372, 250) * posters, size.width - left - right);
+  double get wideCardHeight => wideCard * pick(210, 141) / pick(372, 250);
   double get posterHeight => pick(desktop ? 230 : 315, 171) * posters;
 
   /// El anuncio, en una pantalla muy ancha, no va de lado a lado.

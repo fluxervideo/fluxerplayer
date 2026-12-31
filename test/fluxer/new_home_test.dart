@@ -549,6 +549,32 @@ void main() {
     });
   }
 
+  for (final MapEntry(key: name, value: (size, layout)) in sizes.entries) {
+    testWidgets('las apaisadas siguen el tamaño elegido y caben en $name', (tester) async {
+      addTearDown(() => prefs.set(UserPreferences.posterSize, PosterSize.medium));
+      await prefs.set(UserPreferences.posterSize, PosterSize.small);
+      await pump(tester, size, layout, bar: false);
+      var last = 0.0;
+      for (final poster in PosterSize.values) {
+        await prefs.set(UserPreferences.posterSize, poster);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull);
+        final width = tester.widget<FluxerWideCard>(find.byType(FluxerWideCard).first).width;
+        expect(width, lessThan(size.width));
+        // «Extragrande» solo es más que «Muy grande» en el ordenador.
+        if (poster == PosterSize.grandparents && layout != InterfaceLayout.desktop) {
+          expect(width, last);
+        } else {
+          expect(width, name == 'movil-pequeno' ? greaterThanOrEqualTo(last) : greaterThan(last));
+        }
+        last = width;
+        await save(tester, 'apaisadas-$name-${poster.name}');
+      }
+      await close(tester);
+    });
+  }
+
   testWidgets('botón derecho en el título de una fila: ordenar Inicio o el tamaño', (tester) async {
     await pump(tester, const Size(1600, 900), InterfaceLayout.desktop);
     await tester.tap(find.text('Continuar viendo'), buttons: kSecondaryButton);
