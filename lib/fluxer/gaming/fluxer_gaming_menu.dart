@@ -1,6 +1,7 @@
 // FluxerPlayer: la barra lateral del modo Gaming. «Bibliotecas», «Mis logros» y
-// «Mi cuenta» se deslizan a su propio menú. Al cerrar la barra se vuelve al principal,
-// salvo si se cerró por abrir algo del submenú: entonces se queda en él.
+// «Mi cuenta» se deslizan a su propio menú. Cerrada, la barra enseña los iconos del menú
+// en el que se está; en el móvil, al cerrarla se vuelve al principal, salvo si se cerró
+// por abrir algo del submenú.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -110,6 +111,20 @@ class FluxerMenuPlace {
   }
 }
 
+/// El icono de cada submenú: en el menú y, con la barra cerrada, arriba de él.
+/// «Bibliotecas» lleva el suyo ([_clapperboard]).
+const _pageIcons = {
+  _Page.platforms: Icons.layers_outlined,
+  _Page.sagas: Icons.movie_filter_outlined,
+  _Page.universes: Icons.public_rounded,
+  _Page.genres: Icons.theater_comedy_outlined,
+  _Page.achievements: Icons.emoji_events_outlined,
+  _Page.account: Icons.person_outline_rounded,
+};
+
+Widget _clapperboard(double size, Color color) =>
+    Image.asset('assets/icons/clapperboard.png', width: size, height: size, color: color, fit: BoxFit.contain);
+
 bool get _desktop => !PlatformDetection.isTV && !PlatformDetection.useMobileUi;
 
 class FluxerGamingMenu extends StatefulWidget {
@@ -186,9 +201,8 @@ class FluxerGamingMenu extends StatefulWidget {
 class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   FluxerMenuPlace get _place => widget.place;
 
-  /// Con la barra cerrada se ven los iconos del principal.
-  _Page get _shown =>
-      !widget.showLabels || (_place._page == _Page.libraries && widget.libraries.isEmpty) ? _Page.main : _place._page;
+  /// El mismo con la barra abierta y cerrada.
+  _Page get _shown => _place._page == _Page.libraries && widget.libraries.isEmpty ? _Page.main : _place._page;
 
   /// Aún no se ha movido nada: sin deslizar al abrir la barra.
   bool _moved = false;
@@ -228,7 +242,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   void didUpdateWidget(FluxerGamingMenu old) {
     super.didUpdateWidget(old);
     if (old.showLabels && !widget.showLabels) {
-      if (!_place._kept) _place._reset();
+      // En el móvil la barra cerrada no se ve: al abrirla se empieza por el principal.
+      if (!_place._kept && PlatformDetection.useMobileUi) _place._reset();
       _moved = false;
     } else if (!old.showLabels && widget.showLabels && _shown != _Page.main) {
       _restore();
@@ -275,6 +290,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       }
       _place._reset();
       _place._page = page;
+      _place._owner = FluxerHubClient.activeOwner;
       _moved = true;
     });
     if (!focused) return;
@@ -296,7 +312,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    if (_shown == _Page.main || !event.isActionable) return KeyEventResult.ignored;
+    if (!widget.showLabels || _shown == _Page.main || !event.isActionable) return KeyEventResult.ignored;
     if (!event.logicalKey.isBackKey && !event.logicalKey.isLeftKey) return KeyEventResult.ignored;
     if (event is KeyDownEvent) _go(_Page.main);
     return KeyEventResult.handled;
@@ -411,30 +427,30 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       ),
       _Section(s.menuContent, showLabel: labels),
       if (FluxerServers.activeIsFluxer)
-        _row('platforms', Icons.layers_outlined, s.platforms, () => _go(_Page.platforms), focusNode: _platforms, submenu: true),
+        _row('platforms', _pageIcons[_Page.platforms], s.platforms, () => _go(_Page.platforms), focusNode: _platforms, submenu: true),
       if (FluxerServers.activeIsFluxer)
-        _row('sagas', Icons.movie_filter_outlined, s.sagasRow, () => _go(_Page.sagas), focusNode: _sagas, submenu: true),
+        _row('sagas', _pageIcons[_Page.sagas], s.sagasRow, () => _go(_Page.sagas), focusNode: _sagas, submenu: true),
       if (FluxerUniverses.available)
-        _row('universes', Icons.public_rounded, s.universes, () => _go(_Page.universes), focusNode: _universes, submenu: true),
+        _row('universes', _pageIcons[_Page.universes], s.universes, () => _go(_Page.universes), focusNode: _universes, submenu: true),
       if (widget.libraries.isNotEmpty)
         _row(
           'libraries',
           null,
           l10n.libraries,
           () => _go(_Page.libraries),
-          iconBuilder: (size, color) => Image.asset('assets/icons/clapperboard.png', width: size, height: size, color: color, fit: BoxFit.contain),
+          iconBuilder: _clapperboard,
           focusNode: _libraries,
           submenu: true,
         ),
       if (widget.genres)
-        _row('genres', Icons.theater_comedy_outlined, l10n.genres, () => _go(_Page.genres), focusNode: _genres, submenu: true),
+        _row('genres', _pageIcons[_Page.genres], l10n.genres, () => _go(_Page.genres), focusNode: _genres, submenu: true),
       if (FluxerTopics.available) _link('topics', Icons.grid_view_outlined, s.menuTopics, FluxerTopicsScreen.route),
       if (widget.onSurprise case final surprise?) _row('surprise', Symbols.deployed_code_rounded, l10n.shufflePickSurprise, surprise),
       ...widget.moreContent,
       _Section(s.menuGames, showLabel: labels),
       _row(
         'achievements',
-        Icons.emoji_events_outlined,
+        _pageIcons[_Page.achievements],
         s.myAchievements,
         () => _go(_Page.achievements),
         color: _gold,
@@ -444,7 +460,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       if (FluxerQuiz.offered)
         _link('quiz', Icons.sports_esports_outlined, s.quiz, FluxerQuizScreen.route, color: _purple, trailing: const _QuizTail()),
       _Section(null, showLabel: labels),
-      _row('account', Icons.person_outline_rounded, s.myAccount, () => _go(_Page.account), focusNode: _account, submenu: true),
+      _row('account', _pageIcons[_Page.account], s.myAccount, () => _go(_Page.account), focusNode: _account, submenu: true),
       ...widget.moreAccount,
       _Section(null, showLabel: labels),
       _row('settings', Icons.settings_outlined, l10n.settings, widget.onSettings, focusNode: widget.settingsFocus, trailing: const _Version()),
@@ -453,6 +469,8 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
 
   Widget _back(String title) => _BackRow(
     title: title,
+    icon: _pageIcons[_shown],
+    showLabel: widget.showLabels,
     focusNode: widget.homeFocus,
     onPressed: () => _go(_Page.main),
     onDown: _first.requestFocus,
@@ -468,7 +486,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
         icon: libraryIcon(lib),
         image: FluxerMenuLists.libraryImage(lib),
         label: lib.name,
-        showLabel: true,
+        showLabel: widget.showLabels,
         scrolls: true,
         focusNode: _nodeFor('library-$i', null),
         onPressed: () => _open('library-$i', () => widget.onLibrary(lib)),
@@ -486,13 +504,13 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       key: ValueKey('fluxer-menu-all-$route'),
       icon: Icons.grid_view_rounded,
       label: label,
-      showLabel: true,
+      showLabel: widget.showLabels,
       scrolls: true,
       focusNode: _nodeFor('all-$route', _first),
       onUp: widget.homeFocus.requestFocus,
       onPressed: () => _open('all-$route', () => widget.onOpen(route)),
     ),
-    const _Section(null, showLabel: true),
+    _Section(null, showLabel: widget.showLabels),
   ];
 
   /// Las opciones de una lista, o el aviso de que carga, está vacía o ha fallado.
@@ -500,6 +518,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     source.load(this);
     final list = source.items;
     if (list == null || list.isEmpty) {
+      if (!widget.showLabels) return const [];
       return [_Note(list == null ? (source.failed ? s.menuListFailed : s.menuLoading) : empty)];
     }
     return [
@@ -507,9 +526,11 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
         _MenuRow(
           key: ValueKey('fluxer-menu-$prefix-${entry.key}'),
           image: entry.image,
+          // Sin imagen, abierta solo lleva el nombre; cerrada no puede quedarse vacía.
+          icon: widget.showLabels ? null : _pageIcons[_shown],
           wide: wide,
           label: entry.name,
-          showLabel: true,
+          showLabel: widget.showLabels,
           scrolls: true,
           focusNode: _nodeFor('$prefix-${entry.key}', null),
           onPressed: () => _open('$prefix-${entry.key}', () => widget.onOpen(entry.route())),
@@ -543,44 +564,51 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
 
   List<Widget> _achievementsPage(FluxerStrings s) => [
     _back(s.achievements),
-    _AchievementsCard(
-      label: s.myAchievements,
-      focusNode: _nodeFor('rewards', _first),
-      onPressed: () => _open('rewards', () => widget.onOpen(FluxerRewardsScreen.route)),
-      onUp: widget.homeFocus.requestFocus,
-      onDown: _summary.requestFocus,
-    ),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-      child: Row(
-        spacing: 8,
-        children: [
-          Expanded(
-            child: _Tile(
-              icon: Icons.donut_large_rounded,
-              color: AppColorScheme.accent,
-              label: s.rewardsSummary,
-              focusNode: _nodeFor('summary', _summary),
-              onPressed: () => _open('summary', () => widget.onOpen(FluxerRewardsSummaryScreen.route)),
-              onUp: _first.requestFocus,
-              onRight: _rewards.requestFocus,
-            ),
-          ),
-          Expanded(
-            child: _Tile(
-              icon: Icons.redeem_rounded,
-              color: _purple,
-              label: s.rewardsMenu,
-              focusNode: _nodeFor('collection', _rewards),
-              onPressed: () => _open('collection', () => widget.onOpen(FluxerCollectionScreen.route)),
-              onUp: _first.requestFocus,
-              onLeft: _summary.requestFocus,
-            ),
-          ),
-        ],
+    // Cerrada no caben la imagen ni las dos casillas: sus iconos, uno debajo de otro.
+    if (!widget.showLabels) ...[
+      _row('rewards', Icons.military_tech_outlined, s.myAchievements, () => widget.onOpen(FluxerRewardsScreen.route), focusNode: _first),
+      _row('summary', Icons.donut_large_rounded, s.rewardsSummary, () => widget.onOpen(FluxerRewardsSummaryScreen.route), focusNode: _summary),
+      _row('collection', Icons.redeem_rounded, s.rewardsMenu, () => widget.onOpen(FluxerCollectionScreen.route), focusNode: _rewards),
+    ] else ...[
+      _AchievementsCard(
+        label: s.myAchievements,
+        focusNode: _nodeFor('rewards', _first),
+        onPressed: () => _open('rewards', () => widget.onOpen(FluxerRewardsScreen.route)),
+        onUp: widget.homeFocus.requestFocus,
+        onDown: _summary.requestFocus,
       ),
-    ),
-    const _Section(null, showLabel: true),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+        child: Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: _Tile(
+                icon: Icons.donut_large_rounded,
+                color: AppColorScheme.accent,
+                label: s.rewardsSummary,
+                focusNode: _nodeFor('summary', _summary),
+                onPressed: () => _open('summary', () => widget.onOpen(FluxerRewardsSummaryScreen.route)),
+                onUp: _first.requestFocus,
+                onRight: _rewards.requestFocus,
+              ),
+            ),
+            Expanded(
+              child: _Tile(
+                icon: Icons.redeem_rounded,
+                color: _purple,
+                label: s.rewardsMenu,
+                focusNode: _nodeFor('collection', _rewards),
+                onPressed: () => _open('collection', () => widget.onOpen(FluxerCollectionScreen.route)),
+                onUp: _first.requestFocus,
+                onLeft: _summary.requestFocus,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+    _Section(null, showLabel: widget.showLabels),
     _row(
       'my-avatars',
       Icons.face_rounded,
@@ -720,12 +748,15 @@ Widget _scrollingLabel(String text, Color color, bool lit) {
 
 /// La carátula pequeña de una fila.
 class _Thumb extends StatelessWidget {
-  const _Thumb(this.url, {this.wide = false});
+  const _Thumb(this.url, {this.wide = false, this.narrow = false});
 
   final String url;
 
   /// Apaisada (universos).
   final bool wide;
+
+  /// Con la barra cerrada la apaisada no cabe: recortada al ancho de las demás.
+  final bool narrow;
 
   @override
   Widget build(BuildContext context) {
@@ -733,7 +764,7 @@ class _Thumb extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(5),
       child: SizedBox(
-        width: wide ? 72 : 34,
+        width: wide && !narrow ? 72 : 34,
         height: wide ? 44 : 50,
         child: ColoredBox(
           color: Colors.white.withValues(alpha: 0.08),
@@ -825,7 +856,7 @@ class _MenuRow extends StatelessWidget {
         child: Row(
           children: [
             if (image != null)
-              _Thumb(image, wide: wide)
+              _Thumb(image, wide: wide, narrow: !showLabel)
             else if (icon != null || iconBuilder != null)
               SizedBox(
                 width: _iconSlot,
@@ -1033,10 +1064,22 @@ class _Note extends StatelessWidget {
   );
 }
 
+/// La flecha para volver, con el nombre del submenú; con la barra cerrada, su icono.
 class _BackRow extends StatelessWidget {
-  const _BackRow({required this.title, required this.focusNode, required this.onPressed, required this.onDown});
+  const _BackRow({
+    required this.title,
+    required this.icon,
+    required this.showLabel,
+    required this.focusNode,
+    required this.onPressed,
+    required this.onDown,
+  });
 
   final String title;
+
+  /// Null: la claqueta de «Bibliotecas».
+  final IconData? icon;
+  final bool showLabel;
   final FocusNode focusNode;
   final VoidCallback onPressed;
   final VoidCallback onDown;
@@ -1058,6 +1101,8 @@ class _BackRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: white
               ? Colors.white
+              : !showLabel
+              ? Colors.white.withValues(alpha: lit ? 0.1 : 0)
               : lit
               ? AppColorScheme.accent.withValues(alpha: 0.22)
               : Colors.transparent,
@@ -1066,12 +1111,16 @@ class _BackRow extends StatelessWidget {
         child: Row(
           spacing: 12,
           children: [
-            Icon(Icons.arrow_back_rounded, size: 22, color: color),
-            Text(
-              title.toUpperCase(),
-              style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 2),
-            ),
-            Expanded(child: Container(height: 1, color: color.withValues(alpha: 0.6))),
+            if (!showLabel)
+              icon == null ? _clapperboard(_iconSize, color) : Icon(icon, size: _iconSize, color: color)
+            else ...[
+              Icon(Icons.arrow_back_rounded, size: 22, color: color),
+              Text(
+                title.toUpperCase(),
+                style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 2),
+              ),
+              Expanded(child: Container(height: 1, color: color.withValues(alpha: 0.6))),
+            ],
           ],
         ),
       );

@@ -389,8 +389,16 @@ void main() {
       expect(find.text('biblioteca abierta'), findsOneWidget);
       nav().pop();
       await settle();
-      expect(row('back'), findsNothing);
-      if (phone) expect(find.byIcon(Icons.menu), findsOneWidget);
+      expect(find.text('Lib 1'), findsNothing);
+      if (phone) {
+        // Cerrada queda fuera de la pantalla.
+        expect(row('back').hitTestable(), findsNothing);
+        expect(find.byIcon(Icons.menu), findsOneWidget);
+      } else {
+        // Cerrada enseña los iconos del submenú, no los del principal.
+        expect(row('back'), findsOneWidget);
+        expect(find.byKey(const ValueKey('sidebar-home')), findsNothing);
+      }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
     }, variant: TargetPlatformVariant.only(layout == InterfaceLayout.desktop ? TargetPlatform.linux : TargetPlatform.android));
@@ -537,7 +545,9 @@ void main() {
     FluxerGamingMenu.debugThumb = (url) => posters[url]!;
     addTearDown(() => FluxerGamingMenu.debugThumb = null);
 
-    await tester.pumpWidget(_host(const LeftSidebar()));
+    final outside = FocusNode(debugLabel: 'contenido');
+    addTearDown(outside.dispose);
+    await tester.pumpWidget(_host(Row(children: [const LeftSidebar(), Focus(focusNode: outside, child: const SizedBox(width: 50, height: 50))])));
     await tester.pump(const Duration(seconds: 1));
     _focusOf(tester, const ValueKey('sidebar-home')).requestFocus();
     await tester.pump(const Duration(seconds: 1));
@@ -569,12 +579,70 @@ void main() {
     // Pasada la espera del principio, el nombre largo se desplaza.
     expect(tester.getTopLeft(find.text(names.first).first).dx, lessThan(start));
     await _shot(tester, 'menu_sagas_scroll');
+    // Al cerrar la barra se quedan las carátulas, en el mismo sitio y sin nombres.
+    final saga = find.byKey(const ValueKey('fluxer-menu-saga-1'));
+    final open = tester.getTopLeft(find.descendant(of: saga, matching: find.byType(Image)));
+    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowRight);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(names[1]), findsNothing);
+    expect(find.byKey(const ValueKey('sidebar-home')), findsNothing);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+    expect(find.byIcon(Icons.movie_filter_outlined), findsOneWidget);
+    expect(tester.getTopLeft(find.descendant(of: saga, matching: find.byType(Image))), open);
+    await _shot(tester, 'menu_sagas_closed');
+    // Y al volver a la barra se abre y se sigue en él.
+    outside.requestFocus();
+    await tester.pump(const Duration(seconds: 1));
+    expect(LeftSidebar.isFocusedNotifier.value, isFalse);
+    _focusOf(tester, const ValueKey('fluxer-menu-all-/fluxer/sagas')).requestFocus();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
     // El texto no se encoge: todas con el mismo tamaño.
     final sizes = {for (final name in names.skip(1)) tester.widget<Text>(find.text(name)).style?.fontSize};
     expect(sizes.length, 1);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('con el ratón fuera se queda el submenú, con sus iconos', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(_loadFonts);
+    await tester.pumpWidget(_host(const LeftSidebar()));
+    final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(1200, 400));
+    addTearDown(mouse.removePointer);
+    Future<void> move(Offset to) async {
+      await mouse.moveTo(to);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    for (final (id, icon, inside) in [
+      ('achievements', Icons.emoji_events_outlined, Icons.redeem_rounded),
+      ('account', Icons.person_outline_rounded, Icons.speed_rounded),
+    ]) {
+      await move(const Offset(30, 400));
+      await tester.tap(find.byKey(ValueKey('fluxer-menu-$id')));
+      await move(const Offset(1200, 400));
+      expect(find.byKey(const ValueKey('sidebar-home')), findsNothing);
+      expect(find.byIcon(icon), findsOneWidget);
+      expect(find.byIcon(inside), findsOneWidget);
+      await _shot(tester, 'menu_${id}_closed');
+      await move(const Offset(30, 400));
+      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fluxer-menu-back')));
+      await move(const Offset(1200, 400));
+      expect(find.byKey(const ValueKey('sidebar-home')), findsOneWidget);
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('Universos: submenú con «Ver todos» arriba y cada uno con su imagen', (tester) async {
     tester.view.physicalSize = const Size(960, 540);
