@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.15 — Similares, con sus portadas
+
+- En la ficha de algunas películas y series, «Similares» salía sin portadas. Ya se ven.
+- Al ver en grupo, salen los avatares de quienes están contigo.
+
 ## 2.3.0-beta.14 — Sagas y universos
 
 - Marca una saga entera como vista: abre su menú en Inicio, en Sagas o en Universos y elige «Marcar como vistas». Antes de hacerlo verás la lista de películas.
