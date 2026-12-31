@@ -65,6 +65,7 @@ class FluxerUniverse {
     this.cardImage,
     this.heroImage,
     this.logo,
+    this.music,
     this.sagas = const [],
     this.titles = const [],
     this.movies = 0,
@@ -79,6 +80,9 @@ class FluxerUniverse {
   final String? cardImage;
   final String? heroImage;
   final String? logo;
+
+  /// Lo que suena al entrar.
+  final String? music;
   final List<FluxerUniverseSaga> sagas;
 
   /// Sus títulos como los manda el Hub, aún sin los datos del servidor.
@@ -94,14 +98,15 @@ class FluxerUniverse {
   static FluxerUniverse? parse(Map raw) {
     final id = (raw['id'] as num?)?.toInt();
     if (id == null) return null;
-    String? image(Object? url) => url is String && url.isNotEmpty ? url : null;
+    String? link(Object? url) => url is String && url.isNotEmpty ? url : null;
     return FluxerUniverse(
       id: id,
       name: (raw['name'] ?? '').toString(),
       description: (raw['description'] ?? '').toString(),
-      cardImage: image(raw['card_image']),
-      heroImage: image(raw['hero_image']),
-      logo: image(raw['logo_image']),
+      cardImage: link(raw['card_image']),
+      heroImage: link(raw['hero_image']),
+      logo: link(raw['logo_image']),
+      music: link(raw['music_url']),
       titles: [for (final title in (raw['items'] as List?) ?? const []) if (title is Map) title.cast<String, dynamic>()],
       sagas: [
         for (final saga in ((raw['sagas'] as List?) ?? const []).whereType<Map>())
@@ -109,7 +114,7 @@ class FluxerUniverse {
             FluxerUniverseSaga(
               id: id.toInt(),
               name: (saga['name'] ?? '').toString(),
-              image: image(saga['image']),
+              image: link(saga['image']),
               keys: [for (final key in (saga['keys'] as List?) ?? const []) key.toString()],
               total: (saga['total'] as num?)?.toInt() ?? 0,
             ),

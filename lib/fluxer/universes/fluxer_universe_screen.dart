@@ -24,6 +24,7 @@ import '../widgets/fluxer_browser_menu_off.dart';
 
 import 'fluxer_universe_art.dart';
 import 'fluxer_universe_duels_view.dart';
+import 'fluxer_universe_music.dart';
 import 'fluxer_universe_sagas_view.dart';
 import 'fluxer_universe_view.dart';
 import 'fluxer_universes.dart';
@@ -149,7 +150,9 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
   Widget build(BuildContext context) {
     final s = FluxerStrings.of(context);
     final scale = _prefs.get(UserPreferences.desktopUiScale).scaleFactor;
-    return Scaffold(
+    return FluxerUniverseMusic(
+      url: _loaded?.$1.music,
+      child: Scaffold(
       backgroundColor: AppColorScheme.background,
       body: FluxerBrowserMenuOff(child: switch (_loaded) {
         (final universe, final titles) when widget.list == null && titles.duels.isNotEmpty => FluxerUniverseDuelsView(
@@ -204,6 +207,7 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
                   ),
           ),
       }),
+      ),
     );
   }
 }

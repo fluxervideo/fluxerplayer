@@ -235,6 +235,61 @@ class ThemeMusicService implements AudioOwnable {
     return false;
   }
 
+  /// FLUXER: la página de universo que ha puesto la música que suena.
+  Object? _universe;
+
+  /// FLUXER: la música de un universo, en bucle, mientras [page] esté delante.
+  Future<void> playForUniverse(Object page, String url) async {
+    if (_playbackManager.queueService.currentItem != null ||
+        _playbackManager.state.isPlaying ||
+        _externalAudioActive ||
+        _playSuppressed) {
+      return;
+    }
+    _universe = page;
+    if (_currentThemeSourceId == url) {
+      // La misma en otra página del universo: si se estaba yendo, vuelve.
+      if (_fadingOut && _player != null) {
+        _fadeTimer?.cancel();
+        _fadingOut = false;
+        if (_fadeCompleter case final fade? when !fade.isCompleted) fade.complete();
+        _fadeIn(_playGeneration);
+      }
+      return;
+    }
+    stop();
+    final generation = ++_playGeneration;
+    _currentThemeSourceId = url;
+    ThemeAudioPlayer? player;
+    try {
+      _targetVolume = _prefs.get(UserPreferences.themeMusicVolume) / 100.0;
+      await _audioArbiter.acquire(AudioProducer.themeMusic);
+      if (generation != _playGeneration) return;
+      player = ThemeAudioPlayer.create();
+      _player = player;
+      await player.setVolume(0);
+      await player.open(url);
+      await player.setLoop();
+      if (generation == _playGeneration) return _fadeIn(generation);
+    } catch (_) {
+      if (generation == _playGeneration) _currentThemeSourceId = null;
+    }
+    if (player != null) await _safeDispose(player);
+  }
+
+  /// FLUXER: [page] ya no está delante. Si otra del mismo universo ha seguido
+  /// con la música, o suena la de una ficha, no se toca.
+  void leaveUniverse(Object page) {
+    if (!identical(_universe, page)) return;
+    _universe = null;
+    if (_currentThemeSourceId?.startsWith('http') != true) return;
+    if (_player != null) {
+      fadeOutAndStop();
+    } else {
+      stop();
+    }
+  }
+
   Future<void> _safeDispose(ThemeAudioPlayer player) async {
     // A load dropped partway can leave its player as the current one, which a
     // fade would otherwise keep driving.

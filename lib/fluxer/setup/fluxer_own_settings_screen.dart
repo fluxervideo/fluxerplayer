@@ -22,6 +22,7 @@ import '../sound/fluxer_sounds.dart';
 import '../theme/fluxer_date_tiles.dart';
 import '../theme/fluxer_page_transition.dart';
 import '../theme/fluxer_themes.dart';
+import '../universes/fluxer_universe_music.dart';
 import '../widgets/fluxer_tile.dart';
 import 'fluxer_setup_screen.dart';
 
@@ -87,6 +88,12 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                 icon: Icons.music_note_outlined,
                 labelOf: (v) => v.label(s),
                 onChanged: FluxerSounds.changed,
+              ),
+              SwitchPreferenceTile(
+                preference: FluxerUniverseMusic.preference,
+                title: s.universeMusic,
+                subtitle: s.universeMusicHint,
+                icon: Icons.library_music_outlined,
               ),
               if (!FluxerThemes.inUse)
                 EnumPreferenceTile<FluxerPageTransition>(

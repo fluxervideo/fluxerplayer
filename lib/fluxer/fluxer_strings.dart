@@ -424,6 +424,8 @@ class FluxerStrings {
         };
   // «Universos»: todo lo de Harry Potter, de Star Wars…
   String get universes => _t('Universos', 'Universes');
+  String get universeMusic => _t('Música en los universos', 'Music in universes');
+  String get universeMusicHint => _t('Suena al entrar en uno. Su volumen, el de la música de las fichas.', 'Plays when you open one, at the volume set for theme music.');
   String get universesHint => _t('Todo lo de tus historias favoritas, junto: películas, series y más', 'Everything from your favourite stories in one place: movies, series and more');
   String get noUniverses => _t('No hay universos ahora mismo.', 'No universes right now.');
   String get universesLoadFailed => _t('No se han podido cargar los universos.', 'The universes could not be loaded.');
