@@ -16,6 +16,7 @@ import '../../util/focus/input_mode_tracker.dart';
 import '../../util/focus/key_event_utils.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_strings.dart';
+import '../widgets/fluxer_menu_line.dart';
 import 'fluxer_sagas.dart';
 
 /// [item] es una saga (y no una película suelta): lleva su propio menú.
@@ -89,13 +90,15 @@ Future<bool> showFluxerSagaMenu(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
                 child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
               ),
-              for (final (i, action) in actions.indexed)
+              for (final (i, action) in actions.indexed) ...[
+                if (i > 0 && i == actions.length - extra.length) const FluxerMenuLine(),
                 MenuActionRow(
                   icon: action.icon,
                   label: action.label,
                   autofocus: i == 0,
                   onPressed: () => OverlaySheetController.closeAdaptive<ItemContextAction>(sheet, result: action),
                 ),
+              ],
             ],
           ),
         ),

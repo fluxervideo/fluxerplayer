@@ -6,6 +6,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/services/item_membership_service.dart';
+import '../../../fluxer/widgets/fluxer_menu_line.dart'; // FLUXER:
 import '../../../util/focus/input_mode_tracker.dart';
 import '../../../util/platform_detection.dart';
 import '../overlay_sheet.dart';
@@ -198,7 +199,8 @@ class _ContextMenuState extends State<_ContextMenu> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (var i = 0; i < actions.length; i++)
+                      for (var i = 0; i < actions.length; i++) ...[
+                        if (i > 0 && i == _actions.length) const FluxerMenuLine(), // FLUXER:
                         MenuActionRow(
                           key: ValueKey(
                             '${actions[i].icon.codePoint}:${actions[i].label}',
@@ -213,6 +215,7 @@ class _ContextMenuState extends State<_ContextMenu> {
                             await actions[i].onSelect();
                           },
                         ),
+                      ],
                     ],
                   ),
                 ),

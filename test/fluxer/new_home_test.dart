@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -24,11 +25,13 @@ import 'package:moonfin/fluxer/gaming/quiz/fluxer_quiz.dart';
 import 'package:moonfin/fluxer/hub/fluxer_hub_client.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_arrange_screen.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_home_gear.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_order_list.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_preview.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_bar.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_cards.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_hero.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_new_home_metrics.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_page.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_rows.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_new_home_tiles.dart';
@@ -36,6 +39,7 @@ import 'package:moonfin/fluxer/media_bar/fluxer_slider_view.dart';
 import 'package:moonfin/fluxer/theme/fluxer_decoration.dart';
 import 'package:moonfin/fluxer/topics/fluxer_topics.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
+import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/screens/home/home_backdrop.dart';
 import 'package:moonfin/ui/screens/home/home_row_source.dart';
@@ -494,6 +498,101 @@ void main() {
     });
   }
 
+  testWidgets('en una pantalla muy ancha se ven más tarjetas, no más grandes; en la tele, como siempre', (tester) async {
+    FluxerHomeMetrics? m;
+    Future<FluxerHomeMetrics> of(Size size, InterfaceLayout layout, PosterSize poster) async {
+      PlatformDetection.setInterfaceLayout(layout);
+      PlatformDetection.setTvMode(layout == InterfaceLayout.tv);
+      await prefs.set(UserPreferences.posterSize, poster);
+      await tester.pumpWidget(Builder(key: UniqueKey(), builder: (context) {
+        m = FluxerHomeMetrics.of(context, size, prefs);
+        return const SizedBox();
+      }));
+      return m!;
+    }
+
+    const desktop = InterfaceLayout.desktop;
+    expect((await of(const Size(2560, 1080), desktop, PosterSize.extraLarge)).posterHeight, closeTo(348, 1));
+    expect(m!.adWidth, closeTo(1901, 1));
+    expect((await of(const Size(2560, 1080), desktop, PosterSize.grandparents)).posterHeight, closeTo(497, 1));
+    expect((await of(const Size(1920, 1080), desktop, PosterSize.extraLarge)).posterHeight, closeTo(322, 1));
+    expect((await of(const Size(960, 540), InterfaceLayout.tv, PosterSize.extraLarge)).posterHeight, closeTo(220.5, 1));
+    expect((await of(const Size(390, 844), InterfaceLayout.phone, PosterSize.extraLarge)).posterHeight, closeTo(239.4, 1));
+    await prefs.set(UserPreferences.posterSize, PosterSize.medium);
+  });
+
+  for (final name in ['escritorio', 'movil', 'tele']) {
+    testWidgets('la rueda abre su menú en $name y el tamaño cambia sin cerrarlo', (tester) async {
+      final (size, layout) = sizes[name]!;
+      await prefs.set(UserPreferences.posterSize, PosterSize.medium);
+      await pump(tester, size, layout);
+      double card() => tester.getSize(find.byType(FluxerPosterStrip)).height;
+      await tester.tap(find.descendant(of: find.byType(FluxerHomeBar), matching: find.byIcon(Icons.settings_outlined)));
+      await tester.pump(const Duration(milliseconds: 400));
+      final menu = find.byType(FluxerHomeGear);
+      expect(menu, findsOneWidget);
+      final rect = tester.getRect(menu);
+      expect(rect.left >= 0 && rect.top >= 0 && rect.right <= size.width && rect.bottom <= size.height, isTrue);
+      expect(find.text('Mostrar ajustes'), findsOneWidget);
+      expect(find.text('Mediano'), findsOneWidget);
+      await save(tester, 'rueda-$name');
+      expect(card(), greaterThan(0));
+      await tester.tap(find.byTooltip('Muy grande'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(prefs.get(UserPreferences.posterSize), PosterSize.extraLarge);
+      expect(menu, findsOneWidget);
+      expect(find.text('Muy grande'), findsOneWidget);
+      await save(tester, 'rueda-$name-grande');
+      expect(tester.takeException(), isNull);
+      await prefs.set(UserPreferences.posterSize, PosterSize.medium);
+      await close(tester);
+    });
+  }
+
+  testWidgets('botón derecho en el título de una fila: ordenar Inicio o el tamaño', (tester) async {
+    await pump(tester, const Size(1600, 900), InterfaceLayout.desktop);
+    await tester.tap(find.text('Continuar viendo'), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(FluxerHomeArrangeScreen), findsNothing);
+    expect(find.byType(FluxerHomeGear), findsOneWidget);
+    expect(find.text('Mostrar ajustes'), findsNothing);
+    await save(tester, 'fila-escritorio');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(FluxerHomeArrangeScreen), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('en el menú de la rueda empieza elegido «Mostrar ajustes»: otro OK los abre', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
+    FluxerGearChoice? picked;
+    late BuildContext page;
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Builder(builder: (context) {
+        page = context;
+        return const Scaffold(body: SizedBox.expand());
+      }),
+    ));
+    for (final (moves, wanted) in [(0, FluxerGearChoice.settings), (1, FluxerGearChoice.arrange)]) {
+      unawaited(pickFluxerHomeGear(page, edit: true).then((value) => picked = value));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      for (var i = 0; i < moves; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(picked, wanted);
+      expect(find.byType(FluxerHomeGear), findsNothing);
+    }
+  });
+
   testWidgets('en el móvil se pulsa una pestaña y quedan solo las series', (tester) async {
     final model = await pump(tester, const Size(390, 844), InterfaceLayout.phone, bar: false);
     expect(find.byType(FluxerHero), findsNothing);
@@ -611,6 +710,12 @@ void main() {
     await tester.scrollUntilVisible(title, 200, scrollable: rows);
     await settle(tester);
     await tester.longPress(title);
+    await settle(tester);
+    // Primero se pregunta: ordenar o el tamaño.
+    expect(find.text('Tamaño de tarjeta'), findsOneWidget);
+    expect(find.text('Mostrar ajustes'), findsNothing);
+    await save(tester, 'fila-movil');
+    await tester.tap(find.text('Ordenar Inicio'));
     await settle(tester);
     expect(find.byType(FluxerHomeArrangeScreen), findsOneWidget);
     final before = listed(tester);

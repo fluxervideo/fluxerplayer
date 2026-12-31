@@ -130,7 +130,6 @@ class FluxerGamingMenu extends StatefulWidget {
     this.onPerformanceTest,
     this.libraries = const [],
     this.onSurprise,
-    this.onEditHome,
     this.genres = true,
     this.favorites = true,
     this.moreContent = const [],
@@ -173,8 +172,6 @@ class FluxerGamingMenu extends StatefulWidget {
   /// Null: no sale «Sorpréndeme».
   final VoidCallback? onSurprise;
 
-  /// Cambiar entre el inicio de siempre y el nuevo. Null: no sale.
-  final VoidCallback? onEditHome;
   final bool genres;
   final bool favorites;
 
@@ -450,8 +447,6 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       _row('account', Icons.person_outline_rounded, s.myAccount, () => _go(_Page.account), focusNode: _account, submenu: true),
       ...widget.moreAccount,
       _Section(null, showLabel: labels),
-      if (widget.onEditHome case final edit?)
-        _row('edit-home', Icons.edit_outlined, s.editHome, edit),
       _row('settings', Icons.settings_outlined, l10n.settings, widget.onSettings, focusNode: widget.settingsFocus, trailing: const _Version()),
     ];
   }

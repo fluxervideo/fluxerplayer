@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
+import 'package:moonfin/fluxer/home_new/fluxer_home_gear.dart';
 import 'package:moonfin/auth/models/user.dart';
 import 'package:moonfin/auth/repositories/session_repository.dart';
 import 'package:moonfin/auth/repositories/user_repository.dart';
@@ -141,5 +143,29 @@ void main() {
       expect(bottom, lessThanOrEqualTo(560.0));
       expect(top, greaterThanOrEqualTo(0.0));
     }
+  });
+
+  testWidgets('«Ajustes» abre el menú de la rueda al lado, y no hay «Editar Inicio»', (tester) async {
+    FluxerGaming.available = true;
+    addTearDown(() => FluxerGaming.available = false);
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(const LeftSidebar()));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    final gear = find.byIcon(Icons.settings_outlined);
+    await tester.ensureVisible(gear);
+    await tester.pumpAndSettle();
+    await tester.tap(gear);
+    await tester.pumpAndSettle();
+    final menu = find.byType(FluxerHomeGear);
+    expect(menu, findsOneWidget);
+    expect(tester.getTopLeft(menu).dx, greaterThan(tester.getCenter(gear).dx));
+    expect(tester.getBottomRight(menu).dy, lessThanOrEqualTo(720));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(menu, findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -64,7 +64,9 @@ import 'nav_styles/nav_entry.dart';
 import 'nav_styles/reel_nav.dart';
 import '../../data/services/saved_media_presence.dart';
 import '../../data/services/server_messages_service.dart';
-import '../../fluxer/home_new/fluxer_home_arrange.dart'; // FLUXER:
+import '../../fluxer/home_new/fluxer_home_arrange.dart';
+import '../../fluxer/home_new/fluxer_home_gear.dart';
+import '../../fluxer/home_new/fluxer_new_home.dart'; // FLUXER:
 import '../../fluxer/hub/fluxer_servers.dart'; // FLUXER:
 import '../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../fluxer/platforms/fluxer_platforms_screen.dart'; // FLUXER:
@@ -2016,6 +2018,18 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       if (mounted && !returns) _settingsFocusNode.requestFocus();
     }
 
+    // El mismo menú que la rueda del Inicio nuevo.
+    Future<void> openGear() async {
+      if (!FluxerNewHome.enabled) return openPanel(const SettingsSidePanel());
+      _onNavigate();
+      final picked = await pickFluxerHomeGear(_settingsFocusNode.context ?? context, edit: FluxerHomeArrange.available, aside: true);
+      if (!mounted || picked == null) return;
+      if (picked == FluxerGearChoice.settings) return openPanel(const SettingsSidePanel());
+      _onNavigate();
+      _isActive(Destinations.home) ? _exitSidebarToContent() : _markNavigationAwayFromSidebar();
+      FluxerHomeArrange.openFrom(context);
+    }
+
     Widget more(String id, IconData? icon, String label, VoidCallback onPressed, {Widget Function(double, Color)? iconBuilder}) => _SidebarItem(
       key: ValueKey('sidebar-$id'),
       icon: icon,
@@ -2046,7 +2060,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       },
       onOpen: open,
       onLibrary: _openLibrary,
-      onSettings: () => unawaited(openPanel(const SettingsSidePanel())),
+      onSettings: () => unawaited(openGear()),
       onSubscription: () => unawaited(openPanel(const FluxerAccountScreen())),
       onSpeedTest: () => unawaited(openPanel(const FluxerSpeedTestScreen())),
       onPerformanceTest: FluxerPerformance.offered ? () => unawaited(openPanel(const FluxerPerformanceScreen())) : null,
@@ -2061,13 +2075,6 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           ? () {
               _onNavigate();
               showShuffleOverlay(context);
-            }
-          : null,
-      onEditHome: FluxerHomeArrange.available
-          ? () {
-              _onNavigate();
-              _isActive(Destinations.home) ? _exitSidebarToContent() : _markNavigationAwayFromSidebar();
-              FluxerHomeArrange.openFrom(context);
             }
           : null,
       moreContent: [

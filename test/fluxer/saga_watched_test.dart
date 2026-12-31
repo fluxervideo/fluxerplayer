@@ -10,6 +10,7 @@ import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/fluxer/sagas/fluxer_saga_list_view.dart';
 import 'package:moonfin/fluxer/sagas/fluxer_saga_watched.dart';
 import 'package:moonfin/fluxer/sagas/fluxer_sagas.dart';
+import 'package:moonfin/fluxer/widgets/fluxer_menu_line.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/ui/widgets/focus/context_action.dart';
 
@@ -221,6 +222,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Saga de prueba'), findsOneWidget);
     expect(find.text('Marcar como vistas'), findsOneWidget);
+    // Una línea lo separa de lo de la saga.
+    final line = tester.getCenter(find.byType(FluxerMenuLine)).dy;
+    expect(line, inInclusiveRange(tester.getBottomLeft(find.text('Marcar como vistas')).dy, tester.getTopLeft(find.text('Ordenar')).dy));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();

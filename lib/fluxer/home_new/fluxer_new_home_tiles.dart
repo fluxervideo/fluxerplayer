@@ -50,6 +50,7 @@ import '../topics/fluxer_topics_screen.dart';
 import '../universes/fluxer_universes.dart';
 import '../universes/fluxer_universes_screen.dart';
 import 'fluxer_home_arrange.dart';
+import 'fluxer_home_gear.dart';
 import 'fluxer_home_me.dart';
 import 'fluxer_new_home_rows.dart';
 
@@ -119,6 +120,15 @@ abstract final class FluxerHomeLinks {
         icon: Icons.settings_outlined,
         color: const Color(0xFF15233F),
         open: (context) => _panel(context, const SettingsSidePanel()),
+      );
+
+  /// La rueda de la barra y el botón de abajo: antes, el menú corto.
+  static FluxerHomeTile gear(BuildContext context) => FluxerHomeTile(
+        id: 'settings',
+        label: AppLocalizations.of(context).settings,
+        icon: Icons.settings_outlined,
+        color: const Color(0xFF15233F),
+        open: (context) => unawaited(showFluxerHomeGear(context)),
       );
 
   static FluxerHomeTile libraries(BuildContext context) => FluxerHomeTile(
@@ -306,8 +316,8 @@ abstract final class FluxerHomeLinks {
           color: const Color(0xFF2A3B5F),
           open: (context) => _panel(context, const FluxerAccountScreen()),
         ),
-        settings(context),
-        ?edit(context),
+        gear(context),
+        ?editMenu(context),
       ];
 
   /// Abre «Ordenar Inicio»; null si aún no han llegado las filas del Hub.
@@ -320,6 +330,18 @@ abstract final class FluxerHomeLinks {
           color: const Color(0xFF3A3F4B),
           open: FluxerHomeArrange.openFrom,
         );
+
+  /// El botón de abajo: ordenar Inicio o el tamaño de las tarjetas.
+  static FluxerHomeTile? editMenu(BuildContext context) => switch (edit(context)) {
+        null => null,
+        final tile => FluxerHomeTile(
+            id: tile.id,
+            label: tile.label,
+            icon: tile.icon,
+            color: tile.color,
+            open: (context) => unawaited(showFluxerHomeGear(context, showSettings: false)),
+          ),
+      };
 
   /// Lo del menú del perfil (fluxer_home_menu.dart): lo de la cuenta y el
   /// aparato. Lo que es para ver ya está en Inicio.

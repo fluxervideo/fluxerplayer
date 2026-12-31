@@ -87,7 +87,7 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
       for (final tile in [
         FluxerHomeLinks.search(context),
         ?FluxerHomeLinks.favorites(context),
-        FluxerHomeLinks.settings(context),
+        FluxerHomeLinks.gear(context),
         FluxerHomeTile(id: 'avatar', label: s.newHomeMenu, open: (context) => unawaited(showFluxerHomeMenu(context, model))),
       ])
         icon(tile),
@@ -101,9 +101,12 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
     }
   }
 
+  /// Desde su sitio, para que su menú salga al lado.
+  void _open(FluxerHomeTile tile) => tile.open(_keys[tile.id]?.currentContext ?? context);
+
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
     if (isActivateKey(event)) {
-      _entries[_index].tile.open(context);
+      _open(_entries[_index].tile);
       return KeyEventResult.handled;
     }
     if (!event.isActionable) return KeyEventResult.ignored;
@@ -280,7 +283,7 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
       key: _keyOf(tile.id),
       label: tile.label,
       tooltip: true,
-      onTap: () => tile.open(context),
+      onTap: () => _open(tile),
       builder: (hovered) => AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         width: box,

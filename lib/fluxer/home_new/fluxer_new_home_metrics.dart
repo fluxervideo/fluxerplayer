@@ -1,5 +1,6 @@
 // FluxerPlayer: las medidas del inicio nuevo. Con sitio, las del diseño
-// (1920 de ancho) a escala; en el móvil, las suyas.
+// (1920 de ancho) a escala; en el móvil, las suyas. En el ordenador cuenta
+// también el alto: en una pantalla muy ancha se ven más tarjetas, no más grandes.
 
 import 'dart:math' as math;
 
@@ -13,14 +14,16 @@ import '../../ui/widgets/left_sidebar.dart';
 import 'fluxer_phone_menu.dart';
 
 class FluxerHomeMetrics {
-  FluxerHomeMetrics._(this.size, this.safe, this.wide, this.k, this.posters, this.bottomBar);
+  FluxerHomeMetrics._(this.size, this.safe, this.wide, this.k, this.posters, this.bottomBar, this.desktop);
 
   factory FluxerHomeMetrics.of(BuildContext context, Size size, UserPreferences prefs) {
     final wide = size.width >= 700;
     final least = PlatformDetection.isTV ? 0.5 : 0.62;
-    final k = wide ? (size.width / 1920).clamp(least, 1.5) * prefs.get(UserPreferences.desktopUiScale).scaleFactor : 1.0;
-    final posters = (prefs.get(UserPreferences.posterSize).portraitHeight / PosterSize.medium.portraitHeight).clamp(0.85, 1.4);
-    return FluxerHomeMetrics._(size, MediaQuery.paddingOf(context), wide, k, posters, BottomNavInsetScope.maybeOf(context) ?? 0);
+    final desktop = wide && PlatformDetection.useDesktopUi;
+    final fit = desktop ? math.min(size.width / 1920, size.height / 1000) : size.width / 1920;
+    final k = wide ? fit.clamp(least, 1.5) * prefs.get(UserPreferences.desktopUiScale).scaleFactor : 1.0;
+    final posters = (prefs.get(UserPreferences.posterSize).portraitHeight / PosterSize.medium.portraitHeight).clamp(0.85, desktop ? 2.0 : 1.4);
+    return FluxerHomeMetrics._(size, MediaQuery.paddingOf(context), wide, k, posters, BottomNavInsetScope.maybeOf(context) ?? 0, desktop);
   }
 
   final Size size;
@@ -30,6 +33,9 @@ class FluxerHomeMetrics {
   final bool wide;
   final double k;
   final double posters;
+
+  /// En un ordenador y con sitio; ni tele ni móvil.
+  final bool desktop;
 
   /// Lo que tapan los botones de abajo del móvil.
   final double bottomBar;
@@ -64,7 +70,13 @@ class FluxerHomeMetrics {
 
   double get wideCard => pick(372, 250);
   double get wideCardHeight => pick(210, 141);
-  double get posterHeight => pick(315, 171) * posters;
+  double get posterHeight => pick(desktop ? 230 : 315, 171) * posters;
+
+  /// El anuncio, en una pantalla muy ancha, no va de lado a lado.
+  double get adWidth => desktop ? 1760 * k : double.infinity;
+
+  /// Lo más alto que puede ser. En el ordenador no depende del tamaño elegido.
+  double get adHeight => (desktop ? 315 * k : posterHeight) + 60;
   double get gap => pick(22, 12);
   double get sectionGap => math.max(18, pick(48, 24));
   double get title => math.max(15, pick(26, 19));

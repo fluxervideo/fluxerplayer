@@ -62,6 +62,7 @@ import '../theme/fluxer_decoration.dart';
 import '../widgets/fluxer_browser_menu_off.dart';
 import 'fluxer_home_arrange.dart';
 import 'fluxer_home_arrange_screen.dart';
+import 'fluxer_home_gear.dart';
 import 'fluxer_home_preview.dart';
 import 'fluxer_new_home_bar.dart';
 import 'fluxer_new_home_cards.dart';
@@ -150,6 +151,8 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         _prefs.get(UserPreferences.homeRowsShowRatingBadges),
         _prefs.get(UserPreferences.browsingBackgroundBlurAmount),
         _prefs.resolveHomeBackdropStyle(),
+        _prefs.get(UserPreferences.posterSize),
+        _prefs.get(UserPreferences.desktopUiScale),
       );
 
   void _onPrefs() {
@@ -207,6 +210,13 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   }
 
   bool _arranging = false;
+
+  /// Al pulsar una fila: ordenar Inicio o el tamaño de las tarjetas.
+  Future<void> _askArrange(String? key) async {
+    if (!mounted || widget.preview || _arranging || !FluxerHomeArrange.available) return;
+    final picked = await pickFluxerHomeGear(context, edit: true, settings: false, at: _pointer);
+    if (picked == FluxerGearChoice.arrange) await arrange(key);
+  }
 
   /// Abre «Ordenar Inicio», con la fila [key] ya elegida.
   Future<void> arrange([String? key]) async {
@@ -302,7 +312,11 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   /// Ya se ha tocado algo aquí: el foco no se vuelve a colocar solo.
   bool _touched = false;
 
+  /// Dónde se ha pulsado con el ratón o el dedo; null con el mando.
+  Offset? _pointer;
+
   bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent) _pointer = null;
     if (event is KeyDownEvent && !_touched && mounted && (_route?.isCurrent ?? true)) _touch();
     return false;
   }
@@ -541,7 +555,10 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
               WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
             }
             return _built = Listener(
-              onPointerDown: (_) => _touched = true,
+              onPointerDown: (event) {
+                _touched = true;
+                _pointer = event.position;
+              },
               child: FluxerCascadeScope(controller: _cascade, child: _page(context)),
             );
           },
@@ -710,8 +727,8 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
 
   final _sectionKeys = <String, GlobalKey>{};
 
-  /// Dejar pulsado (o el botón derecho) abre «Ordenar Inicio», salvo en lo que
-  /// tiene su propio menú. En la vista previa se marca la última tocada.
+  /// Dejar pulsado (o el botón derecho) ofrece «Ordenar Inicio» y el tamaño,
+  /// salvo en lo que tiene su propio menú. En la vista previa se marca la última tocada.
   Widget _held(FluxerHomeSection section, Widget child) {
     final key = section.unit?.key;
     if (key == null) return child;
@@ -726,8 +743,8 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     }
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onLongPress: PlatformDetection.useMobileUi ? () => unawaited(arrange(key)) : null,
-      onSecondaryTap: () => unawaited(arrange(key)),
+      onLongPress: PlatformDetection.useMobileUi ? () => unawaited(_askArrange(key)) : null,
+      onSecondaryTap: () => unawaited(_askArrange(key)),
       child: child,
     );
   }
@@ -1180,7 +1197,8 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
   Widget _adRow(FluxerHomeSection section, FluxerAd ad) {
     final m = _m;
     final width = m.size.width - m.left - m.right;
-    final height = ad.rowHeight(m.posterHeight + 60, m.k, width: width, padding: 0);
+    final wide = math.min(width, m.adWidth);
+    final height = ad.rowHeight(m.adHeight, m.k, width: wide, padding: 0);
     return FluxerHomeStrip<FluxerAd>(
       id: section.id,
       metrics: m,
@@ -1192,7 +1210,11 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
       onTap: (ad) => unawaited(ad.open()),
       itemBuilder: (context, ad, _, focused) => GestureDetector(
         onTap: ad.hasAction ? () => unawaited(ad.open()) : null,
-        child: SizedBox(width: width, height: height, child: FluxerAdView(ad: ad, focused: focused, focusColor: _focusColor)),
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: Center(child: SizedBox(width: wide, height: height, child: FluxerAdView(ad: ad, focused: focused, focusColor: _focusColor))),
+        ),
       ),
     );
   }
@@ -1258,7 +1280,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
         focusNode: _node(section.id),
         onVertical: (isUp) => _move(section.id, isUp),
         onTap: (tile) => tile.open(context),
-        onLongPress: (_) => unawaited(arrange(section.unit?.key)),
+        onLongPress: (_) => unawaited(_askArrange(section.unit?.key)),
         itemBuilder: (context, tile, _, focused) =>
             FluxerHomeTileView(kind: kind, tile: tile, width: height * aspect, height: height, focused: focused, focusColor: _focusColor),
       );
@@ -1284,7 +1306,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
       focusNode: _node(id),
       onVertical: (isUp) => _move(id, isUp),
       onTap: (tile) => tile.open(context),
-      onLongPress: (_) => unawaited(arrange(section.unit?.key)),
+      onLongPress: (_) => unawaited(_askArrange(section.unit?.key)),
       itemBuilder: (context, tile, i, focused) =>
           FluxerHomeTileView(kind: kind, tile: tile, width: widthOf(i), height: height, focused: focused, focusColor: _focusColor),
     );
@@ -1304,7 +1326,7 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
       focusNode: _node(section.id),
       onVertical: (isUp) => _move(section.id, isUp),
       onTap: (tile) => tile.open(context),
-      onLongPress: (_) => unawaited(arrange(section.unit?.key)),
+      onLongPress: (_) => unawaited(_askArrange(section.unit?.key)),
       itemBuilder: (context, tile, i, focused) => FluxerHomeTileView(
         kind: i == 0 ? FluxerTileKind.me : FluxerTileKind.card,
         tile: tile,

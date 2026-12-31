@@ -80,6 +80,7 @@ class FluxerStrings {
   // Ordenar Inicio.
   String signOutAsk(String name) => _t('¿Cerrar la sesión de $name en este aparato?', 'Sign $name out on this device?');
   String get editHome => _t('Editar Inicio', 'Edit Home');
+  String get showSettings => _t('Mostrar ajustes', 'Show settings');
   String get arrangeHome => _t('Ordenar Inicio', 'Arrange Home');
   String get arrangeHomeHint => _t('Mueve, oculta y cambia el estilo de tus filas.', 'Move, hide and restyle your rows.');
   String get arrangeFeatured => _t('Destacados', 'Featured');
