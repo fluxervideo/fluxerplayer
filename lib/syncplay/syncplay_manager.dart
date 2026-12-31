@@ -7,6 +7,7 @@ import 'package:logger/logger.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 
+import '../auth/repositories/user_repository.dart';
 import '../data/models/aggregated_item.dart';
 import '../data/services/media_server_client_factory.dart';
 import '../playback/media_kit_player_backend.dart';
@@ -223,6 +224,9 @@ class SyncPlayManager extends ChangeNotifier {
   /// user list is still loading or when that user has no picture. The first
   /// call fetches the list in the background and notifies when it lands.
   String? participantImageUrlFor(String name) {
+    // FLUXER: el servidor solo da la lista de usuarios a un administrador; los
+    // demás ven iniciales, sin pedirla para nada.
+    if (!_isAdministrator) return null;
     if (!_usersLoaded) {
       final failedAt = _usersFailedAt;
       final waiting =
@@ -243,6 +247,12 @@ class SyncPlayManager extends ChangeNotifier {
       'tag': tag,
       'width': '96',
     }).toString();
+  }
+
+  bool get _isAdministrator {
+    final getIt = GetIt.instance;
+    return getIt.isRegistered<UserRepository>() &&
+        (getIt<UserRepository>().currentUser?.isAdministrator ?? false);
   }
 
   Future<void> _loadUsers() async {

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:moonfin/auth/models/user.dart';
+import 'package:moonfin/auth/repositories/user_repository.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/syncplay/syncplay_manager.dart';
 import 'package:playback_core/playback_core.dart';
@@ -44,6 +46,19 @@ MediaServerClient _client(String baseUrl, AdminUsersApi users) {
   return client;
 }
 
+void _signIn({required bool admin}) {
+  GetIt.instance<UserRepository>().setCurrentUser(
+    PrivateUser(
+      id: 'u1',
+      name: 'Mittens',
+      serverId: 's1',
+      accessToken: 't',
+      lastUsed: DateTime(2026),
+      isAdministrator: admin,
+    ),
+  );
+}
+
 void main() {
   late SyncPlayManager manager;
   late _FakeUsersApi users;
@@ -58,6 +73,8 @@ void main() {
     GetIt.instance.registerSingleton<MediaServerClient>(
       _client('http://jf', users),
     );
+    GetIt.instance.registerSingleton<UserRepository>(UserRepository());
+    _signIn(admin: true);
   });
 
   tearDown(GetIt.instance.reset);
@@ -87,6 +104,15 @@ void main() {
     expect(url.path, '/Users/u1/Images/Primary');
     expect(url.queryParameters['tag'], 'tag1');
     expect(url.queryParameters['width'], '96');
+  });
+
+  // FLUXER
+  test('a user who is not an administrator never asks for the list', () async {
+    _signIn(admin: false);
+
+    expect(manager.participantImageUrlFor('Mittens'), isNull);
+    await settle();
+    expect(users.calls, 0);
   });
 
   test('a user with no picture or no account gets no avatar', () async {
