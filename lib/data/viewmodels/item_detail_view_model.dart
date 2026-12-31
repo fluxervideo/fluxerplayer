@@ -3365,7 +3365,7 @@ class ItemDetailViewModel extends ChangeNotifier {
               return;
             }
           } else {
-            final recommended = await GetIt.instance<RowDataSource>()
+            final recommended = await _recommendations
                 .getRecommendations(
                   serverId: _serverId ?? _client.baseUrl,
                   baseItem: item,
@@ -3401,6 +3401,15 @@ class ItemDetailViewModel extends ChangeNotifier {
     }
   }
 
+  // FLUXER: se pregunta al servidor del título, no al principal. Si no, lo de
+  // Beryl o negrite salía con títulos de Amber: sin portada y sin poder abrirse.
+  RowDataSource get _recommendations {
+    final getIt = GetIt.instance;
+    final isMain = getIt.isRegistered<MediaServerClient>() &&
+        identical(getIt<MediaServerClient>(), _client);
+    return isMain ? getIt<RowDataSource>() : RowDataSource(_client);
+  }
+
   /// The server's own similar items, without Moonfin's plugin standing in.
   Future<List<AggregatedItem>> _serverSimilar(String id) async {
     final data = await _client.itemsApi.getSimilarItems(
@@ -3430,7 +3439,7 @@ class ItemDetailViewModel extends ChangeNotifier {
         }
       }
     }
-    return GetIt.instance<RowDataSource>().getRecommendations(
+    return _recommendations.getRecommendations(
       serverId: _serverId ?? _client.baseUrl,
       baseItem: item,
       isLocal: true,

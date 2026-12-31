@@ -6,6 +6,7 @@ import 'package:moonfin/data/repositories/item_mutation_repository.dart';
 import 'package:moonfin/data/repositories/mdblist_repository.dart';
 import 'package:moonfin/data/repositories/tmdb_repository.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
+import 'package:moonfin/data/services/row_data_source.dart';
 import 'package:moonfin/data/viewmodels/item_detail_view_model.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
@@ -100,5 +101,88 @@ void main() {
         bypass: 'moonfin',
       ),
     ).called(1);
+  });
+
+  test("Moonfin Recommends asks the title's own server, not the main one",
+      () async {
+    await GetIt.instance.reset();
+    addTearDown(GetIt.instance.reset);
+    RowDataSource.clearRecommendationCache();
+    SharedPreferences.setMockInitialValues({});
+    final store = PreferenceStore();
+    await store.init();
+    final prefs = UserPreferences(store);
+    await prefs.set(
+      UserPreferences.recommendationSystemSource,
+      RecommendationSystemSource.local,
+    );
+    GetIt.instance.registerSingleton<UserPreferences>(prefs);
+    final pluginSync = _PluginSyncService();
+    when(() => pluginSync.seerrAvailable).thenReturn(false);
+    when(() => pluginSync.recommendationsSupported).thenReturn(false);
+    GetIt.instance.registerSingleton<PluginSyncService>(pluginSync);
+
+    _Client server(String name) {
+      final client = _Client();
+      final itemsApi = _ItemsApi();
+      when(() => client.itemsApi).thenReturn(itemsApi);
+      when(() => client.baseUrl).thenReturn('http://$name');
+      when(() => client.userId).thenReturn('user-1');
+      when(() => client.serverType).thenReturn(ServerType.jellyfin);
+      when(() => itemsApi.getItem(any())).thenAnswer(
+        (_) async => {
+          'Id': 'show',
+          'Type': 'Series',
+          'Name': 'The Show',
+          'Genres': ['Drama'],
+        },
+      );
+      when(
+        () => itemsApi.getItems(
+          parentId: any(named: 'parentId'),
+          includeItemTypes: any(named: 'includeItemTypes'),
+          genres: any(named: 'genres'),
+          recursive: any(named: 'recursive'),
+          limit: any(named: 'limit'),
+          sortBy: any(named: 'sortBy'),
+          sortOrder: any(named: 'sortOrder'),
+          fields: any(named: 'fields'),
+          enableTotalRecordCount: any(named: 'enableTotalRecordCount'),
+        ),
+      ).thenAnswer(
+        (_) async => {
+          'Items': [
+            {
+              'Id': '$name-like',
+              'Type': 'Series',
+              'Name': 'Like',
+              'Genres': ['Drama'],
+            },
+          ],
+        },
+      );
+      return client;
+    }
+
+    final main = server('main');
+    final other = server('other');
+    GetIt.instance.registerSingleton<MediaServerClient>(main);
+    GetIt.instance.registerSingleton<RowDataSource>(RowDataSource(main));
+
+    final tmdb = _Tmdb();
+    final vm = ItemDetailViewModel(
+      itemId: 'show',
+      serverId: 'other-id',
+      client: other,
+      mutations: ItemMutationRepository(other),
+      mdbListRepository: MdbListRepository(other, tmdb),
+      tmdbRepository: tmdb,
+    );
+    await vm.load();
+    for (var i = 0; i < 100 && vm.similar.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+
+    expect(vm.similar.map((i) => i.id), ['other-like']);
   });
 }
