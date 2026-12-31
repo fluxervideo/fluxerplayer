@@ -104,6 +104,7 @@ class FluxerSaga {
     required this.position,
     required this.total,
     required this.parts,
+    this.music,
     required FluxerSagaRequests requests,
   }) : _requests = requests;
 
@@ -113,6 +114,9 @@ class FluxerSaga {
   final int? position;
   final int total;
   final List<FluxerSagaPart> parts;
+
+  /// Lo que suena al entrar.
+  final String? music;
 
   /// Peticiones que le quedan hoy: las mismas en todas las sagas de la película.
   final FluxerSagaRequests _requests;
@@ -275,6 +279,7 @@ class FluxerSagas {
         position: (raw['position'] as num?)?.toInt(),
         total: (raw['total'] as num?)?.toInt() ?? parts.length,
         parts: parts,
+        music: raw['music_url'] as String?,
         requests: requests,
       ));
     }

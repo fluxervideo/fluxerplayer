@@ -238,7 +238,7 @@ class ThemeMusicService implements AudioOwnable {
   /// FLUXER: la página de universo que ha puesto la música que suena.
   Object? _universe;
 
-  /// FLUXER: la música de un universo, en bucle, mientras [page] esté delante.
+  /// FLUXER: la música de un universo o una saga, en bucle, mientras [page] esté delante.
   Future<void> playForUniverse(Object page, String url) async {
     if (_playbackManager.queueService.currentItem != null ||
         _playbackManager.state.isPlaying ||
@@ -256,6 +256,11 @@ class ThemeMusicService implements AudioOwnable {
         _fadeIn(_playGeneration);
       }
       return;
+    }
+    // Con otra sonando, primero se va.
+    if (_player != null) {
+      await fadeOutAndStop();
+      if (!identical(_universe, page) || _currentThemeSourceId != null) return;
     }
     stop();
     final generation = ++_playGeneration;

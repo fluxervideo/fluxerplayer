@@ -21,12 +21,13 @@ import '../home/fluxer_detail_style.dart';
 import '../home/fluxer_home_layout.dart';
 import '../hub/fluxer_hub_home.dart';
 import '../hub/fluxer_trouble.dart';
+import '../universes/fluxer_universe_music.dart';
 import '../widgets/fluxer_browser_menu_off.dart';
 import 'fluxer_saga_list_view.dart';
 import 'fluxer_sagas.dart';
 
 class FluxerSagaList extends StatefulWidget {
-  const FluxerSagaList({super.key, required this.sagaId, required this.tmdbId, this.detailStyle, this.name, this.universe});
+  const FluxerSagaList({super.key, required this.sagaId, required this.tmdbId, this.detailStyle, this.name, this.universe, this.music});
 
   final int sagaId;
 
@@ -38,6 +39,9 @@ class FluxerSagaList extends StatefulWidget {
   final String? name;
   final String? universe;
 
+  /// Lo que suena hasta leer la saga, y si ella no tiene la suya.
+  final String? music;
+
   /// El estilo de ficha con que se abren sus películas, si lo fija la fila.
   final DetailScreenStyle? detailStyle;
 
@@ -45,8 +49,8 @@ class FluxerSagaList extends StatefulWidget {
 
   static const universeRoute = '/fluxer/universe-saga/:sagaId';
 
-  static String universeLocation(int sagaId, {required String name, required String universe}) =>
-      Uri(path: '/fluxer/universe-saga/$sagaId', queryParameters: {'name': name, 'universe': universe}).toString();
+  static String universeLocation(int sagaId, {required String name, required String universe, String? music}) =>
+      Uri(path: '/fluxer/universe-saga/$sagaId', queryParameters: {'name': name, 'universe': universe, 'music': ?music}).toString();
 
   static const styleName = 'sagalist';
   static const detailName = 'detail';
@@ -159,7 +163,9 @@ class _FluxerSagaListState extends State<FluxerSagaList> {
   Widget build(BuildContext context) {
     final saga = _saga;
     final s = FluxerStrings.of(context);
-    return Scaffold(
+    return FluxerUniverseMusic(
+      url: saga?.music ?? widget.music,
+      child: Scaffold(
       backgroundColor: AppColorScheme.background,
       body: saga != null
           ? FluxerBrowserMenuOff(child: FluxerSagaListView(
@@ -183,6 +189,7 @@ class _FluxerSagaListState extends State<FluxerSagaList> {
                       onLeave: _back,
                     ),
             ),
+      ),
     );
   }
 }

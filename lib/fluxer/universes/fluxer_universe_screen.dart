@@ -124,7 +124,7 @@ class _FluxerUniverseScreenState extends State<FluxerUniverseScreen> {
   }
 
   Future<void> _openSaga(FluxerUniverse universe, FluxerUniverseTile tile) => _push(switch (tile.saga) {
-        final saga? => FluxerSagaList.universeLocation(saga.id, name: saga.name, universe: universe.name),
+        final saga? => FluxerSagaList.universeLocation(saga.id, name: saga.name, universe: universe.name, music: saga.music ?? universe.music),
         null => FluxerUniverseScreen.location(universe.id, list: FluxerUniverseList.others),
       });
 

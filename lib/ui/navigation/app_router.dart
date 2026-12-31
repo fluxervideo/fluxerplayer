@@ -543,6 +543,7 @@ final appRouter = GoRouter(
         tmdbId: '',
         name: state.uri.queryParameters['name'],
         universe: state.uri.queryParameters['universe'],
+        music: state.uri.queryParameters['music'],
       ),
     ),
     // FLUXER: «Ver todas las bibliotecas» del menú.

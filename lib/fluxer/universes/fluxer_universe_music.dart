@@ -1,4 +1,4 @@
-// FluxerPlayer: la música de un universo mientras se está en él. Se quita en
+// FluxerPlayer: la música de un universo o de una saga mientras se está en él. Se quita en
 // Ajustes → FluxerPlayer; su volumen es el de la música de las fichas.
 
 import 'package:flutter/widgets.dart';
@@ -21,7 +21,8 @@ class FluxerUniverseMusic extends StatefulWidget {
     return prefs.get(preference) && prefs.get(FluxerSounds.preference) != FluxerSoundMode.none;
   }
 
-  /// Null mientras no se sabe o si no tiene.
+  /// Null mientras no se sabe o si no tiene. La misma en dos páginas seguidas
+  /// no se corta al pasar de una a otra.
   final String? url;
   final Widget child;
 

@@ -23,11 +23,14 @@ enum FluxerUniversesSort { featured, name, biggest }
 
 /// Una saga del universo y sus títulos («movie:671», «series:1399»), en orden.
 class FluxerUniverseSaga {
-  const FluxerUniverseSaga({required this.id, required this.name, this.image, this.keys = const [], this.total = 0});
+  const FluxerUniverseSaga({required this.id, required this.name, this.image, this.music, this.keys = const [], this.total = 0});
 
   final int id;
   final String name;
   final String? image;
+
+  /// La suya; sin ella, suena la del universo.
+  final String? music;
   final List<String> keys;
 
   /// Los que tiene en total, también los que aún no hay.
@@ -115,6 +118,7 @@ class FluxerUniverse {
               id: id.toInt(),
               name: (saga['name'] ?? '').toString(),
               image: link(saga['image']),
+              music: link(saga['music_url']),
               keys: [for (final key in (saga['keys'] as List?) ?? const []) key.toString()],
               total: (saga['total'] as num?)?.toInt() ?? 0,
             ),

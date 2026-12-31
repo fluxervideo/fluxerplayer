@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:moonfin/data/services/theme_music_service.dart';
+import 'package:moonfin/fluxer/sagas/fluxer_saga_list.dart';
 import 'package:moonfin/fluxer/sound/fluxer_sounds.dart';
 import 'package:moonfin/fluxer/universes/fluxer_universe_music.dart';
 import 'package:moonfin/fluxer/universes/fluxer_universes.dart';
@@ -42,6 +43,16 @@ void main() {
   test('la manda el Hub', () {
     expect(FluxerUniverse.parse({'id': 1, 'music_url': url})!.music, url);
     expect(FluxerUniverse.parse({'id': 1, 'music_url': null})!.music, isNull);
+    final sagas = FluxerUniverse.parse({
+      'id': 1,
+      'sagas': [
+        {'id': 2, 'music_url': url},
+        {'id': 3, 'music_url': null},
+      ],
+    })!.sagas;
+    expect(sagas.map((s) => s.music), [url, null]);
+    expect(Uri.parse(FluxerSagaList.universeLocation(2, name: 'a', universe: 'b', music: url)).queryParameters['music'], url);
+    expect(FluxerSagaList.universeLocation(3, name: 'a', universe: 'b'), isNot(contains('music')));
   });
 
   testWidgets('suena al saberse, calla con otra página delante y sigue al volver', (tester) async {
