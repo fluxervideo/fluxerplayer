@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.16 — El tamaño de Inicio, a tu gusto
+
+- En el ordenador, las tarjetas de Inicio son más pequeñas y caben más, sobre todo en pantallas muy anchas.
+- La rueda de Inicio y «Ajustes» abren un menú corto: ajustes, ordenar Inicio y tamaño de las tarjetas, que se cambia ahí mismo.
+- «Continuar viendo» y las recomendaciones también siguen el tamaño que elijas.
+
 ## 2.3.0-beta.15 — Similares, con sus portadas
 
 - En la ficha de algunas películas y series, «Similares» salía sin portadas. Ya se ven.
