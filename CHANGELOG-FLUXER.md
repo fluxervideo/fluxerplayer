@@ -1,5 +1,19 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0 — Universos y temas a tu gusto
+
+- Universos: todo lo de una historia junto, películas y series. Marvel, DC, Star Wars, Harry Potter, Dragon Ball y muchos más, con su música y lo que llevas visto.
+- Las sagas también pueden llevar series, y puedes marcar una entera como vista.
+- Cambia lo que quieras de cada tema: colores, efectos, adornos o sonido. El que elijas es el mismo en todos tus aparatos.
+- Ajustes estrena diseño, y en la rueda de Inicio cambias el tamaño de las tarjetas.
+- Lo que está en catalán lleva la etiqueta «CAT».
+- El menú lateral sale solo en Inicio. En las demás pantallas tienes una flecha para volver y una casita para ir a Inicio.
+- Los avisos salen arriba y se van solos.
+- Si un vídeo se corta, puedes hacer ahí mismo un test de velocidad y avisarnos.
+- Mejor reproducción y muchos arreglos.
+- El asistente del principio sale una vez más: con «Dejarlo como lo tengo» no cambia nada.
+- En Android, esta vez te pedirá permiso para instalar la actualización.
+
 ## 2.3.0-beta.17 — Ajustes nuevos y más música
 
 - Ajustes estrena diseño, más claro y con la vista previa de fondo.
