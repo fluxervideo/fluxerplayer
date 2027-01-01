@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.3.2-beta.2 — La música, más alta
+
+- La música de los universos y las sagas suena más fuerte.
+- Ahora tiene su propio volumen, en «Ajustes» → «FluxerPlayer».
+
 ## 2.3.2-beta.1 — Sin «Ver en grupo», por ahora
 
 - «Ver en grupo» deja de estar disponible por ahora, así que se han quitado sus botones, ajustes y avisos.
