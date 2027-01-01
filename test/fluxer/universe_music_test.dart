@@ -25,7 +25,7 @@ void main() {
     await store.init();
     prefs = UserPreferences(store);
     music = _Music();
-    when(() => music.playForUniverse(any(), any())).thenAnswer((_) async {});
+    when(() => music.playForUniverse(any(), any(), volume: any(named: 'volume'))).thenAnswer((_) async {});
     GetIt.instance
       ..registerSingleton<PreferenceStore>(store)
       ..registerSingleton<UserPreferences>(prefs)
@@ -37,8 +37,8 @@ void main() {
         navigatorObservers: [pageRouteLifecycleObserver],
         home: FluxerUniverseMusic(url: url, child: const Scaffold(body: Text('universo'))),
       );
-  void played(int times) => verify(() => music.playForUniverse(any(), url)).called(times);
-  void silent() => verifyNever(() => music.playForUniverse(any(), any()));
+  void played(int times) => verify(() => music.playForUniverse(any(), url, volume: any(named: 'volume'))).called(times);
+  void silent() => verifyNever(() => music.playForUniverse(any(), any(), volume: any(named: 'volume')));
 
   test('la manda el Hub', () {
     expect(FluxerUniverse.parse({'id': 1, 'music_url': url})!.music, url);
@@ -78,6 +78,17 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     verify(() => music.leaveUniverse(any())).called(1);
+  });
+
+  testWidgets('tiene su volumen, aparte del de las fichas', (tester) async {
+    await prefs.set(UserPreferences.themeMusicVolume, 10);
+    await tester.pumpWidget(app(url));
+    verify(() => music.playForUniverse(any(), url, volume: 50)).called(1);
+
+    await tester.pumpWidget(const SizedBox());
+    await prefs.set(FluxerUniverseMusic.volume, 85);
+    await tester.pumpWidget(app(url));
+    verify(() => music.playForUniverse(any(), url, volume: 85)).called(1);
   });
 
   testWidgets('se puede quitar', (tester) async {

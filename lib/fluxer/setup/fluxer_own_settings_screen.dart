@@ -95,6 +95,15 @@ class FluxerOwnSettingsScreen extends StatelessWidget {
                 subtitle: s.universeMusicHint,
                 icon: Icons.library_music_outlined,
               ),
+              SliderPreferenceTile(
+                preference: FluxerUniverseMusic.volume,
+                title: s.universeMusicVolume,
+                icon: Icons.volume_up_outlined,
+                min: 0,
+                max: 100,
+                divisions: 20,
+                labelOf: (v) => '$v %',
+              ),
               if (!FluxerThemes.inUse)
                 EnumPreferenceTile<FluxerPageTransition>(
                 preference: FluxerPageTransition.preference,

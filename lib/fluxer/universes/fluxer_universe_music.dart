@@ -1,5 +1,5 @@
 // FluxerPlayer: la música de un universo o de una saga mientras se está en él. Se quita en
-// Ajustes → FluxerPlayer; su volumen es el de la música de las fichas.
+// Ajustes → FluxerPlayer, y allí tiene su propio volumen.
 
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
@@ -15,6 +15,9 @@ class FluxerUniverseMusic extends StatefulWidget {
   const FluxerUniverseMusic({super.key, required this.url, required this.child});
 
   static final preference = Preference(key: 'fluxer_universe_music', defaultValue: true);
+
+  /// El reproductor lo eleva al cubo: 50 es un 13 % de la señal; 30, un 3 %.
+  static final volume = Preference(key: 'fluxer_universe_music_volume', defaultValue: 50);
 
   static bool get enabled {
     final prefs = GetIt.instance<UserPreferences>();
@@ -63,7 +66,8 @@ class _FluxerUniverseMusicState extends State<FluxerUniverseMusic> with RouteAwa
 
   void _play() {
     final url = widget.url;
-    if (!_covered && url != null && FluxerUniverseMusic.enabled) _music.playForUniverse(this, url);
+    if (_covered || url == null || !FluxerUniverseMusic.enabled) return;
+    _music.playForUniverse(this, url, volume: GetIt.instance<UserPreferences>().get(FluxerUniverseMusic.volume));
   }
 
   @override

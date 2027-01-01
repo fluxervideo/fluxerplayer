@@ -239,7 +239,7 @@ class ThemeMusicService implements AudioOwnable {
   Object? _universe;
 
   /// FLUXER: la música de un universo o una saga, en bucle, mientras [page] esté delante.
-  Future<void> playForUniverse(Object page, String url) async {
+  Future<void> playForUniverse(Object page, String url, {required int volume}) async {
     if (_playbackManager.queueService.currentItem != null ||
         _playbackManager.state.isPlaying ||
         _externalAudioActive ||
@@ -267,7 +267,7 @@ class ThemeMusicService implements AudioOwnable {
     _currentThemeSourceId = url;
     ThemeAudioPlayer? player;
     try {
-      _targetVolume = _prefs.get(UserPreferences.themeMusicVolume) / 100.0;
+      _targetVolume = volume / 100.0;
       await _audioArbiter.acquire(AudioProducer.themeMusic);
       if (generation != _playGeneration) return;
       player = ThemeAudioPlayer.create();
