@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer
 
+## 2.3.2-beta.1 — Sin «Ver en grupo», por ahora
+
+- «Ver en grupo» deja de estar disponible por ahora, así que se han quitado sus botones, ajustes y avisos.
+
 ## 2.3.1 — Vídeos que arrancan mejor
 
 - En Android, arreglado un fallo que a veces dejaba una película o un capítulo cargando sin avanzar.
