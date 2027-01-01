@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer
 
+## 2.3.1 — Vídeos que arrancan mejor
+
+- En Android, arreglado un fallo que a veces dejaba una película o un capítulo cargando sin avanzar.
+- Si a tu tele, móvil o tableta Android le queda poco espacio, la app ocupa menos y te avisa.
+- En «Ajustes» → «Almacenamiento» puedes elegir un límite más pequeño para las imágenes guardadas: 50 MB.
+- Textos más claros en «Ver en grupo».
+- En Android, esta vez te pedirá permiso para instalar la actualización.
+
 ## 2.3.1-beta.1 — Si te queda poco espacio
 
 - Si a tu tele, móvil o tableta Android le queda poco espacio, la app ocupa menos y te avisa.
