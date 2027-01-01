@@ -251,7 +251,8 @@ sub("pubspec.yaml", [
 
 # --- Textos propios (fluxer/branding/strings.json) --------------------------
 # Sustituyen el texto de una clave en todos los idiomas: 'es' en es_*, 'en' en
-# el resto. Si el idioma no tiene la clave (sale en inglés), se añade.
+# el resto (sin 'en', los demás idiomas no se tocan). Si el idioma no tiene la
+# clave (sale en inglés), se añade.
 
 overrides = {
     k: v for k, v in json.loads(
@@ -268,7 +269,10 @@ for arb in arbs:
     top = m.group(1) if m else "    "
     lang = arb.stem.removeprefix("app_").split("_")[0]
     for key, texts in overrides.items():
-        value = json.dumps(texts["es"] if lang == "es" else texts["en"], ensure_ascii=False)
+        text = texts["es"] if lang == "es" else texts.get("en")
+        if text is None:
+            continue
+        value = json.dumps(text, ensure_ascii=False)
         line = re.compile(r'^' + top + re.escape(json.dumps(key)) + r':\s*".*?"(?=\s*,?\s*$)', re.M)
         new_line = top + json.dumps(key) + ": " + value
         if line.search(raw):
