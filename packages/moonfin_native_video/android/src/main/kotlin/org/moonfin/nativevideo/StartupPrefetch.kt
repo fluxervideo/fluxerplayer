@@ -4,13 +4,13 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.util.Log
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
-import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
@@ -53,7 +53,7 @@ internal object StartupPrefetch {
     private var generation = 0
     private val prober = Executors.newSingleThreadExecutor { Thread(it, "StartupPrefetchProbe").apply { isDaemon = true } }
     private val fetchers = Executors.newFixedThreadPool(CONNECTIONS) { Thread(it, "StartupPrefetch").apply { isDaemon = true } }
-    private val writing = ConcurrentHashMap.newKeySet<CacheWriter>()
+    private val writing = ConcurrentHashMap.newKeySet<RangeFetch>()
 
     /** Same key for every URL of one direct-play file, whatever token or session it carries. */
     fun keyFor(uri: Uri): String? {
@@ -66,6 +66,30 @@ internal object StartupPrefetch {
         if (!static.equals("true", ignoreCase = true)) return null
         val source = query["mediasourceid"]?.let(uri::getQueryParameter) ?: segments[at + 1]
         return "${uri.host}:${uri.port}|$source"
+    }
+
+    /**
+     * Brings one range into the cache, in a single try. Media3's CacheWriter
+     * answers a failed range by asking again with no end, which downloads the
+     * rest of the file and keeps the player waiting on it.
+     */
+    private class RangeFetch(private val source: DataSource, private val spec: DataSpec) {
+        @Volatile
+        private var canceled = false
+
+        fun cancel() {
+            canceled = true
+        }
+
+        fun run() {
+            try {
+                source.open(spec)
+                val buffer = ByteArray(64 * 1024)
+                while (!canceled && source.read(buffer, 0, buffer.size) != C.RESULT_END_OF_INPUT) Unit
+            } finally {
+                runCatching { source.close() }
+            }
+        }
     }
 
     internal enum class Plan { SKIP, EXTEND, REPLACE }
@@ -89,7 +113,7 @@ internal object StartupPrefetch {
                 Plan.SKIP -> return
                 Plan.EXTEND -> Unit
                 Plan.REPLACE -> {
-                    writing.forEach(CacheWriter::cancel)
+                    writing.forEach(RangeFetch::cancel)
                     currentKey?.let(cache::removeResource)
                     currentKey = key
                 }
@@ -140,16 +164,14 @@ internal object StartupPrefetch {
                         val size = minOf(CHUNK_BYTES, range.last + 1 - start)
                         at += size
                         fetchers.execute {
-                            val chunk = CacheWriter(
+                            val chunk = RangeFetch(
                                 writer.createDataSourceForDownloading(),
                                 DataSpec.Builder().setUri(uri).setPosition(start).setLength(size).setKey(key).build(),
-                                null,
-                                null,
                             )
                             writing += chunk
                             try {
                                 // Checked after registering, so a newer prefetch can't miss canceling this one.
-                                if (runGeneration == generation) chunk.cache()
+                                if (runGeneration == generation) chunk.run()
                             } catch (_: Exception) {
                                 // A range that doesn't arrive is left to the player.
                             } finally {
