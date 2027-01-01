@@ -1,5 +1,15 @@
 # Novedades de FluxerPlayer
 
+## 2.3.0-beta.17 — Ajustes nuevos y más música
+
+- Ajustes estrena diseño, más claro y con la vista previa de fondo.
+- Los universos y las sagas suenan: al entrar se oye su música.
+- El asistente del principio es más corto: déjalo como está con un solo botón, o personalízalo si quieres.
+- El botón Play del mando reproduce directamente la película o serie que tengas seleccionada.
+- En la ficha de cada título ves en qué servidor está.
+- El menú lateral se queda abierto al entrar en «Ajustes», y al salir vuelves al mismo sitio.
+- Arreglados fallos de reproducción y otros detalles.
+
 ## 2.3.0-beta.16 — El tamaño de Inicio, a tu gusto
 
 - En el ordenador, las tarjetas de Inicio son más pequeñas y caben más, sobre todo en pantallas muy anchas.
