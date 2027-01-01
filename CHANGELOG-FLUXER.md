@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer
 
+## 2.3.1-beta.1 — Si te queda poco espacio
+
+- Si a tu tele, móvil o tableta Android le queda poco espacio, la app ocupa menos y te avisa.
+- En «Ajustes» → «Almacenamiento» puedes elegir un límite más pequeño para las imágenes guardadas: 50 MB.
+
 ## 2.3.0 — Universos y temas a tu gusto
 
 - Universos: todo lo de una historia junto, películas y series. Marvel, DC, Star Wars, Harry Potter, Dragon Ball y muchos más, con su música y lo que llevas visto.
