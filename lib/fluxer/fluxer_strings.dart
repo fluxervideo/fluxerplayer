@@ -377,8 +377,9 @@ class FluxerStrings {
         'Puedes cambiar tus preferencias en cualquier momento desde Ajustes.',
         'You can change your preferences at any time in Settings.',
       );
-  String get setupSkipAll => _t('Omitir y configurar con los valores recomendados', 'Skip and use the recommended settings');
-  String get setupStart => _t('Empezar', 'Start');
+  String get setupKeepDefaults => _t('Dejarlo por defecto', 'Use the defaults');
+  String get setupKeepMine => _t('Dejarlo como lo tengo', 'Keep it as I have it');
+  String get setupCustomize => _t('Personalizar', 'Customize');
   String get setupFinish => _t('Terminar', 'Finish');
   String get continueLabel => _t('Continuar', 'Continue');
   String setupStepOf(int step, int total) => _t('Paso $step de $total', 'Step $step of $total');

@@ -316,7 +316,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));
     // La bienvenida, no directamente ordenar Inicio.
-    expect(find.text('Empezar'), findsOneWidget);
+    expect(find.text('Dejarlo como lo tengo'), findsOneWidget);
     expect(find.byType(FluxerHomeOrderList), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));

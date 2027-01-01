@@ -150,6 +150,9 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
   /// Sale solo por lo nuevo.
   late final bool _onlyNew;
 
+  /// Ya hizo un asistente: conserva lo suyo.
+  late final bool _returning = _prefs.get(_shownPref) > 0;
+
   late NavbarPosition _menu = _prefs.get(FluxerPhoneMenu.preference);
   late bool _autoInstall = FluxerAutoInstall.enabled;
   late bool _beta = FluxerBetaChannel.enabled;
@@ -385,8 +388,9 @@ class _FluxerSetupScreenState extends State<FluxerSetupScreen> {
           _Step.intro || _Step.theme => FluxerSetupWelcome(
               timeline: _timeline(s),
               ready: _ready,
-              onStart: _busy ? null : () => unawaited(_next()),
-              onSkip: _busy ? null : () => unawaited(_leave()),
+              returning: _returning,
+              onDefaults: _busy ? null : () => unawaited(_leave()),
+              onCustomize: _busy ? null : () => unawaited(_next()),
             ),
         },
       ),

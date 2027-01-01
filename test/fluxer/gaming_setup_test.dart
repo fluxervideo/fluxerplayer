@@ -138,7 +138,9 @@ void main() {
     expect(fluxerSetupRedirect(Destinations.home), isNull);
   });
 
-  testWidgets('quien se salta el asistente lo tiene todo por defecto', (tester) async {
+  for (final (shown, label) in [(0, 'Dejarlo por defecto'), (12, 'Dejarlo como lo tengo')]) {
+  testWidgets('quien se salta el asistente no cambia nada («$label»)', (tester) async {
+    await prefs.set(Preference<int>(key: 'fluxer_theme_picker_version', defaultValue: 0), shown);
     final controller = AppThemeController.fromPreferences(prefs);
     addTearDown(controller.dispose);
     await tester.pumpWidget(AppThemeScope(
@@ -155,7 +157,7 @@ void main() {
     ));
     await tester.pump(const Duration(seconds: 5));
     await tester.pump();
-    await tester.tap(find.text('Omitir y configurar con los valores recomendados'));
+    await tester.tap(find.text(label));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('inicio'), findsOneWidget);
@@ -165,6 +167,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
   });
+  }
 
   // Con las cuatro preguntas: a la vista sin
   // desplazarse, también en pantallas pequeñas y con la letra grande.
@@ -211,7 +214,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
       }
 
-      await tap('Empezar');
+      await tap('Personalizar');
       for (var i = 0; i < 10 && find.text('Terminar').evaluate().isEmpty; i++) {
         await tap(find.text('Dejarlo así').evaluate().isEmpty ? 'Saltar y dejarlo por defecto' : 'Dejarlo así');
       }
@@ -276,7 +279,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
       }
 
-      await tap(find.text('Empezar'));
+      await tap(find.text('Personalizar'));
       final theme = controller.pickedThemeId;
       await tap(find.text('Dejarlo así'));
       await tap(find.text('Usar «A la izquierda»'));
@@ -353,7 +356,7 @@ void main() {
       Future<void> shot() => _shot(tester, '${layout.name}_${step++}');
       await tester.pump(const Duration(seconds: 5));
       await shot();
-      await tap('Empezar');
+      await tap('Personalizar');
       final phone = layout == InterfaceLayout.phone;
 
       // Inicio: primero cómo está, y ordenarlo es aparte.

@@ -67,14 +67,21 @@ class FluxerSetupBrandPage extends StatelessWidget {
 }
 
 class FluxerSetupWelcome extends StatelessWidget {
-  const FluxerSetupWelcome({super.key, required this.timeline, required this.ready, required this.onStart, required this.onSkip});
+  const FluxerSetupWelcome({super.key, required this.timeline, required this.ready, required this.returning, required this.onDefaults, required this.onCustomize});
 
   final Widget timeline;
 
   /// Aún cargando: un círculo en lugar de los botones.
   final bool ready;
-  final VoidCallback? onStart;
-  final VoidCallback? onSkip;
+
+  /// Ya hizo uno anterior: dejarlo no le cambia nada, y así se le dice.
+  final bool returning;
+
+  /// Lo principal: entrar ya, sin tocar nada.
+  final VoidCallback? onDefaults;
+
+  /// Para quien quiera, los pasos uno a uno.
+  final VoidCallback? onCustomize;
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +152,7 @@ class FluxerSetupWelcome extends StatelessWidget {
           child: ready
               ? FluxerSetupButton(
                   autofocus: true,
-                  onPressed: onStart,
+                  onPressed: onDefaults,
                   builder: (focused) => AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
                     alignment: Alignment.center,
@@ -159,9 +166,15 @@ class FluxerSetupWelcome extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       spacing: 18 * scale,
                       children: [
-                        Text(
-                          s.setupStart,
-                          style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: phone ? 20 : 26 * scale, fontWeight: FontWeight.w800),
+                        // Con la letra grande en un móvil estrecho, se encoge.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              returning ? s.setupKeepMine : s.setupKeepDefaults,
+                              style: TextStyle(fontFamily: fluxerSetupFont, color: Colors.white, fontSize: phone ? 20 : 26 * scale, fontWeight: FontWeight.w800),
+                            ),
+                          ),
                         ),
                         Icon(Icons.arrow_forward_rounded, color: Colors.white, size: phone ? 26 : 34 * scale),
                       ],
@@ -176,7 +189,7 @@ class FluxerSetupWelcome extends StatelessWidget {
       Visibility.maintain(
         visible: ready,
         child: FluxerSetupButton(
-          onPressed: ready ? onSkip : null,
+          onPressed: ready ? onCustomize : null,
           builder: (focused) => Container(
             padding: EdgeInsets.symmetric(horizontal: 14, vertical: phone ? 12 : 8 * scale),
             decoration: BoxDecoration(
@@ -184,7 +197,7 @@ class FluxerSetupWelcome extends StatelessWidget {
               border: Border.all(color: focused ? Colors.white : const Color(0x00FFFFFF), width: 2),
             ),
             child: Text(
-              s.setupSkipAll,
+              s.setupCustomize,
               textAlign: TextAlign.center,
               style: TextStyle(fontFamily: fluxerSetupFont, color: focused ? Colors.white : const Color(0xFFC3C8D6), fontSize: phone ? 14 : 18 * scale, fontWeight: FontWeight.w500),
             ),
