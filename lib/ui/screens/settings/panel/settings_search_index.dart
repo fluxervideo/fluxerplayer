@@ -2534,32 +2534,34 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     if (FluxerFeatures.games && usesNativeGameBackend) // FLUXER:
       downloadedGames.screen(keywords: ['roms', 'storage']),
 
-    syncplay.screen(
-      keywords: ['watch together', 'watch party', 'syncplay', 'group', 'sync'],
-    ),
-    syncplay.leaf(
-      'pref_syncplay_enabled',
-      l10n.settingsSyncplayEnabled,
-      subtitle: l10n.settingsSyncplayEnabledSubtitle,
-    ),
-    if (anySignedInServerSupports((f) => f.supportsSyncPlay))
-      syncplay.leaf(
-        'pref_watch_party_service',
-        l10n.watchPartyStartWith,
-        subtitle: l10n.watchPartyServiceNote,
-        keywords: ['syncplay', 'moonbase'],
+    if (FluxerFeatures.watchParties) ...[ // FLUXER:
+      syncplay.screen(
+        keywords: ['watch together', 'watch party', 'syncplay', 'group', 'sync'],
       ),
-    syncplay.leaf(
-      'pref_watch_party_chat_overlay',
-      l10n.watchPartyChatOverlay,
-      subtitle: l10n.watchPartyChatOverlaySubtitle,
-    ),
-    syncplay.leaf(
-      'pref_watch_party_alerts',
-      l10n.watchPartyAlerts,
-      subtitle: l10n.watchPartyAlertsSubtitle,
-      keywords: ['notifications', 'banner'],
-    ),
+      syncplay.leaf(
+        'pref_syncplay_enabled',
+        l10n.settingsSyncplayEnabled,
+        subtitle: l10n.settingsSyncplayEnabledSubtitle,
+      ),
+      if (anySignedInServerSupports((f) => f.supportsSyncPlay))
+        syncplay.leaf(
+          'pref_watch_party_service',
+          l10n.watchPartyStartWith,
+          subtitle: l10n.watchPartyServiceNote,
+          keywords: ['syncplay', 'moonbase'],
+        ),
+      syncplay.leaf(
+        'pref_watch_party_chat_overlay',
+        l10n.watchPartyChatOverlay,
+        subtitle: l10n.watchPartyChatOverlaySubtitle,
+      ),
+      syncplay.leaf(
+        'pref_watch_party_alerts',
+        l10n.watchPartyAlerts,
+        subtitle: l10n.watchPartyAlertsSubtitle,
+        keywords: ['notifications', 'banner'],
+      ),
+    ],
 
     if (PlatformDetection.isAndroid ||
         (!PlatformDetection.isTV &&

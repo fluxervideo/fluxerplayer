@@ -62,6 +62,11 @@ abstract final class FluxerFeatures {
   /// el buscador de ajustes.
   static const downloads = false;
 
+  /// Ver en grupo (salas de Moonbase y SyncPlay de Jellyfin). Apagado también en
+  /// los servidores desde el 01-01-2027, hasta tener uno propio. Enganche:
+  /// fluxer_locks.dart fija pref_syncplay_enabled, del que dependen los botones.
+  static const watchParties = false;
+
   /// Pantallas de administración del servidor Emby.
   static const serverAdmin = false;
 
@@ -103,6 +108,7 @@ bool fluxerBlockedPath(String path) {
   }
   if (!FluxerFeatures.books && (under('/books') || under('/player/book'))) return true;
   if (!FluxerFeatures.seerr && under('/seerr')) return true;
+  if (!FluxerFeatures.watchParties && under('/watch-party')) return true;
   if (!FluxerFeatures.serverAdmin && under('/admin')) return true;
   if (!FluxerFeatures.gaming && (under('/fluxer/achievements') || under('/fluxer/quiz'))) return true;
   return false;

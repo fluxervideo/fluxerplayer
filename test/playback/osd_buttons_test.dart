@@ -27,7 +27,6 @@ void main() {
     expect(visibleOsdButtonIds(prefs), [
       OsdButton.subtitles.id,
       OsdButton.audio.id,
-      OsdButton.syncPlay.id,
       OsdButton.favorite.id,
       OsdButton.speed.id,
       OsdButton.chapters.id,
@@ -62,7 +61,6 @@ void main() {
 
       expect(visibleOsdButtonIds(prefs), [
         // Never placed and declared before anything that was, so they stay put.
-        OsdButton.syncPlay.id,
         OsdButton.chapters.id,
         OsdButton.episodes.id,
         OsdButton.queue.id,

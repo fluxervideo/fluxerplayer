@@ -211,6 +211,10 @@ Object? fluxerLockedValue(String key) {
   }
   // Filas de inicio y su estilo: las del Hub (fluxer_hub_rows.dart).
   if (key == 'home_sections_config' || key == 'pref_home_rows') return FluxerHubRows.lockedValue(key);
+  // Ver en grupo: apagado (FluxerFeatures.watchParties), mande lo que mande el Hub.
+  if (!FluxerFeatures.watchParties && (key == 'pref_syncplay_enabled' || key == 'pref_watch_party_alerts')) {
+    return FluxerServers.activeIsFluxer ? false : null;
+  }
   // Fijadas: las del Hub en cuanto ha mandado algo (igual que los valores
   // por defecto); las que no se pueden mandar desde el Hub, las de aquí.
   final value = FluxerHubHome.covers(key)

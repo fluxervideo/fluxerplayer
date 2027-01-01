@@ -47,6 +47,7 @@ enum OsdButton {
   /// Whether this device can put the button on screen at all. A button that
   /// never gets drawn here isn't worth offering a switch for.
   bool get isOffered => switch (this) {
+    OsdButton.syncPlay => FluxerFeatures.watchParties, // FLUXER:
     OsdButton.castControls => false,
     OsdButton.quality => FluxerFeatures.lowerQuality, // FLUXER:
     OsdButton.cast => !PlatformDetection.isTV,

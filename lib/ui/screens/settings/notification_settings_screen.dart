@@ -14,6 +14,7 @@ import '../../../data/services/plugin_sync_service.dart';
 import '../../../data/services/push_messaging_service.dart';
 import '../../../data/services/seerr/seerr_api_models.dart';
 import '../../../data/services/server_messages_service.dart';
+import '../../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../preference/user_preferences.dart';
@@ -345,10 +346,13 @@ class _NotificationSettingsScreenState
                     ],
                   ),
                 ],
-                SettingsSectionHeader(l10n.notificationsOtherSection),
+                if (FluxerFeatures.watchParties || (center && _messages != null) || pushOffered) // FLUXER:
+                  SettingsSectionHeader(l10n.notificationsOtherSection),
+                if (FluxerFeatures.watchParties || (center && _messages != null) || pushOffered) // FLUXER:
                 adaptiveListSection(
                   children: [
                     // A profile setting, so the settings sync carries it.
+                    if (FluxerFeatures.watchParties) // FLUXER:
                     SwitchPreferenceTile(
                       preference: UserPreferences.watchPartyAlerts,
                       title: l10n.watchPartyAlerts,

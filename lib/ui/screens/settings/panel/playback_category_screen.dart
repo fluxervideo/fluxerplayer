@@ -71,19 +71,21 @@ class _PlaybackCategoryScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              _SectionHeader(l10n.settingsWatchTogetherSection),
-              adaptiveListSection(
-                children: [
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.groups),
-                    title: Text(l10n.watchParties),
-                    subtitle: Text(l10n.settingsSyncplaySubtitle),
-                    onTap: () => context.pushSettingsScreen(
-                      const _SyncPlaySettingsScreen(),
+              if (FluxerFeatures.watchParties) ...[ // FLUXER:
+                _SectionHeader(l10n.settingsWatchTogetherSection),
+                adaptiveListSection(
+                  children: [
+                    _TvSettingsListTile(
+                      leading: const Icon(Icons.groups),
+                      title: Text(l10n.watchParties),
+                      subtitle: Text(l10n.settingsSyncplaySubtitle),
+                      onTap: () => context.pushSettingsScreen(
+                        const _SyncPlaySettingsScreen(),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
               if (FluxerFeatures.games && // FLUXER:
                   ((canToggleGameBackend && _gamesOnAnyServer) ||
                   usesNativeGameBackend)) ...[
