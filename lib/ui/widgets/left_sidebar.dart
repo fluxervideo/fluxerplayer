@@ -175,6 +175,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   // FLUXER: el submenú del modo Gaming, para volver a él.
   final _fluxerMenuPlace = FluxerMenuPlace.create();
 
+  // FLUXER: con el menú de «Ajustes» abierto, la barra se queda como estaba.
+  bool _fluxerGearOpen = false;
+
   bool get _fluxerRouteIsCurrent => RouteListener.routeOf(context)?.isCurrent ?? true;
 
   /// FLUXER: abre la barra en el submenú del que se salió.
@@ -493,7 +496,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   }
 
   void _collapse() {
-    if (!_isExpanded) return;
+    if (!_isExpanded || _fluxerGearOpen) return; // FLUXER: el menú de «Ajustes»
     InlineBackInterceptor.remove(_fluxerOnBack); // FLUXER:
     _labelTimer?.cancel();
     setState(() {
@@ -2015,15 +2018,33 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       _onNavigate();
       await SettingsPanel.open(context, panel);
       // Desde «Mi cuenta» se vuelve a ella.
-      if (mounted && !returns) _settingsFocusNode.requestFocus();
+      if (!mounted || returns) return;
+      _settingsFocusNode.requestFocus();
+      // La barra se abre por el principio: con ella ya abierta, que se vea.
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      final settings = _settingsFocusNode.context;
+      if (settings == null || !settings.mounted || !_settingsFocusNode.hasFocus) return;
+      await Scrollable.ensureVisible(settings, alignment: 0.5, duration: const Duration(milliseconds: 150));
     }
 
     // El mismo menú que la rueda del Inicio nuevo.
     Future<void> openGear() async {
       if (!FluxerNewHome.enabled) return openPanel(const SettingsSidePanel());
       _onNavigate();
-      final picked = await pickFluxerHomeGear(_settingsFocusNode.context ?? context, edit: FluxerHomeArrange.available, aside: true);
-      if (!mounted || picked == null) return;
+      setState(() => _fluxerGearOpen = true);
+      final FluxerGearChoice? picked;
+      try {
+        picked = await pickFluxerHomeGear(_settingsFocusNode.context ?? context, edit: FluxerHomeArrange.available, aside: true);
+      } finally {
+        if (mounted) setState(() => _fluxerGearOpen = false);
+      }
+      if (!mounted) return;
+      if (picked == null) {
+        // Se sigue en «Ajustes», con la barra abierta.
+        if (!_isMobile) _settingsFocusNode.requestFocus();
+        return;
+      }
+      if (!_sidebarFocus.hasFocus) _collapse();
       if (picked == FluxerGearChoice.settings) return openPanel(const SettingsSidePanel());
       _onNavigate();
       _isActive(Destinations.home) ? _exitSidebarToContent() : _markNavigationAwayFromSidebar();
@@ -2045,6 +2066,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       showLabels: _showLabels,
       homeFocus: _homeFocusNode,
       settingsFocus: _settingsFocusNode,
+      settingsOpen: _fluxerGearOpen,
       isActive: _isActive,
       onHome: () {
         _onNavigate();

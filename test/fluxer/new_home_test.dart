@@ -41,6 +41,7 @@ import 'package:moonfin/fluxer/topics/fluxer_topics.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/ui/widgets/navigation_layout.dart';
 import 'package:moonfin/ui/screens/home/home_backdrop.dart';
 import 'package:moonfin/ui/screens/home/home_row_source.dart';
 import 'package:moonfin/ui/screensaver/screensaver_controller.dart';
@@ -665,6 +666,36 @@ void main() {
       await close(tester);
     });
   }
+
+  testWidgets('al cerrar algo abierto desde el menú lateral, el foco se queda en el menú', (tester) async {
+    await pump(tester, const Size(960, 540), InterfaceLayout.tv);
+    final state = tester.state<FluxerNewHomePageState>(find.byType(FluxerNewHomePage));
+    final menu = FocusScopeNode(debugLabel: 'menu');
+    final settings = FocusNode(debugLabel: 'ajustes');
+    addTearDown(settings.dispose);
+    addTearDown(menu.dispose);
+    final entry = OverlayEntry(
+      builder: (_) => FocusScope(node: menu, child: Focus(focusNode: settings, child: const SizedBox())),
+    );
+    Overlay.of(state.context).insert(entry);
+    await tester.pump();
+    settings.requestFocus();
+    await tester.pump();
+    NavigationLayout.chromeFocusRoots.add(menu);
+    addTearDown(() => NavigationLayout.chromeFocusRoots.remove(menu));
+    state.onReturn();
+    await tester.pump();
+    await tester.pump();
+    expect(settings.hasPrimaryFocus, isTrue);
+    // Fuera del menú, algo del inicio lo coge.
+    NavigationLayout.chromeFocusRoots.remove(menu);
+    state.onReturn();
+    await tester.pump();
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus?.debugLabel, startsWith('FluxerNewHome'));
+    entry.remove();
+    await close(tester);
+  });
 
   testWidgets('con el mando se baja por todo, se vuelve y se elige la pestaña', (tester) async {
     final model = await pump(tester, const Size(960, 540), InterfaceLayout.tv);

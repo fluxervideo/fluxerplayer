@@ -449,7 +449,11 @@ class FluxerNewHomePageState extends State<FluxerNewHomePage> {
     _cascade.replay(except: _opened);
     _opened = null;
     _model.onReturn();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _claimFocus());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Lo cerrado se abrió desde el menú: el foco se queda en él.
+      final chrome = FocusManager.instance.primaryFocus?.ancestors.any(NavigationLayout.chromeFocusRoots.contains) ?? false;
+      if (!chrome) _claimFocus();
+    });
   }
 
   // ── Animaciones ────────────────────────────────────────────────────────────

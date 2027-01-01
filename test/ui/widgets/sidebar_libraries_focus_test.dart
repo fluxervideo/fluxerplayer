@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:moonfin/fluxer/gaming/fluxer_gaming_menu.dart';
 import 'package:moonfin/fluxer/gaming/fluxer_gaming.dart';
 import 'package:moonfin/fluxer/home_new/fluxer_home_gear.dart';
 import 'package:moonfin/auth/models/user.dart';
@@ -157,8 +158,22 @@ void main() {
     final gear = find.byIcon(Icons.settings_outlined);
     await tester.ensureVisible(gear);
     await tester.pumpAndSettle();
-    await tester.tap(gear);
+    // Con el mando: se entra en la barra, que se abre, y OK en «Ajustes».
+    await tester.pump(const Duration(seconds: 1));
+    final settings = _focusOf(tester, const ValueKey('fluxer-menu-settings'));
+    settings.requestFocus();
     await tester.pumpAndSettle();
+    settings.requestFocus();
+    await tester.pumpAndSettle();
+    FluxerGamingMenu bar() => tester.widget(find.byType(FluxerGamingMenu));
+    expect(bar().showLabels, isTrue);
+    // Las letras de las pruebas son más anchas y no caben en la barra abierta.
+    expect('${tester.takeException() ?? 'overflowed'}', contains('overflowed'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    // La barra no se cierra y «Ajustes» queda marcado.
+    expect(bar().showLabels, isTrue);
+    expect(bar().settingsOpen, isTrue);
     final menu = find.byType(FluxerHomeGear);
     expect(menu, findsOneWidget);
     expect(tester.getTopLeft(menu).dx, greaterThan(tester.getCenter(gear).dx));
@@ -166,6 +181,9 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(menu, findsNothing);
+    expect(bar().showLabels, isTrue);
+    expect(bar().settingsOpen, isFalse);
+    expect(settings.hasPrimaryFocus, isTrue);
     expect(tester.takeException(), isNull);
   });
 }

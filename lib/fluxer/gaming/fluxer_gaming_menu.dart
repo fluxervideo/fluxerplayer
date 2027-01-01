@@ -134,6 +134,7 @@ class FluxerGamingMenu extends StatefulWidget {
     required this.showLabels,
     required this.homeFocus,
     required this.settingsFocus,
+    this.settingsOpen = false,
     required this.isActive,
     required this.onHome,
     required this.onOpen,
@@ -169,6 +170,9 @@ class FluxerGamingMenu extends StatefulWidget {
   /// El primero de cada menú: «Inicio», o la flecha para volver.
   final FocusNode homeFocus;
   final FocusNode settingsFocus;
+
+  /// Con su menú abierto al lado, «Ajustes» se queda marcado.
+  final bool settingsOpen;
   final bool Function(String route) isActive;
   final VoidCallback onHome;
   final ValueChanged<String> onOpen;
@@ -357,6 +361,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     Widget Function(double size, Color color)? iconBuilder,
     FocusNode? focusNode,
     bool submenu = false,
+    bool active = false,
     String? route,
     VoidCallback? onUp,
     Widget? trailing,
@@ -368,7 +373,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
     label: label,
     showLabel: widget.showLabels,
     focusNode: _shown == _Page.main ? focusNode : _nodeFor(id, focusNode),
-    active: route != null && widget.isActive(route),
+    active: active || (route != null && widget.isActive(route)),
     onPressed: () => _open(id, onPressed),
     onUp: onUp,
     trailing: trailing ?? (submenu ? Icon(Icons.chevron_right_rounded, size: 22, color: FluxerGamingMenu.iconColor) : null),
@@ -463,7 +468,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       _row('account', _pageIcons[_Page.account], s.myAccount, () => _go(_Page.account), focusNode: _account, submenu: true),
       ...widget.moreAccount,
       _Section(null, showLabel: labels),
-      _row('settings', Icons.settings_outlined, l10n.settings, widget.onSettings, focusNode: widget.settingsFocus, trailing: const _Version()),
+      _row('settings', Icons.settings_outlined, l10n.settings, widget.onSettings, focusNode: widget.settingsFocus, active: widget.settingsOpen, trailing: const _Version()),
     ];
   }
 
@@ -660,7 +665,8 @@ class _Pressable extends StatefulWidget {
 }
 
 class _PressableState extends State<_Pressable> {
-  bool _focused = false;
+  // Puede hacerse de nuevo con el foco ya puesto (al volver de Ajustes).
+  late bool _focused = widget.focusNode?.hasFocus ?? false;
   bool _hovered = false;
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
