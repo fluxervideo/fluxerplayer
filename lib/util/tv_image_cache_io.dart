@@ -127,6 +127,22 @@ Future<void> enforceImageCacheBudget(
   );
 }
 
+// FLUXER: lo que ocupan las carátulas guardadas (fluxer_low_space.dart).
+Future<int> imageDiskCacheBytes() async {
+  var total = 0;
+  try {
+    final temp = await getTemporaryDirectory();
+    final dir = Directory('${temp.path}/${DefaultCacheManager.key}');
+    await for (final entity in dir.list(followLinks: false)) {
+      if (entity is! File) continue;
+      try {
+        total += (await entity.stat()).size;
+      } catch (_) {}
+    }
+  } catch (_) {}
+  return total;
+}
+
 Future<void> enforceGameArtworkCacheBudget({bool throttle = false}) =>
     _enforceGameArtworkCacheBudget(throttle: throttle);
 

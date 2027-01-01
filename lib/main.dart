@@ -75,6 +75,7 @@ import 'util/system_ui.dart';
 import 'fluxer/home/fluxer_startup_times.dart'; // FLUXER:
 import 'fluxer/hub/fluxer_events.dart'; // FLUXER:
 import 'fluxer/platforms/fluxer_window.dart'; // FLUXER:
+import 'fluxer/storage/fluxer_low_space.dart'; // FLUXER:
 import 'util/tv_image_cache_stub.dart'
     if (dart.library.io) 'util/tv_image_cache_io.dart';
 
@@ -745,8 +746,7 @@ Future<void> _retryAudioCapsOffLaunchPath() =>
     });
 
 void _sweepImageCache(UserPreferences prefs, {bool throttle = false}) {
-  final mb = prefs.get(UserPreferences.imageCacheLimitMb);
-  unawaited(enforceImageCacheBudget(mb * 1024 * 1024, throttle: throttle));
+  unawaited(FluxerLowSpace.sweep(prefs, throttle: throttle)); // FLUXER: menos si falta sitio, y avisa
   unawaited(enforceGameArtworkCacheBudget(throttle: throttle));
 }
 

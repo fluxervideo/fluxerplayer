@@ -1315,6 +1315,12 @@ class FluxerStrings {
         ? _t('Actualizar a la beta $beta', 'Update to beta $beta')
         : _t('Actualizar a la versión $version', 'Update to version $version');
   }
+  // Poco espacio libre en el aparato.
+  String get lowSpaceTitle => _t('Queda poco espacio', 'Low on space');
+  String lowSpaceBody(int mb, {required bool tv}) => _t(
+        'A tu ${tv ? 'tele' : 'móvil o tableta'} le quedan $mb MB libres. Borra aplicaciones que no uses para que todo funcione bien.',
+        'Your ${tv ? 'TV' : 'phone or tablet'} has $mb MB free. Delete apps you do not use so everything works well.',
+      );
   // Actualizar desde el control remoto del Hub: aviso antes de instalar.
   String get updateRemoteNoticeTitle => _t('Actualizando FluxerPlayer', 'Updating FluxerPlayer');
   String get updateRemoteNoticeBody => _t(

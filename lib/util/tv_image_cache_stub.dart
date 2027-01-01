@@ -26,6 +26,8 @@ Future<void> enforceImageCacheBudget(
   bool throttle = false,
 }) async {}
 
+Future<int> imageDiskCacheBytes() async => 0; // FLUXER:
+
 Future<void> enforceGameArtworkCacheBudget({bool throttle = false}) async {}
 
 Future<void> retainGameArtworkCacheScope(String scope) async {}
