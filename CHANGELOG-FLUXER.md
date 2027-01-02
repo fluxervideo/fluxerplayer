@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer
 
+## 2.3.2-beta.3 — «Ver en grupo», nuevo y privado
+
+- «Ver en grupo» vuelve, hecho de nuevo: ved lo mismo a la vez, cada uno en su casa. De momento, solo en algunas cuentas de prueba.
+- Crea una sala y pasa el código de 6 números o el enlace. Solo entra quien tú invites.
+- Si te invitan en el móvil, puedes mandar la sala a tu tele sin escribir nada.
+
 ## 2.3.2-beta.2 — La música, más alta
 
 - La música de los universos y las sagas suena más fuerte.
