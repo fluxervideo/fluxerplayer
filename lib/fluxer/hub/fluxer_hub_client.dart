@@ -13,6 +13,7 @@ import '../fluxer_config.dart';
 import 'fluxer_companions.dart';
 import '../gaming/fluxer_rewards.dart';
 import '../gaming/quiz/fluxer_quiz.dart';
+import '../group/fluxer_group.dart';
 import 'fluxer_direct_paths.dart';
 import 'fluxer_install.dart';
 import '../widgets/fluxer_row_title.dart';
@@ -148,6 +149,7 @@ class FluxerHubClient {
       FluxerRewards.remember(owner, data['rewards']);
       _rememberGroup(owner, data['customer']);
       FluxerQuiz.remember(owner, data['quiz']);
+      FluxerGroup.remember(owner, data['group_rooms']);
     }
     if (data != null && owner == _activeOwner) {
       await FluxerDirectPaths.save((data['server'] as Map?)?.cast<String, dynamic>());
@@ -521,6 +523,16 @@ class FluxerHubClient {
     } on DioException catch (e) {
       throw FluxerHubMessage(_message(e));
     }
+  }
+
+  /// «Ver en grupo» (fluxer_group.dart). Los errores, tal cual: la sala mira
+  /// su estado HTTP y su motivo.
+  Future<Map<String, dynamic>> group(String method, String path, [Map<String, dynamic>? data]) async {
+    final response = await _request(
+      (options) => _dio.request<Map<String, dynamic>>('group$path', data: data, options: options.copyWith(method: method)),
+      rethrowErrors: true,
+    );
+    return response?.data ?? (throw const FluxerHubMessage(null));
   }
 
   /// «Tendencias de hoy», en orden: `items` (cada título con sus copias, la

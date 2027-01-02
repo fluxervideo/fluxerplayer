@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:playback_core/playback_core.dart';
 
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../fluxer/group/fluxer_group.dart'; // FLUXER:
 import '../../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/trickplay_preview_layout.dart';
@@ -47,7 +49,7 @@ enum OsdButton {
   /// Whether this device can put the button on screen at all. A button that
   /// never gets drawn here isn't worth offering a switch for.
   bool get isOffered => switch (this) {
-    OsdButton.syncPlay => FluxerFeatures.watchParties, // FLUXER:
+    OsdButton.syncPlay => FluxerFeatures.watchParties || FluxerGroup.offered, // FLUXER:
     OsdButton.castControls => false,
     OsdButton.quality => FluxerFeatures.lowerQuality, // FLUXER:
     OsdButton.cast => !PlatformDetection.isTV,
@@ -85,7 +87,7 @@ enum OsdButton {
   };
 
   String label(AppLocalizations l10n) => switch (this) {
-    OsdButton.syncPlay => l10n.watchParties,
+    OsdButton.syncPlay => FluxerStrings.forLanguage(l10n.localeName).group, // FLUXER:
     OsdButton.favorite => l10n.favorite,
     OsdButton.speed => l10n.playerTooltipPlaybackSpeed,
     OsdButton.chapters => l10n.chapters,

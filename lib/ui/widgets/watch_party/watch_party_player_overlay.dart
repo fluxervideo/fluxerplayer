@@ -9,6 +9,8 @@ import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_silo/server_silo.dart';
 
+import '../../../fluxer/group/fluxer_group.dart'; // FLUXER:
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/platform_detection.dart';
@@ -197,7 +199,7 @@ class _WatchPartyPlayerOverlayState extends State<WatchPartyPlayerOverlay>
     final belowVideo = portrait
         ? (media.size.height - media.size.width * 9 / 16) / 2
         : 0.0;
-    final chatBelow = portrait && belowVideo > 120;
+    final chatBelow = portrait && belowVideo > 120 && !FluxerGroup.inRoom; // FLUXER: sin chat
     // Reactions rise from above the chat panel when it's there, or they'd
     // pass behind it.
     final riseFrom = chatBelow ? belowVideo : widget.bottomInset;
@@ -414,9 +416,10 @@ class _Waiting extends StatelessWidget {
     final waitingOn = room.members
         .where((m) => m.connected && m.status != 'ready')
         .toList();
+    final fluxer = FluxerGroup.inRoom ? FluxerStrings.of(context) : null; // FLUXER:
     final left = math.max(
       0,
-      10 - DateTime.now().difference(since).inSeconds,
+      (FluxerGroup.info?.wait ?? 10) - DateTime.now().difference(since).inSeconds,
     );
     return Center(
       child: Container(
@@ -449,8 +452,10 @@ class _Waiting extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               waitingOn.length == 1
-                  ? l10n.watchPartyWaitingFor(waitingOn.single.displayName)
-                  : l10n.watchPartyWaitingForCount(waitingOn.length),
+                  ? fluxer?.groupWaitingFor(waitingOn.single.displayName) ?? // FLUXER:
+                    l10n.watchPartyWaitingFor(waitingOn.single.displayName)
+                  : fluxer?.groupWaitingForCount(waitingOn.length) ?? // FLUXER:
+                    l10n.watchPartyWaitingForCount(waitingOn.length),
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 18,
@@ -459,7 +464,7 @@ class _Waiting extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              l10n.watchPartyStartingAnyway(left),
+              fluxer?.groupAnyway(left) ?? l10n.watchPartyStartingAnyway(left), // FLUXER:
               style: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
             ),
           ],
@@ -492,6 +497,7 @@ class _Countdown extends StatelessWidget {
             ),
           ),
           Text(
+            FluxerGroup.inRoom ? FluxerStrings.of(context).groupTogether : // FLUXER:
             AppLocalizations.of(context).watchPartyStartingTogether,
             style: const TextStyle(color: Colors.white, fontSize: 18),
           ),

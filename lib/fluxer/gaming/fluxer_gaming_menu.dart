@@ -19,6 +19,8 @@ import '../../util/game_library.dart';
 import '../../util/platform_detection.dart';
 import '../fluxer_build_info.dart';
 import '../fluxer_strings.dart';
+import '../group/fluxer_group.dart';
+import '../group/fluxer_group_screen.dart';
 import '../hub/fluxer_hub_client.dart';
 import '../hub/fluxer_servers.dart';
 import '../platforms/fluxer_platforms_screen.dart';
@@ -464,6 +466,7 @@ class _FluxerGamingMenuState extends State<FluxerGamingMenu> {
       ),
       if (FluxerQuiz.offered)
         _link('quiz', Icons.sports_esports_outlined, s.quiz, FluxerQuizScreen.route, color: _purple, trailing: const _QuizTail()),
+      if (FluxerGroup.offered) _link('group', Icons.groups_outlined, s.group, FluxerGroupScreen.route),
       _Section(null, showLabel: labels),
       _row('account', _pageIcons[_Page.account], s.myAccount, () => _go(_Page.account), focusNode: _account, submenu: true),
       ...widget.moreAccount,

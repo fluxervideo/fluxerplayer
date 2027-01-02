@@ -87,6 +87,8 @@ class _FluxerHomeBarState extends State<FluxerHomeBar> {
       for (final tile in [
         FluxerHomeLinks.search(context),
         ?FluxerHomeLinks.favorites(context),
+        // Con sitio, está en el menú de la izquierda.
+        if (!widget.metrics.wide) ?FluxerHomeLinks.group(context),
         FluxerHomeLinks.gear(context),
         FluxerHomeTile(id: 'avatar', label: s.newHomeMenu, open: (context) => unawaited(showFluxerHomeMenu(context, model))),
       ])

@@ -13,6 +13,8 @@ import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 import 'package:server_silo/server_silo.dart';
 
+import '../../../fluxer/group/fluxer_group_room_screen.dart'; // FLUXER:
+import '../../../fluxer/group/fluxer_group_widgets.dart'; // FLUXER:
 import '../../../playback/subtitle_style.dart';
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/utils/chapter_markers.dart';
@@ -1922,10 +1924,11 @@ class _AppleTvPlayerHostScreenState extends State<AppleTvPlayerHostScreen>
     unawaited(
       Future<void>.delayed(const Duration(milliseconds: 600), () {
         if (party.roomScreensOpen > 0 || !navigator.mounted) return;
+        if (party.fluxerBackend == null) return groupEndedNotice(party); // FLUXER: fuera de la sala, no hay a dónde volver
         unawaited(
           navigator.push(
             MaterialPageRoute<void>(
-              builder: (_) => const SiloWatchPartyScreen(),
+              builder: (_) => const FluxerGroupRoomScreen(), // FLUXER:
             ),
           ),
         );

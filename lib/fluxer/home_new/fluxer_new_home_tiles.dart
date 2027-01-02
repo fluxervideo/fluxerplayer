@@ -8,6 +8,8 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../group/fluxer_group.dart';
+import '../group/fluxer_group_screen.dart';
 import '../../data/services/plugin_sync_service.dart';
 import '../../data/services/server_messages_service.dart';
 import '../../l10n/app_localizations.dart';
@@ -130,6 +132,16 @@ abstract final class FluxerHomeLinks {
         color: const Color(0xFF15233F),
         open: (context) => unawaited(showFluxerHomeGear(context)),
       );
+
+  static FluxerHomeTile? group(BuildContext context) => !FluxerGroup.offered
+      ? null
+      : FluxerHomeTile(
+          id: 'group',
+          label: FluxerStrings.of(context).group,
+          icon: Icons.groups_outlined,
+          color: const Color(0xFF1F8A4C),
+          open: _go(FluxerGroupScreen.route),
+        );
 
   static FluxerHomeTile libraries(BuildContext context) => FluxerHomeTile(
         id: 'libraries',

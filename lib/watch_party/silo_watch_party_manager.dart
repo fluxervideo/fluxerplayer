@@ -22,6 +22,8 @@ import '../ui/navigation/app_router.dart';
 import '../ui/navigation/destinations.dart';
 import '../ui/widgets/video_mini_player.dart';
 import '../util/platform_detection.dart';
+import '../fluxer/group/fluxer_group.dart'; // FLUXER:
+import '../fluxer/group/fluxer_group_backend.dart'; // FLUXER:
 import 'moonbase_watch_party_api.dart';
 import 'silo_watch_party_backend.dart';
 import 'watch_party_backend.dart';
@@ -197,6 +199,33 @@ class SiloWatchPartyManager extends ChangeNotifier {
   /// Whether the room runs on Moonbase, with its chat, reactions and host
   /// controls.
   bool get isMoonbase => _backend?.isMoonbase == true;
+
+  /// FLUXER: la sala es de «Ver en grupo», la del Hub.
+  FluxerGroupBackend? get fluxerBackend => switch (_backend) {
+    final FluxerGroupBackend b => b,
+    _ => null,
+  };
+
+  // FLUXER: la sesión con la que se entró. Lo que se ve puede estar en otro
+  // servidor de la cuenta.
+  String? _fluxerSession;
+
+  /// FLUXER: entra en una sala del Hub.
+  Future<bool> enterFluxer(
+    FluxerGroupBackend backend,
+    Future<SiloRoomAccess> Function(WatchPartyBackend api) request,
+  ) => _enter(request, fluxer: backend);
+
+  /// FLUXER: lee lo que se ve del servidor en el que está.
+  void _fluxerPlace() {
+    final content = fluxerBackend?.info?.content;
+    final place = content == null ? null : FluxerGroup.placeOf(content);
+    if (place == null || (place.serverId == _serverId && identical(place.client, _client))) return;
+    _client = place.client;
+    _serverId = place.serverId;
+    _item = null;
+    _itemId = null;
+  }
 
   /// The room's server, else the signed-in one.
   MediaServerClient? get roomClient => _client ?? _activeClient;
@@ -652,6 +681,10 @@ class SiloWatchPartyManager extends ChangeNotifier {
 
   bool _sameSession() {
     final client = _client;
+    if (_fluxerSession case final session?) { // FLUXER:
+      final active = _activeClient;
+      return active != null && _sessionKey(active) == session;
+    }
     if (client is SiloMediaServerClient) {
       return identical(activeSiloClient, client);
     }
@@ -682,6 +715,7 @@ class SiloWatchPartyManager extends ChangeNotifier {
 
   /// Moonbase host: hands the room to [memberId].
   Future<bool> makeHost(String memberId) => _hostAction((api, id, token) {
+    if (api is FluxerGroupBackend) return api.promote(id, memberId); // FLUXER:
     if (api is! MoonbaseWatchPartyApi) {
       throw UnsupportedError('Only Moonbase rooms hand over');
     }
@@ -691,7 +725,9 @@ class SiloWatchPartyManager extends ChangeNotifier {
   /// Moonbase host: takes [memberId] out of the room.
   Future<bool> removeMember(String memberId) =>
       _roomCall((api, id, token) async {
-        if (api is MoonbaseWatchPartyApi) {
+        if (api is FluxerGroupBackend) { // FLUXER:
+          await api.remove(id, memberId);
+        } else if (api is MoonbaseWatchPartyApi) {
           await api.remove(id, token, memberId);
         }
       });
@@ -1009,10 +1045,11 @@ class SiloWatchPartyManager extends ChangeNotifier {
   }
 
   Future<bool> _enter(
-    Future<SiloRoomAccess> Function(WatchPartyBackend api) request,
-  ) async {
+    Future<SiloRoomAccess> Function(WatchPartyBackend api) request, {
+    FluxerGroupBackend? fluxer, // FLUXER:
+  }) async {
     final active = _activeClient;
-    final backend = active == null ? null : _backendFor(active);
+    final backend = active == null ? null : fluxer ?? _backendFor(active); // FLUXER:
     if (active == null || backend == null) return false;
     _busy = true;
     _error = null;
@@ -1030,6 +1067,8 @@ class SiloWatchPartyManager extends ChangeNotifier {
       _serverId = _serverIdOf(active);
       _room = access.room;
       _roomToken = access.token;
+      _fluxerSession = fluxer == null ? null : _sessionKey(active); // FLUXER:
+      _fluxerPlace(); // FLUXER:
       _clockSamples.clear();
       _checkAlone();
       unawaited(_connect());
@@ -1088,6 +1127,7 @@ class SiloWatchPartyManager extends ChangeNotifier {
 
   void _setError(Object e) {
     _errorCode = MoonbaseWatchPartyApi.errorCode(e);
+    if (_errorCode == null && e is GroupError) _errorCode = e.code; // FLUXER:
     _error = _describe(e);
   }
 
@@ -1358,7 +1398,7 @@ class SiloWatchPartyManager extends ChangeNotifier {
         _toast(WatchPartyToastKind.paused, name: name);
       case 'play':
         _toast(WatchPartyToastKind.resumed, name: name);
-      case 'seek' when command.playbackState != 'waiting':
+      case 'seek' when command.playbackState != 'waiting' || _fluxerSession != null: // FLUXER: con el salto, no al acabar la espera
         _toast(
           WatchPartyToastKind.skipped,
           name: name,
@@ -1441,6 +1481,7 @@ class SiloWatchPartyManager extends ChangeNotifier {
       return;
     }
     _room = next;
+    _fluxerPlace(); // FLUXER:
     final waiting = next.isPlaying && next.playbackState == 'waiting';
     if (!waiting) {
       _waitingSince = null;
@@ -1506,7 +1547,8 @@ class SiloWatchPartyManager extends ChangeNotifier {
       _aloneTimer = null;
       return;
     }
-    _aloneTimer ??= Timer(const Duration(minutes: 10), () {
+    // FLUXER: en las del Hub, más: se espera a quien tiene que llegar.
+    _aloneTimer ??= Timer(Duration(minutes: _fluxerSession == null ? 10 : 60), () {
       _aloneTimer = null;
       if (alone()) unawaited(end());
     });
@@ -1520,6 +1562,7 @@ class SiloWatchPartyManager extends ChangeNotifier {
     final raw = await selectedItem();
     if (raw == null) {
       _logger.w('Watch Party: loading the room\'s item failed');
+      if (_fluxerSession != null) _toast(WatchPartyToastKind.noAccess); // FLUXER:
       return;
     }
     final item = AggregatedItem(
@@ -1588,6 +1631,7 @@ class SiloWatchPartyManager extends ChangeNotifier {
     _roomToken = null;
     _client = null;
     _backend = null;
+    _fluxerSession = null; // FLUXER:
     _chat.clear();
     _waitingSince = null;
     _countdownTo = null;

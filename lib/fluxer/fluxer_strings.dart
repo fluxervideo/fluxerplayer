@@ -23,6 +23,119 @@ class FluxerStrings {
   /// Para los catálogos con muchos nombres (fluxer_theme_catalog.dart).
   String t(String es, String en) => _t(es, en);
 
+  // Ver en grupo.
+  String get group => _t('Ver en grupo', 'Watch together');
+  String get groupJoinCode => _t('Unirme con un código', 'Join with a code');
+  String get groupJoinShort => _t('Unirme', 'Join');
+  String get groupJoinCodeHint => _t('Los 6 números que te han pasado', 'The 6 digits you were given');
+  String get groupCreate => _t('Crear sala', 'Create room');
+  String get groupCreateHint => _t('Eliges qué ver e invitas a quien quieras', 'Pick something and invite anyone you like');
+  String get groupBack => _t('Volver a tu sala', 'Back to your room');
+  String get groupPublicRooms => _t('Salas públicas', 'Public rooms');
+  String get groupMyRooms => _t('Tus salas', 'Your rooms');
+  String get groupNoRooms => _t('Ahora no hay ninguna. Aquí saldrán cuando haya.', 'None right now. They will show up here.');
+  String get groupWaiting => _t('Esperando', 'Waiting');
+  String groupPlaying(String time) => _t('En marcha · $time', 'Playing · $time');
+  String get groupFull => _t('Llena', 'Full');
+  String groupCount(int count, int max) => _t('$count de $max', '$count of $max');
+  String groupPeople(int count, int max) => _t('$count de $max personas', '$count of $max people');
+  String groupEpisode(int season, int episode) => _t('T$season E$episode', 'S$season E$episode');
+  String get groupWriteCode => _t('Escribe los 6 números de la sala', 'Enter the 6 digits of the room');
+  String get groupLinkHint => _t(
+      '¿Te han mandado un enlace? Ábrelo en el móvil y pulsa «Ver en la tele»: entrarás aquí sin escribir nada.',
+      'Got a link? Open it on your phone and press "Watch on TV": you will join here without typing.');
+  String get groupErase => _t('Borrar', 'Delete');
+  String get groupEnter => _t('Entrar en la sala', 'Join the room');
+  String get groupHere => _t('Verla en este móvil', 'Watch on this phone');
+  String get groupOnTv => _t('Ver en la tele', 'Watch on TV');
+  String get groupOtherCode => _t('Escribir otro código', 'Enter another code');
+  String get groupWhichTv => _t('¿En qué aparato?', 'On which device?');
+  String get groupNoTv => _t('Abre FluxerPlayer en la tele, con tu cuenta, y vuelve a probar.', 'Open FluxerPlayer on your TV, with your account, and try again.');
+  String groupSent(String device) => _t('Listo: sigue en $device', 'Done: carry on at $device');
+  String groupSentSlow(String device) => _t('$device no ha entrado. Mira si tiene FluxerPlayer abierto.', '$device did not join. Check that FluxerPlayer is open there.');
+  String groupHost(String name) => _t('Anfitrión: $name', 'Host: $name');
+  String get groupPick => _t('¿Qué queréis ver?', 'What will you watch?');
+  String get groupPickShort => _t('Elegir qué ver', 'Choose what to watch');
+  String get groupChange => _t('Cambiar', 'Change');
+  String get groupLatest => _t('Lo último añadido', 'Recently added');
+  String get groupSearchHint => _t('Buscar una película o serie', 'Search for a movie or show');
+  String get groupNothingFound => _t('No hay nada con ese nombre.', 'Nothing found with that name.');
+  String get groupName => _t('Nombre de la sala', 'Room name');
+  String get groupNameNone => _t('Sala con tu nombre', 'Room with your name');
+  String get groupSave => _t('Guardar', 'Save');
+  String get groupWho => _t('¿Quién puede entrar?', 'Who can join?');
+  String get groupPrivate => _t('Privada', 'Private');
+  String get groupPrivateHint => _t('Solo entra quien tenga el código o el enlace', 'Only people with the code or the link');
+  String get groupPublic => _t('Pública', 'Public');
+  String get groupPublicHint => _t('Sale en la lista de «Ver en grupo» para todos', 'Everyone sees it in "Watch together"');
+  String get groupOthersPause => _t('Los demás pueden pausar', 'Others can pause');
+  String get groupOthersPauseHint => _t('Si no, solo tú', 'If not, only you');
+  String get groupRoom => _t('Tu sala', 'Your room');
+  String get groupPrivateRoom => _t('Sala privada', 'Private room');
+  String get groupPublicRoom => _t('Sala pública', 'Public room');
+  String get groupCode => _t('Código de la sala', 'Room code');
+  String get groupScan => _t('O escanea para mandar la invitación desde el móvil', 'Or scan to send the invitation from your phone');
+  String get groupInvite => _t('Invitar', 'Invite');
+  String get groupCopyLink => _t('Copiar el enlace', 'Copy the link');
+  String get groupCopied => _t('Enlace copiado', 'Link copied');
+  String groupInviteText(String title) =>
+      title.isEmpty ? _t('Te invito a ver algo juntos en FluxerPlayer', 'Join me to watch something together on FluxerPlayer') : _t('Te invito a ver «$title» juntos en FluxerPlayer', 'Join me to watch "$title" together on FluxerPlayer');
+  String get groupStart => _t('Empezar para todos', 'Start for everyone');
+  String get groupWaitHost => _t('Empezará cuando el anfitrión quiera', 'It starts when the host is ready');
+  String get groupWatch => _t('Volver al vídeo', 'Back to the video');
+  String get groupStop => _t('Parar para todos', 'Stop for everyone');
+  String get groupClose => _t('Cerrar sala', 'Close room');
+  String get groupCloseAsk => _t('Se cerrará para todos.', 'It will close for everyone.');
+  String get groupLeave => _t('Salir de la sala', 'Leave the room');
+  String get groupMakeHost => _t('Hacer anfitrión', 'Make host');
+  String get groupRemove => _t('Sacar de la sala', 'Remove from the room');
+  String get groupReconnecting => _t('Sin conexión con la sala. Volviendo a entrar…', 'Lost the room. Joining again…');
+  String get groupReactions => _t('Reacciona', 'React');
+  String groupStatus({required bool host, required bool connected, required bool playing, String? status}) {
+    if (!connected) return _t('Sin conexión', 'Offline');
+    if (host && !playing) return _t('Anfitrión', 'Host');
+    final state = switch (status) {
+      'joining' || null => playing ? _t('Cargando…', 'Loading…') : _t('Entrando…', 'Joining…'),
+      'catching_up' => _t('Poniéndose al día', 'Catching up'),
+      'not_watching' => _t('No lo está viendo', 'Not watching'),
+      'in_sync' => _t('Viéndolo', 'Watching'),
+      _ => playing ? _t('Cargado', 'Loaded') : _t('En la sala', 'In the room'),
+    };
+    return host ? _t('Anfitrión · $state', 'Host · $state') : state;
+  }
+
+  String groupEnded(String reason) => reason == 'removed' ? _t('El anfitrión te ha sacado de la sala', 'The host removed you from the room') : _t('La sala se ha cerrado', 'The room has closed');
+  String groupError(String? code) => switch (code) {
+        'not_found' => _t('No hay ninguna sala con ese código. Puede que ya se haya cerrado.', 'There is no room with that code. It may have closed.'),
+        'full' => _t('La sala está llena', 'The room is full'),
+        'removed' => _t('El anfitrión te ha sacado de esa sala', 'The host removed you from that room'),
+        'no_access' => _t('Con tu suscripción no puedes ver ese título', 'Your subscription does not include that title'),
+        'disabled' => _t('«Ver en grupo» todavía no está disponible en tu cuenta', '"Watch together" is not available on your account yet'),
+        'public_forbidden' => _t('No puedes crear salas públicas', 'You cannot create public rooms'),
+        'not_host' => _t('Eso solo puede hacerlo el anfitrión', 'Only the host can do that'),
+        'no_content' => _t('Primero elige qué ver', 'Choose what to watch first'),
+        'device_offline' => groupNoTv,
+        'too_many' => _t('Demasiados intentos. Espera un minuto.', 'Too many tries. Wait a minute.'),
+        'no_episode' => _t('Esa serie no tiene episodios que ver', 'That show has no episodes to watch'),
+        _ => _t('No se ha podido. Revisa la conexión y prueba otra vez.', 'It did not work. Check your connection and try again.'),
+      };
+  String groupPaused(String name) => _t('$name ha pausado', '$name paused');
+  String groupResumed(String name) => _t('$name ha seguido', '$name resumed');
+  String groupSkipped(String name, String time) => _t('$name ha ido a $time', '$name went to $time');
+  String groupJoined(String name) => _t('$name ha entrado', '$name joined');
+  String groupLeft(String name) => _t('$name ha salido', '$name left');
+  String get groupYouHost => _t('Ahora eres el anfitrión', 'You are the host now');
+  String groupNewHost(String name) => _t('$name es ahora el anfitrión', '$name is the host now');
+  String get groupCanPause => _t('Ahora todos pueden pausar', 'Everyone can pause now');
+  String get groupCannotPause => _t('Ahora solo pausa el anfitrión', 'Only the host can pause now');
+  String groupSwitched(String name, String title) => _t('$name ha puesto «$title»', '$name put on "$title"');
+  String get groupReconnected => _t('De vuelta en la sala', 'Back in the room');
+  String get groupHostOnly => _t('Solo lo controla el anfitrión', 'Only the host controls it');
+  String groupWaitingFor(String name) => _t('Esperando a $name', 'Waiting for $name');
+  String groupWaitingForCount(int n) => n == 0 ? _t('Todo listo', 'All set') : _t('Esperando a $n personas', 'Waiting for $n people');
+  String groupAnyway(int seconds) => _t('Empieza de todos modos en $seconds s', 'Starting anyway in $seconds s');
+  String get groupTogether => _t('Empezáis a la vez', 'Starting together');
+
   // Documentos (PDF) de la ficha.
   String documentsCategory(String category) => switch (category) {
         'books' => _t('Libros', 'Books'),

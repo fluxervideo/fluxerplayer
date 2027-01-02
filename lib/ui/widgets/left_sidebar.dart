@@ -50,6 +50,7 @@ import 'shuffle_overlay.dart';
 import 'user_menu_dialog.dart';
 
 import 'package:playback_core/playback_core.dart';
+import '../../fluxer/group/fluxer_group.dart'; // FLUXER:
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../navigation/app_router.dart';
@@ -218,6 +219,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       _fluxerReopenMenu();
     }
     FluxerQuiz.available.addListener(_onFluxerQuiz); // FLUXER:
+    FluxerGroup.available.addListener(_onFluxerQuiz); // FLUXER:
     _currentTime = ValueNotifier<String>('');
     _focusNavbarCallback = () {
       if (!mounted) return;
@@ -316,6 +318,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       _sidebarFocus.removeListener(_onSidebarFocusNodeChanged);
     }
     FluxerQuiz.available.removeListener(_onFluxerQuiz); // FLUXER:
+    FluxerGroup.available.removeListener(_onFluxerQuiz); // FLUXER:
     InlineBackInterceptor.remove(_fluxerOnBack); // FLUXER:
     _clockTimer?.cancel();
     _labelTimer?.cancel();

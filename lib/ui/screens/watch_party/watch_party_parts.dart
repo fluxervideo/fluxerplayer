@@ -36,6 +36,7 @@ String watchPartyToastText(
   WatchPartyToast toast,
   SiloRoom? room,
 ) {
+  if (FluxerGroup.inRoom) return groupToastText(FluxerStrings.forLanguage(l10n.localeName), toast, room?.guestControlPolicy); // FLUXER:
   final name = toast.name ?? '';
   return switch (toast.kind) {
     WatchPartyToastKind.paused => l10n.watchPartyToastPaused(name),

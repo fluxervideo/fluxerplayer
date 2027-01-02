@@ -2121,12 +2121,16 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         ),
       if (!isBook &&
           !isPhoto &&
-          (_isInSyncPlayGroup() || _canPickForWatchParty()) &&
+          ((FluxerGroup.offered && const {'Movie', 'Series', 'Season', 'Episode'}.contains(item.type)) || // FLUXER:
+              _isInSyncPlayGroup() ||
+              _canPickForWatchParty()) &&
           shows(DetailButton.watchWithGroup))
         DetailButton.watchWithGroup: _DetailActionButton(
-          label: l10n.watchWithGroup,
+          label: FluxerGroup.offered ? FluxerStrings.of(context).group : l10n.watchWithGroup, // FLUXER:
           icon: Icons.groups_rounded,
-          onPressed: () => _isInSyncPlayGroup()
+          onPressed: () => FluxerGroup.offered // FLUXER:
+              ? openFluxerGroupFor(context, item)
+              : _isInSyncPlayGroup()
               ? _watchWithGroup(context, item)
               : _pickForWatchParty(context, item),
         ),

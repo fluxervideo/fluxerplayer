@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../fluxer/group/fluxer_group.dart'; // FLUXER:
 import '../../../data/repositories/multi_server_repository.dart';
 import '../../../data/services/incomplete_recordings_service.dart';
 import '../../../data/services/plugin_sync_service.dart';
@@ -87,7 +88,7 @@ enum DetailButton {
       DetailButton.seerrReportIssue =>
         GetIt.instance<PluginSyncService>().seerrAvailable ||
             mediaIssuesOnAnySignedInServer(),
-      DetailButton.watchWithGroup => _syncPlayAvailable,
+      DetailButton.watchWithGroup => FluxerGroup.offered || _syncPlayAvailable, // FLUXER:
       // Only merged libraries put several servers' copies of a title on one
       // card, so only they give the page another server to switch to.
       DetailButton.server => MultiServerRepository.mergesLibraries,

@@ -7,6 +7,10 @@ import '../../fluxer/gaming/fluxer_collection_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/fluxer_rewards_summary_screen.dart'; // FLUXER:
 import '../../fluxer/gaming/quiz/fluxer_quiz_screen.dart'; // FLUXER:
+import '../../fluxer/group/fluxer_group_code_screen.dart'; // FLUXER:
+import '../../fluxer/group/fluxer_group_new_screen.dart'; // FLUXER:
+import '../../fluxer/group/fluxer_group_room_screen.dart'; // FLUXER:
+import '../../fluxer/group/fluxer_group_screen.dart'; // FLUXER:
 import '../../fluxer/setup/fluxer_setup_screen.dart'; // FLUXER:
 import '../../fluxer/topics/fluxer_topics_screen.dart'; // FLUXER:
 import '../../fluxer/universes/fluxer_universe_screen.dart'; // FLUXER:
@@ -250,6 +254,11 @@ final appRouter = GoRouter(
     if (session.activeUserId == null) {
       return Destinations.startup;
     }
+    // FLUXER: la invitación a una sala («Ver en grupo») abre la nuestra.
+    final fluxerInvite = state.uri.queryParameters['code'];
+    if (path == Destinations.watchParty && fluxerInvite != null) {
+      return '${FluxerGroupCodeScreen.route}?code=${Uri.encodeQueryComponent(fluxerInvite)}';
+    }
     if (fluxerBlockedPath(path)) return Destinations.home; // FLUXER:
     final fluxerDocument = FluxerDocuments.redirect(path); // FLUXER: un PDF de los extras
     if (fluxerDocument != null) return fluxerDocument;
@@ -288,6 +297,7 @@ final appRouter = GoRouter(
             path.startsWith(FluxerPlatformsScreen.route) ||
             path.startsWith(FluxerRewardsScreen.route) ||
             path.startsWith(FluxerQuizScreen.route) ||
+            path.startsWith(FluxerGroupScreen.route) ||
             path.startsWith(FluxerUniversesScreen.route) ||
             path.startsWith('/fluxer/universe-saga') ||
             path.startsWith(FluxerTopicsScreen.route))) {
@@ -519,6 +529,20 @@ final appRouter = GoRouter(
     GoRoute(path: FluxerQuizRankingScreen.route, builder: (context, state) => const FluxerQuizRankingScreen()),
     GoRoute(path: FluxerCollectionScreen.route, builder: (context, state) => const FluxerCollectionScreen()),
     GoRoute(path: FluxerRewardsSummaryScreen.route, builder: (context, state) => const FluxerRewardsSummaryScreen()),
+    // FLUXER: «Ver en grupo».
+    GoRoute(path: FluxerGroupScreen.route, builder: (context, state) => const FluxerGroupScreen()),
+    GoRoute(
+      path: FluxerGroupCodeScreen.route,
+      builder: (context, state) => FluxerGroupCodeScreen(code: state.uri.queryParameters['code']),
+    ),
+    GoRoute(
+      path: FluxerGroupNewScreen.route,
+      builder: (context, state) => FluxerGroupNewScreen(itemId: state.uri.queryParameters['item'], serverId: state.uri.queryParameters['server']),
+    ),
+    GoRoute(
+      path: FluxerGroupRoomScreen.route,
+      builder: (context, state) => FluxerGroupRoomScreen(code: state.uri.queryParameters['code']),
+    ),
     // FLUXER: «Temáticas» del menú.
     GoRoute(
       path: FluxerTopicsScreen.route,

@@ -14,6 +14,7 @@ import '../../data/models/media_bar_slide_item.dart';
 import '../../data/repositories/multi_server_repository.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../syncplay/syncplay_manager.dart';
+import '../group/fluxer_group.dart';
 import 'fluxer_companions.dart';
 import 'fluxer_direct_paths.dart';
 import 'fluxer_same_file.dart';
@@ -39,7 +40,8 @@ class FluxerTwins {
     int? audioStreamIndex,
     int? subtitleStreamIndex,
   }) async {
-    if (items.isEmpty || GetIt.instance.isRegistered<SyncPlayManager>() && GetIt.instance<SyncPlayManager>().state.groupId != null) {
+    // En una sala, todos ven el mismo archivo.
+    if (items.isEmpty || FluxerGroup.inRoom || GetIt.instance.isRegistered<SyncPlayManager>() && GetIt.instance<SyncPlayManager>().state.groupId != null) {
       return null;
     }
     final start = startIndex.clamp(0, items.length - 1);

@@ -17,7 +17,7 @@ import '../../ui/widgets/focus/focusable_toolbar_button.dart';
 typedef FluxerPageSize = ({double s, double side, bool wide, double width, double height});
 
 class FluxerGamingPage extends StatelessWidget {
-  const FluxerGamingPage({super.key, required this.title, required this.builder, this.ready = true, this.onBack, this.trailing, this.trailingAtEnd = false});
+  const FluxerGamingPage({super.key, required this.title, required this.builder, this.ready = true, this.onBack, this.trailing, this.trailingAtEnd = false, this.home = false});
 
   final String title;
 
@@ -33,6 +33,9 @@ class FluxerGamingPage extends StatelessWidget {
 
   /// Null: el botón lleva al inicio.
   final VoidCallback? onBack;
+
+  /// Con sitio, también la casita al lado de la flecha.
+  final bool home;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +97,14 @@ class FluxerGamingPage extends StatelessWidget {
                   onTap: back ?? () => context.go(Destinations.home),
                 ),
               ),
+              if (home && wide && back != null)
+                FocusableToolbarButton(
+                  icon: Icons.home,
+                  size: 42 * s,
+                  iconSize: 24 * s,
+                  tooltip: l10n.home,
+                  onTap: () => context.go(Destinations.home),
+                ),
               Flexible(
                 fit: wide && trailingAtEnd ? FlexFit.tight : FlexFit.loose,
                 child: Text(

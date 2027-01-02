@@ -10,6 +10,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:server_core/server_core.dart';
 import 'package:server_silo/server_silo.dart';
 
+import '../../../fluxer/group/fluxer_group.dart'; // FLUXER:
+import '../../../fluxer/group/fluxer_group_panel.dart'; // FLUXER:
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../syncplay/syncplay_manager.dart';

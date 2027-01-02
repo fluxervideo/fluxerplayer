@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../../fluxer/fluxer_strings.dart'; // FLUXER:
+import '../../../fluxer/group/fluxer_group_panel.dart'; // FLUXER:
 import '../../../l10n/app_localizations.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
 import '../../screens/watch_party/silo_watch_party_screen.dart'
@@ -33,8 +35,10 @@ class WatchPartyPlayerButton extends StatelessWidget {
           width: extent,
           height: extent,
           child: IconButton(
-            tooltip: l10n.watchParty,
-            onPressed: () => _manager.isMoonbase
+            tooltip: _manager.fluxerBackend != null ? FluxerStrings.of(context).group : l10n.watchParty, // FLUXER:
+            onPressed: () => _manager.fluxerBackend != null // FLUXER:
+                ? showFluxerGroupPanel(context)
+                : _manager.isMoonbase
                 ? showWatchPartyPanel(context)
                 : _showSheet(context),
             icon: Icon(

@@ -23,6 +23,7 @@ import 'package:moonfin_design/moonfin_design.dart' show ThemeRegistry;
 import 'package:path_provider/path_provider.dart';
 import 'package:server_core/server_core.dart' show DeviceInfo, MediaServerClient, PlayMessage;
 
+import '../group/fluxer_group_room_screen.dart';
 import '../../auth/repositories/server_repository.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../auth/store/authentication_store.dart';
@@ -94,7 +95,7 @@ class FluxerRemote {
 
   /// Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha
   /// dicho (hello).
-  static const protocol = 8;
+  static const protocol = 9;
 
   /// El argumento del SendString que lleva la orden.
   static const argument = 'FluxerRemote';
@@ -251,6 +252,8 @@ class FluxerRemote {
         // Protocolo 5.
         case 'screen':
           error = await _openScreen(command);
+        case 'group':
+          error = _openGroup(command['code']?.toString());
         case 'play':
           error = await _play(command['item']?.toString(), fromStart: command['from_start'] == true);
         case 'mark':
@@ -925,6 +928,15 @@ class FluxerRemote {
     final result = await service.complete(session);
     if (result == null) return 'failed';
     if (result.switched) appRouter.go(Destinations.home);
+    return null;
+  }
+
+  /// «Ver en la tele» (protocolo 9): entra en la sala de ese código.
+  String? _openGroup(String? code) {
+    if (code == null || !RegExp(r'^\d{6}$').hasMatch(code)) return 'invalid';
+    _wake();
+    appRouter.go(Destinations.home);
+    unawaited(appRouter.push('${FluxerGroupRoomScreen.route}?code=$code'));
     return null;
   }
 

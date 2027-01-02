@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../../../fluxer/group/fluxer_group.dart'; // FLUXER:
+import '../../../fluxer/group/fluxer_group_open.dart'; // FLUXER:
 import '../../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../theme/focus_foreground.dart';
 import '../../widgets/baked_gradient.dart';

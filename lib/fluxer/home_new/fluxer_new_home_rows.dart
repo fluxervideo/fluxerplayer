@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
+import '../group/fluxer_group.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/models/home_row.dart';
 import '../../data/repositories/user_views_repository.dart';
@@ -80,6 +81,7 @@ class FluxerNewHomeModel extends ChangeNotifier {
     source.addListener(_onSource);
     FluxerRewards.changed.addListener(_onRewards);
     FluxerQuiz.available.addListener(_onQuiz);
+    FluxerGroup.available.addListener(notifyListeners);
     _onSource();
   }
 
@@ -141,6 +143,7 @@ class FluxerNewHomeModel extends ChangeNotifier {
     source.removeListener(_onSource);
     FluxerRewards.changed.removeListener(_onRewards);
     FluxerQuiz.available.removeListener(_onQuiz);
+    FluxerGroup.available.removeListener(notifyListeners);
     super.dispose();
   }
 

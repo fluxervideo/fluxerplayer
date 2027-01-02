@@ -17,6 +17,8 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 import 'package:volume_controller/volume_controller.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../../fluxer/group/fluxer_group_room_screen.dart'; // FLUXER:
+import '../../../fluxer/group/fluxer_group_widgets.dart'; // FLUXER:
 import '../../../fluxer/fluxer_features.dart'; // FLUXER:
 import '../../../data/utils/chapter_markers.dart';
 import '../../../data/utils/episode_cast_utils.dart';
@@ -109,7 +111,6 @@ import '../../widgets/syncplay/syncplay_player_button.dart';
 import '../../widgets/syncplay/watch_party_player_button.dart';
 import '../../../syncplay/syncplay_manager.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
-import '../watch_party/silo_watch_party_screen.dart';
 import '../../widgets/watch_party/watch_party_player_overlay.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
@@ -1005,6 +1006,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       // In a Moonbase party a phone held upright shows the chat under the
       // video, so the player doesn't lock it sideways.
       _forcedLandscape =
+          _watchParty?.fluxerBackend != null || // FLUXER: sin chat debajo, siempre apaisado
           _watchParty?.isMoonbase != true || _watchParty?.room == null;
       _applyMobileOrientations();
     } else if (!PlatformDetection.isTV) {
@@ -2518,10 +2520,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         // Once the player's route is gone: is a room screen underneath?
         await Future<void>.delayed(const Duration(milliseconds: 600));
         if (party.roomScreensOpen > 0 || !navigator.mounted) return;
+        if (party.fluxerBackend == null) return groupEndedNotice(party); // FLUXER: fuera de la sala, no hay a dónde volver
         unawaited(
           navigator.push(
             MaterialPageRoute<void>(
-              builder: (_) => const SiloWatchPartyScreen(),
+              builder: (_) => const FluxerGroupRoomScreen(), // FLUXER:
             ),
           ),
         );

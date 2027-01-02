@@ -103,11 +103,19 @@ class _Option extends StatelessWidget {
 Future<String?> showFluxerTextSearch(BuildContext context, {required String title, required String text}) =>
     showFocusRestoringDialog<String>(context: context, builder: (_) => _TextSearch(title: title, text: text));
 
+/// Escribir un nombre, con [action] en el botón.
+Future<String?> showFluxerTextInput(BuildContext context, {required String title, required String text, required String action, int? maxLength}) =>
+    showFocusRestoringDialog<String>(context: context, builder: (_) => _TextSearch(title: title, text: text, action: action, maxLength: maxLength));
+
 class _TextSearch extends StatefulWidget {
-  const _TextSearch({required this.title, required this.text});
+  const _TextSearch({required this.title, required this.text, this.action, this.maxLength});
 
   final String title;
   final String text;
+
+  /// Null: se busca.
+  final String? action;
+  final int? maxLength;
 
   @override
   State<_TextSearch> createState() => _TextSearchState();
@@ -139,17 +147,18 @@ class _TextSearchState extends State<_TextSearch> {
             TextField(
               controller: _text,
               autofocus: true,
-              textInputAction: TextInputAction.search,
+              maxLength: widget.maxLength,
+              textInputAction: widget.action == null ? TextInputAction.search : TextInputAction.done,
               onSubmitted: _done,
               style: TextStyle(color: AppColorScheme.onSurface),
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded)),
+              decoration: InputDecoration(prefixIcon: Icon(widget.action == null ? Icons.search_rounded : Icons.edit_outlined), counterText: ''),
             ),
             Wrap(
               alignment: WrapAlignment.end,
               spacing: 8,
               children: [
                 if (widget.text.isNotEmpty) TextButton(onPressed: () => _done(''), child: Text(l10n.clear)),
-                FilledButton(onPressed: () => _done(_text.text), child: Text(l10n.search)),
+                FilledButton(onPressed: () => _done(_text.text), child: Text(widget.action ?? l10n.search)),
               ],
             ),
           ],

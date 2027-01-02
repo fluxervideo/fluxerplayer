@@ -62,8 +62,8 @@ abstract final class FluxerFeatures {
   /// el buscador de ajustes.
   static const downloads = false;
 
-  /// Ver en grupo (salas de Moonbase y SyncPlay de Jellyfin). Apagado también en
-  /// los servidores desde el 01-01-2027, hasta tener uno propio. Enganche:
+  /// Las salas de Moonbase y SyncPlay de Jellyfin. Apagadas también en los
+  /// servidores desde el 01-01-2027: «Ver en grupo» es propio (group/). Enganche:
   /// fluxer_locks.dart fija pref_syncplay_enabled, del que dependen los botones.
   static const watchParties = false;
 

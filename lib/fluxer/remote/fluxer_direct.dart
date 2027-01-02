@@ -43,6 +43,13 @@ class FluxerDirect with WidgetsBindingObserver {
   int _attempt = 0;
   bool _observing = false;
   String? _subscribed;
+  String? _socketId;
+
+  // La sala de «Ver en grupo» en la que se está.
+  String? _room;
+  String? _roomHeard;
+  void Function(Map<String, dynamic> body)? _onRoom;
+  void Function()? _onRoomReady;
 
   /// Abre (o vuelve a abrir, si ha cambiado la cuenta) la conexión.
   void start({required Map<String, dynamic> config, required String deviceId, required String? owner}) {
@@ -67,6 +74,43 @@ class FluxerDirect with WidgetsBindingObserver {
 
   /// Conectada sin sesión, por el canal de la instalación (fluxer_install.dart).
   bool get isAnonymous => _key != null && _owner == null;
+
+  static String _roomChannel(String id) => 'private-fluxer-room.$id';
+
+  /// Escucha esa sala. [onReady], cada vez que se empieza a oír (también al
+  /// volver la conexión): lo de entre medias hay que pedirlo.
+  void listenRoom(String id, {required void Function(Map<String, dynamic> body) onMessage, required void Function() onReady}) {
+    if (_room case final other? when other != id) leaveRoom(other);
+    _room = id;
+    _onRoom = onMessage;
+    _onRoomReady = onReady;
+    unawaited(_subscribeRoom());
+  }
+
+  void leaveRoom(String id) {
+    if (_room != id) return;
+    if (_roomHeard != null) _sendFrame('pusher:unsubscribe', {'channel': _roomChannel(id)});
+    _room = null;
+    _roomHeard = null;
+    _onRoom = null;
+    _onRoomReady = null;
+  }
+
+  /// ¿Llega por aquí lo que pasa en esa sala?
+  bool hearsRoom(String id) => _roomHeard == id && _channel != null;
+
+  Future<void> _subscribeRoom() async {
+    final id = _room;
+    final socketId = _socketId;
+    if (id == null || socketId == null) return;
+    try {
+      final res = await FluxerHubClient.instance.group('POST', '/rooms/$id/channel', {'socket_id': socketId});
+      if (id != _room || socketId != _socketId) return;
+      _sendFrame('pusher:subscribe', {'channel': res['channel'], 'auth': res['auth']});
+    } catch (_) {
+      // Sin firma, la sala pregunta cada pocos segundos.
+    }
+  }
 
   void stop() {
     _key = null;
@@ -114,6 +158,8 @@ class FluxerDirect with WidgetsBindingObserver {
     _channel?.sink.close();
     _channel = null;
     _subscribed = null;
+    _socketId = null;
+    _roomHeard = null;
   }
 
   void _retry() {
@@ -122,6 +168,8 @@ class FluxerDirect with WidgetsBindingObserver {
     _sub = null;
     _channel = null;
     _subscribed = null;
+    _socketId = null;
+    _roomHeard = null;
     if (_key == null) return;
     _retryTimer?.cancel();
     final seconds = min(60, 2 << min(_attempt, 5));
@@ -148,9 +196,16 @@ class FluxerDirect with WidgetsBindingObserver {
       case 'pusher:connection_established':
         final info = data is String ? jsonDecode(data) : data;
         final socketId = info is Map ? info['socket_id']?.toString() : null;
-        if (socketId != null) await _subscribe(socketId);
+        if (socketId != null) {
+          _socketId = socketId;
+          await _subscribe(socketId);
+          await _subscribeRoom();
+        }
       case 'pusher:ping':
         _sendFrame('pusher:pong', const {});
+      case 'pusher_internal:subscription_succeeded' when _room != null && frame['channel'] == _roomChannel(_room!):
+        _roomHeard = _room;
+        _onRoomReady?.call();
       case 'pusher_internal:subscription_succeeded':
         _attempt = 0;
         _pingTimer?.cancel();
@@ -159,8 +214,12 @@ class FluxerDirect with WidgetsBindingObserver {
         // Firma rechazada u otro fallo: se vuelve a intentar más tarde.
         _channel?.sink.close();
       case 'command':
-        if (frame['channel'] != _subscribed) return;
         final body = data is String ? jsonDecode(data) : data;
+        if (_room != null && frame['channel'] == _roomChannel(_room!)) {
+          if (body is Map) _onRoom?.call(Map<String, dynamic>.from(body));
+          return;
+        }
+        if (frame['channel'] != _subscribed) return;
         if (body is Map) await _command(Map<String, dynamic>.from(body));
     }
   }
