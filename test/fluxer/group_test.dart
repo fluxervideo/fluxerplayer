@@ -12,6 +12,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/auth/models/server.dart';
 import 'package:moonfin/auth/repositories/server_repository.dart';
 import 'package:moonfin/auth/repositories/session_repository.dart';
+import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/fluxer/fluxer_strings.dart';
 import 'package:moonfin/fluxer/group/fluxer_group.dart';
 import 'package:moonfin/fluxer/group/fluxer_group_backend.dart';
@@ -20,6 +21,7 @@ import 'package:moonfin/fluxer/group/fluxer_group_new_screen.dart';
 import 'package:moonfin/fluxer/group/fluxer_group_panel.dart';
 import 'package:moonfin/fluxer/group/fluxer_group_room_screen.dart';
 import 'package:moonfin/fluxer/group/fluxer_group_screen.dart';
+import 'package:moonfin/fluxer/intro/fluxer_intro.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/util/platform_detection.dart';
@@ -274,6 +276,13 @@ void main() {
     for (final kind in WatchPartyToastKind.values) {
       expect(groupToastText(s, WatchPartyToast(kind, name: 'Ana', detail: '1:00'), 'host_only').toLowerCase(), isNot(contains('fiesta')));
     }
+  });
+
+  test('en una sala no sale la intro: descuadraría a los demás', () async {
+    final movie = AggregatedItem(id: 'peli1', serverId: 's1', rawData: const {'Type': 'Movie'});
+    expect(FluxerIntro.wanted(movie, Duration.zero), isTrue);
+    await FluxerGroup.create(name: '', public: false, othersPause: false);
+    expect(FluxerIntro.wanted(movie, Duration.zero), isFalse);
   });
 
   test('completa lo de esta app y no repite ni atrasa órdenes', () async {

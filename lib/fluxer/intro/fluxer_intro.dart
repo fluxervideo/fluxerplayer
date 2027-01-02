@@ -10,6 +10,7 @@ import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:playback_core/playback_core.dart';
 
+import '../group/fluxer_group.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../preference/user_preferences.dart';
 import '../../syncplay/syncplay_manager.dart';
@@ -37,6 +38,7 @@ abstract final class FluxerIntro {
     if (item.type != 'Movie' && item.type != 'Episode') return false;
     if (PlatformDispatcher.instance.accessibilityFeatures.disableAnimations) return false;
     final di = GetIt.instance;
+    if (FluxerGroup.inRoom) return false;
     if (di.isRegistered<SyncPlayManager>() && di<SyncPlayManager>().state.groupId != null) return false;
     return !di.isRegistered<UserPreferences>() || di<UserPreferences>().get(preference);
   }

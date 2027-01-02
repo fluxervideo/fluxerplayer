@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 
+import '../fluxer/group/fluxer_group.dart'; // FLUXER:
 import '../data/models/aggregated_item.dart';
 import '../preference/user_preferences.dart';
 import '../syncplay/syncplay_manager.dart';
@@ -45,6 +46,7 @@ class ExternalPlayerPolicy {
     if (!getIt<UserPreferences>().get(UserPreferences.useExternalPlayer)) {
       return false;
     }
+    if (FluxerGroup.inRoom) return false; // FLUXER: en una sala se va todos a la vez
     return !getIt.isRegistered<SyncPlayManager>() ||
         !getIt<SyncPlayManager>().state.enabled;
   }
